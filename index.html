@@ -3626,23 +3626,18 @@
         }
 
         // Salva l'album su Firebase Firestore dividendo ogni pagina in un documento dedicato
-        // (così si supera ampiamente il limite di 1MB per documento di Firestore e si possono caricare decine di foto!)
+        // Con controllo automatico della dimensione per non superare mai il limite di 1MB per documento Firestore
         async function syncAlbumToFirebaseCloud() {
             if (!firebaseCloudReady || !firestoreDb || isApplyingRemoteCloudUpdate) return;
             try {
                 updateAlbumStatusUI('syncing', 'Sincronizzazione nel cloud...');
                 const totalPages = albumData.pages.length;
+                const nowTs = Date.now();
 
-                // Salva i metadati generali dell'album
-                await firestoreDb.collection('loveGiftShared').doc('album_meta').set({
-                    pageCount: totalPages,
-                    updatedAt: Date.now()
-                });
-
-                // Salva ogni singola pagina nel proprio documento Firestore
+                // Salva prima ogni singola pagina nel proprio documento Firestore
                 for (let idx = 0; idx < totalPages; idx++) {
                     const pg = albumData.pages[idx];
-                    const cleanSlots = (pg.slots || []).map(sl => {
+                    let cleanSlots = (pg.slots || []).map(sl => {
                         if (!sl) return null;
                         sl.synced = true;
                         return {
@@ -3652,19 +3647,36 @@
                             synced: true
                         };
                     });
+
+                    // Se la pagina supera 800 KB, riduce leggermente la risoluzione delle foto per garantire il salvataggio su Firestore
+                    if (JSON.stringify(cleanSlots).length > 800000) {
+                        for (let s = 0; s < cleanSlots.length; s++) {
+                            if (cleanSlots[s] && cleanSlots[s].src && cleanSlots[s].src.startsWith('data:image')) {
+                                cleanSlots[s].src = await reencodeDataUrl(cleanSlots[s].src, 420, 0.48);
+                                if (pg.slots[s]) pg.slots[s].src = cleanSlots[s].src;
+                            }
+                        }
+                    }
+
                     await firestoreDb.collection('loveGiftShared').doc('album_page_' + idx).set({
                         index: idx,
                         title: pg.title || getDefaultPageTitle(idx),
                         slots: cleanSlots,
-                        updatedAt: Date.now()
+                        updatedAt: nowTs
                     });
                 }
+
+                // Aggiorna i metadati generali solo dopo che tutte le pagine sono state salvate
+                await firestoreDb.collection('loveGiftShared').doc('album_meta').set({
+                    pageCount: totalPages,
+                    updatedAt: nowTs
+                });
 
                 await saveAlbumLocally();
                 refreshAlbumStatusBadge();
             } catch (err) {
                 console.error("Errore salvataggio album su Firebase:", err);
-                updateAlbumStatusUI('error', 'Errore sync cloud (verifica regole Firestore)');
+                updateAlbumStatusUI('error', 'Errore sync cloud: ' + (err && err.message ? err.message : 'riprova'));
             }
         }
 
@@ -3698,22 +3710,35 @@
         function setupFirebaseRealtimeListeners() {
             if (!firebaseCloudReady || !firestoreDb) return;
 
-            // 1. Ascolto in tempo reale dell'Album Fotografico
-            firestoreDb.collection('loveGiftShared').doc('album_meta').onSnapshot(async (snap) => {
-                if (!snap.exists || pendingSyncCount > 0) return;
-                const remoteAlbumRaw = await fetchAlbumFromFirebaseCloud();
-                if (remoteAlbumRaw) {
-                    isApplyingRemoteCloudUpdate = true;
-                    try {
-                        albumData = normalizeAlbumStructure(remoteAlbumRaw);
-                        await saveAlbumLocally();
-                        renderAlbumPage();
-                        refreshAlbumStatusBadge();
-                    } finally {
-                        isApplyingRemoteCloudUpdate = false;
+            // 1. Ascolto in tempo reale di tutte le pagine e dediche dell'Album Fotografico
+            let remoteAlbumRefreshTimer = null;
+            firestoreDb.collection('loveGiftShared').onSnapshot((querySnap) => {
+                if (pendingSyncCount > 0) return;
+                let albumChanged = false;
+                querySnap.docChanges().forEach((change) => {
+                    const docId = change.doc.id;
+                    if (docId === 'album_meta' || docId.startsWith('album_page_')) {
+                        albumChanged = true;
                     }
-                }
-            }, (err) => console.warn("Listener album_meta:", err));
+                });
+                if (!albumChanged) return;
+                clearTimeout(remoteAlbumRefreshTimer);
+                remoteAlbumRefreshTimer = setTimeout(async () => {
+                    if (pendingSyncCount > 0) return;
+                    const remoteAlbumRaw = await fetchAlbumFromFirebaseCloud();
+                    if (remoteAlbumRaw) {
+                        isApplyingRemoteCloudUpdate = true;
+                        try {
+                            albumData = normalizeAlbumStructure(remoteAlbumRaw);
+                            await saveAlbumLocally();
+                            renderAlbumPage();
+                            refreshAlbumStatusBadge();
+                        } finally {
+                            isApplyingRemoteCloudUpdate = false;
+                        }
+                    }
+                }, 250);
+            }, (err) => console.warn("Listener collezione loveGiftShared:", err));
 
             // 2. Ascolto in tempo reale della Lettera dal Cuore
             firestoreDb.collection('loveGiftShared').doc('letter').onSnapshot((snap) => {
@@ -4087,25 +4112,35 @@
             triggerUploadForSlot(currentAlbumPageIdx, -1);
         });
 
-        function compressAlbumPhoto(file, maxDim = 760) {
+        function reencodeDataUrl(dataUrl, maxDim = 560, quality = 0.58) {
+            return new Promise((resolve) => {
+                if (!dataUrl || !dataUrl.startsWith('data:image')) {
+                    resolve(dataUrl);
+                    return;
+                }
+                const img = new Image();
+                img.onload = () => {
+                    let w = img.width, h = img.height;
+                    if (w > maxDim || h > maxDim) {
+                        if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+                        else { w = Math.round((w * maxDim) / h); h = maxDim; }
+                    }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                    resolve(canvas.toDataURL('image/jpeg', quality));
+                };
+                img.onerror = () => resolve(dataUrl);
+                img.src = dataUrl;
+            });
+        }
+
+        function compressAlbumPhoto(file, maxDim = 580, quality = 0.60) {
             return new Promise((resolve, reject) => {
                 const reader = new FileReader();
                 reader.onload = (ev) => {
-                    const img = new Image();
-                    img.onload = () => {
-                        let w = img.width, h = img.height;
-                        if (w > maxDim || h > maxDim) {
-                            if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
-                            else { w = Math.round((w * maxDim) / h); h = maxDim; }
-                        }
-                        const canvas = document.createElement('canvas');
-                        canvas.width = w;
-                        canvas.height = h;
-                        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-                        resolve(canvas.toDataURL('image/jpeg', 0.72));
-                    };
-                    img.onerror = reject;
-                    img.src = ev.target.result;
+                    reencodeDataUrl(ev.target.result, maxDim, quality).then(resolve).catch(reject);
                 };
                 reader.onerror = reject;
                 reader.readAsDataURL(file);
@@ -4129,7 +4164,7 @@
                 let lastUsedPageIdx = targetPageIdx;
 
                 for (let fIdx = 0; fIdx < files.length; fIdx++) {
-                    const dataUrl = await compressAlbumPhoto(files[fIdx], 760);
+                    const dataUrl = await compressAlbumPhoto(files[fIdx], 580, 0.60);
 
                     // Trova una pagina con meno di 6 foto, partendo da targetPageIdx
                     let pIdx = targetPageIdx;
@@ -4235,6 +4270,7 @@
             await saveAlbumLocally();
             renderAlbumPage();
             refreshAlbumStatusBadge();
+            enqueueCloudTask(() => syncAlbumToFirebaseCloud());
         });
 
         async function closePhotoDetailAndSaveIfChanged(showNotification = false) {
