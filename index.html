@@ -2285,11 +2285,12 @@
 
         /**
          * ============================================================================
-         * MOTORE APTICO + AUDIO-TATTILE UNIVERSALE (ANDROID + iOS 17.4+ E iOS VECCHI)
+         * MOTORE APTICO POTENZIATO (VIBRAZIONE FORTE ANDROID + iOS TAPTIC & SUB-BASS)
          * ============================================================================
          */
         const triggerHapticFeedback = (function createUniversalHapticEngine() {
-            // 1. iOS 17.4+ Taptic Engine nativo tramite <input type="checkbox" switch>
+            // 1. iOS 17.4+ Taptic Engine nativo: tenuto dentro il viewport con opacity minimale
+            // così WebKit non lo ignora e attiva il Taptic Engine al massimo
             let iosSwitchLabel = null;
             let iosSwitchInput = null;
             let supportsNativeIosSwitch = false;
@@ -2300,25 +2301,34 @@
                 iosSwitchInput.id = 'iosTapticSwitchHelper';
                 iosSwitchInput.setAttribute('aria-hidden', 'true');
                 iosSwitchInput.tabIndex = -1;
-                iosSwitchInput.style.cssText = 'position:fixed;left:-9999px;top:-9999px;opacity:0;pointer-events:none;width:1px;height:1px;';
+                iosSwitchInput.style.cssText = 'position:fixed;left:0;top:0;opacity:0.005;pointer-events:none;width:4px;height:4px;z-index:-1;';
 
                 iosSwitchLabel = document.createElement('label');
                 iosSwitchLabel.htmlFor = 'iosTapticSwitchHelper';
                 iosSwitchLabel.setAttribute('aria-hidden', 'true');
-                iosSwitchLabel.style.cssText = 'position:fixed;left:-9999px;top:-9999px;opacity:0;pointer-events:none;width:1px;height:1px;';
+                iosSwitchLabel.style.cssText = 'position:fixed;left:0;top:0;opacity:0.005;pointer-events:none;width:4px;height:4px;z-index:-1;';
 
                 document.body.appendChild(iosSwitchInput);
                 document.body.appendChild(iosSwitchLabel);
                 supportsNativeIosSwitch = ('switch' in iosSwitchInput);
             } catch (e) {}
 
-            // 2. Fallback universale per iOS <= 17.3 (es. iOS 12–16):
-            // Su iPhone meno recenti Safari non espone API di vibrazione alle web app:
-            // un micro-impulso sub-basso + click tattile WebAudio fa vibrare leggermente
-            // la scocca/altoparlante inferiore dell'iPhone (effetto "thump" tattile) senza
-            // interferire con la musica!
+            // 2. Impulso sub-basso ad alta potenza per far vibrare fisicamente la scocca su iOS
             let tactileAudioCtx = null;
-            function playTactileThump(tone = 'light') {
+            function unlockTactileAudio() {
+                try {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioCtx) return;
+                    if (!tactileAudioCtx) tactileAudioCtx = new AudioCtx();
+                    if (tactileAudioCtx.state === 'suspended') {
+                        tactileAudioCtx.resume().catch(() => {});
+                    }
+                } catch (e) {}
+            }
+            document.addEventListener('touchstart', unlockTactileAudio, { passive: true });
+            document.addEventListener('pointerdown', unlockTactileAudio, { passive: true });
+
+            function playHeavyTactileThump(intensity = 'medium') {
                 try {
                     const AudioCtx = window.AudioContext || window.webkitAudioContext;
                     if (!AudioCtx) return;
@@ -2327,68 +2337,113 @@
                         tactileAudioCtx.resume().catch(() => {});
                     }
                     const now = tactileAudioCtx.currentTime;
-                    const osc = tactileAudioCtx.createOscillator();
+
+                    // Doppio oscillatore sub-basso (55Hz + 92Hz) per massimizzare la risonanza fisica dell'altoparlante
+                    const oscLow = tactileAudioCtx.createOscillator();
+                    const oscMid = tactileAudioCtx.createOscillator();
                     const gain = tactileAudioCtx.createGain();
 
-                    if (tone === 'pop') {
-                        // Scatto brillante (apertura pacco / simbolo ∞)
-                        osc.type = 'triangle';
-                        osc.frequency.setValueAtTime(165, now);
-                        osc.frequency.exponentialRampToValueAtTime(52, now + 0.045);
-                        gain.gain.setValueAtTime(0.18, now);
-                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
-                        osc.connect(gain);
-                        gain.connect(tactileAudioCtx.destination);
-                        osc.start(now);
-                        osc.stop(now + 0.055);
+                    let duration = 0.075;
+                    let peakGain = 0.72;
+                    let startFreq = 115;
+                    let endFreq = 42;
+
+                    if (intensity === 'heavy') {
+                        duration = 0.13;
+                        peakGain = 0.95;
+                        startFreq = 135;
+                        endFreq = 38;
+                    } else if (intensity === 'medium') {
+                        duration = 0.09;
+                        peakGain = 0.80;
+                        startFreq = 120;
+                        endFreq = 40;
                     } else {
-                        // Micro-impulso morbido (slider, giro Polaroid)
-                        osc.type = 'sine';
-                        osc.frequency.setValueAtTime(125, now);
-                        osc.frequency.exponentialRampToValueAtTime(45, now + 0.028);
-                        gain.gain.setValueAtTime(0.11, now);
-                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.032);
-                        osc.connect(gain);
-                        gain.connect(tactileAudioCtx.destination);
-                        osc.start(now);
-                        osc.stop(now + 0.035);
+                        duration = 0.06;
+                        peakGain = 0.62;
+                        startFreq = 105;
+                        endFreq = 44;
+                    }
+
+                    oscLow.type = 'sine';
+                    oscLow.frequency.setValueAtTime(startFreq, now);
+                    oscLow.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+
+                    oscMid.type = 'triangle';
+                    oscMid.frequency.setValueAtTime(startFreq * 1.4, now);
+                    oscMid.frequency.exponentialRampToValueAtTime(endFreq * 1.3, now + duration);
+
+                    gain.gain.setValueAtTime(0.01, now);
+                    gain.gain.linearRampToValueAtTime(peakGain, now + 0.008);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+                    oscLow.connect(gain);
+                    oscMid.connect(gain);
+                    gain.connect(tactileAudioCtx.destination);
+
+                    oscLow.start(now);
+                    oscMid.start(now);
+                    oscLow.stop(now + duration + 0.01);
+                    oscMid.stop(now + duration + 0.01);
+                } catch (e) {}
+            }
+
+            function triggerIosSwitchBurst(taps = 1) {
+                if (!supportsNativeIosSwitch || !iosSwitchLabel) return;
+                try {
+                    iosSwitchLabel.click();
+                    if (taps >= 2) {
+                        setTimeout(() => { try { iosSwitchLabel.click(); } catch (e) {} }, 35);
+                    }
+                    if (taps >= 3) {
+                        setTimeout(() => { try { iosSwitchLabel.click(); } catch (e) {} }, 70);
                     }
                 } catch (e) {}
             }
 
-            function pulseSingleTap(ms = 14, tone = 'light') {
+            return function triggerHaptic(pattern = 'light') {
                 let didAndroid = false;
                 try {
                     if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-                        didAndroid = navigator.vibrate(ms);
+                        if (pattern === 'infinity') {
+                            // Vibrazione lunga e potente a doppio battito per ∞
+                            didAndroid = navigator.vibrate([90, 50, 140]);
+                        } else if (pattern === 'gift') {
+                            // Scatto deciso all'apertura regalo / foglio lettera
+                            didAndroid = navigator.vibrate([75, 40, 60]);
+                        } else if (pattern === 'step') {
+                            // Colpo netto ad ogni step (100% -> 200% -> 500% -> 1000%)
+                            didAndroid = navigator.vibrate(55);
+                        } else {
+                            // Impulso ben percepibile su slider e giro Polaroid
+                            didAndroid = navigator.vibrate(45);
+                        }
                     }
                 } catch (e) {}
 
                 if (didAndroid) return;
 
-                // iPhone iOS 17.4+: Taptic Engine fisico
-                if (supportsNativeIosSwitch && iosSwitchLabel) {
-                    try {
-                        iosSwitchLabel.click();
-                        return;
-                    } catch (e) {}
-                }
-
-                // iPhone iOS meno recenti (iOS 12 - 17.3): micro-impulso tattile WebAudio
-                playTactileThump(tone);
-            }
-
-            return function triggerHaptic(pattern = 'light') {
+                // Su iPhone attiva sia il Taptic Engine (a raffica per renderlo più forte) sia l'impulso sub-basso fisico
                 if (pattern === 'infinity') {
-                    pulseSingleTap(18, 'pop');
-                    setTimeout(() => pulseSingleTap(28, 'pop'), 95);
+                    triggerIosSwitchBurst(3);
+                    playHeavyTactileThump('heavy');
+                    setTimeout(() => {
+                        triggerIosSwitchBurst(3);
+                        playHeavyTactileThump('heavy');
+                    }, 135);
                 } else if (pattern === 'gift') {
-                    pulseSingleTap(16, 'pop');
-                    setTimeout(() => pulseSingleTap(12, 'light'), 110);
+                    triggerIosSwitchBurst(2);
+                    playHeavyTactileThump('heavy');
+                    setTimeout(() => {
+                        triggerIosSwitchBurst(2);
+                        playHeavyTactileThump('medium');
+                    }, 115);
                 } else if (pattern === 'step') {
-                    pulseSingleTap(10, 'light');
+                    triggerIosSwitchBurst(2);
+                    playHeavyTactileThump('medium');
                 } else {
-                    pulseSingleTap(12, 'light');
+                    triggerIosSwitchBurst(1);
+                    playHeavyTactileThump('light');
                 }
             };
         })();
