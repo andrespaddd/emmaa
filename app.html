@@ -388,7 +388,9 @@
             color: var(--ink-color);
         }
 
+        /* Badge Streak + animazioni accensione fiamma */
         .streak-badge-btn {
+            position: relative;
             height: 40px;
             min-width: 56px;
             padding: 0 11px;
@@ -402,7 +404,7 @@
             color: var(--ink-color);
             font-size: 0.84rem;
             font-weight: 800;
-            transition: transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transition: transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.35s ease;
         }
 
         .streak-badge-btn:active {
@@ -412,19 +414,79 @@
         .streak-flame-svg {
             width: 18px;
             height: 18px;
-            color: #FF5A36;
+            color: color-mix(in srgb, var(--ink-color) 42%, transparent);
             flex-shrink: 0;
-            filter: drop-shadow(0 1px 4px rgba(255, 90, 54, 0.28));
             transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.35s ease, color 0.35s ease;
         }
 
-        .streak-badge-btn.is-lit .streak-flame-svg {
-            color: #FF3B00;
-            transform: scale(1.14);
-            filter: drop-shadow(0 0 8px rgba(255, 90, 54, 0.65));
+        .streak-badge-btn.is-lit {
+            box-shadow:
+                0 0 18px rgba(255, 94, 43, 0.38),
+                0 8px 20px color-mix(in srgb, var(--secondary-color) 20%, transparent),
+                inset 0 1.5px 2px rgba(255, 255, 255, 0.98);
         }
 
-        /* Vignetta giorno di fidanzamento del colore dell'app (non azzurra) */
+        .streak-badge-btn.is-lit .streak-flame-svg {
+            color: #FF4500;
+            transform: scale(1.15);
+            filter: drop-shadow(0 0 8px rgba(255, 78, 0, 0.72));
+            animation: flameIdlePulse 1.8s ease-in-out infinite;
+        }
+
+        .streak-badge-btn.is-igniting {
+            animation: streakIgnitePop 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .streak-badge-btn.is-igniting::after {
+            content: "";
+            position: absolute;
+            inset: -4px;
+            border-radius: 9999px;
+            border: 2px solid #FF5E2B;
+            opacity: 0;
+            pointer-events: none;
+            animation: streakRingWave 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        @keyframes streakIgnitePop {
+            0% {
+                transform: scale(1);
+            }
+            28% {
+                transform: scale(1.32) rotate(-5deg);
+            }
+            56% {
+                transform: scale(0.95) rotate(3deg);
+            }
+            78% {
+                transform: scale(1.12) rotate(-1deg);
+            }
+            100% {
+                transform: scale(1) rotate(0deg);
+            }
+        }
+
+        @keyframes streakRingWave {
+            0% {
+                transform: scale(0.85);
+                opacity: 0.95;
+            }
+            100% {
+                transform: scale(1.65);
+                opacity: 0;
+            }
+        }
+
+        @keyframes flameIdlePulse {
+            0%, 100% {
+                transform: scale(1.14) rotate(-2deg);
+            }
+            50% {
+                transform: scale(1.24) rotate(2deg);
+            }
+        }
+
+        /* Vignetta giorno di fidanzamento del colore dell'app */
         .anniversary-popover {
             position: absolute;
             top: 50px;
@@ -512,12 +574,13 @@
         }
 
         /* =====================================================================
-           3. SEZIONE COPPIA NELLA HOME (EMMA & ANDREA + NUVOLETTE PENSIERO)
+           3. SEZIONE COPPIA NELLA HOME — FEDELE ALLA PRIMA FOTO ALLEGATA
+              (NUVOLETTE BIANCHE AFFIANCATE SENZA SOVRAPPOSIZIONE + AVATAR INCROCIATI)
            ===================================================================== */
         .couple-stage-wrap {
             width: 100%;
             max-width: 440px;
-            margin-top: 1.5rem;
+            margin-top: 1.4rem;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -525,111 +588,160 @@
             z-index: 10;
         }
 
-        .couple-row {
+        .couple-hero-grid {
             width: 100%;
-            display: flex;
-            align-items: flex-end;
-            justify-content: center;
-            gap: 0;
+            max-width: 344px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            column-gap: 14px;
+            align-items: end;
+            justify-items: center;
         }
 
-        .couple-slot {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            position: relative;
-            transition: opacity 0.35s ease, transform 0.35s ease;
-        }
-
-        .couple-slot.is-hidden-slot {
+        .couple-hero-grid.is-hidden-grid {
             display: none;
         }
 
-        .couple-slot.slot-andrea {
-            margin-left: -14px;
+        /* Riga 1: Nuvolette pensiero ben distanziate a sinistra e destra come nella foto */
+        .thought-cell {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            margin-bottom: 6px;
         }
 
-        /* Nuvoletta pensiero sopra l'avatar */
-        .thought-bubble-wrap {
+        .thought-cell.cell-emma {
+            padding-right: 4px;
+        }
+
+        .thought-cell.cell-andrea {
+            padding-left: 4px;
+        }
+
+        .thought-pill-bubble {
             position: relative;
-            margin-bottom: 12px;
+            width: 100%;
+            max-width: 158px;
+            min-height: 36px;
+            padding: 8px 13px;
+            border-radius: 18px;
+            background: #FFFFFF;
+            border: 1px solid rgba(255, 255, 255, 0.95);
+            box-shadow:
+                0 6px 18px color-mix(in srgb, var(--secondary-color) 18%, rgba(0, 0, 0, 0.08)),
+                0 2px 5px rgba(0, 0, 0, 0.04);
+            color: #1C1C1E;
+            font-size: 0.77rem;
+            font-weight: 700;
+            line-height: 1.25;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: default;
+            transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.24s ease;
+        }
+
+        .thought-pill-bubble.is-editable {
+            cursor: pointer;
+        }
+
+        .thought-pill-bubble.is-editable:active {
+            transform: scale(0.95);
+        }
+
+        /* Codina della nuvoletta stile prima foto (mezzo cerchio attaccato + puntino sotto) */
+        .thought-pill-bubble::after {
+            content: "";
+            position: absolute;
+            bottom: -4px;
+            width: 9px;
+            height: 9px;
+            border-radius: 9999px;
+            background: #FFFFFF;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
+        }
+
+        .cell-emma .thought-pill-bubble::after {
+            right: 26px;
+        }
+
+        .cell-andrea .thought-pill-bubble::after {
+            left: 26px;
+        }
+
+        .thought-dot-drop {
+            width: 5px;
+            height: 5px;
+            border-radius: 9999px;
+            background: #FFFFFF;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.12);
+            margin-top: 6px;
+        }
+
+        .cell-emma .thought-dot-drop {
+            align-self: flex-end;
+            margin-right: 22px;
+        }
+
+        .cell-andrea .thought-dot-drop {
+            align-self: flex-start;
+            margin-left: 22px;
+        }
+
+        .thought-snippet-line {
+            word-break: break-word;
+        }
+
+        .thought-more-link {
+            display: inline-block;
+            margin-top: 2px;
+            padding: 1px 6px;
+            border-radius: 9999px;
+            border: none;
+            background: color-mix(in srgb, var(--primary-color) 28%, #F4F4F6);
+            color: var(--secondary-color);
+            font-size: 0.68rem;
+            font-weight: 800;
+            text-transform: lowercase;
+            cursor: pointer;
+        }
+
+        .thought-more-link:active {
+            transform: scale(0.93);
+        }
+
+        /* Riga 2: I due cerchi foto affiancati che si toccano leggermente al centro come nella foto */
+        .avatar-cell {
             display: flex;
             flex-direction: column;
             align-items: center;
         }
 
-        .thought-bubble-btn {
-            max-width: 156px;
-            min-width: 96px;
-            padding: 8px 13px;
-            border-radius: 18px;
-            border: 1.5px solid color-mix(in srgb, var(--secondary-color) 42%, rgba(255, 255, 255, 0.95));
-            background: linear-gradient(
-                165deg,
-                rgba(255, 255, 255, 0.92) 0%,
-                color-mix(in srgb, var(--primary-color) 22%, rgba(255, 255, 255, 0.82)) 100%
-            );
-            backdrop-filter: blur(18px) saturate(190%);
-            -webkit-backdrop-filter: blur(18px) saturate(190%);
-            box-shadow:
-                0 8px 20px color-mix(in srgb, var(--secondary-color) 18%, transparent),
-                inset 0 1.5px 2px rgba(255, 255, 255, 1);
-            color: var(--ink-color);
-            font-size: 0.78rem;
-            font-weight: 700;
-            line-height: 1.25;
-            text-align: center;
-            cursor: default;
-            transition: transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
+        .avatar-cell.avatar-emma {
+            justify-self: end;
+            margin-right: -11px;
+            z-index: 2;
         }
 
-        .thought-bubble-btn.is-editable {
-            cursor: pointer;
+        .avatar-cell.avatar-andrea {
+            justify-self: start;
+            margin-left: -11px;
+            z-index: 1;
         }
 
-        .thought-bubble-btn.is-editable:active {
-            transform: scale(0.94);
-        }
-
-        .thought-bubble-text {
-            display: -webkit-box;
-            -webkit-line-clamp: 2;
-            -webkit-box-orient: vertical;
-            overflow: hidden;
-            word-break: break-word;
-        }
-
-        /* Codina a bollicine tipo nuvoletta come nella foto */
-        .thought-tail-dot-lg {
-            width: 8px;
-            height: 8px;
-            border-radius: 9999px;
-            background: rgba(255, 255, 255, 0.94);
-            border: 1px solid color-mix(in srgb, var(--secondary-color) 35%, rgba(255, 255, 255, 0.9));
-            box-shadow: 0 2px 6px color-mix(in srgb, var(--secondary-color) 16%, transparent);
-            margin-top: 3px;
-        }
-
-        .thought-tail-dot-sm {
-            width: 5px;
-            height: 5px;
-            border-radius: 9999px;
-            background: rgba(255, 255, 255, 0.9);
-            border: 1px solid color-mix(in srgb, var(--secondary-color) 30%, rgba(255, 255, 255, 0.85));
-            margin-top: 2px;
-        }
-
-        /* Cerchio foto profilo nella coppia */
-        .couple-avatar-circle {
+        .couple-avatar-ring {
             width: 96px;
             height: 96px;
             border-radius: 9999px;
             padding: 3px;
-            background: linear-gradient(145deg, #FFFFFF, var(--secondary-color));
+            background: linear-gradient(145deg, color-mix(in srgb, var(--primary-color) 75%, #FFFFFF), var(--secondary-color));
             box-shadow:
-                0 10px 24px color-mix(in srgb, var(--secondary-color) 28%, transparent),
-                inset 0 1px 2px rgba(255, 255, 255, 1);
-            position: relative;
+                0 10px 24px color-mix(in srgb, var(--secondary-color) 26%, transparent),
+                inset 0 1px 2px rgba(255, 255, 255, 0.9);
         }
 
         .couple-avatar-inner {
@@ -640,7 +752,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            background: linear-gradient(135deg, rgba(255, 255, 255, 0.95), color-mix(in srgb, var(--primary-color) 45%, #FFFFFF));
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.96), color-mix(in srgb, var(--primary-color) 42%, #FFFFFF));
             color: var(--ink-color);
             font-size: 1.8rem;
             font-weight: 800;
@@ -657,14 +769,14 @@
             display: block;
         }
 
-        .couple-slot-label {
+        .couple-name-caption {
             margin-top: 6px;
-            font-size: 0.76rem;
+            font-size: 0.75rem;
             font-weight: 700;
             color: var(--ink-soft);
         }
 
-        /* Editor nuvoletta pensiero (attiva la fiamma quando salvato) */
+        /* Editor per scrivere il proprio pensiero */
         .thought-editor-popover {
             margin-top: 14px;
             width: 100%;
@@ -703,11 +815,11 @@
             height: 38px;
             border-radius: 14px;
             border: 1.5px solid color-mix(in srgb, var(--secondary-color) 45%, rgba(255, 255, 255, 0.9));
-            background: rgba(255, 255, 255, 0.85);
+            background: rgba(255, 255, 255, 0.88);
             padding: 0 12px;
             font-size: 0.86rem;
             font-weight: 600;
-            color: var(--ink-color);
+            color: #1C1C1E;
             outline: none;
             user-select: auto;
             -webkit-user-select: auto;
@@ -729,6 +841,77 @@
         .thought-hint-note {
             font-size: 0.72rem;
             color: var(--ink-soft);
+            line-height: 1.3;
+        }
+
+        /* Vignetta per leggere tutto il pensiero quando si clicca su "altro" */
+        .full-thought-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 115;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.35rem;
+            background: rgba(45, 12, 24, 0.28);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition: opacity 0.25s ease, visibility 0.25s ease;
+        }
+
+        .full-thought-modal.is-open {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+        }
+
+        .full-thought-card {
+            width: 100%;
+            max-width: 320px;
+            border-radius: 26px;
+            padding: 18px 16px;
+            background: linear-gradient(
+                160deg,
+                rgba(255, 255, 255, 0.94) 0%,
+                color-mix(in srgb, var(--primary-color) 36%, rgba(255, 255, 255, 0.78)) 100%
+            );
+            backdrop-filter: blur(26px) saturate(200%);
+            -webkit-backdrop-filter: blur(26px) saturate(200%);
+            border-top: 1.5px solid rgba(255, 255, 255, 0.98);
+            border-bottom: 1.5px solid color-mix(in srgb, var(--secondary-color) 48%, rgba(255, 255, 255, 0.5));
+            box-shadow: 0 18px 40px color-mix(in srgb, var(--secondary-color) 28%, transparent);
+            transform: scale(0.95);
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .full-thought-modal.is-open .full-thought-card {
+            transform: scale(1);
+        }
+
+        .full-thought-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .full-thought-author {
+            font-size: 0.9rem;
+            font-weight: 800;
+            color: var(--ink-color);
+        }
+
+        .full-thought-body {
+            font-size: 0.96rem;
+            font-weight: 600;
+            line-height: 1.45;
+            color: var(--ink-color);
+            word-break: break-word;
+            user-select: text;
+            -webkit-user-select: text;
         }
 
         /* =====================================================================
@@ -945,7 +1128,10 @@
             box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16);
         }
 
-        /* Vignetta "Colore app" leggermente più lunga del colore dell'app */
+        /* =====================================================================
+           5. VIGNETTA "COLORE APP" CON SELETTORE COLORI IN-APP STILE SECONDA FOTO
+              (QUADRATO SATURAZIONE/LUMINOSITÀ + BARRA ARCOBALENO + HEX, SENZA POPUP ANDROID)
+           ===================================================================== */
         .app-color-vignette {
             position: fixed;
             inset: 0;
@@ -953,8 +1139,8 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 1.25rem;
-            background: rgba(45, 12, 24, 0.26);
+            padding: 1rem;
+            background: rgba(45, 12, 24, 0.28);
             backdrop-filter: blur(6px);
             -webkit-backdrop-filter: blur(6px);
             opacity: 0;
@@ -971,22 +1157,20 @@
 
         .app-color-vignette-card {
             width: 100%;
-            max-width: 344px;
-            min-height: 360px;
+            max-width: 348px;
             border-radius: 28px;
-            padding: 18px 16px;
+            padding: 16px 15px;
             display: flex;
             flex-direction: column;
-            justify-content: space-between;
-            gap: 14px;
+            gap: 12px;
             transform: translateY(12px) scale(0.96);
             transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
 
             background: linear-gradient(
                 160deg,
-                rgba(255, 255, 255, 0.9) 0%,
-                color-mix(in srgb, var(--primary-color) 42%, rgba(255, 255, 255, 0.72)) 58%,
-                color-mix(in srgb, var(--bg-pink) 85%, #FFFFFF) 100%
+                rgba(255, 255, 255, 0.92) 0%,
+                color-mix(in srgb, var(--primary-color) 42%, rgba(255, 255, 255, 0.74)) 58%,
+                color-mix(in srgb, var(--bg-pink) 86%, #FFFFFF) 100%
             );
             backdrop-filter: blur(28px) saturate(200%);
             -webkit-backdrop-filter: blur(28px) saturate(200%);
@@ -1020,10 +1204,154 @@
             height: 30px;
             border-radius: 9999px;
             border: 1px solid rgba(255, 255, 255, 0.9);
-            background: rgba(255, 255, 255, 0.7);
+            background: rgba(255, 255, 255, 0.72);
             color: var(--ink-color);
             font-weight: 800;
             cursor: pointer;
+        }
+
+        /* Tab per scegliere tra Colore Primario e Colore Secondario nello strumento colore */
+        .target-color-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .target-tab-btn {
+            padding: 8px 10px;
+            border-radius: 16px;
+            border: 1.5px solid rgba(255, 255, 255, 0.88);
+            background: rgba(255, 255, 255, 0.52);
+            color: var(--ink-color);
+            font-size: 0.8rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            cursor: pointer;
+            transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+        }
+
+        .target-tab-btn.is-active {
+            background: rgba(255, 255, 255, 0.94);
+            border-color: var(--secondary-color);
+            box-shadow: 0 4px 12px color-mix(in srgb, var(--secondary-color) 18%, transparent);
+        }
+
+        .target-tab-dot {
+            width: 13px;
+            height: 13px;
+            border-radius: 9999px;
+            border: 1.5px solid #FFFFFF;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+            flex-shrink: 0;
+        }
+
+        /* Strumento selezione colore identico alla seconda foto (in-app, no popup Android) */
+        .custom-picker-box {
+            background: rgba(255, 255, 255, 0.62);
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            border-radius: 20px;
+            padding: 11px;
+            display: flex;
+            flex-direction: column;
+            gap: 11px;
+        }
+
+        .custom-picker-desc {
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--ink-soft);
+            line-height: 1.25;
+        }
+
+        .sv-color-area {
+            position: relative;
+            width: 100%;
+            height: 148px;
+            border-radius: 14px;
+            background-color: #FF0055;
+            background-image:
+                linear-gradient(to top, #000000, transparent),
+                linear-gradient(to right, #FFFFFF, transparent);
+            box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+            cursor: crosshair;
+            touch-action: none;
+        }
+
+        .sv-picker-thumb {
+            position: absolute;
+            width: 22px;
+            height: 22px;
+            border-radius: 9999px;
+            border: 3px solid #FFFFFF;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.42), inset 0 0 2px rgba(0, 0, 0, 0.3);
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+        }
+
+        .hue-slider-track {
+            position: relative;
+            width: 100%;
+            height: 16px;
+            border-radius: 9999px;
+            background: linear-gradient(
+                to right,
+                #FF0000 0%,
+                #FFFF00 17%,
+                #00FF00 33%,
+                #00FFFF 50%,
+                #0000FF 67%,
+                #FF00FF 83%,
+                #FF0000 100%
+            );
+            box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+            cursor: pointer;
+            touch-action: none;
+        }
+
+        .hue-slider-thumb {
+            position: absolute;
+            top: 50%;
+            width: 22px;
+            height: 22px;
+            border-radius: 9999px;
+            background: #FFFFFF;
+            border: 4px solid #FFFFFF;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+        }
+
+        .picker-hex-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .picker-preview-circle {
+            width: 34px;
+            height: 34px;
+            border-radius: 9999px;
+            border: 2px solid #FFFFFF;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+            flex-shrink: 0;
+        }
+
+        .picker-hex-box {
+            flex: 1;
+            height: 34px;
+            border-radius: 11px;
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            background: rgba(255, 255, 255, 0.85);
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: #2C2C2E;
+            letter-spacing: 0.03em;
         }
 
         .color-field-box {
@@ -1037,54 +1365,22 @@
         }
 
         .color-field-title {
-            font-size: 0.84rem;
+            font-size: 0.82rem;
             font-weight: 800;
             color: var(--ink-color);
-        }
-
-        .color-field-desc {
-            font-size: 0.72rem;
-            color: var(--ink-soft);
-            line-height: 1.25;
-        }
-
-        .color-picker-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-top: 2px;
-        }
-
-        .color-hex-code {
-            font-size: 0.78rem;
-            font-weight: 700;
-            color: var(--ink-color);
-            opacity: 0.85;
-        }
-
-        input[type="color"].glass-color-input {
-            width: 46px;
-            height: 30px;
-            border: 1.5px solid rgba(255, 255, 255, 0.95);
-            border-radius: 9999px;
-            background: transparent;
-            cursor: pointer;
-            padding: 0;
-            overflow: hidden;
         }
 
         .bw-toggle-group {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 8px;
-            margin-top: 4px;
         }
 
         .bw-choice-btn {
             height: 36px;
             border-radius: 12px;
             border: 1.5px solid color-mix(in srgb, var(--secondary-color) 35%, rgba(255, 255, 255, 0.85));
-            background: rgba(255, 255, 255, 0.65);
+            background: rgba(255, 255, 255, 0.72);
             color: var(--ink-color);
             font-size: 0.82rem;
             font-weight: 800;
@@ -1326,53 +1622,57 @@
                 </div>
             </header>
 
-            <!-- Sezione cerchiata nell'immagine: foto di Emma e Andrea + nuvolette pensiero -->
+            <!-- Sezione cerchiata: nuvolette pensiero affiancate (senza sovrapporsi) sopra i due cerchi -->
             <div class="couple-stage-wrap">
-                <div class="couple-row">
-                    <!-- Slot Emma -->
-                    <div id="coupleSlotEmma" class="couple-slot slot-emma">
-                        <div class="thought-bubble-wrap">
-                            <button type="button" id="thoughtBubbleEmma" class="thought-bubble-btn" aria-label="Pensiero di Emma">
-                                <span id="thoughtTextEmma" class="thought-bubble-text">Scrivi un pensiero...</span>
-                            </button>
-                            <span class="thought-tail-dot-lg" aria-hidden="true"></span>
-                            <span class="thought-tail-dot-sm" aria-hidden="true"></span>
+                <div id="coupleHeroGrid" class="couple-hero-grid">
+                    <!-- Nuvoletta Emma (in alto a sinistra) -->
+                    <div class="thought-cell cell-emma">
+                        <div id="thoughtBubbleEmma" class="thought-pill-bubble" role="button" tabindex="0" aria-label="Pensiero di Emma">
+                            <span id="thoughtTextEmma" class="thought-snippet-line">Scrivi un pensiero...</span>
+                            <button type="button" id="thoughtMoreEmma" class="thought-more-link" style="display:none;">altro</button>
                         </div>
-                        <div class="couple-avatar-circle">
+                        <span class="thought-dot-drop" aria-hidden="true"></span>
+                    </div>
+
+                    <!-- Nuvoletta Andrea (in alto a destra) -->
+                    <div class="thought-cell cell-andrea">
+                        <div id="thoughtBubbleAndrea" class="thought-pill-bubble" role="button" tabindex="0" aria-label="Pensiero di Andrea">
+                            <span id="thoughtTextAndrea" class="thought-snippet-line">Scrivi un pensiero...</span>
+                            <button type="button" id="thoughtMoreAndrea" class="thought-more-link" style="display:none;">altro</button>
+                        </div>
+                        <span class="thought-dot-drop" aria-hidden="true"></span>
+                    </div>
+
+                    <!-- Avatar Emma (in basso a sinistra) -->
+                    <div class="avatar-cell avatar-emma">
+                        <div class="couple-avatar-ring">
                             <div class="couple-avatar-inner">
                                 <img id="coupleImgEmma" alt="Emma">
                                 <span id="coupleInitialEmma">E</span>
                             </div>
                         </div>
-                        <span class="couple-slot-label">Emma</span>
+                        <span class="couple-name-caption">Emma</span>
                     </div>
 
-                    <!-- Slot Andrea -->
-                    <div id="coupleSlotAndrea" class="couple-slot slot-andrea">
-                        <div class="thought-bubble-wrap">
-                            <button type="button" id="thoughtBubbleAndrea" class="thought-bubble-btn" aria-label="Pensiero di Andrea">
-                                <span id="thoughtTextAndrea" class="thought-bubble-text">Scrivi un pensiero...</span>
-                            </button>
-                            <span class="thought-tail-dot-lg" aria-hidden="true"></span>
-                            <span class="thought-tail-dot-sm" aria-hidden="true"></span>
-                        </div>
-                        <div class="couple-avatar-circle">
+                    <!-- Avatar Andrea (in basso a destra) -->
+                    <div class="avatar-cell avatar-andrea">
+                        <div class="couple-avatar-ring">
                             <div class="couple-avatar-inner">
                                 <img id="coupleImgAndrea" alt="Andrea">
                                 <span id="coupleInitialAndrea">A</span>
                             </div>
                         </div>
-                        <span class="couple-slot-label">Andrea</span>
+                        <span class="couple-name-caption">Andrea</span>
                     </div>
                 </div>
 
-                <!-- Box per modificare la propria nuvoletta e accendere la fiamma -->
+                <!-- Box per modificare la propria nuvoletta -->
                 <div id="thoughtEditorPopover" class="thought-editor-popover liquid-glass-surface" role="dialog" aria-label="Modifica pensiero">
                     <div class="thought-input-row">
-                        <input type="text" id="thoughtTextInput" class="thought-text-input" maxlength="80" placeholder="Scrivi il tuo pensiero...">
+                        <input type="text" id="thoughtTextInput" class="thought-text-input" maxlength="240" placeholder="Scrivi il tuo pensiero...">
                         <button type="button" id="saveThoughtBtn" class="thought-save-btn">Salva</button>
                     </div>
-                    <span class="thought-hint-note">Salvare un pensiero accende la fiamma dello streak.</span>
+                    <span class="thought-hint-note">La fiamma si accende quando entrambi mettete il pensiero entro mezzanotte.</span>
                 </div>
             </div>
         </section>
@@ -1381,6 +1681,17 @@
         <section id="appPage2" class="app-screen-page is-active" data-page="2" aria-label="Cuore"></section>
         <section id="appPage3" class="app-screen-page" data-page="3" aria-label="Giochi"></section>
     </main>
+
+    <!-- Modale per leggere l'intero pensiero premendo "altro" -->
+    <div id="fullThoughtModal" class="full-thought-modal" role="dialog" aria-modal="true" aria-labelledby="fullThoughtAuthor">
+        <div class="full-thought-card">
+            <div class="full-thought-header">
+                <span id="fullThoughtAuthor" class="full-thought-author">Pensiero</span>
+                <button type="button" id="closeFullThoughtBtn" class="vignette-close-btn" aria-label="Chiudi pensiero">✕</button>
+            </div>
+            <p id="fullThoughtBody" class="full-thought-body"></p>
+        </div>
+    </div>
 
     <!-- Finestra profilo a scorrimento da sinistra -->
     <div id="profileDrawerBackdrop" class="profile-drawer-backdrop" aria-hidden="true"></div>
@@ -1415,7 +1726,7 @@
         <p class="profile-swipe-caption">Trascina verso sinistra per chiudere</p>
     </aside>
 
-    <!-- Vignetta "Colore app" (colore primario, colore secondario, bianco o nero per la scrittura) -->
+    <!-- Vignetta "Colore app" con color picker in-app completo (stile seconda foto, no Android picker) -->
     <div id="appColorVignette" class="app-color-vignette" role="dialog" aria-modal="true" aria-labelledby="appColorTitle">
         <div class="app-color-vignette-card">
             <div class="vignette-header">
@@ -1423,27 +1734,42 @@
                 <button type="button" id="closeAppColorBtn" class="vignette-close-btn" aria-label="Chiudi colore app">✕</button>
             </div>
 
-            <div class="color-field-box">
-                <span class="color-field-title">Colore primario</span>
-                <span class="color-field-desc">Colore predominante dello sfondo e delle superfici dell'app.</span>
-                <div class="color-picker-row">
-                    <span id="primaryHexLabel" class="color-hex-code">#F4A8C4</span>
-                    <input type="color" id="primaryColorPicker" class="glass-color-input" value="#F4A8C4">
+            <!-- Scelta tra Primario e Secondario -->
+            <div class="target-color-tabs">
+                <button type="button" id="tabPrimaryColor" class="target-tab-btn is-active" data-target="primary">
+                    <span id="tabPrimaryDot" class="target-tab-dot" style="background:#F4A8C4;"></span>
+                    <span>Colore primario</span>
+                </button>
+                <button type="button" id="tabSecondaryColor" class="target-tab-btn" data-target="secondary">
+                    <span id="tabSecondaryDot" class="target-tab-dot" style="background:#E56B9A;"></span>
+                    <span>Colore secondario</span>
+                </button>
+            </div>
+
+            <!-- Strumento colore completo integrato nell'app -->
+            <div class="custom-picker-box">
+                <span id="pickerTargetDesc" class="custom-picker-desc">Colore predominante dello sfondo e delle superfici dell'app.</span>
+
+                <!-- Riquadro sfumatura saturazione/luminosità -->
+                <div id="svColorArea" class="sv-color-area">
+                    <div id="svPickerThumb" class="sv-picker-thumb"></div>
+                </div>
+
+                <!-- Barra arcobaleno tonalità -->
+                <div id="hueSliderTrack" class="hue-slider-track">
+                    <div id="hueSliderThumb" class="hue-slider-thumb"></div>
+                </div>
+
+                <!-- Anteprima cerchio + codice esadecimale come nella foto -->
+                <div class="picker-hex-row">
+                    <span id="pickerPreviewCircle" class="picker-preview-circle"></span>
+                    <div id="pickerHexCode" class="picker-hex-box">#F4A8C4</div>
                 </div>
             </div>
 
+            <!-- Scelta Bianco o Nero per le scritte -->
             <div class="color-field-box">
-                <span class="color-field-title">Colore secondario</span>
-                <span class="color-field-desc">Contorno dei tasti, dettagli e sfumature.</span>
-                <div class="color-picker-row">
-                    <span id="secondaryHexLabel" class="color-hex-code">#E56B9A</span>
-                    <input type="color" id="secondaryColorPicker" class="glass-color-input" value="#E56B9A">
-                </div>
-            </div>
-
-            <div class="color-field-box">
-                <span class="color-field-title">Colore scrittura</span>
-                <span class="color-field-desc">Scegli bianco o nero per le scritte nell'app.</span>
+                <span class="color-field-title">Colore scrittura (Bianco o Nero)</span>
                 <div class="bw-toggle-group">
                     <button type="button" id="textColorWhiteBtn" class="bw-choice-btn" data-ink="white">Bianco</button>
                     <button type="button" id="textColorBlackBtn" class="bw-choice-btn" data-ink="black">Nero</button>
@@ -1475,7 +1801,7 @@
                 </svg>
             </button>
 
-            <!-- 3. Cuore (attivo all'avvio come nella foto) -->
+            <!-- 3. Cuore (attivo all'avvio) -->
             <button type="button" class="dock-item-btn is-active" data-tab="2" role="tab" aria-selected="true" aria-label="Cuore">
                 <svg viewBox="0 0 24 24" fill="currentColor">
                     <path d="M11.645 20.91l-.007-.003-.022-.012a15.247 15.247 0 0 1-.383-.218 25.18 25.18 0 0 1-4.244-3.17C4.688 15.36 2.25 12.174 2.25 8.25 2.25 5.322 4.714 3 7.688 3A5.5 5.5 0 0 1 12 5.052 5.5 5.5 0 0 1 16.313 3c2.973 0 5.437 2.322 5.437 5.25 0 3.925-2.438 7.111-4.739 9.256a25.175 25.175 0 0 1-4.244 3.17 15.247 15.247 0 0 1-.383.219l-.022.012-.007.004-.003.001a.752.752 0 0 1-.704 0l-.003-.001Z"/>
@@ -1497,13 +1823,16 @@
             anniversaryDate: 'loveApp_anniversaryDate_v1',
             streakActive: 'loveApp_streakActive_v1',
             streakCount: 'loveApp_streakCount_v1',
-            streakLastThoughtDate: 'loveApp_streakLastThoughtDate_v1',
+            streakLastLitDate: 'loveApp_streakLastLitDate_v2',
             profilePhotoPrefix: 'loveApp_profilePhoto_',
-            thoughtPrefix: 'loveApp_thought_',
+            thoughtTextPrefix: 'loveApp_thoughtText_v2_',
+            thoughtDatePrefix: 'loveApp_thoughtDate_v2_',
             primaryColor: 'loveApp_primaryColor_v1',
             secondaryColor: 'loveApp_secondaryColor_v1',
             inkMode: 'loveApp_inkMode_v1'
         };
+
+        const THOUGHT_PREVIEW_MAX_CHARS = 24;
 
         const tabBtns = document.querySelectorAll('.dock-item-btn');
         const appPages = document.querySelectorAll('.app-screen-page');
@@ -1527,10 +1856,17 @@
         const appColorVignette = document.getElementById('appColorVignette');
         const closeAppColorBtn = document.getElementById('closeAppColorBtn');
         const doneAppColorBtn = document.getElementById('doneAppColorBtn');
-        const primaryColorPicker = document.getElementById('primaryColorPicker');
-        const secondaryColorPicker = document.getElementById('secondaryColorPicker');
-        const primaryHexLabel = document.getElementById('primaryHexLabel');
-        const secondaryHexLabel = document.getElementById('secondaryHexLabel');
+        const tabPrimaryColor = document.getElementById('tabPrimaryColor');
+        const tabSecondaryColor = document.getElementById('tabSecondaryColor');
+        const tabPrimaryDot = document.getElementById('tabPrimaryDot');
+        const tabSecondaryDot = document.getElementById('tabSecondaryDot');
+        const pickerTargetDesc = document.getElementById('pickerTargetDesc');
+        const svColorArea = document.getElementById('svColorArea');
+        const svPickerThumb = document.getElementById('svPickerThumb');
+        const hueSliderTrack = document.getElementById('hueSliderTrack');
+        const hueSliderThumb = document.getElementById('hueSliderThumb');
+        const pickerPreviewCircle = document.getElementById('pickerPreviewCircle');
+        const pickerHexCode = document.getElementById('pickerHexCode');
         const textColorWhiteBtn = document.getElementById('textColorWhiteBtn');
         const textColorBlackBtn = document.getElementById('textColorBlackBtn');
 
@@ -1543,8 +1879,7 @@
         const streakBtn = document.getElementById('streakBtn');
         const streakCountValue = document.getElementById('streakCountValue');
 
-        const coupleSlotEmma = document.getElementById('coupleSlotEmma');
-        const coupleSlotAndrea = document.getElementById('coupleSlotAndrea');
+        const coupleHeroGrid = document.getElementById('coupleHeroGrid');
         const coupleImgEmma = document.getElementById('coupleImgEmma');
         const coupleImgAndrea = document.getElementById('coupleImgAndrea');
         const coupleInitialEmma = document.getElementById('coupleInitialEmma');
@@ -1554,9 +1889,16 @@
         const thoughtBubbleAndrea = document.getElementById('thoughtBubbleAndrea');
         const thoughtTextEmma = document.getElementById('thoughtTextEmma');
         const thoughtTextAndrea = document.getElementById('thoughtTextAndrea');
+        const thoughtMoreEmma = document.getElementById('thoughtMoreEmma');
+        const thoughtMoreAndrea = document.getElementById('thoughtMoreAndrea');
         const thoughtEditorPopover = document.getElementById('thoughtEditorPopover');
         const thoughtTextInput = document.getElementById('thoughtTextInput');
         const saveThoughtBtn = document.getElementById('saveThoughtBtn');
+
+        const fullThoughtModal = document.getElementById('fullThoughtModal');
+        const fullThoughtAuthor = document.getElementById('fullThoughtAuthor');
+        const fullThoughtBody = document.getElementById('fullThoughtBody');
+        const closeFullThoughtBtn = document.getElementById('closeFullThoughtBtn');
 
         let activeTab = 2;
         let pillStretchTimeout = null;
@@ -1569,15 +1911,81 @@
             } catch (e) {}
         }
 
-        function getTodayKey() {
+        function getDateKeyOffset(daysOffset = 0) {
             const now = new Date();
+            now.setDate(now.getDate() + daysOffset);
             const y = now.getFullYear();
             const m = String(now.getMonth() + 1).padStart(2, '0');
             const d = String(now.getDate()).padStart(2, '0');
             return `${y}-${m}-${d}`;
         }
 
-        // --- COLORE APP (PRIMARIO, SECONDARIO, BIANCO O NERO SCRITTURA) ---
+        // =====================================================================
+        // SELETTORE COLORI IN-APP (STILE SECONDA FOTO: SV SQUARE + HUE SLIDER)
+        // =====================================================================
+        let activeColorTarget = 'primary'; // 'primary' | 'secondary'
+        let primaryHsv = { h: 338, s: 0.31, v: 0.96 };
+        let secondaryHsv = { h: 337, s: 0.53, v: 0.90 };
+
+        function hsvToHex(h, s, v) {
+            const c = v * s;
+            const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+            const m = v - c;
+            let r1 = 0, g1 = 0, b1 = 0;
+            if (h >= 0 && h < 60) { r1 = c; g1 = x; b1 = 0; }
+            else if (h >= 60 && h < 120) { r1 = x; g1 = c; b1 = 0; }
+            else if (h >= 120 && h < 180) { r1 = 0; g1 = c; b1 = x; }
+            else if (h >= 180 && h < 240) { r1 = 0; g1 = x; b1 = c; }
+            else if (h >= 240 && h < 300) { r1 = x; g1 = 0; b1 = c; }
+            else { r1 = c; g1 = 0; b1 = x; }
+
+            const toHex = (n) => Math.round((n + m) * 255).toString(16).padStart(2, '0').toUpperCase();
+            return `#${toHex(r1)}${toHex(g1)}${toHex(b1)}`;
+        }
+
+        function hexToHsv(hex) {
+            const clean = (hex || '#F4A8C4').replace('#', '');
+            if (clean.length !== 6) return { h: 338, s: 0.31, v: 0.96 };
+            const r = parseInt(clean.slice(0, 2), 16) / 255;
+            const g = parseInt(clean.slice(2, 4), 16) / 255;
+            const b = parseInt(clean.slice(4, 6), 16) / 255;
+            const max = Math.max(r, g, b);
+            const min = Math.min(r, g, b);
+            const d = max - min;
+            let h = 0;
+            if (d !== 0) {
+                if (max === r) h = 60 * (((g - b) / d) % 6);
+                else if (max === g) h = 60 * ((b - r) / d + 2);
+                else h = 60 * ((r - g) / d + 4);
+            }
+            if (h < 0) h += 360;
+            const s = max === 0 ? 0 : d / max;
+            const v = max;
+            return { h, s, v };
+        }
+
+        function syncCustomPickerUi() {
+            const hsv = activeColorTarget === 'primary' ? primaryHsv : secondaryHsv;
+            const currentHex = hsvToHex(hsv.h, hsv.s, hsv.v);
+            const pureHueHex = hsvToHex(hsv.h, 1, 1);
+
+            svColorArea.style.backgroundColor = pureHueHex;
+            svPickerThumb.style.left = `${hsv.s * 100}%`;
+            svPickerThumb.style.top = `${(1 - hsv.v) * 100}%`;
+            svPickerThumb.style.backgroundColor = currentHex;
+
+            hueSliderThumb.style.left = `${(hsv.h / 360) * 100}%`;
+            hueSliderThumb.style.backgroundColor = pureHueHex;
+
+            pickerPreviewCircle.style.backgroundColor = currentHex;
+            pickerHexCode.textContent = currentHex;
+
+            const pHex = hsvToHex(primaryHsv.h, primaryHsv.s, primaryHsv.v);
+            const sHex = hsvToHex(secondaryHsv.h, secondaryHsv.s, secondaryHsv.v);
+            tabPrimaryDot.style.backgroundColor = pHex;
+            tabSecondaryDot.style.backgroundColor = sHex;
+        }
+
         function applyAppColors(primaryHex, secondaryHex, inkMode) {
             const pHex = primaryHex || '#F4A8C4';
             const sHex = secondaryHex || '#E56B9A';
@@ -1601,28 +2009,107 @@
                 root.style.setProperty('--ink-soft', 'rgba(110, 30, 59, 0.68)');
             }
 
-            primaryColorPicker.value = pHex;
-            secondaryColorPicker.value = sHex;
-            primaryHexLabel.textContent = pHex.toUpperCase();
-            secondaryHexLabel.textContent = sHex.toUpperCase();
-
             textColorWhiteBtn.classList.toggle('is-selected', mode === 'white');
             textColorBlackBtn.classList.toggle('is-selected', mode === 'black');
 
             localStorage.setItem(STORAGE_KEYS.primaryColor, pHex);
             localStorage.setItem(STORAGE_KEYS.secondaryColor, sHex);
             localStorage.setItem(STORAGE_KEYS.inkMode, mode);
+            syncCustomPickerUi();
         }
+
+        function setPickerTarget(target) {
+            activeColorTarget = target === 'secondary' ? 'secondary' : 'primary';
+            tabPrimaryColor.classList.toggle('is-active', activeColorTarget === 'primary');
+            tabSecondaryColor.classList.toggle('is-active', activeColorTarget === 'secondary');
+            pickerTargetDesc.textContent = activeColorTarget === 'primary'
+                ? 'Colore predominante dello sfondo e delle superfici dell'app.'
+                : 'Contorno dei tasti, dettagli e sfumature.';
+            syncCustomPickerUi();
+        }
+
+        tabPrimaryColor.addEventListener('click', () => {
+            setPickerTarget('primary');
+            softVibrate(10);
+        });
+
+        tabSecondaryColor.addEventListener('click', () => {
+            setPickerTarget('secondary');
+            softVibrate(10);
+        });
+
+        function handleSvPointer(clientX, clientY) {
+            const rect = svColorArea.getBoundingClientRect();
+            const s = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+            const v = Math.max(0, Math.min(1, 1 - (clientY - rect.top) / rect.height));
+            if (activeColorTarget === 'primary') {
+                primaryHsv.s = s;
+                primaryHsv.v = v;
+            } else {
+                secondaryHsv.s = s;
+                secondaryHsv.v = v;
+            }
+            applyAppColors(
+                hsvToHex(primaryHsv.h, primaryHsv.s, primaryHsv.v),
+                hsvToHex(secondaryHsv.h, secondaryHsv.s, secondaryHsv.v),
+                localStorage.getItem(STORAGE_KEYS.inkMode) || 'default'
+            );
+        }
+
+        function handleHuePointer(clientX) {
+            const rect = hueSliderTrack.getBoundingClientRect();
+            const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+            const h = Math.round(ratio * 360) % 360;
+            if (activeColorTarget === 'primary') {
+                primaryHsv.h = h;
+            } else {
+                secondaryHsv.h = h;
+            }
+            applyAppColors(
+                hsvToHex(primaryHsv.h, primaryHsv.s, primaryHsv.v),
+                hsvToHex(secondaryHsv.h, secondaryHsv.s, secondaryHsv.v),
+                localStorage.getItem(STORAGE_KEYS.inkMode) || 'default'
+            );
+        }
+
+        let draggingSv = false;
+        let draggingHue = false;
+
+        svColorArea.addEventListener('pointerdown', (e) => {
+            draggingSv = true;
+            svColorArea.setPointerCapture(e.pointerId);
+            handleSvPointer(e.clientX, e.clientY);
+        });
+        svColorArea.addEventListener('pointermove', (e) => {
+            if (draggingSv) handleSvPointer(e.clientX, e.clientY);
+        });
+        svColorArea.addEventListener('pointerup', () => { draggingSv = false; });
+        svColorArea.addEventListener('pointercancel', () => { draggingSv = false; });
+
+        hueSliderTrack.addEventListener('pointerdown', (e) => {
+            draggingHue = true;
+            hueSliderTrack.setPointerCapture(e.pointerId);
+            handleHuePointer(e.clientX);
+        });
+        hueSliderTrack.addEventListener('pointermove', (e) => {
+            if (draggingHue) handleHuePointer(e.clientX);
+        });
+        hueSliderTrack.addEventListener('pointerup', () => { draggingHue = false; });
+        hueSliderTrack.addEventListener('pointercancel', () => { draggingHue = false; });
 
         function initAppColors() {
             const savedP = localStorage.getItem(STORAGE_KEYS.primaryColor) || '#F4A8C4';
             const savedS = localStorage.getItem(STORAGE_KEYS.secondaryColor) || '#E56B9A';
             const savedInk = localStorage.getItem(STORAGE_KEYS.inkMode) || 'default';
+            primaryHsv = hexToHsv(savedP);
+            secondaryHsv = hexToHsv(savedS);
             applyAppColors(savedP, savedS, savedInk);
+            setPickerTarget('primary');
         }
 
         openAppColorBtn.addEventListener('click', (e) => {
             e.stopPropagation();
+            syncCustomPickerUi();
             appColorVignette.classList.add('is-open');
             softVibrate(14);
         });
@@ -1638,29 +2125,78 @@
             if (e.target === appColorVignette) closeAppColorVignette();
         });
 
-        primaryColorPicker.addEventListener('input', (e) => {
-            applyAppColors(e.target.value, secondaryColorPicker.value, localStorage.getItem(STORAGE_KEYS.inkMode) || 'default');
-        });
-
-        secondaryColorPicker.addEventListener('input', (e) => {
-            applyAppColors(primaryColorPicker.value, e.target.value, localStorage.getItem(STORAGE_KEYS.inkMode) || 'default');
-        });
-
         textColorWhiteBtn.addEventListener('click', () => {
             const current = localStorage.getItem(STORAGE_KEYS.inkMode);
             const next = current === 'white' ? 'default' : 'white';
-            applyAppColors(primaryColorPicker.value, secondaryColorPicker.value, next);
+            applyAppColors(
+                hsvToHex(primaryHsv.h, primaryHsv.s, primaryHsv.v),
+                hsvToHex(secondaryHsv.h, secondaryHsv.s, secondaryHsv.v),
+                next
+            );
             softVibrate(12);
         });
 
         textColorBlackBtn.addEventListener('click', () => {
             const current = localStorage.getItem(STORAGE_KEYS.inkMode);
             const next = current === 'black' ? 'default' : 'black';
-            applyAppColors(primaryColorPicker.value, secondaryColorPicker.value, next);
+            applyAppColors(
+                hsvToHex(primaryHsv.h, primaryHsv.s, primaryHsv.v),
+                hsvToHex(secondaryHsv.h, secondaryHsv.s, secondaryHsv.v),
+                next
+            );
             softVibrate(12);
         });
 
-        // --- AVATAR COPPIA & NUVOLETTE PENSIERO ---
+        // =====================================================================
+        // NUVOLETTE PENSIERO + TRONCAMENTO CON TASTINO "altro" + STREAK DOPPIO
+        // =====================================================================
+        function openFullThoughtModal(authorName, fullText) {
+            fullThoughtAuthor.textContent = `Pensiero di ${authorName}`;
+            fullThoughtBody.textContent = fullText;
+            fullThoughtModal.classList.add('is-open');
+            softVibrate(12);
+        }
+
+        closeFullThoughtBtn.addEventListener('click', () => {
+            fullThoughtModal.classList.remove('is-open');
+        });
+        fullThoughtModal.addEventListener('click', (e) => {
+            if (e.target === fullThoughtModal) fullThoughtModal.classList.remove('is-open');
+        });
+
+        function getActiveTodayThought(userName) {
+            const today = getDateKeyOffset(0);
+            const savedDate = localStorage.getItem(STORAGE_KEYS.thoughtDatePrefix + userName);
+            const savedText = localStorage.getItem(STORAGE_KEYS.thoughtTextPrefix + userName) || '';
+            if (savedDate === today && savedText.trim().length > 0) {
+                return savedText.trim();
+            }
+            return '';
+        }
+
+        function renderSingleThoughtBubble(authorName, fullText, textEl, moreBtnEl, placeholderText) {
+            if (!fullText) {
+                textEl.textContent = placeholderText;
+                moreBtnEl.style.display = 'none';
+                moreBtnEl.onclick = null;
+                return;
+            }
+
+            if (fullText.length > THOUGHT_PREVIEW_MAX_CHARS) {
+                const cut = fullText.slice(0, THOUGHT_PREVIEW_MAX_CHARS).trimEnd() + '...';
+                textEl.textContent = cut;
+                moreBtnEl.style.display = 'inline-block';
+                moreBtnEl.onclick = (e) => {
+                    e.stopPropagation();
+                    openFullThoughtModal(authorName, fullText);
+                };
+            } else {
+                textEl.textContent = fullText;
+                moreBtnEl.style.display = 'none';
+                moreBtnEl.onclick = null;
+            }
+        }
+
         function renderCoupleAvatars() {
             const photoEmma = localStorage.getItem(STORAGE_KEYS.profilePhotoPrefix + 'Emma');
             const photoAndrea = localStorage.getItem(STORAGE_KEYS.profilePhotoPrefix + 'Andrea');
@@ -1686,90 +2222,119 @@
             }
         }
 
-        function renderThoughtsAndVisibility() {
-            const thoughtEmma = localStorage.getItem(STORAGE_KEYS.thoughtPrefix + 'Emma') || '';
-            const thoughtAndrea = localStorage.getItem(STORAGE_KEYS.thoughtPrefix + 'Andrea') || '';
+        // Controlla a mezzanotte e all'apertura: la streak si mantiene solo se ieri o oggi entrambi hanno messo il pensiero
+        function evaluateStreakIntegrity(triggerIgniteAnimation = false) {
+            const today = getDateKeyOffset(0);
+            const yesterday = getDateKeyOffset(-1);
 
-            thoughtTextEmma.textContent = thoughtEmma || 'Scrivi un pensiero...';
-            thoughtTextAndrea.textContent = thoughtAndrea || 'Scrivi un pensiero...';
+            const emmaToday = getActiveTodayThought('Emma');
+            const andreaToday = getActiveTodayThought('Andrea');
+            const bothToday = Boolean(emmaToday && andreaToday);
 
-            // Se nessuno è ancora loggato, nasconde entrambe le parti; appena loggato mostra la coppia
-            if (!hasLoggedUser) {
-                coupleSlotEmma.classList.add('is-hidden-slot');
-                coupleSlotAndrea.classList.add('is-hidden-slot');
-            } else {
-                coupleSlotEmma.classList.remove('is-hidden-slot');
-                coupleSlotAndrea.classList.remove('is-hidden-slot');
+            const lastLitDate = localStorage.getItem(STORAGE_KEYS.streakLastLitDate) || '';
+            let count = parseInt(localStorage.getItem(STORAGE_KEYS.streakCount) || '0', 10);
+
+            // Se l'ultimo giorno in cui entrambi avevano il pensiero è prima di ieri (cioè è passata la mezzanotte senza che entrambi lo mettessero), la streak si azzera
+            if (lastLitDate && lastLitDate !== today && lastLitDate !== yesterday) {
+                count = 0;
+                localStorage.setItem(STORAGE_KEYS.streakCount, '0');
+                localStorage.setItem(STORAGE_KEYS.streakActive, 'false');
             }
 
-            // Solo l'utente loggato può modificare la propria nuvoletta
-            const isEmmaLogged = hasLoggedUser && currentUser === 'Emma';
-            const isAndreaLogged = hasLoggedUser && currentUser === 'Andrea';
+            // Se oggi tutti e due hanno messo il pensiero e la fiamma oggi non era ancora accesa
+            if (bothToday && lastLitDate !== today) {
+                count = (lastLitDate === yesterday) ? Math.max(1, count + 1) : 1;
+                localStorage.setItem(STORAGE_KEYS.streakCount, String(count));
+                localStorage.setItem(STORAGE_KEYS.streakLastLitDate, today);
+                localStorage.setItem(STORAGE_KEYS.streakActive, 'true');
 
-            thoughtBubbleEmma.classList.toggle('is-editable', isEmmaLogged);
-            thoughtBubbleAndrea.classList.toggle('is-editable', isAndreaLogged);
+                if (triggerIgniteAnimation) {
+                    streakBtn.classList.remove('is-igniting');
+                    void streakBtn.offsetWidth;
+                    streakBtn.classList.add('is-igniting');
+                    softVibrate(35);
+                }
+            }
+
+            const isLitToday = (localStorage.getItem(STORAGE_KEYS.streakLastLitDate) === today) && bothToday;
+            const isCarriedFromYesterday = (localStorage.getItem(STORAGE_KEYS.streakLastLitDate) === yesterday) && count > 0;
+            const showLit = isLitToday || isCarriedFromYesterday;
+
+            streakCountValue.textContent = String(showLit ? count : 0);
+            streakBtn.classList.toggle('is-lit', showLit);
+        }
+
+        // Pianifica controllo automatico allo scoccare della mezzanotte
+        function scheduleMidnightStreakCheck() {
+            const now = new Date();
+            const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 2);
+            const msUntilMidnight = Math.max(1000, nextMidnight.getTime() - now.getTime());
+            setTimeout(() => {
+                renderThoughtsAndVisibility();
+                evaluateStreakIntegrity(false);
+                scheduleMidnightStreakCheck();
+            }, msUntilMidnight);
+        }
+
+        function renderThoughtsAndVisibility() {
+            if (!hasLoggedUser) {
+                coupleHeroGrid.classList.add('is-hidden-grid');
+                return;
+            }
+            coupleHeroGrid.classList.remove('is-hidden-grid');
+
+            const emmaThought = getActiveTodayThought('Emma');
+            const andreaThought = getActiveTodayThought('Andrea');
+
+            renderSingleThoughtBubble(
+                'Emma',
+                emmaThought,
+                thoughtTextEmma,
+                thoughtMoreEmma,
+                currentUser === 'Emma' ? 'Scrivi pensiero...' : 'Nessun pensiero'
+            );
+
+            renderSingleThoughtBubble(
+                'Andrea',
+                andreaThought,
+                thoughtTextAndrea,
+                thoughtMoreAndrea,
+                currentUser === 'Andrea' ? 'Scrivi pensiero...' : 'Nessun pensiero'
+            );
+
+            thoughtBubbleEmma.classList.toggle('is-editable', currentUser === 'Emma');
+            thoughtBubbleAndrea.classList.toggle('is-editable', currentUser === 'Andrea');
         }
 
         function openThoughtEditor() {
             if (!hasLoggedUser) return;
-            const existing = localStorage.getItem(STORAGE_KEYS.thoughtPrefix + currentUser) || '';
-            thoughtTextInput.value = existing;
+            thoughtTextInput.value = getActiveTodayThought(currentUser);
             thoughtEditorPopover.classList.add('is-open');
             setTimeout(() => thoughtTextInput.focus(), 60);
             softVibrate(12);
         }
 
         thoughtBubbleEmma.addEventListener('click', () => {
-            if (hasLoggedUser && currentUser === 'Emma') {
-                openThoughtEditor();
-            }
+            if (hasLoggedUser && currentUser === 'Emma') openThoughtEditor();
         });
 
         thoughtBubbleAndrea.addEventListener('click', () => {
-            if (hasLoggedUser && currentUser === 'Andrea') {
-                openThoughtEditor();
-            }
+            if (hasLoggedUser && currentUser === 'Andrea') openThoughtEditor();
         });
-
-        // --- STREAK (SI ACCENDE QUANDO SI METTE UN PENSIERO) ---
-        function refreshStreakDisplay() {
-            const isActivated = localStorage.getItem(STORAGE_KEYS.streakActive) === 'true';
-            const savedCount = parseInt(localStorage.getItem(STORAGE_KEYS.streakCount) || '0', 10);
-            const displayVal = isActivated ? String(Math.max(1, savedCount)) : '0';
-            streakCountValue.textContent = displayVal;
-            streakBtn.classList.toggle('is-lit', isActivated && Math.max(1, savedCount) > 0);
-        }
-
-        function activateStreakFromThought() {
-            const today = getTodayKey();
-            const lastDate = localStorage.getItem(STORAGE_KEYS.streakLastThoughtDate);
-            const wasActive = localStorage.getItem(STORAGE_KEYS.streakActive) === 'true';
-            let count = parseInt(localStorage.getItem(STORAGE_KEYS.streakCount) || '0', 10);
-
-            if (!wasActive) {
-                count = 1;
-            } else if (lastDate !== today) {
-                count = Math.max(1, count + 1);
-            } else {
-                count = Math.max(1, count);
-            }
-
-            localStorage.setItem(STORAGE_KEYS.streakActive, 'true');
-            localStorage.setItem(STORAGE_KEYS.streakCount, String(count));
-            localStorage.setItem(STORAGE_KEYS.streakLastThoughtDate, today);
-            refreshStreakDisplay();
-        }
 
         saveThoughtBtn.addEventListener('click', () => {
             if (!hasLoggedUser) return;
             const cleanText = thoughtTextInput.value.trim();
             if (!cleanText) return;
 
-            localStorage.setItem(STORAGE_KEYS.thoughtPrefix + currentUser, cleanText);
-            activateStreakFromThought();
+            const today = getDateKeyOffset(0);
+            localStorage.setItem(STORAGE_KEYS.thoughtTextPrefix + currentUser, cleanText);
+            localStorage.setItem(STORAGE_KEYS.thoughtDatePrefix + currentUser, today);
+
             renderThoughtsAndVisibility();
+            evaluateStreakIntegrity(true);
             thoughtEditorPopover.classList.remove('is-open');
-            softVibrate(22);
+            softVibrate(20);
         });
 
         thoughtTextInput.addEventListener('keydown', (e) => {
@@ -1779,7 +2344,9 @@
             }
         });
 
-        // --- 1. PRIMO ACCESSO: SEI EMMA O ANDREA? ---
+        // =====================================================================
+        // PRIMO ACCESSO: SEI EMMA O ANDREA?
+        // =====================================================================
         function applyUserIdentity(userName) {
             currentUser = (userName === 'Andrea') ? 'Andrea' : 'Emma';
             hasLoggedUser = true;
@@ -1788,6 +2355,7 @@
             loadProfilePhotoForUser(currentUser);
             renderCoupleAvatars();
             renderThoughtsAndVisibility();
+            evaluateStreakIntegrity(false);
         }
 
         function initWelcomeGate() {
@@ -1800,6 +2368,7 @@
                 profileDisplayName.textContent = 'Emma';
                 renderCoupleAvatars();
                 renderThoughtsAndVisibility();
+                evaluateStreakIntegrity(false);
             }
         }
 
@@ -1816,7 +2385,9 @@
             });
         });
 
-        // --- 2. GIORNI DI FIDANZAMENTO + POPOVER CALENDARIO ---
+        // =====================================================================
+        // GIORNI DI FIDANZAMENTO + POPOVER CALENDARIO
+        // =====================================================================
         function calculateDaysSince(dateStr) {
             if (!dateStr) return 0;
             const parts = dateStr.split('-');
@@ -1876,7 +2447,9 @@
             }
         });
 
-        // --- 4. FINESTRA PROFILO DA SINISTRA CON CHIUSURA FLUIDA ---
+        // =====================================================================
+        // FINESTRA PROFILO DA SINISTRA CON CHIUSURA FLUIDA
+        // =====================================================================
         let isDrawerOpen = false;
         let dragStartX = 0;
         let currentDragX = 0;
@@ -1981,7 +2554,9 @@
             reader.readAsDataURL(file);
         });
 
-        // --- NAVIGAZIONE DOCK LIQUID GLASS ---
+        // =====================================================================
+        // NAVIGAZIONE DOCK LIQUID GLASS
+        // =====================================================================
         function goToAppPage(index) {
             if (index === activeTab) return;
             activeTab = index;
@@ -2036,7 +2611,7 @@
         initAppColors();
         initWelcomeGate();
         refreshAnniversaryDisplay();
-        refreshStreakDisplay();
+        scheduleMidnightStreakCheck();
 
         // Registrazione Service Worker PWA
         if ('serviceWorker' in navigator) {
