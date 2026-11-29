@@ -18,6 +18,9 @@
             --bg-pink: #FDF0F2;
             --text-burgundy: #6E1E3B;
             --accent-crimson: #9E0B3D;
+            --glass-bg-top: rgba(255, 255, 255, 0.56);
+            --glass-bg-mid: rgba(255, 255, 255, 0.28);
+            --glass-bg-bot: rgba(255, 238, 244, 0.42);
         }
 
         * {
@@ -80,8 +83,206 @@
             right: 4%;
         }
 
+        /* Riutilizzabile Liquid Glass surface */
+        .liquid-glass-surface {
+            background: linear-gradient(
+                180deg,
+                var(--glass-bg-top) 0%,
+                var(--glass-bg-mid) 55%,
+                var(--glass-bg-bot) 100%
+            );
+            backdrop-filter: blur(24px) saturate(195%) contrast(105%);
+            -webkit-backdrop-filter: blur(24px) saturate(195%) contrast(105%);
+            border-top: 1.5px solid rgba(255, 255, 255, 0.95);
+            border-left: 1px solid rgba(255, 255, 255, 0.7);
+            border-right: 1px solid rgba(255, 255, 255, 0.48);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.35);
+            box-shadow:
+                0 12px 28px rgba(110, 30, 59, 0.12),
+                0 3px 10px rgba(110, 30, 59, 0.06),
+                inset 0 1.5px 2px rgba(255, 255, 255, 0.96),
+                inset 0 -2px 6px rgba(215, 115, 148, 0.12);
+        }
+
         /* =====================================================================
-           CONTENITORE DELLE 4 PAGINE DELL'APP (VUOTE, PRONTE PER CONTENUTI FUTURI)
+           1. SCHERMATA INIZIALE DI BENVENUTO ("SEI EMMA O ANDREA?")
+           ===================================================================== */
+        .welcome-gate {
+            position: fixed;
+            inset: 0;
+            z-index: 120;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: calc(1.5rem + env(safe-area-inset-top, 0px)) 1.35rem calc(1.5rem + env(safe-area-inset-bottom, 0px));
+            background:
+                radial-gradient(circle at 25% 20%, rgba(255, 255, 255, 0.78) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(244, 174, 200, 0.52) 0%, transparent 52%),
+                rgba(253, 240, 242, 0.68);
+            backdrop-filter: blur(28px) saturate(185%);
+            -webkit-backdrop-filter: blur(28px) saturate(185%);
+            opacity: 1;
+            visibility: visible;
+            transform: scale(1);
+            transition:
+                opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+                visibility 0.48s ease;
+        }
+
+        .welcome-gate.is-dismissed {
+            opacity: 0;
+            transform: scale(1.06) translateY(-12px);
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .welcome-card {
+            position: relative;
+            width: 100%;
+            max-width: 390px;
+            border-radius: 34px;
+            padding: 2rem 1.5rem 1.75rem;
+            text-align: center;
+            overflow: hidden;
+            animation: welcomeFloatIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        .welcome-card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 16%;
+            right: 16%;
+            height: 36px;
+            border-radius: 0 0 999px 999px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.65) 0%, rgba(255, 255, 255, 0) 100%);
+            pointer-events: none;
+        }
+
+        @keyframes welcomeFloatIn {
+            0% {
+                opacity: 0;
+                transform: translateY(22px) scale(0.95);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .welcome-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: var(--accent-crimson);
+            background: rgba(255, 255, 255, 0.68);
+            border: 1px solid rgba(255, 255, 255, 0.95);
+            box-shadow: 0 4px 12px rgba(158, 11, 61, 0.08);
+            margin-bottom: 1rem;
+        }
+
+        .welcome-title {
+            font-size: 1.78rem;
+            line-height: 1.16;
+            font-weight: 800;
+            letter-spacing: -0.025em;
+            color: var(--text-burgundy);
+            margin-bottom: 0.45rem;
+        }
+
+        .welcome-subtitle {
+            font-size: 0.94rem;
+            color: rgba(110, 30, 59, 0.72);
+            margin-bottom: 1.65rem;
+            line-height: 1.4;
+        }
+
+        .who-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+
+        .who-choice-btn {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 1.35rem 0.9rem;
+            border-radius: 26px;
+            border: 1.5px solid rgba(255, 255, 255, 0.92);
+            background: linear-gradient(
+                165deg,
+                rgba(255, 255, 255, 0.76) 0%,
+                rgba(255, 240, 246, 0.44) 100%
+            );
+            backdrop-filter: blur(18px) saturate(190%);
+            -webkit-backdrop-filter: blur(18px) saturate(190%);
+            box-shadow:
+                0 10px 24px rgba(158, 11, 61, 0.11),
+                inset 0 1.5px 2px rgba(255, 255, 255, 1);
+            cursor: pointer;
+            transition:
+                transform 0.34s cubic-bezier(0.34, 1.56, 0.64, 1),
+                box-shadow 0.3s ease,
+                border-color 0.25s ease,
+                background 0.25s ease;
+        }
+
+        .who-choice-btn:hover {
+            transform: translateY(-3px) scale(1.02);
+            border-color: rgba(255, 255, 255, 1);
+            box-shadow:
+                0 16px 30px rgba(158, 11, 61, 0.16),
+                inset 0 2px 3px rgba(255, 255, 255, 1);
+        }
+
+        .who-choice-btn:active,
+        .who-choice-btn.is-picked {
+            transform: scale(0.95);
+            background: linear-gradient(
+                165deg,
+                rgba(255, 255, 255, 0.95) 0%,
+                rgba(255, 214, 229, 0.75) 100%
+            );
+            box-shadow:
+                0 6px 18px rgba(158, 11, 61, 0.22),
+                inset 0 2px 4px rgba(255, 255, 255, 1);
+        }
+
+        .who-avatar-ring {
+            width: 58px;
+            height: 58px;
+            border-radius: 9999px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.45rem;
+            font-weight: 800;
+            color: var(--accent-crimson);
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(255, 212, 226, 0.85));
+            border: 1.5px solid rgba(255, 255, 255, 1);
+            box-shadow: 0 6px 14px rgba(158, 11, 61, 0.12);
+        }
+
+        .who-name {
+            font-size: 1.12rem;
+            font-weight: 800;
+            letter-spacing: -0.01em;
+            color: var(--text-burgundy);
+        }
+
+        /* =====================================================================
+           CONTENITORE DELLE 4 PAGINE DELL'APP
            ===================================================================== */
         .app-pages-stage {
             position: relative;
@@ -95,11 +296,11 @@
             inset: 0;
             width: 100%;
             height: 100%;
-            padding: calc(1.25rem + env(safe-area-inset-top, 0px)) 1.25rem calc(7.25rem + env(safe-area-inset-bottom, 0px));
+            padding: calc(0.85rem + env(safe-area-inset-top, 0px)) 1rem calc(6.8rem + env(safe-area-inset-bottom, 0px));
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: center;
+            justify-content: flex-start;
             opacity: 0;
             transform: scale(0.985) translateY(6px);
             pointer-events: none;
@@ -112,6 +313,370 @@
             opacity: 1;
             transform: scale(1) translateY(0);
             pointer-events: auto;
+        }
+
+        /* =====================================================================
+           2. HEADER DELLA PRIMA SEZIONE DEL MENÙ (HOME - PAGE 0)
+           - In alto a sinistra: tastino profilo
+           - In alto a destra: pill fidanzamento (giorni calcolati + calendario) + streak icona
+           ===================================================================== */
+        .home-top-bar {
+            width: 100%;
+            max-width: 440px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            position: relative;
+            z-index: 20;
+        }
+
+        .profile-trigger-btn {
+            width: 46px;
+            height: 46px;
+            border-radius: 9999px;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--accent-crimson);
+            flex-shrink: 0;
+            transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
+        }
+
+        .profile-trigger-btn:active {
+            transform: scale(0.9);
+        }
+
+        .profile-trigger-btn svg {
+            width: 22px;
+            height: 22px;
+        }
+
+        .top-right-status-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-left: auto;
+        }
+
+        .anniversary-pill-btn {
+            height: 40px;
+            padding: 0 13px;
+            border-radius: 9999px;
+            border: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--text-burgundy);
+            font-size: 0.84rem;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            transition: transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
+        }
+
+        .anniversary-pill-btn:active {
+            transform: scale(0.94);
+        }
+
+        .anniversary-heart {
+            color: #FF2D78;
+            font-size: 0.92rem;
+            line-height: 1;
+            filter: drop-shadow(0 1px 4px rgba(255, 45, 120, 0.3));
+        }
+
+        .anniversary-days-num {
+            font-weight: 800;
+            color: var(--accent-crimson);
+        }
+
+        .streak-badge-btn {
+            height: 40px;
+            min-width: 56px;
+            padding: 0 11px;
+            border-radius: 9999px;
+            border: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            color: var(--text-burgundy);
+            font-size: 0.84rem;
+            font-weight: 800;
+            transition: transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .streak-badge-btn:active {
+            transform: scale(0.94);
+        }
+
+        .streak-flame-svg {
+            width: 18px;
+            height: 18px;
+            color: #FF5A36;
+            flex-shrink: 0;
+            filter: drop-shadow(0 1px 4px rgba(255, 90, 54, 0.28));
+        }
+
+        /* Piccolo spazio / popover stile blu-vetro per impostare il giorno di fidanzamento */
+        .anniversary-popover {
+            position: absolute;
+            top: 50px;
+            right: 0;
+            width: min(292px, calc(100vw - 2rem));
+            border-radius: 24px;
+            padding: 14px;
+            z-index: 40;
+            opacity: 0;
+            transform: translateY(-8px) scale(0.95);
+            pointer-events: none;
+            transition:
+                opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 0.28s cubic-bezier(0.34, 1.36, 0.64, 1);
+
+            /* Rifrazione azzurra/vetrosa ispirata al riquadro della foto */
+            background: linear-gradient(
+                155deg,
+                rgba(224, 244, 255, 0.86) 0%,
+                rgba(205, 232, 255, 0.68) 55%,
+                rgba(235, 245, 255, 0.82) 100%
+            );
+            backdrop-filter: blur(26px) saturate(200%);
+            -webkit-backdrop-filter: blur(26px) saturate(200%);
+            border-top: 1.5px solid rgba(255, 255, 255, 0.96);
+            border-left: 1px solid rgba(255, 255, 255, 0.78);
+            border-right: 1px solid rgba(255, 255, 255, 0.55);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.45);
+            box-shadow:
+                0 16px 34px rgba(32, 86, 148, 0.18),
+                0 4px 12px rgba(32, 86, 148, 0.1),
+                inset 0 1.5px 2px rgba(255, 255, 255, 1);
+        }
+
+        .anniversary-popover.is-open {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            pointer-events: auto;
+        }
+
+        .popover-label {
+            font-size: 0.78rem;
+            font-weight: 800;
+            color: #1B4978;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        .popover-date-input {
+            width: 100%;
+            height: 40px;
+            border-radius: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            background: rgba(255, 255, 255, 0.76);
+            padding: 0 12px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: #163B63;
+            outline: none;
+            user-select: auto;
+            -webkit-user-select: auto;
+        }
+
+        .popover-actions {
+            margin-top: 10px;
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        .popover-save-btn {
+            border: none;
+            border-radius: 9999px;
+            padding: 7px 14px;
+            font-size: 0.78rem;
+            font-weight: 800;
+            color: #FFFFFF;
+            background: linear-gradient(135deg, #2575FC 0%, #4FACFE 100%);
+            box-shadow: 0 6px 14px rgba(37, 117, 252, 0.28);
+            cursor: pointer;
+        }
+
+        .popover-save-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* =====================================================================
+           3. FINESTRA PROFILO DA SINISTRA (SWIPE PER CHIUDERE)
+           ===================================================================== */
+        .profile-drawer-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 90;
+            background: rgba(74, 18, 39, 0.22);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.32s ease, visibility 0.32s ease;
+        }
+
+        .profile-drawer-backdrop.is-open {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .profile-drawer-panel {
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: min(88vw, 376px);
+            height: 100%;
+            z-index: 95;
+            padding: calc(1.4rem + env(safe-area-inset-top, 0px)) 1.35rem calc(1.6rem + env(safe-area-inset-bottom, 0px));
+            border-radius: 0 32px 32px 0;
+            transform: translateX(-100%);
+            transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            touch-action: pan-y;
+        }
+
+        .profile-drawer-panel.is-open {
+            transform: translateX(0);
+        }
+
+        .profile-drawer-panel.is-dragging {
+            transition: none;
+        }
+
+        .drawer-top-hint {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.5rem;
+        }
+
+        .drawer-swipe-pill {
+            width: 38px;
+            height: 5px;
+            border-radius: 9999px;
+            background: rgba(110, 30, 59, 0.2);
+        }
+
+        .drawer-close-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 9999px;
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            background: rgba(255, 255, 255, 0.55);
+            color: var(--text-burgundy);
+            font-size: 1rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .profile-center-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 14px;
+            margin-top: 0.4rem;
+        }
+
+        .profile-avatar-upload-label {
+            position: relative;
+            width: 112px;
+            height: 112px;
+            border-radius: 9999px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            background: linear-gradient(
+                155deg,
+                rgba(255, 255, 255, 0.88) 0%,
+                rgba(255, 214, 229, 0.62) 100%
+            );
+            border: 2px solid rgba(255, 255, 255, 0.98);
+            box-shadow:
+                0 12px 26px rgba(158, 11, 61, 0.16),
+                inset 0 2px 4px rgba(255, 255, 255, 1);
+            transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .profile-avatar-upload-label:active {
+            transform: scale(0.95);
+        }
+
+        .profile-avatar-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: none;
+        }
+
+        .profile-avatar-img.has-photo {
+            display: block;
+        }
+
+        .profile-avatar-placeholder {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            color: var(--accent-crimson);
+            font-size: 0.74rem;
+            font-weight: 700;
+        }
+
+        .profile-avatar-placeholder.is-hidden {
+            display: none;
+        }
+
+        .profile-photo-badge {
+            position: absolute;
+            bottom: 4px;
+            right: 4px;
+            width: 30px;
+            height: 30px;
+            border-radius: 9999px;
+            background: rgba(255, 255, 255, 0.92);
+            border: 1px solid rgba(255, 255, 255, 1);
+            box-shadow: 0 4px 10px rgba(110, 30, 59, 0.18);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--accent-crimson);
+            font-size: 0.85rem;
+        }
+
+        #profilePhotoInput {
+            display: none;
+        }
+
+        .profile-display-name {
+            font-size: 1.55rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: var(--text-burgundy);
+        }
+
+        .profile-swipe-caption {
+            font-size: 0.78rem;
+            color: rgba(110, 30, 59, 0.58);
+            text-align: center;
         }
 
         /* =====================================================================
@@ -141,7 +706,6 @@
             grid-template-columns: repeat(4, 1fr);
             align-items: center;
 
-            /* Effetto Liquid Glass */
             background: linear-gradient(
                 180deg,
                 rgba(255, 255, 255, 0.52) 0%,
@@ -151,7 +715,6 @@
             backdrop-filter: blur(28px) saturate(195%) contrast(105%);
             -webkit-backdrop-filter: blur(28px) saturate(195%) contrast(105%);
 
-            /* Riflessi vetro e bordi speculari */
             border-top: 1.5px solid rgba(255, 255, 255, 0.95);
             border-left: 1px solid rgba(255, 255, 255, 0.68);
             border-right: 1px solid rgba(255, 255, 255, 0.45);
@@ -164,7 +727,6 @@
                 inset 0 -3px 8px rgba(215, 115, 148, 0.14);
         }
 
-        /* Riflesso superiore morbido tipo lente liquida */
         .liquid-dock-bar::before {
             content: "";
             position: absolute;
@@ -182,7 +744,6 @@
             z-index: 1;
         }
 
-        /* Goccia Liquid Glass scorrevole dietro l'icona selezionata */
         .liquid-pill-indicator {
             position: absolute;
             top: 7px;
@@ -220,7 +781,6 @@
             scale: 1.08 0.93;
         }
 
-        /* Pulsante singola scheda */
         .dock-item-btn {
             position: relative;
             z-index: 3;
@@ -261,19 +821,105 @@
 </head>
 <body>
 
+    <!-- 1. SCHERMATA INIZIALE DI SCELTA ("SEI EMMA O ANDREA?") -->
+    <div id="welcomeGate" class="welcome-gate" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
+        <div class="welcome-card liquid-glass-surface">
+            <div class="welcome-badge">
+                <span>♥</span>
+                <span>Benvenuti</span>
+            </div>
+            <h1 id="welcomeTitle" class="welcome-title">Sei Emma o Andrea?</h1>
+            <p class="welcome-subtitle">Scegli il tuo profilo per entrare nell'app.</p>
+
+            <div class="who-grid">
+                <button type="button" class="who-choice-btn" data-user="Emma" aria-label="Sono Emma">
+                    <span class="who-avatar-ring">E</span>
+                    <span class="who-name">Emma</span>
+                </button>
+                <button type="button" class="who-choice-btn" data-user="Andrea" aria-label="Sono Andrea">
+                    <span class="who-avatar-ring">A</span>
+                    <span class="who-name">Andrea</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- Sfondo morbido per rifrazione vetro -->
     <div class="ambient-bg" aria-hidden="true">
         <div id="orbA" class="ambient-orb orb-a"></div>
         <div id="orbB" class="ambient-orb orb-b"></div>
     </div>
 
-    <!-- 4 Pagine vuote dell'app -->
+    <!-- 4 Pagine dell'app -->
     <main class="app-pages-stage">
-        <section id="appPage0" class="app-screen-page" data-page="0" aria-label="Home"></section>
+        <!-- Prima sezione del menù (Home - indice 0) -->
+        <section id="appPage0" class="app-screen-page" data-page="0" aria-label="Home">
+            <header class="home-top-bar">
+                <!-- Tastino profilo in alto a sinistra -->
+                <button type="button" id="openProfileBtn" class="profile-trigger-btn liquid-glass-surface" aria-label="Apri profilo">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <path fill-rule="evenodd" clip-rule="evenodd" d="M7.5 6a4.5 4.5 0 1 1 9 0 4.5 4.5 0 0 1-9 0ZM3.751 20.105a8.25 8.25 0 0 1 16.498 0 .75.75 0 0 1-.437.695A18.683 18.683 0 0 1 12 22.5c-2.786 0-5.433-.608-7.812-1.7a.75.75 0 0 1-.437-.695Z"/>
+                    </svg>
+                </button>
+
+                <!-- A destra: contatore giorni fidanzamento + icona streak -->
+                <div class="top-right-status-group">
+                    <button type="button" id="anniversaryBtn" class="anniversary-pill-btn liquid-glass-surface" aria-expanded="false" aria-controls="anniversaryPopover">
+                        <span class="anniversary-heart">♥</span>
+                        <span id="anniversaryDaysCount" class="anniversary-days-num">0</span>
+                        <span>days</span>
+                    </button>
+
+                    <button type="button" id="streakBtn" class="streak-badge-btn liquid-glass-surface" aria-label="Streak">
+                        <svg class="streak-flame-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path fill-rule="evenodd" clip-rule="evenodd" d="M12.963 2.286a.75.75 0 0 0-1.071-.136 9.742 9.742 0 0 0-3.539 6.176 7.547 7.547 0 0 1-1.705-1.715.75.75 0 0 0-1.152-.082A9 9 0 1 0 15.68 4.534a7.46 7.46 0 0 1-2.717-2.248ZM15.75 14.25a3.75 3.75 0 1 1-7.313-1.172c.628.465 1.35.81 2.133 1a.75.75 0 0 0 .884-.575 3.76 3.76 0 0 1 .936-1.778c.194.67.552 1.273 1.036 1.755a.75.75 0 0 0 1.278-.53c0-.508-.075-.998-.215-1.46a3.76 3.76 0 0 1 .265 2.76Z"/>
+                        </svg>
+                        <span id="streakCountValue">0</span>
+                    </button>
+                </div>
+
+                <!-- Piccolo spazio stile riquadro azzurro della foto per impostare il giorno di fidanzamento -->
+                <div id="anniversaryPopover" class="anniversary-popover" role="dialog" aria-label="Giorno di fidanzamento">
+                    <label for="anniversaryDateInput" class="popover-label">Giorno di fidanzamento</label>
+                    <input type="date" id="anniversaryDateInput" class="popover-date-input">
+                    <div class="popover-actions">
+                        <button type="button" id="saveAnniversaryBtn" class="popover-save-btn">Salva</button>
+                    </div>
+                </div>
+            </header>
+        </section>
+
         <section id="appPage1" class="app-screen-page" data-page="1" aria-label="Carte"></section>
         <section id="appPage2" class="app-screen-page is-active" data-page="2" aria-label="Cuore"></section>
         <section id="appPage3" class="app-screen-page" data-page="3" aria-label="Giochi"></section>
     </main>
+
+    <!-- Finestra profilo a scorrimento da sinistra -->
+    <div id="profileDrawerBackdrop" class="profile-drawer-backdrop" aria-hidden="true"></div>
+    <aside id="profileDrawerPanel" class="profile-drawer-panel liquid-glass-surface" aria-label="Profilo utente">
+        <div>
+            <div class="drawer-top-hint">
+                <span class="drawer-swipe-pill" aria-hidden="true"></span>
+                <button type="button" id="closeProfileBtn" class="drawer-close-btn" aria-label="Chiudi profilo">✕</button>
+            </div>
+
+            <div class="profile-center-box">
+                <label for="profilePhotoInput" class="profile-avatar-upload-label" title="Metti foto profilo">
+                    <img id="profileAvatarImg" class="profile-avatar-img" alt="Foto profilo">
+                    <div id="profileAvatarPlaceholder" class="profile-avatar-placeholder">
+                        <span style="font-size:1.5rem;">📷</span>
+                        <span>Foto</span>
+                    </div>
+                    <span class="profile-photo-badge" aria-hidden="true">+</span>
+                </label>
+                <input type="file" id="profilePhotoInput" accept="image/*">
+
+                <div id="profileDisplayName" class="profile-display-name">Emma</div>
+            </div>
+        </div>
+
+        <p class="profile-swipe-caption">Trascina verso sinistra per chiudere</p>
+    </aside>
 
     <!-- Menù in basso Liquid Glass -->
     <div class="liquid-dock-container">
@@ -313,26 +959,244 @@
     </div>
 
     <script>
+        const STORAGE_KEYS = {
+            selectedUser: 'loveApp_selectedUser_v1',
+            anniversaryDate: 'loveApp_anniversaryDate_v1',
+            streakActive: 'loveApp_streakActive_v1',
+            streakCount: 'loveApp_streakCount_v1',
+            profilePhotoPrefix: 'loveApp_profilePhoto_'
+        };
+
         const tabBtns = document.querySelectorAll('.dock-item-btn');
         const appPages = document.querySelectorAll('.app-screen-page');
         const liquidPill = document.getElementById('liquidPill');
         const orbA = document.getElementById('orbA');
         const orbB = document.getElementById('orbB');
 
+        const welcomeGate = document.getElementById('welcomeGate');
+        const whoChoiceBtns = document.querySelectorAll('.who-choice-btn');
+
+        const openProfileBtn = document.getElementById('openProfileBtn');
+        const closeProfileBtn = document.getElementById('closeProfileBtn');
+        const profileDrawerBackdrop = document.getElementById('profileDrawerBackdrop');
+        const profileDrawerPanel = document.getElementById('profileDrawerPanel');
+        const profilePhotoInput = document.getElementById('profilePhotoInput');
+        const profileAvatarImg = document.getElementById('profileAvatarImg');
+        const profileAvatarPlaceholder = document.getElementById('profileAvatarPlaceholder');
+        const profileDisplayName = document.getElementById('profileDisplayName');
+
+        const anniversaryBtn = document.getElementById('anniversaryBtn');
+        const anniversaryPopover = document.getElementById('anniversaryPopover');
+        const anniversaryDateInput = document.getElementById('anniversaryDateInput');
+        const saveAnniversaryBtn = document.getElementById('saveAnniversaryBtn');
+        const anniversaryDaysCount = document.getElementById('anniversaryDaysCount');
+        const streakCountValue = document.getElementById('streakCountValue');
+
         let activeTab = 2; // Parte selezionato sul Cuore come nella foto
         let pillStretchTimeout = null;
+        let currentUser = localStorage.getItem(STORAGE_KEYS.selectedUser) || 'Emma';
 
-        function softVibrate() {
+        function softVibrate(ms = 15) {
             try {
-                if (navigator.vibrate) navigator.vibrate(15);
+                if (navigator.vibrate) navigator.vibrate(ms);
             } catch (e) {}
         }
 
+        // --- 1. PRIMO ACCESSO: SEI EMMA O ANDREA? ---
+        function applyUserIdentity(userName) {
+            currentUser = (userName === 'Andrea') ? 'Andrea' : 'Emma';
+            localStorage.setItem(STORAGE_KEYS.selectedUser, currentUser);
+            profileDisplayName.textContent = currentUser;
+            loadProfilePhotoForUser(currentUser);
+        }
+
+        function initWelcomeGate() {
+            const savedUser = localStorage.getItem(STORAGE_KEYS.selectedUser);
+            if (savedUser === 'Emma' || savedUser === 'Andrea') {
+                applyUserIdentity(savedUser);
+                welcomeGate.classList.add('is-dismissed');
+            } else {
+                applyUserIdentity('Emma');
+            }
+        }
+
+        whoChoiceBtns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const chosen = btn.getAttribute('data-user');
+                btn.classList.add('is-picked');
+                softVibrate(20);
+                applyUserIdentity(chosen);
+
+                setTimeout(() => {
+                    welcomeGate.classList.add('is-dismissed');
+                }, 140);
+            });
+        });
+
+        // --- 2. GIORNI DI FIDANZAMENTO + POPOVER CALENDARIO ---
+        function calculateDaysSince(dateStr) {
+            if (!dateStr) return 0;
+            const parts = dateStr.split('-');
+            if (parts.length !== 3) return 0;
+            const year = parseInt(parts[0], 10);
+            const month = parseInt(parts[1], 10) - 1;
+            const day = parseInt(parts[2], 10);
+
+            const startUtc = Date.UTC(year, month, day);
+            const now = new Date();
+            const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+
+            const diffDays = Math.floor((todayUtc - startUtc) / 86400000);
+            return diffDays > 0 ? diffDays : 0;
+        }
+
+        function refreshAnniversaryDisplay() {
+            const savedDate = localStorage.getItem(STORAGE_KEYS.anniversaryDate) || '';
+            anniversaryDateInput.value = savedDate;
+            anniversaryDaysCount.textContent = String(calculateDaysSince(savedDate));
+        }
+
+        function toggleAnniversaryPopover(forceState) {
+            const shouldOpen = typeof forceState === 'boolean'
+                ? forceState
+                : !anniversaryPopover.classList.contains('is-open');
+            anniversaryPopover.classList.toggle('is-open', shouldOpen);
+            anniversaryBtn.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+            softVibrate(12);
+        }
+
+        anniversaryBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleAnniversaryPopover();
+        });
+
+        saveAnniversaryBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const chosenDate = anniversaryDateInput.value;
+            if (chosenDate) {
+                localStorage.setItem(STORAGE_KEYS.anniversaryDate, chosenDate);
+            } else {
+                localStorage.removeItem(STORAGE_KEYS.anniversaryDate);
+            }
+            refreshAnniversaryDisplay();
+            toggleAnniversaryPopover(false);
+            softVibrate(18);
+        });
+
+        anniversaryPopover.addEventListener('click', (e) => {
+            e.stopPropagation();
+        });
+
+        document.addEventListener('click', () => {
+            if (anniversaryPopover.classList.contains('is-open')) {
+                toggleAnniversaryPopover(false);
+            }
+        });
+
+        // --- 3. STREAK (ATTIVATA SOLO QUANDO SI FARA L'AZIONE IN FUTURO) ---
+        function refreshStreakDisplay() {
+            const isActivated = localStorage.getItem(STORAGE_KEYS.streakActive) === 'true';
+            const savedCount = parseInt(localStorage.getItem(STORAGE_KEYS.streakCount) || '0', 10);
+            streakCountValue.textContent = isActivated ? String(Math.max(1, savedCount)) : '0';
+        }
+
+        // --- 4. FINESTRA PROFILO DA SINISTRA CON SWIPE PER CHIUDERE ---
+        let isDrawerOpen = false;
+        let dragStartX = 0;
+        let currentDragX = 0;
+        let isDraggingDrawer = false;
+
+        function openProfileDrawer() {
+            isDrawerOpen = true;
+            profileDrawerPanel.classList.remove('is-dragging');
+            profileDrawerPanel.style.transform = '';
+            profileDrawerBackdrop.classList.add('is-open');
+            profileDrawerPanel.classList.add('is-open');
+            softVibrate(15);
+        }
+
+        function closeProfileDrawer() {
+            isDrawerOpen = false;
+            isDraggingDrawer = false;
+            profileDrawerPanel.classList.remove('is-dragging');
+            profileDrawerPanel.style.transform = '';
+            profileDrawerPanel.classList.remove('is-open');
+            profileDrawerBackdrop.classList.remove('is-open');
+            softVibrate(12);
+        }
+
+        openProfileBtn.addEventListener('click', openProfileDrawer);
+        closeProfileBtn.addEventListener('click', closeProfileDrawer);
+        profileDrawerBackdrop.addEventListener('click', closeProfileDrawer);
+
+        profileDrawerPanel.addEventListener('touchstart', (e) => {
+            if (!isDrawerOpen || !e.touches || e.touches.length === 0) return;
+            dragStartX = e.touches[0].clientX;
+            currentDragX = dragStartX;
+            isDraggingDrawer = true;
+            profileDrawerPanel.classList.add('is-dragging');
+        }, { passive: true });
+
+        profileDrawerPanel.addEventListener('touchmove', (e) => {
+            if (!isDraggingDrawer || !e.touches || e.touches.length === 0) return;
+            currentDragX = e.touches[0].clientX;
+            const deltaX = Math.min(0, currentDragX - dragStartX);
+            profileDrawerPanel.style.transform = `translateX(${deltaX}px)`;
+        }, { passive: true });
+
+        profileDrawerPanel.addEventListener('touchend', () => {
+            if (!isDraggingDrawer) return;
+            isDraggingDrawer = false;
+            const deltaX = currentDragX - dragStartX;
+            const panelWidth = profileDrawerPanel.offsetWidth || 300;
+            profileDrawerPanel.classList.remove('is-dragging');
+
+            if (deltaX < -panelWidth * 0.28) {
+                closeProfileDrawer();
+            } else {
+                profileDrawerPanel.style.transform = 'translateX(0)';
+            }
+        });
+
+        function loadProfilePhotoForUser(userName) {
+            const photoData = localStorage.getItem(STORAGE_KEYS.profilePhotoPrefix + userName);
+            if (photoData) {
+                profileAvatarImg.src = photoData;
+                profileAvatarImg.classList.add('has-photo');
+                profileAvatarPlaceholder.classList.add('is-hidden');
+            } else {
+                profileAvatarImg.removeAttribute('src');
+                profileAvatarImg.classList.remove('has-photo');
+                profileAvatarPlaceholder.classList.remove('is-hidden');
+            }
+        }
+
+        profilePhotoInput.addEventListener('change', (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const dataUrl = ev.target && ev.target.result;
+                if (typeof dataUrl === 'string') {
+                    try {
+                        localStorage.setItem(STORAGE_KEYS.profilePhotoPrefix + currentUser, dataUrl);
+                    } catch (err) {}
+                    loadProfilePhotoForUser(currentUser);
+                    softVibrate(18);
+                }
+            };
+            reader.readAsDataURL(file);
+        });
+
+        // --- NAVIGAZIONE DOCK LIQUID GLASS ---
         function goToAppPage(index) {
             if (index === activeTab) return;
             activeTab = index;
 
-            // Effetto goccia elastica Liquid Glass
+            if (index !== 0 && anniversaryPopover.classList.contains('is-open')) {
+                toggleAnniversaryPopover(false);
+            }
+
             liquidPill.classList.add('is-stretching');
             clearTimeout(pillStretchTimeout);
             pillStretchTimeout = setTimeout(() => {
@@ -351,7 +1215,6 @@
                 page.classList.toggle('is-active', idx === index);
             });
 
-            // Sposta leggermente i riflessi ambientali dietro al vetro
             const orbOffsets = [
                 ['0px, 0px', '0px, 0px'],
                 ['26px, -10px', '-22px, 12px'],
@@ -363,7 +1226,7 @@
                 orbB.style.transform = `translate(${orbOffsets[index][1]})`;
             }
 
-            softVibrate();
+            softVibrate(15);
         }
 
         tabBtns.forEach((btn) => {
@@ -372,6 +1235,11 @@
                 goToAppPage(idx);
             });
         });
+
+        // Inizializzazione
+        initWelcomeGate();
+        refreshAnniversaryDisplay();
+        refreshStreakDisplay();
 
         // Registrazione Service Worker PWA
         if ('serviceWorker' in navigator) {
