@@ -315,7 +315,9 @@
             inset: 0;
             width: 100%;
             height: 100%;
-            padding: calc(0.85rem + env(safe-area-inset-top, 0px)) 1rem calc(6.8rem + env(safe-area-inset-bottom, 0px));
+            overflow-y: auto;
+            scrollbar-width: none;
+            padding: calc(0.85rem + env(safe-area-inset-top, 0px)) 1rem calc(7.1rem + env(safe-area-inset-bottom, 0px));
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -326,6 +328,10 @@
             transition:
                 opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1),
                 transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .app-screen-page::-webkit-scrollbar {
+            display: none;
         }
 
         .app-screen-page.is-active {
@@ -934,6 +940,489 @@
             word-break: break-word;
             user-select: text;
             -webkit-user-select: text;
+        }
+
+
+        /* =====================================================================
+           SEZIONE "DAILY SPARK" (COPIA ESATTA DELLA FOTO IN STILE LIQUID GLASS)
+           ===================================================================== */
+        .daily-spark-section {
+            width: 100%;
+            max-width: 368px;
+            margin-top: 1.35rem;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .daily-spark-section.is-hidden-spark {
+            display: none;
+        }
+
+        .daily-spark-heading {
+            font-size: 1.05rem;
+            font-weight: 800;
+            letter-spacing: -0.015em;
+            color: var(--ink-color);
+            padding-left: 2px;
+        }
+
+        .daily-spark-card {
+            position: relative;
+            width: 100%;
+            border-radius: 26px;
+            padding: 16px 18px 15px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 186px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+
+            background: linear-gradient(
+                135deg,
+                color-mix(in srgb, var(--primary-color) 62%, rgba(255, 255, 255, 0.42)) 0%,
+                color-mix(in srgb, var(--secondary-color) 52%, rgba(255, 255, 255, 0.32)) 52%,
+                color-mix(in srgb, var(--primary-color) 48%, color-mix(in srgb, var(--secondary-color) 42%, rgba(255, 255, 255, 0.38))) 100%
+            );
+            backdrop-filter: blur(26px) saturate(195%) contrast(105%);
+            -webkit-backdrop-filter: blur(26px) saturate(195%) contrast(105%);
+            border-top: 1.5px solid rgba(255, 255, 255, 0.92);
+            border-left: 1px solid rgba(255, 255, 255, 0.68);
+            border-right: 1px solid rgba(255, 255, 255, 0.48);
+            border-bottom: 1.5px solid color-mix(in srgb, var(--secondary-color) 42%, rgba(255, 255, 255, 0.45));
+            box-shadow:
+                0 16px 34px color-mix(in srgb, var(--secondary-color) 22%, transparent),
+                0 4px 12px color-mix(in srgb, var(--secondary-color) 12%, transparent),
+                inset 0 1.5px 2px rgba(255, 255, 255, 0.94),
+                inset 0 -3px 10px color-mix(in srgb, var(--secondary-color) 18%, transparent);
+        }
+
+        .daily-spark-card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 14px;
+            right: 14px;
+            height: 34px;
+            border-radius: 0 0 999px 999px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0) 100%);
+            pointer-events: none;
+        }
+
+        .daily-spark-card:active {
+            transform: scale(0.985);
+        }
+
+        .spark-timer-row {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.68rem;
+            font-weight: 800;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            color: var(--ink-color);
+            opacity: 0.82;
+        }
+
+        .spark-timer-row svg {
+            width: 13px;
+            height: 13px;
+            flex-shrink: 0;
+        }
+
+        .spark-question-text {
+            margin: 12px 0 16px;
+            font-size: 1.24rem;
+            line-height: 1.26;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: var(--ink-color);
+            word-break: break-word;
+        }
+
+        .spark-bottom-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .spark-mini-avatars {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .spark-mini-avatar {
+            position: relative;
+            width: 30px;
+            height: 30px;
+            border-radius: 9999px;
+            border: 1.5px solid rgba(255, 255, 255, 0.95);
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.92), color-mix(in srgb, var(--primary-color) 45%, #FFFFFF));
+            color: var(--ink-color);
+            font-size: 0.72rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.14);
+            opacity: 0.52;
+            transition: opacity 0.28s ease, transform 0.28s ease, box-shadow 0.28s ease;
+        }
+
+        .spark-mini-avatar.has-answered {
+            opacity: 1;
+            box-shadow:
+                0 0 0 2px color-mix(in srgb, var(--secondary-color) 65%, #FFFFFF),
+                0 4px 10px rgba(0, 0, 0, 0.18);
+        }
+
+        .spark-mini-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: none;
+        }
+
+        .spark-mini-avatar img.has-photo {
+            display: block;
+        }
+
+        .spark-answer-btn {
+            height: 34px;
+            padding: 0 15px;
+            border-radius: 9999px;
+            border: 1px solid rgba(255, 255, 255, 0.78);
+            background: color-mix(in srgb, var(--secondary-color) 32%, rgba(25, 16, 24, 0.34));
+            backdrop-filter: blur(14px) saturate(180%);
+            -webkit-backdrop-filter: blur(14px) saturate(180%);
+            box-shadow:
+                0 6px 14px rgba(0, 0, 0, 0.14),
+                inset 0 1px 1.5px rgba(255, 255, 255, 0.65);
+            color: #FFFFFF;
+            font-size: 0.73rem;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+            transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.22s ease;
+        }
+
+        .spark-answer-btn:active {
+            transform: scale(0.94);
+        }
+
+        /* =====================================================================
+           FINESTRA CONVERSAZIONE DAILY SPARK STILE WHATSAPP LIQUID GLASS
+           ===================================================================== */
+        .spark-chat-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 118;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            padding: calc(1rem + env(safe-area-inset-top, 0px)) 0.75rem calc(0.85rem + env(safe-area-inset-bottom, 0px));
+            background: rgba(34, 10, 20, 0.36);
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition: opacity 0.26s ease, visibility 0.26s ease;
+        }
+
+        .spark-chat-modal.is-open {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+        }
+
+        .spark-chat-sheet {
+            width: 100%;
+            max-width: 420px;
+            height: min(84dvh, 660px);
+            border-radius: 30px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transform: translateY(28px) scale(0.97);
+            transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+
+            background: linear-gradient(
+                165deg,
+                rgba(255, 255, 255, 0.88) 0%,
+                color-mix(in srgb, var(--primary-color) 36%, rgba(255, 255, 255, 0.72)) 55%,
+                color-mix(in srgb, var(--bg-pink) 86%, #FFFFFF) 100%
+            );
+            backdrop-filter: blur(28px) saturate(200%);
+            -webkit-backdrop-filter: blur(28px) saturate(200%);
+            border-top: 1.5px solid rgba(255, 255, 255, 0.98);
+            border-left: 1px solid rgba(255, 255, 255, 0.82);
+            border-right: 1px solid color-mix(in srgb, var(--secondary-color) 42%, rgba(255, 255, 255, 0.6));
+            border-bottom: 1.5px solid color-mix(in srgb, var(--secondary-color) 48%, rgba(255, 255, 255, 0.5));
+            box-shadow:
+                0 22px 48px color-mix(in srgb, var(--secondary-color) 28%, transparent),
+                inset 0 1.5px 2px rgba(255, 255, 255, 1);
+        }
+
+        .spark-chat-modal.is-open .spark-chat-sheet {
+            transform: translateY(0) scale(1);
+        }
+
+        .spark-chat-header {
+            padding: 14px 16px 12px;
+            border-bottom: 1px solid color-mix(in srgb, var(--secondary-color) 22%, rgba(255, 255, 255, 0.7));
+            background: rgba(255, 255, 255, 0.42);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .spark-chat-top-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .spark-chat-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.78rem;
+            font-weight: 800;
+            color: var(--ink-color);
+        }
+
+        .spark-ai-pill {
+            padding: 2px 8px;
+            border-radius: 9999px;
+            background: color-mix(in srgb, var(--secondary-color) 22%, rgba(255, 255, 255, 0.85));
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            font-size: 0.66rem;
+            font-weight: 800;
+            color: var(--ink-color);
+        }
+
+        .spark-chat-question-banner {
+            padding: 10px 12px;
+            border-radius: 18px;
+            background: linear-gradient(
+                145deg,
+                color-mix(in srgb, var(--primary-color) 42%, rgba(255, 255, 255, 0.78)),
+                color-mix(in srgb, var(--secondary-color) 26%, rgba(255, 255, 255, 0.65))
+            );
+            border: 1px solid rgba(255, 255, 255, 0.92);
+            font-size: 0.94rem;
+            font-weight: 800;
+            line-height: 1.32;
+            color: var(--ink-color);
+        }
+
+        .spark-chat-status-strip {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.71rem;
+            font-weight: 700;
+            color: var(--ink-soft);
+        }
+
+        .spark-chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 14px 13px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .spark-empty-state {
+            margin: auto;
+            text-align: center;
+            max-width: 260px;
+            padding: 16px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.56);
+            border: 1px solid rgba(255, 255, 255, 0.88);
+            color: var(--ink-soft);
+            font-size: 0.82rem;
+            font-weight: 600;
+            line-height: 1.4;
+        }
+
+        .wa-msg-row {
+            display: flex;
+            align-items: flex-end;
+            gap: 7px;
+            max-width: 84%;
+            animation: waBubbleIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        @keyframes waBubbleIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px) scale(0.96);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .wa-msg-row.is-mine {
+            align-self: flex-end;
+            flex-direction: row-reverse;
+        }
+
+        .wa-msg-row.is-theirs {
+            align-self: flex-start;
+        }
+
+        .wa-msg-avatar {
+            width: 26px;
+            height: 26px;
+            border-radius: 9999px;
+            overflow: hidden;
+            flex-shrink: 0;
+            border: 1.5px solid #FFFFFF;
+            background: linear-gradient(135deg, #FFFFFF, color-mix(in srgb, var(--primary-color) 48%, #FFFFFF));
+            color: var(--ink-color);
+            font-size: 0.68rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+        }
+
+        .wa-msg-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .wa-bubble {
+            position: relative;
+            padding: 9px 12px 7px;
+            border-radius: 18px;
+            box-shadow:
+                0 4px 14px color-mix(in srgb, var(--secondary-color) 14%, rgba(0, 0, 0, 0.06)),
+                inset 0 1px 1.5px rgba(255, 255, 255, 0.88);
+            word-break: break-word;
+            user-select: text;
+            -webkit-user-select: text;
+        }
+
+        .wa-msg-row.is-mine .wa-bubble {
+            border-bottom-right-radius: 5px;
+            background: linear-gradient(
+                145deg,
+                color-mix(in srgb, var(--secondary-color) 84%, #FFFFFF 12%) 0%,
+                var(--secondary-color) 100%
+            );
+            border: 1px solid rgba(255, 255, 255, 0.72);
+            color: #FFFFFF;
+        }
+
+        .wa-msg-row.is-theirs .wa-bubble {
+            border-bottom-left-radius: 5px;
+            background: rgba(255, 255, 255, 0.88);
+            border: 1px solid rgba(255, 255, 255, 0.98);
+            color: #1C1C1E;
+        }
+
+        .wa-sender-tag {
+            display: block;
+            font-size: 0.67rem;
+            font-weight: 800;
+            margin-bottom: 2px;
+            opacity: 0.82;
+        }
+
+        .wa-msg-row.is-theirs .wa-sender-tag {
+            color: var(--secondary-color);
+        }
+
+        .wa-msg-text {
+            font-size: 0.88rem;
+            font-weight: 500;
+            line-height: 1.38;
+            white-space: pre-wrap;
+        }
+
+        .wa-msg-meta {
+            margin-top: 3px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 4px;
+            font-size: 0.63rem;
+            font-weight: 700;
+            opacity: 0.76;
+        }
+
+        .spark-chat-composer {
+            padding: 10px 12px;
+            border-top: 1px solid color-mix(in srgb, var(--secondary-color) 20%, rgba(255, 255, 255, 0.72));
+            background: rgba(255, 255, 255, 0.56);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .spark-chat-input {
+            flex: 1;
+            height: 42px;
+            border-radius: 9999px;
+            border: 1.5px solid color-mix(in srgb, var(--secondary-color) 42%, rgba(255, 255, 255, 0.95));
+            background: rgba(255, 255, 255, 0.9);
+            padding: 0 15px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: #1C1C1E;
+            outline: none;
+            user-select: auto;
+            -webkit-user-select: auto;
+        }
+
+        .spark-chat-send-btn {
+            width: 42px;
+            height: 42px;
+            border-radius: 9999px;
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            background: linear-gradient(135deg, var(--secondary-color) 0%, color-mix(in srgb, var(--secondary-color) 76%, #000000 18%) 100%);
+            color: #FFFFFF;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            box-shadow: 0 6px 14px color-mix(in srgb, var(--secondary-color) 32%, transparent);
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .spark-chat-send-btn:active {
+            transform: scale(0.92);
+        }
+
+        .spark-chat-send-btn svg {
+            width: 19px;
+            height: 19px;
+            transform: translateX(1px);
         }
 
         /* =====================================================================
@@ -1697,9 +2186,45 @@
                         <input type="text" id="thoughtTextInput" class="thought-text-input" maxlength="240" placeholder="Scrivi il tuo pensiero...">
                         <button type="button" id="saveThoughtBtn" class="thought-save-btn">Salva</button>
                     </div>
-                    <span class="thought-hint-note">La fiamma si accende quando entrambi mettete il pensiero entro mezzanotte.</span>
+                    <span class="thought-hint-note">La fiamma si accende quando entrambi scrivete un pensiero o rispondete al Daily Spark.</span>
                 </div>
             </div>
+            <!-- Sezione cerchiata nella foto: Daily Spark con domanda AI giornaliera, timer, mini avatar e tasto ANSWER > (senza cuore in alto a destra) -->
+            <section id="dailySparkSection" class="daily-spark-section" aria-labelledby="dailySparkTitle">
+                <h2 id="dailySparkTitle" class="daily-spark-heading">Daily Spark</h2>
+
+                <div id="dailySparkCard" class="daily-spark-card" role="button" tabindex="0" aria-label="Apri domanda del giorno Daily Spark">
+                    <div class="spark-timer-row">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                            <circle cx="12" cy="12" r="9"></circle>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"></path>
+                        </svg>
+                        <span id="sparkCountdownText">NEXT IN 00:00:00</span>
+                    </div>
+
+                    <p id="sparkQuestionText" class="spark-question-text">
+                        Se dovessimo pianificare insieme un grande rischio nella vita, come decideremmo?
+                    </p>
+
+                    <div class="spark-bottom-row">
+                        <div class="spark-mini-avatars" aria-label="Stato risposte">
+                            <div id="sparkMiniEmma" class="spark-mini-avatar" title="Emma">
+                                <img id="sparkMiniImgEmma" alt="Emma">
+                                <span id="sparkMiniInitialEmma">E</span>
+                            </div>
+                            <div id="sparkMiniAndrea" class="spark-mini-avatar" title="Andrea">
+                                <img id="sparkMiniImgAndrea" alt="Andrea">
+                                <span id="sparkMiniInitialAndrea">A</span>
+                            </div>
+                        </div>
+
+                        <button type="button" id="sparkAnswerBtn" class="spark-answer-btn">
+                            <span>ANSWER</span>
+                            <span aria-hidden="true">&rsaquo;</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
         </section>
 
         <section id="appPage1" class="app-screen-page" data-page="1" aria-label="Carte"></section>
@@ -1720,6 +2245,39 @@
             <p id="fullThoughtBody" class="full-thought-body"></p>
         </div>
     </div>
+    <!-- Finestra conversazione Daily Spark stile WhatsApp Liquid Glass -->
+    <div id="sparkChatModal" class="spark-chat-modal" role="dialog" aria-modal="true" aria-labelledby="sparkChatTitle">
+        <div class="spark-chat-sheet">
+            <div class="spark-chat-header">
+                <div class="spark-chat-top-bar">
+                    <div class="spark-chat-badge">
+                        <span id="sparkChatTitle">Daily Spark</span>
+                        <span class="spark-ai-pill">Domanda AI del giorno</span>
+                    </div>
+                    <button type="button" id="closeSparkChatBtn" class="vignette-close-btn" aria-label="Chiudi conversazione">✕</button>
+                </div>
+
+                <div id="sparkChatQuestionBanner" class="spark-chat-question-banner"></div>
+
+                <div class="spark-chat-status-strip">
+                    <span id="sparkChatStreakHint">Rispondete entrambi per accendere la streak</span>
+                    <span id="sparkChatTimerMini">00:00:00</span>
+                </div>
+            </div>
+
+            <div id="sparkChatMessages" class="spark-chat-messages" aria-live="polite"></div>
+
+            <form id="sparkChatForm" class="spark-chat-composer">
+                <input type="text" id="sparkChatInput" class="spark-chat-input" maxlength="500" placeholder="Scrivi il tuo punto di vista..." autocomplete="off">
+                <button type="submit" class="spark-chat-send-btn" aria-label="Invia risposta">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M3.478 2.404a.75.75 0 0 0-.926.941l2.432 7.905H13.5a.75.75 0 0 1 0 1.5H4.984l-2.432 7.905a.75.75 0 0 0 .926.94 60.519 60.519 0 0 0 18.445-8.986.75.75 0 0 0 0-1.218A60.517 60.517 0 0 0 3.478 2.404Z"/>
+                    </svg>
+                </button>
+            </form>
+        </div>
+    </div>
+
 
     <!-- Finestra profilo a scorrimento da sinistra -->
     <div id="profileDrawerBackdrop" class="profile-drawer-backdrop" aria-hidden="true"></div>
@@ -1858,6 +2416,7 @@
             profilePhotoPrefix: 'loveApp_profilePhoto_',
             thoughtTextPrefix: 'loveApp_thoughtText_v2_',
             thoughtDatePrefix: 'loveApp_thoughtDate_v2_',
+            sparkMessagesPrefix: 'loveApp_sparkChat_v1_',
             primaryColor: 'loveApp_primaryColor_v1',
             secondaryColor: 'loveApp_secondaryColor_v1',
             inkMode: 'loveApp_inkMode_v1'
@@ -2303,6 +2862,279 @@
             }
         }
 
+        // =====================================================================
+        // INTELLIGENZA ARTIFICIALE DAILY SPARK (DOMANDA DIVERSA OGNI GIORNO)
+        // =====================================================================
+        const dailySparkSection = document.getElementById('dailySparkSection');
+        const dailySparkCard = document.getElementById('dailySparkCard');
+        const sparkCountdownText = document.getElementById('sparkCountdownText');
+        const sparkQuestionText = document.getElementById('sparkQuestionText');
+        const sparkAnswerBtn = document.getElementById('sparkAnswerBtn');
+        const sparkMiniEmma = document.getElementById('sparkMiniEmma');
+        const sparkMiniAndrea = document.getElementById('sparkMiniAndrea');
+        const sparkMiniImgEmma = document.getElementById('sparkMiniImgEmma');
+        const sparkMiniImgAndrea = document.getElementById('sparkMiniImgAndrea');
+        const sparkMiniInitialEmma = document.getElementById('sparkMiniInitialEmma');
+        const sparkMiniInitialAndrea = document.getElementById('sparkMiniInitialAndrea');
+
+        const sparkChatModal = document.getElementById('sparkChatModal');
+        const closeSparkChatBtn = document.getElementById('closeSparkChatBtn');
+        const sparkChatQuestionBanner = document.getElementById('sparkChatQuestionBanner');
+        const sparkChatStreakHint = document.getElementById('sparkChatStreakHint');
+        const sparkChatTimerMini = document.getElementById('sparkChatTimerMini');
+        const sparkChatMessages = document.getElementById('sparkChatMessages');
+        const sparkChatForm = document.getElementById('sparkChatForm');
+        const sparkChatInput = document.getElementById('sparkChatInput');
+
+        const AI_DAILY_SPARK_QUESTIONS = [
+            "Se dovessimo pianificare insieme un grande rischio nella vita, come decideremmo?",
+            "Qual è una cosa su cui siamo diversi ma che secondo te ci rende una squadra più forte?",
+            "Quando abbiamo un'opinione opposta su una scelta importante, qual è il modo migliore per venirci incontro?",
+            "Se potessimo cambiare una piccola abitudine della nostra quotidianità da domani, quale sceglieresti e perché?",
+            "In che momento ti senti più ascoltato/a e capito/a dall'altro?",
+            "Se dovessimo scegliere tra stabilità totale e un'avventura improvvisa all'estero, da che parte penderesti?",
+            "Qual è una paura sul futuro che raramente dici ad alta voce ma che vorresti condividere?",
+            "Cosa significa per te 'sentirsi a casa' quando siamo insieme?",
+            "Se tra cinque anni guardassimo indietro a oggi, di quale nostra scelta vorresti andare più fiero/a?",
+            "Quando uno dei due ha una giornata storta, preferisci ricevere consigli pratici o solo presenza e ascolto?",
+            "Qual è un compromesso che per te è facile fare per amore e uno su cui invece fai più fatica?",
+            "Se avessimo un weekend completamente libero senza telefono né impegni, come lo organizzeresti?",
+            "Qual è il ricordo più semplice ma più prezioso che abbiamo costruito finora?",
+            "Cosa pensi che l'altro sottovaluti del proprio carattere e che invece tu ammiri tantissimo?",
+            "Se dovessimo prendere una decisione difficile in 10 minuti, chi di noi seguirebbe l'istinto e chi la logica?",
+            "Qual è una tradizione tutta nostra che vorresti mantenere per tutta la vita?",
+            "In quale situazione ti sei accorto/a che il nostro modo di vedere le cose si completa a vicenda?",
+            "Se potessimo teletrasportarci stasera in qualsiasi posto del mondo per parlare due ore, dove mi porteresti?",
+            "Qual è la cosa più importante che hai imparato su te stesso/a da quando stiamo insieme?",
+            "Quando immagini la nostra casa ideale, qual è il dettaglio a cui non rinunceresti mai?",
+            "Come capisci subito che l'altro ha bisogno di affetto anche se non lo chiede?",
+            "Se dovessimo scrivere una regola d'oro per superare qualsiasi discussione, quale sarebbe?",
+            "Qual è un sogno nel cassetto che vorresti provare a realizzare insieme nei prossimi due anni?",
+            "Preferisci pianificare ogni dettaglio di un viaggio o partire lasciando spazio all'improvvisazione?",
+            "Qual è un gesto quotidiano dell'altro che ti fa pensare 'sono fortunato/a ad averti'?",
+            "Se potessimo rivivere un solo giorno passato insieme esattamente com'è stato, quale sceglieresti?",
+            "Cosa rende una conversazione tra noi davvero speciale rispetto a qualsiasi altra persona?",
+            "Qual è una sfida che all'inizio ti spaventava e che insieme ti sembra più leggera?",
+            "Se dovessimo creare una capsula del tempo di oggi da aprire tra 10 anni, cosa ci metteresti dentro?",
+            "In che modo il nostro modo di amare è cresciuto rispetto all'inizio?"
+        ];
+
+        // Motore AI combinatorio secondario per generare domande sempre nuove anche oltre i 30 giorni
+        const AI_SPARK_OPENERS = [
+            "Se dovessimo affrontare insieme",
+            "Immaginando il nostro futuro,",
+            "Guardando ai nostri due punti di vista,",
+            "Se potessimo scegliere oggi"
+        ];
+        const AI_SPARK_SCENARIOS = [
+            "un cambiamento radicale di città o lavoro,",
+            "un obiettivo ambizioso che richiede molti sacrifici,",
+            "una decisione in cui uno è prudente e l'altro impulsivo,",
+            "un progetto creativo da costruire da zero in due,",
+            "un momento in cui abbiamo priorità diverse nella stessa settimana,"
+        ];
+        const AI_SPARK_CLOSERS = [
+            "come troveremmo il nostro equilibrio ideale?",
+            "quale compromesso renderebbe entrambi davvero felici?",
+            "che ruolo naturale prenderebbe ognuno di noi due?",
+            "cosa vorresti che l'altro tenesse sempre a mente?"
+        ];
+
+        function hashDateSeed(dateStr) {
+            let h = 2166136261;
+            for (let i = 0; i < dateStr.length; i++) {
+                h ^= dateStr.charCodeAt(i);
+                h = Math.imul(h, 16777619);
+            }
+            return h >>> 0;
+        }
+
+        function getAiQuestionForDate(dateStr) {
+            const seed = hashDateSeed('DailySparkAI_' + dateStr);
+            const totalCurated = AI_DAILY_SPARK_QUESTIONS.length;
+            const totalGenerated = AI_SPARK_OPENERS.length * AI_SPARK_SCENARIOS.length * AI_SPARK_CLOSERS.length;
+            const slot = seed % (totalCurated + totalGenerated);
+
+            if (slot < totalCurated) {
+                return AI_DAILY_SPARK_QUESTIONS[slot];
+            }
+            const g = slot - totalCurated;
+            const oIdx = g % AI_SPARK_OPENERS.length;
+            const sIdx = Math.floor(g / AI_SPARK_OPENERS.length) % AI_SPARK_SCENARIOS.length;
+            const cIdx = Math.floor(g / (AI_SPARK_OPENERS.length * AI_SPARK_SCENARIOS.length)) % AI_SPARK_CLOSERS.length;
+            return `${AI_SPARK_OPENERS[oIdx]} ${AI_SPARK_SCENARIOS[sIdx]} ${AI_SPARK_CLOSERS[cIdx]}`;
+        }
+
+        function getTodaySparkMessages() {
+            const today = getDateKeyOffset(0);
+            try {
+                const raw = localStorage.getItem(STORAGE_KEYS.sparkMessagesPrefix + today);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveTodaySparkMessages(messages) {
+            const today = getDateKeyOffset(0);
+            try {
+                localStorage.setItem(STORAGE_KEYS.sparkMessagesPrefix + today, JSON.stringify(messages));
+            } catch (e) {}
+        }
+
+        function hasUserAnsweredSparkToday(userName) {
+            const msgs = getTodaySparkMessages();
+            return msgs.some((m) => m && m.sender === userName && typeof m.text === 'string' && m.text.trim().length > 0);
+        }
+
+        function updateSparkCountdown() {
+            const now = new Date();
+            const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
+            const diffSec = Math.max(0, Math.floor((midnight.getTime() - now.getTime()) / 1000));
+            const hh = String(Math.floor(diffSec / 3600)).padStart(2, '0');
+            const mm = String(Math.floor((diffSec % 3600) / 60)).padStart(2, '0');
+            const ss = String(diffSec % 60).padStart(2, '0');
+            const formatted = `${hh}:${mm}:${ss}`;
+            if (sparkCountdownText) sparkCountdownText.textContent = `NEXT IN ${formatted}`;
+            if (sparkChatTimerMini) sparkChatTimerMini.textContent = formatted;
+        }
+
+        function renderDailySparkCard() {
+            if (!dailySparkSection) return;
+            if (!hasLoggedUser) {
+                dailySparkSection.classList.add('is-hidden-spark');
+                return;
+            }
+            dailySparkSection.classList.remove('is-hidden-spark');
+
+            const today = getDateKeyOffset(0);
+            const q = getAiQuestionForDate(today);
+            sparkQuestionText.textContent = q;
+            sparkChatQuestionBanner.textContent = q;
+
+            const emmaDone = hasUserAnsweredSparkToday('Emma');
+            const andreaDone = hasUserAnsweredSparkToday('Andrea');
+
+            sparkMiniEmma.classList.toggle('has-answered', emmaDone);
+            sparkMiniAndrea.classList.toggle('has-answered', andreaDone);
+
+            const myDone = hasUserAnsweredSparkToday(currentUser);
+            const answerLabel = sparkAnswerBtn.querySelector('span');
+            if (answerLabel) {
+                answerLabel.textContent = myDone ? 'CHAT' : 'ANSWER';
+            }
+
+            if (emmaDone && andreaDone) {
+                sparkChatStreakHint.textContent = 'Entrambi avete risposto! Continuate la conversazione';
+            } else if (emmaDone) {
+                sparkChatStreakHint.textContent = 'Emma ha risposto · In attesa di Andrea';
+            } else if (andreaDone) {
+                sparkChatStreakHint.textContent = 'Andrea ha risposto · In attesa di Emma';
+            } else {
+                sparkChatStreakHint.textContent = 'Rispondete entrambi per accendere la streak';
+            }
+        }
+
+        function escapeHtmlText(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function renderSparkChatMessages() {
+            const msgs = getTodaySparkMessages();
+            const photoEmma = localStorage.getItem(STORAGE_KEYS.profilePhotoPrefix + 'Emma');
+            const photoAndrea = localStorage.getItem(STORAGE_KEYS.profilePhotoPrefix + 'Andrea');
+
+            if (msgs.length === 0) {
+                sparkChatMessages.innerHTML = `
+                    <div class="spark-empty-state">
+                        Condividi per primo il tuo punto di vista sulla domanda di oggi. Appena anche l'altro risponde, la conversazione continua qui e si accende la streak!
+                    </div>
+                `;
+                return;
+            }
+
+            sparkChatMessages.innerHTML = msgs.map((m) => {
+                const isMine = m.sender === currentUser;
+                const photo = m.sender === 'Emma' ? photoEmma : photoAndrea;
+                const initial = m.sender === 'Emma' ? 'E' : 'A';
+                const avatarHtml = photo
+                    ? `<img src="${photo}" alt="${m.sender}">`
+                    : `<span>${initial}</span>`;
+
+                return `
+                    <div class="wa-msg-row ${isMine ? 'is-mine' : 'is-theirs'}">
+                        <div class="wa-msg-avatar">${avatarHtml}</div>
+                        <div class="wa-bubble">
+                            ${!isMine ? `<span class="wa-sender-tag">${m.sender}</span>` : ''}
+                            <div class="wa-msg-text">${escapeHtmlText(m.text)}</div>
+                            <div class="wa-msg-meta">
+                                <span>${escapeHtmlText(m.time || '')}</span>
+                                ${isMine ? '<span>✓✓</span>' : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            requestAnimationFrame(() => {
+                sparkChatMessages.scrollTop = sparkChatMessages.scrollHeight;
+            });
+        }
+
+        function openSparkChatModal() {
+            if (!hasLoggedUser) return;
+            renderDailySparkCard();
+            renderSparkChatMessages();
+            sparkChatModal.classList.add('is-open');
+            softVibrate(14);
+        }
+
+        function closeSparkChatModal() {
+            sparkChatModal.classList.remove('is-open');
+            softVibrate(10);
+        }
+
+        dailySparkCard.addEventListener('click', openSparkChatModal);
+        sparkAnswerBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openSparkChatModal();
+        });
+        closeSparkChatBtn.addEventListener('click', closeSparkChatModal);
+        sparkChatModal.addEventListener('click', (e) => {
+            if (e.target === sparkChatModal) closeSparkChatModal();
+        });
+
+        sparkChatForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (!hasLoggedUser) return;
+            const text = sparkChatInput.value.trim();
+            if (!text) return;
+
+            const now = new Date();
+            const hh = String(now.getHours()).padStart(2, '0');
+            const mm = String(now.getMinutes()).padStart(2, '0');
+
+            const msgs = getTodaySparkMessages();
+            msgs.push({
+                sender: currentUser,
+                text,
+                time: `${hh}:${mm}`,
+                ts: now.getTime()
+            });
+            saveTodaySparkMessages(msgs);
+            sparkChatInput.value = '';
+
+            renderDailySparkCard();
+            renderSparkChatMessages();
+            evaluateStreakIntegrity(true);
+            softVibrate(18);
+        });
+
         function renderCoupleAvatars() {
             const photoEmma = localStorage.getItem(STORAGE_KEYS.profilePhotoPrefix + 'Emma');
             const photoAndrea = localStorage.getItem(STORAGE_KEYS.profilePhotoPrefix + 'Andrea');
@@ -2311,30 +3143,53 @@
                 coupleImgEmma.src = photoEmma;
                 coupleImgEmma.classList.add('has-photo');
                 coupleInitialEmma.style.display = 'none';
+
+                sparkMiniImgEmma.src = photoEmma;
+                sparkMiniImgEmma.classList.add('has-photo');
+                sparkMiniInitialEmma.style.display = 'none';
             } else {
                 coupleImgEmma.removeAttribute('src');
                 coupleImgEmma.classList.remove('has-photo');
                 coupleInitialEmma.style.display = '';
+
+                sparkMiniImgEmma.removeAttribute('src');
+                sparkMiniImgEmma.classList.remove('has-photo');
+                sparkMiniInitialEmma.style.display = '';
             }
 
             if (photoAndrea) {
                 coupleImgAndrea.src = photoAndrea;
                 coupleImgAndrea.classList.add('has-photo');
                 coupleInitialAndrea.style.display = 'none';
+
+                sparkMiniImgAndrea.src = photoAndrea;
+                sparkMiniImgAndrea.classList.add('has-photo');
+                sparkMiniInitialAndrea.style.display = 'none';
             } else {
                 coupleImgAndrea.removeAttribute('src');
                 coupleImgAndrea.classList.remove('has-photo');
                 coupleInitialAndrea.style.display = '';
+
+                sparkMiniImgAndrea.removeAttribute('src');
+                sparkMiniImgAndrea.classList.remove('has-photo');
+                sparkMiniInitialAndrea.style.display = '';
             }
+        }
+
+        // Streak unificata: basta che entrambi facciano ALMENO UNA azione oggi (pensiero O risposta al Daily Spark)
+        function hasUserDoneAnyStreakActionToday(userName) {
+            const hasThought = Boolean(getActiveTodayThought(userName));
+            const hasSparkReply = hasUserAnsweredSparkToday(userName);
+            return hasThought || hasSparkReply;
         }
 
         function evaluateStreakIntegrity(triggerIgniteAnimation = false) {
             const today = getDateKeyOffset(0);
             const yesterday = getDateKeyOffset(-1);
 
-            const emmaToday = getActiveTodayThought('Emma');
-            const andreaToday = getActiveTodayThought('Andrea');
-            const bothToday = Boolean(emmaToday && andreaToday);
+            const emmaDoneToday = hasUserDoneAnyStreakActionToday('Emma');
+            const andreaDoneToday = hasUserDoneAnyStreakActionToday('Andrea');
+            const bothDoneToday = emmaDoneToday && andreaDoneToday;
 
             const lastLitDate = localStorage.getItem(STORAGE_KEYS.streakLastLitDate) || '';
             let count = parseInt(localStorage.getItem(STORAGE_KEYS.streakCount) || '0', 10);
@@ -2345,7 +3200,7 @@
                 localStorage.setItem(STORAGE_KEYS.streakActive, 'false');
             }
 
-            if (bothToday && lastLitDate !== today) {
+            if (bothDoneToday && lastLitDate !== today) {
                 count = (lastLitDate === yesterday) ? Math.max(1, count + 1) : 1;
                 localStorage.setItem(STORAGE_KEYS.streakCount, String(count));
                 localStorage.setItem(STORAGE_KEYS.streakLastLitDate, today);
@@ -2359,7 +3214,7 @@
                 }
             }
 
-            const isLitToday = (localStorage.getItem(STORAGE_KEYS.streakLastLitDate) === today) && bothToday;
+            const isLitToday = (localStorage.getItem(STORAGE_KEYS.streakLastLitDate) === today) && bothDoneToday;
             const isCarriedFromYesterday = (localStorage.getItem(STORAGE_KEYS.streakLastLitDate) === yesterday) && count > 0;
             const showLit = isLitToday || isCarriedFromYesterday;
 
@@ -2373,6 +3228,10 @@
             const msUntilMidnight = Math.max(1000, nextMidnight.getTime() - now.getTime());
             setTimeout(() => {
                 renderThoughtsAndVisibility();
+                renderDailySparkCard();
+                if (sparkChatModal.classList.contains('is-open')) {
+                    renderSparkChatMessages();
+                }
                 evaluateStreakIntegrity(false);
                 scheduleMidnightStreakCheck();
             }, msUntilMidnight);
@@ -2381,6 +3240,7 @@
         function renderThoughtsAndVisibility() {
             if (!hasLoggedUser) {
                 coupleHeroGrid.classList.add('is-hidden-grid');
+                renderDailySparkCard();
                 return;
             }
             coupleHeroGrid.classList.remove('is-hidden-grid');
@@ -2406,6 +3266,7 @@
 
             thoughtBubbleEmma.classList.toggle('is-editable', currentUser === 'Emma');
             thoughtBubbleAndrea.classList.toggle('is-editable', currentUser === 'Andrea');
+            renderDailySparkCard();
         }
 
         function openThoughtEditor() {
@@ -2564,8 +3425,16 @@
             if (e.key === TAKEN_USERS_KEY) {
                 syncWhoButtonsAvailability();
             }
-            if (e.key && (e.key.startsWith(STORAGE_KEYS.thoughtTextPrefix) || e.key.startsWith(STORAGE_KEYS.thoughtDatePrefix))) {
+            if (e.key && (
+                e.key.startsWith(STORAGE_KEYS.thoughtTextPrefix) ||
+                e.key.startsWith(STORAGE_KEYS.thoughtDatePrefix) ||
+                e.key.startsWith(STORAGE_KEYS.sparkMessagesPrefix)
+            )) {
                 renderThoughtsAndVisibility();
+                renderDailySparkCard();
+                if (sparkChatModal.classList.contains('is-open')) {
+                    renderSparkChatMessages();
+                }
                 evaluateStreakIntegrity(false);
             }
         });
@@ -2799,6 +3668,8 @@
         initAppColors();
         initWelcomeGate();
         refreshAnniversaryDisplay();
+        updateSparkCountdown();
+        setInterval(updateSparkCountdown, 1000);
         scheduleMidnightStreakCheck();
 
         // Registrazione Service Worker PWA
