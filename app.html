@@ -1162,13 +1162,11 @@
             align-items: center;
             justify-content: center;
             padding: 1rem;
-            background: rgba(45, 12, 24, 0.28);
-            backdrop-filter: blur(6px);
-            -webkit-backdrop-filter: blur(6px);
+            background: rgba(45, 12, 24, 0.34);
             opacity: 0;
             visibility: hidden;
             pointer-events: none;
-            transition: opacity 0.28s ease, visibility 0.28s ease;
+            transition: opacity 0.24s ease, visibility 0.24s ease;
         }
 
         .app-color-vignette.is-open {
@@ -1954,14 +1952,14 @@
         }
 
         // =====================================================================
-        // SELETTORE COLORI IN-APP FLUIDO (60/120FPS CON GPU TRANSFORM + RAF)
+        // SELETTORE COLORI IN-APP DAVVERO FLUIDO (ZERO REPAINT PESANTI IN DRAG)
         // =====================================================================
         let activeColorTarget = 'primary'; // 'primary' | 'secondary'
         let primaryHsv = { h: 338, s: 0.31, v: 0.96 };
         let secondaryHsv = { h: 337, s: 0.53, v: 0.90 };
         let cachedSvRect = null;
         let cachedHueRect = null;
-        let colorRafPending = false;
+        let pickerRafId = null;
 
         function hsvToHex(h, s, v) {
             const c = v * s;
@@ -2000,7 +1998,8 @@
             return { h, s, v };
         }
 
-        function syncCustomPickerUi() {
+        // Aggiorna SOLO la grafica leggera del picker (puntino, cerchio anteprima, HEX) senza ricalcolare tutti i blur dell'app
+        function syncCustomPickerUiOnly() {
             const hsv = activeColorTarget === 'primary' ? primaryHsv : secondaryHsv;
             const currentHex = hsvToHex(hsv.h, hsv.s, hsv.v);
             const pureHueHex = hsvToHex(hsv.h, 1, 1);
@@ -2023,25 +2022,27 @@
             pickerPreviewCircle.style.backgroundColor = currentHex;
             pickerHexCode.textContent = currentHex;
 
-            const pHex = hsvToHex(primaryHsv.h, primaryHsv.s, primaryHsv.v);
-            const sHex = hsvToHex(secondaryHsv.h, secondaryHsv.s, secondaryHsv.v);
-            tabPrimaryDot.style.backgroundColor = pHex;
-            tabSecondaryDot.style.backgroundColor = sHex;
+            if (activeColorTarget === 'primary') {
+                tabPrimaryDot.style.backgroundColor = currentHex;
+            } else {
+                tabSecondaryDot.style.backgroundColor = currentHex;
+            }
         }
 
-        function persistAppColors() {
-            const pHex = hsvToHex(primaryHsv.h, primaryHsv.s, primaryHsv.v);
-            const sHex = hsvToHex(secondaryHsv.h, secondaryHsv.s, secondaryHsv.v);
-            const mode = localStorage.getItem(STORAGE_KEYS.inkMode) || 'default';
-            localStorage.setItem(STORAGE_KEYS.primaryColor, pHex);
-            localStorage.setItem(STORAGE_KEYS.secondaryColor, sHex);
-            localStorage.setItem(STORAGE_KEYS.inkMode, mode);
+        function scheduleLightPickerFrame() {
+            if (pickerRafId !== null) return;
+            pickerRafId = requestAnimationFrame(() => {
+                pickerRafId = null;
+                syncCustomPickerUiOnly();
+            });
         }
 
-        function applyAppColors(primaryHex, secondaryHex, inkMode, shouldSave = true) {
-            const pHex = primaryHex || '#F4A8C4';
-            const sHex = secondaryHex || '#E56B9A';
-            const mode = inkMode === 'white' ? 'white' : (inkMode === 'black' ? 'black' : 'default');
+        // Applica i colori all'intera app e salva (chiamato al rilascio del dito, non 120 volte al secondo!)
+        function commitAppColors(shouldSave = true) {
+            const pHex = hsvToHex(primaryHsv.h, primaryHsv.s, primaryHsv.v);
+            const sHex = hsvToHex(secondaryHsv.h, secondaryHsv.s, secondaryHsv.v);
+            const rawMode = localStorage.getItem(STORAGE_KEYS.inkMode) || 'default';
+            const mode = rawMode === 'white' ? 'white' : (rawMode === 'black' ? 'black' : 'default');
 
             const root = document.documentElement;
             root.style.setProperty('--primary-color', pHex);
@@ -2064,26 +2065,15 @@
             textColorWhiteBtn.classList.toggle('is-selected', mode === 'white');
             textColorBlackBtn.classList.toggle('is-selected', mode === 'black');
 
+            tabPrimaryDot.style.backgroundColor = pHex;
+            tabSecondaryDot.style.backgroundColor = sHex;
+
             if (shouldSave) {
                 localStorage.setItem(STORAGE_KEYS.primaryColor, pHex);
                 localStorage.setItem(STORAGE_KEYS.secondaryColor, sHex);
                 localStorage.setItem(STORAGE_KEYS.inkMode, mode);
             }
-            syncCustomPickerUi();
-        }
-
-        function scheduleColorVisualUpdate() {
-            if (colorRafPending) return;
-            colorRafPending = true;
-            requestAnimationFrame(() => {
-                colorRafPending = false;
-                applyAppColors(
-                    hsvToHex(primaryHsv.h, primaryHsv.s, primaryHsv.v),
-                    hsvToHex(secondaryHsv.h, secondaryHsv.s, secondaryHsv.v),
-                    localStorage.getItem(STORAGE_KEYS.inkMode) || 'default',
-                    false
-                );
-            });
+            syncCustomPickerUiOnly();
         }
 
         function setPickerTarget(target) {
@@ -2093,7 +2083,7 @@
             pickerTargetDesc.textContent = activeColorTarget === 'primary'
                 ? "Colore predominante dello sfondo e delle superfici dell'app."
                 : 'Contorno dei tasti, dettagli e sfumature.';
-            syncCustomPickerUi();
+            syncCustomPickerUiOnly();
         }
 
         tabPrimaryColor.addEventListener('click', () => {
@@ -2106,7 +2096,7 @@
             softVibrate(10);
         });
 
-        function handleSvPointer(clientX, clientY) {
+        function updateSvFromCoords(clientX, clientY) {
             const rect = cachedSvRect || svColorArea.getBoundingClientRect();
             const s = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
             const v = Math.max(0, Math.min(1, 1 - (clientY - rect.top) / rect.height));
@@ -2117,10 +2107,10 @@
                 secondaryHsv.s = s;
                 secondaryHsv.v = v;
             }
-            scheduleColorVisualUpdate();
+            scheduleLightPickerFrame();
         }
 
-        function handleHuePointer(clientX) {
+        function updateHueFromCoords(clientX) {
             const rect = cachedHueRect || hueSliderTrack.getBoundingClientRect();
             const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
             const h = Math.round(ratio * 360) % 360;
@@ -2129,63 +2119,72 @@
             } else {
                 secondaryHsv.h = h;
             }
-            scheduleColorVisualUpdate();
+            scheduleLightPickerFrame();
         }
 
         let draggingSv = false;
         let draggingHue = false;
 
         svColorArea.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
             draggingSv = true;
             cachedSvRect = svColorArea.getBoundingClientRect();
-            svColorArea.setPointerCapture(e.pointerId);
-            handleSvPointer(e.clientX, e.clientY);
-        });
-        svColorArea.addEventListener('pointermove', (e) => {
-            if (draggingSv) handleSvPointer(e.clientX, e.clientY);
-        });
-        svColorArea.addEventListener('pointerup', () => {
-            if (draggingSv) {
-                draggingSv = false;
-                cachedSvRect = null;
-                persistAppColors();
+            if (svColorArea.setPointerCapture) {
+                try { svColorArea.setPointerCapture(e.pointerId); } catch (err) {}
             }
-        });
-        svColorArea.addEventListener('pointercancel', () => {
-            draggingSv = false;
-            cachedSvRect = null;
-            persistAppColors();
+            updateSvFromCoords(e.clientX, e.clientY);
         });
 
+        svColorArea.addEventListener('pointermove', (e) => {
+            if (!draggingSv) return;
+            e.preventDefault();
+            updateSvFromCoords(e.clientX, e.clientY);
+        });
+
+        function finishSvDrag() {
+            if (!draggingSv) return;
+            draggingSv = false;
+            syncCustomPickerUiOnly();
+            cachedSvRect = null;
+            commitAppColors(true);
+        }
+
+        svColorArea.addEventListener('pointerup', finishSvDrag);
+        svColorArea.addEventListener('pointercancel', finishSvDrag);
+
         hueSliderTrack.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
             draggingHue = true;
             cachedHueRect = hueSliderTrack.getBoundingClientRect();
-            hueSliderTrack.setPointerCapture(e.pointerId);
-            handleHuePointer(e.clientX);
-        });
-        hueSliderTrack.addEventListener('pointermove', (e) => {
-            if (draggingHue) handleHuePointer(e.clientX);
-        });
-        hueSliderTrack.addEventListener('pointerup', () => {
-            if (draggingHue) {
-                draggingHue = false;
-                cachedHueRect = null;
-                persistAppColors();
+            if (hueSliderTrack.setPointerCapture) {
+                try { hueSliderTrack.setPointerCapture(e.pointerId); } catch (err) {}
             }
+            updateHueFromCoords(e.clientX);
         });
-        hueSliderTrack.addEventListener('pointercancel', () => {
+
+        hueSliderTrack.addEventListener('pointermove', (e) => {
+            if (!draggingHue) return;
+            e.preventDefault();
+            updateHueFromCoords(e.clientX);
+        });
+
+        function finishHueDrag() {
+            if (!draggingHue) return;
             draggingHue = false;
+            syncCustomPickerUiOnly();
             cachedHueRect = null;
-            persistAppColors();
-        });
+            commitAppColors(true);
+        }
+
+        hueSliderTrack.addEventListener('pointerup', finishHueDrag);
+        hueSliderTrack.addEventListener('pointercancel', finishHueDrag);
 
         function initAppColors() {
             const savedP = localStorage.getItem(STORAGE_KEYS.primaryColor) || '#F4A8C4';
             const savedS = localStorage.getItem(STORAGE_KEYS.secondaryColor) || '#E56B9A';
-            const savedInk = localStorage.getItem(STORAGE_KEYS.inkMode) || 'default';
             primaryHsv = hexToHsv(savedP);
             secondaryHsv = hexToHsv(savedS);
-            applyAppColors(savedP, savedS, savedInk, true);
+            commitAppColors(true);
             setPickerTarget('primary');
         }
 
@@ -2195,7 +2194,7 @@
             requestAnimationFrame(() => {
                 cachedSvRect = svColorArea.getBoundingClientRect();
                 cachedHueRect = hueSliderTrack.getBoundingClientRect();
-                syncCustomPickerUi();
+                syncCustomPickerUiOnly();
                 cachedSvRect = null;
                 cachedHueRect = null;
             });
@@ -2203,7 +2202,7 @@
         });
 
         function closeAppColorVignette() {
-            persistAppColors();
+            commitAppColors(true);
             appColorVignette.classList.remove('is-open');
             softVibrate(12);
         }
@@ -2217,24 +2216,16 @@
         textColorWhiteBtn.addEventListener('click', () => {
             const current = localStorage.getItem(STORAGE_KEYS.inkMode);
             const next = current === 'white' ? 'default' : 'white';
-            applyAppColors(
-                hsvToHex(primaryHsv.h, primaryHsv.s, primaryHsv.v),
-                hsvToHex(secondaryHsv.h, secondaryHsv.s, secondaryHsv.v),
-                next,
-                true
-            );
+            localStorage.setItem(STORAGE_KEYS.inkMode, next);
+            commitAppColors(true);
             softVibrate(12);
         });
 
         textColorBlackBtn.addEventListener('click', () => {
             const current = localStorage.getItem(STORAGE_KEYS.inkMode);
             const next = current === 'black' ? 'default' : 'black';
-            applyAppColors(
-                hsvToHex(primaryHsv.h, primaryHsv.s, primaryHsv.v),
-                hsvToHex(secondaryHsv.h, secondaryHsv.s, secondaryHsv.v),
-                next,
-                true
-            );
+            localStorage.setItem(STORAGE_KEYS.inkMode, next);
+            commitAppColors(true);
             softVibrate(12);
         });
 
