@@ -1,8 +1,8 @@
 {
   "name": "How much do you love me?",
   "short_name": "Love Me",
-  "description": "Un piccolo pensiero speciale solo per noi",
-  "start_url": "./index.html",
+  "description": "La nostra app personale",
+  "start_url": "./app.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
