@@ -1234,6 +1234,12 @@
                                 </div>
                             </button>
                         </div>
+
+                        <div id="allGiftsNextContainer" class="hidden mt-7 flex items-center justify-center">
+                            <button type="button" id="allGiftsNextBtn" class="btn-next">
+                                Next
+                            </button>
+                        </div>
                     </div>
                 </div>
 
@@ -1606,6 +1612,17 @@
                     </div>
                 </div>
 
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- PAGINA 4: RICORDO SPECIALE DOPO AVER APERTO TUTTI I REGALI           -->
+        <!-- ===================================================================== -->
+        <section id="screen4" class="book-page page-hidden flex flex-col items-center justify-center px-6 py-8 text-center">
+            <div class="w-full max-w-[380px] sm:max-w-[430px] flex flex-col items-center justify-center">
+                <p class="text-[1.2rem] sm:text-[1.45rem] font-extrabold text-[#6E1E3B] leading-snug tracking-tight">
+                    siccome non voglio che questo sito vada nel dimenticatoio qua cè una cosa che ci farà ridordare meglio. dopo ti dico cosa voglio mettere la
+                </p>
             </div>
         </section>
 
@@ -2070,11 +2087,14 @@
          * 2. TRANSIZIONI A LIBRO 3D (PAGINA 1 -> PAGINA 2 -> PAGINA 3)
          * ============================================================================
          */
+        const screen4 = document.getElementById('screen4');
+
         function showBookPageImmediately(pageNum) {
             const pages = [
                 { num: 1, el: screen1 },
                 { num: 2, el: screen2 },
-                { num: 3, el: screen3 }
+                { num: 3, el: screen3 },
+                { num: 4, el: screen4 }
             ];
             pages.forEach(({ num, el }) => {
                 if (!el) return;
@@ -2216,12 +2236,34 @@
             }, 820);
         }
 
+        const openedGiftsSet = new Set();
+        const allGiftsNextContainer = document.getElementById('allGiftsNextContainer');
+        const allGiftsNextBtn = document.getElementById('allGiftsNextBtn');
+
+        function markGiftOpened(dir) {
+            if (!dir) return;
+            openedGiftsSet.add(dir);
+            if (openedGiftsSet.size >= 3 && allGiftsNextContainer) {
+                allGiftsNextContainer.classList.remove('hidden');
+                allGiftsNextContainer.classList.add('screen-enter');
+            }
+        }
+
         document.querySelectorAll('[data-gift-dir]').forEach(btn => {
             btn.addEventListener('click', () => {
                 const dir = btn.getAttribute('data-gift-dir');
+                markGiftOpened(dir);
                 panSpatialCamera(dir);
             });
         });
+
+        if (allGiftsNextBtn) {
+            allGiftsNextBtn.addEventListener('click', () => {
+                triggerHapticFeedback('gift');
+                turnBookPage(screen3, screen4, 4);
+                setTimeout(() => spawnHeartBurst(14), 450);
+            });
+        }
 
         document.querySelectorAll('[data-return-hub]').forEach(btn => {
             btn.addEventListener('click', () => {
@@ -4611,9 +4653,11 @@
                 const s1 = docClone.querySelector('#screen1');
                 const s2 = docClone.querySelector('#screen2');
                 const s3 = docClone.querySelector('#screen3');
+                const s4 = docClone.querySelector('#screen4');
                 if (s1) s1.className = 'book-page page-active flex flex-col items-center justify-center px-6 text-center';
                 if (s2) s2.className = 'book-page page-hidden flex flex-col items-center justify-center px-5 py-8 overflow-hidden';
                 if (s3) s3.className = 'book-page page-hidden overflow-hidden';
+                if (s4) s4.className = 'book-page page-hidden flex flex-col items-center justify-center px-6 py-8 text-center';
                 const sw = docClone.querySelector('#spatialWorld');
                 if (sw) sw.style.transform = 'translate3d(0%, 0%, 0)';
 
@@ -4763,6 +4807,7 @@
                     triggerHapticFeedback('gift');
                     if (typeof spawnHeartBurst === 'function') spawnHeartBurst(12);
                     const dir = btn.getAttribute('data-gift-dir');
+                    if (typeof markGiftOpened === 'function') markGiftOpened(dir);
                     setTimeout(() => {
                         if (typeof panSpatialCamera === 'function') panSpatialCamera(dir);
                         setTimeout(() => {
