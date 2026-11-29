@@ -29,16 +29,18 @@
             user-select: none;
         }
 
-        body {
+        html, body {
             background-color: var(--bg-pink);
             color: var(--text-burgundy);
             font-family: 'Nunito', sans-serif;
             margin: 0;
             padding: 0;
-            min-height: 100vh;
-            min-height: 100dvh;
+            width: 100%;
+            height: 100%;
+            height: 100dvh;
             overflow: hidden;
-            position: relative;
+            position: fixed;
+            inset: 0;
         }
 
         .font-script {
@@ -335,8 +337,8 @@
         .book-viewport {
             position: fixed;
             inset: 0;
-            width: 100vw;
-            height: 100vh;
+            width: 100%;
+            height: 100%;
             height: 100dvh;
             perspective: 1800px;
             overflow: hidden;
@@ -922,7 +924,7 @@
         <!-- PAGINA 3: SPAZIO 2D CON "You passed the love test" E I 3 REGALI       -->
         <!-- ===================================================================== -->
         <section id="screen3" class="book-page page-hidden overflow-hidden">
-            <div id="spatialWorld" class="spatial-world" style="transform: translate3d(0vw, 0vh, 0);">
+            <div id="spatialWorld" class="spatial-world" style="transform: translate3d(0%, 0%, 0);">
 
                 <!-- =============================================================== -->
                 <!-- SCHERMATA REGALO 1 (SOPRA: 0, -100vh) -> ALBUM FOTOGRAFICO      -->
@@ -2130,7 +2132,7 @@
 
         finalNextBtn.addEventListener('click', () => {
             currentGiftZone = 'hub';
-            spatialWorld.style.transform = 'translate3d(0vw, 0vh, 0)';
+            spatialWorld.style.transform = 'translate3d(0%, 0%, 0)';
             turnBookPage(screen2, screen3, 3);
             setTimeout(() => spawnHeartBurst(16), 450);
         });
@@ -2146,13 +2148,13 @@
             currentGiftZone = targetZone;
 
             if (targetZone === 'hub') {
-                spatialWorld.style.transform = 'translate3d(0vw, 0vh, 0)';
+                spatialWorld.style.transform = 'translate3d(0%, 0%, 0)';
             } else if (targetZone === 'top') {
-                spatialWorld.style.transform = 'translate3d(0vw, 100vh, 0)';
+                spatialWorld.style.transform = 'translate3d(0%, 100%, 0)';
             } else if (targetZone === 'right') {
-                spatialWorld.style.transform = 'translate3d(-100vw, 0vh, 0)';
+                spatialWorld.style.transform = 'translate3d(-100%, 0%, 0)';
             } else if (targetZone === 'bottom') {
-                spatialWorld.style.transform = 'translate3d(0vw, -100vh, 0)';
+                spatialWorld.style.transform = 'translate3d(0%, -100%, 0)';
             }
 
             setTimeout(() => {
@@ -4385,7 +4387,7 @@
                 if (s2) s2.className = 'book-page page-hidden flex flex-col items-center justify-center px-5 py-8 overflow-hidden';
                 if (s3) s3.className = 'book-page page-hidden overflow-hidden';
                 const sw = docClone.querySelector('#spatialWorld');
-                if (sw) sw.style.transform = 'translate3d(0vw, 0vh, 0)';
+                if (sw) sw.style.transform = 'translate3d(0%, 0%, 0)';
 
                 ['songEditModal', 'customModal', 'albumGitHubModal', 'albumPhotoDetailModal'].forEach(id => {
                     const m = docClone.querySelector('#' + id);
