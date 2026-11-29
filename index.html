@@ -4,6 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>How much do you love me?</title>
+    <!-- PWA Manifest & Mobile Web App Meta Tags -->
+    <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#FDF0F2">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Love Me">
+    <link rel="apple-touch-icon" href="./icon-192.png">
+
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Nunito, Dancing Script, Caveat, Quicksand, Playfair Display -->
@@ -4932,6 +4941,17 @@
         // Avvio inizializzazione persistenza lettera e album fotografico
         loadLetterFromGitHubOrStorage();
         initAlbumData();
+    </script>
+
+    <!-- Registrazione Service Worker per funzionamento PWA -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js', { scope: './' })
+                    .then((reg) => console.log('PWA Service Worker registrato:', reg.scope))
+                    .catch((err) => console.warn('Errore registrazione Service Worker:', err));
+            });
+        }
     </script>
 </body>
 </html>
