@@ -170,7 +170,7 @@
         /* STILI SPECIFICI PER QUADERNO / ALBUM FOTOGRAFICO REALISTICO (TOP)     */
         /* ===================================================================== */
         .album-bg {
-            background-color: #FCE6EE;
+            background-color: #FDF0F2;
             background-image:
                 radial-gradient(circle at 15% 18%, rgba(255, 255, 255, 0.85) 0%, transparent 45%),
                 radial-gradient(circle at 85% 20%, rgba(246, 178, 204, 0.55) 0%, transparent 48%),
@@ -404,30 +404,28 @@
             position: absolute;
             top: 0;
             left: 0;
-            width: 100vw;
-            height: 100vh;
-            height: 100dvh;
+            width: 100%;
+            height: 100%;
             transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
             will-change: transform;
         }
 
         .spatial-panel {
             position: absolute;
-            width: 100vw;
-            height: 100vh;
-            height: 100dvh;
+            width: 100%;
+            height: 100%;
             background-color: var(--bg-pink);
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            padding: 1.5rem;
+            padding: 1rem 1.25rem;
         }
 
         .panel-hub    { top: 0; left: 0; }
-        .panel-top    { top: -100vh; top: -100dvh; left: 0; }
-        .panel-right  { top: 0; left: 100vw; }
-        .panel-bottom { top: 100vh; top: 100dvh; left: 0; }
+        .panel-top    { top: -100%; left: 0; }
+        .panel-right  { top: 0; left: 100%; }
+        .panel-bottom { top: 100%; left: 0; }
 
         @keyframes giftBob {
             0%, 100% { transform: translateY(0px) rotate(0deg); }
@@ -968,7 +966,7 @@
                     </div>
 
                     <!-- QUADERNO FOTOGRAFICO REALISTICO CON SPIRALE E MAX 6 FOTO PER PAGINA -->
-                    <div class="notebook-cover-shell relative z-20 w-full max-w-[375px] sm:max-w-[435px] h-[66vh] max-h-[535px] min-h-[415px] rounded-r-[22px] rounded-l-[12px] p-2.5 pl-5 sm:p-3 sm:pl-6 flex flex-col">
+                    <div class="notebook-cover-shell relative z-20 w-full max-w-[375px] sm:max-w-[435px] flex-1 max-h-[510px] min-h-[340px] rounded-r-[22px] rounded-l-[12px] p-2.5 pl-5 sm:p-3 sm:pl-6 flex flex-col">
                         
                         <!-- Segnalibro in raso rosa -->
                         <div class="absolute -top-1.5 right-7 w-5 h-9 bg-[#FAD2DC] shadow-sm z-40 pointer-events-none"
@@ -2186,11 +2184,26 @@
         }, { passive: true });
 
         screen3.addEventListener('touchend', (e) => {
-            if (currentBookPage !== 3 || currentGiftZone === 'hub' || e.changedTouches.length === 0) return;
+            if (currentBookPage !== 3 || e.changedTouches.length === 0) return;
 
             const dx = e.changedTouches[0].clientX - touchStartX;
             const dy = e.changedTouches[0].clientY - touchStartY;
-            const minSwipe = 48;
+            const minSwipe = 45;
+
+            if (currentGiftZone === 'hub') {
+                if (dy > minSwipe && Math.abs(dy) > Math.abs(dx)) {
+                    panSpatialCamera('top');
+                } else if (dy < -minSwipe && Math.abs(dy) > Math.abs(dx)) {
+                    const ballStage = document.getElementById('paperBallStage');
+                    const sheetStage = document.getElementById('letterSheetStage');
+                    if (ballStage) ballStage.classList.remove('is-hidden-ball');
+                    if (sheetStage) sheetStage.classList.remove('is-unfolded');
+                    panSpatialCamera('bottom');
+                } else if (dx < -minSwipe && Math.abs(dx) > Math.abs(dy)) {
+                    panSpatialCamera('right');
+                }
+                return;
+            }
 
             if (currentGiftZone === 'top' && dy < -minSwipe && Math.abs(dy) > Math.abs(dx)) {
                 panSpatialCamera('hub');
