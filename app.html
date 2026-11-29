@@ -256,6 +256,28 @@
             transform: scale(0.95);
         }
 
+        .who-choice-btn.is-taken {
+            opacity: 0.48;
+            filter: grayscale(0.45);
+            cursor: not-allowed;
+            pointer-events: none;
+            box-shadow: none;
+        }
+
+        .who-taken-badge {
+            font-size: 0.68rem;
+            font-weight: 700;
+            color: var(--ink-soft);
+            background: rgba(255, 255, 255, 0.75);
+            padding: 2px 8px;
+            border-radius: 9999px;
+            display: none;
+        }
+
+        .who-choice-btn.is-taken .who-taken-badge {
+            display: inline-block;
+        }
+
         .who-avatar-ring {
             width: 58px;
             height: 58px;
@@ -1282,12 +1304,14 @@
 
         .sv-picker-thumb {
             position: absolute;
+            top: 0;
+            left: 0;
             width: 22px;
             height: 22px;
             border-radius: 9999px;
             border: 3px solid #FFFFFF;
             box-shadow: 0 2px 6px rgba(0, 0, 0, 0.42), inset 0 0 2px rgba(0, 0, 0, 0.3);
-            transform: translate(-50%, -50%);
+            will-change: transform;
             pointer-events: none;
         }
 
@@ -1314,13 +1338,14 @@
         .hue-slider-thumb {
             position: absolute;
             top: 50%;
+            left: 0;
             width: 22px;
             height: 22px;
             border-radius: 9999px;
             background: #FFFFFF;
             border: 4px solid #FFFFFF;
             box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
-            transform: translate(-50%, -50%);
+            will-change: transform;
             pointer-events: none;
         }
 
@@ -1569,10 +1594,12 @@
                 <button type="button" class="who-choice-btn" data-user="Emma" aria-label="Sono Emma">
                     <span class="who-avatar-ring">E</span>
                     <span class="who-name">Emma</span>
+                    <span class="who-taken-badge">Già preso</span>
                 </button>
                 <button type="button" class="who-choice-btn" data-user="Andrea" aria-label="Sono Andrea">
                     <span class="who-avatar-ring">A</span>
                     <span class="who-name">Andrea</span>
+                    <span class="who-taken-badge">Già preso</span>
                 </button>
             </div>
         </div>
@@ -1687,7 +1714,10 @@
         <div class="full-thought-card">
             <div class="full-thought-header">
                 <span id="fullThoughtAuthor" class="full-thought-author">Pensiero</span>
-                <button type="button" id="closeFullThoughtBtn" class="vignette-close-btn" aria-label="Chiudi pensiero">✕</button>
+                <div style="display:flex;align-items:center;gap:6px;">
+                    <button type="button" id="editFromFullThoughtBtn" class="thought-more-link" style="display:none;padding:5px 11px;font-size:0.76rem;text-transform:none;">Modifica</button>
+                    <button type="button" id="closeFullThoughtBtn" class="vignette-close-btn" aria-label="Chiudi pensiero">✕</button>
+                </div>
             </div>
             <p id="fullThoughtBody" class="full-thought-body"></p>
         </div>
@@ -1723,7 +1753,10 @@
             </div>
         </div>
 
-        <p class="profile-swipe-caption">Trascina verso sinistra per chiudere</p>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:10px;">
+            <button type="button" id="switchUserBtn" class="bw-choice-btn" style="padding:0 16px;height:36px;font-size:0.78rem;">Cambia profilo (esci)</button>
+            <p class="profile-swipe-caption">Trascina verso sinistra per chiudere</p>
+        </div>
     </aside>
 
     <!-- Vignetta "Colore app" con color picker in-app completo (stile seconda foto, no Android picker) -->
@@ -1921,11 +1954,14 @@
         }
 
         // =====================================================================
-        // SELETTORE COLORI IN-APP (STILE SECONDA FOTO: SV SQUARE + HUE SLIDER)
+        // SELETTORE COLORI IN-APP FLUIDO (60/120FPS CON GPU TRANSFORM + RAF)
         // =====================================================================
         let activeColorTarget = 'primary'; // 'primary' | 'secondary'
         let primaryHsv = { h: 338, s: 0.31, v: 0.96 };
         let secondaryHsv = { h: 337, s: 0.53, v: 0.90 };
+        let cachedSvRect = null;
+        let cachedHueRect = null;
+        let colorRafPending = false;
 
         function hsvToHex(h, s, v) {
             const c = v * s;
@@ -1969,12 +2005,19 @@
             const currentHex = hsvToHex(hsv.h, hsv.s, hsv.v);
             const pureHueHex = hsvToHex(hsv.h, 1, 1);
 
+            const svW = (cachedSvRect && cachedSvRect.width) || svColorArea.offsetWidth || 280;
+            const svH = (cachedSvRect && cachedSvRect.height) || svColorArea.offsetHeight || 148;
+            const hueW = (cachedHueRect && cachedHueRect.width) || hueSliderTrack.offsetWidth || 280;
+
+            const thumbX = hsv.s * svW;
+            const thumbY = (1 - hsv.v) * svH;
+            const hueX = (hsv.h / 360) * hueW;
+
             svColorArea.style.backgroundColor = pureHueHex;
-            svPickerThumb.style.left = `${hsv.s * 100}%`;
-            svPickerThumb.style.top = `${(1 - hsv.v) * 100}%`;
+            svPickerThumb.style.transform = `translate3d(${thumbX - 11}px, ${thumbY - 11}px, 0)`;
             svPickerThumb.style.backgroundColor = currentHex;
 
-            hueSliderThumb.style.left = `${(hsv.h / 360) * 100}%`;
+            hueSliderThumb.style.transform = `translate3d(${hueX - 11}px, -50%, 0)`;
             hueSliderThumb.style.backgroundColor = pureHueHex;
 
             pickerPreviewCircle.style.backgroundColor = currentHex;
@@ -1986,7 +2029,16 @@
             tabSecondaryDot.style.backgroundColor = sHex;
         }
 
-        function applyAppColors(primaryHex, secondaryHex, inkMode) {
+        function persistAppColors() {
+            const pHex = hsvToHex(primaryHsv.h, primaryHsv.s, primaryHsv.v);
+            const sHex = hsvToHex(secondaryHsv.h, secondaryHsv.s, secondaryHsv.v);
+            const mode = localStorage.getItem(STORAGE_KEYS.inkMode) || 'default';
+            localStorage.setItem(STORAGE_KEYS.primaryColor, pHex);
+            localStorage.setItem(STORAGE_KEYS.secondaryColor, sHex);
+            localStorage.setItem(STORAGE_KEYS.inkMode, mode);
+        }
+
+        function applyAppColors(primaryHex, secondaryHex, inkMode, shouldSave = true) {
             const pHex = primaryHex || '#F4A8C4';
             const sHex = secondaryHex || '#E56B9A';
             const mode = inkMode === 'white' ? 'white' : (inkMode === 'black' ? 'black' : 'default');
@@ -2012,10 +2064,26 @@
             textColorWhiteBtn.classList.toggle('is-selected', mode === 'white');
             textColorBlackBtn.classList.toggle('is-selected', mode === 'black');
 
-            localStorage.setItem(STORAGE_KEYS.primaryColor, pHex);
-            localStorage.setItem(STORAGE_KEYS.secondaryColor, sHex);
-            localStorage.setItem(STORAGE_KEYS.inkMode, mode);
+            if (shouldSave) {
+                localStorage.setItem(STORAGE_KEYS.primaryColor, pHex);
+                localStorage.setItem(STORAGE_KEYS.secondaryColor, sHex);
+                localStorage.setItem(STORAGE_KEYS.inkMode, mode);
+            }
             syncCustomPickerUi();
+        }
+
+        function scheduleColorVisualUpdate() {
+            if (colorRafPending) return;
+            colorRafPending = true;
+            requestAnimationFrame(() => {
+                colorRafPending = false;
+                applyAppColors(
+                    hsvToHex(primaryHsv.h, primaryHsv.s, primaryHsv.v),
+                    hsvToHex(secondaryHsv.h, secondaryHsv.s, secondaryHsv.v),
+                    localStorage.getItem(STORAGE_KEYS.inkMode) || 'default',
+                    false
+                );
+            });
         }
 
         function setPickerTarget(target) {
@@ -2039,7 +2107,7 @@
         });
 
         function handleSvPointer(clientX, clientY) {
-            const rect = svColorArea.getBoundingClientRect();
+            const rect = cachedSvRect || svColorArea.getBoundingClientRect();
             const s = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
             const v = Math.max(0, Math.min(1, 1 - (clientY - rect.top) / rect.height));
             if (activeColorTarget === 'primary') {
@@ -2049,15 +2117,11 @@
                 secondaryHsv.s = s;
                 secondaryHsv.v = v;
             }
-            applyAppColors(
-                hsvToHex(primaryHsv.h, primaryHsv.s, primaryHsv.v),
-                hsvToHex(secondaryHsv.h, secondaryHsv.s, secondaryHsv.v),
-                localStorage.getItem(STORAGE_KEYS.inkMode) || 'default'
-            );
+            scheduleColorVisualUpdate();
         }
 
         function handleHuePointer(clientX) {
-            const rect = hueSliderTrack.getBoundingClientRect();
+            const rect = cachedHueRect || hueSliderTrack.getBoundingClientRect();
             const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
             const h = Math.round(ratio * 360) % 360;
             if (activeColorTarget === 'primary') {
@@ -2065,11 +2129,7 @@
             } else {
                 secondaryHsv.h = h;
             }
-            applyAppColors(
-                hsvToHex(primaryHsv.h, primaryHsv.s, primaryHsv.v),
-                hsvToHex(secondaryHsv.h, secondaryHsv.s, secondaryHsv.v),
-                localStorage.getItem(STORAGE_KEYS.inkMode) || 'default'
-            );
+            scheduleColorVisualUpdate();
         }
 
         let draggingSv = false;
@@ -2077,25 +2137,47 @@
 
         svColorArea.addEventListener('pointerdown', (e) => {
             draggingSv = true;
+            cachedSvRect = svColorArea.getBoundingClientRect();
             svColorArea.setPointerCapture(e.pointerId);
             handleSvPointer(e.clientX, e.clientY);
         });
         svColorArea.addEventListener('pointermove', (e) => {
             if (draggingSv) handleSvPointer(e.clientX, e.clientY);
         });
-        svColorArea.addEventListener('pointerup', () => { draggingSv = false; });
-        svColorArea.addEventListener('pointercancel', () => { draggingSv = false; });
+        svColorArea.addEventListener('pointerup', () => {
+            if (draggingSv) {
+                draggingSv = false;
+                cachedSvRect = null;
+                persistAppColors();
+            }
+        });
+        svColorArea.addEventListener('pointercancel', () => {
+            draggingSv = false;
+            cachedSvRect = null;
+            persistAppColors();
+        });
 
         hueSliderTrack.addEventListener('pointerdown', (e) => {
             draggingHue = true;
+            cachedHueRect = hueSliderTrack.getBoundingClientRect();
             hueSliderTrack.setPointerCapture(e.pointerId);
             handleHuePointer(e.clientX);
         });
         hueSliderTrack.addEventListener('pointermove', (e) => {
             if (draggingHue) handleHuePointer(e.clientX);
         });
-        hueSliderTrack.addEventListener('pointerup', () => { draggingHue = false; });
-        hueSliderTrack.addEventListener('pointercancel', () => { draggingHue = false; });
+        hueSliderTrack.addEventListener('pointerup', () => {
+            if (draggingHue) {
+                draggingHue = false;
+                cachedHueRect = null;
+                persistAppColors();
+            }
+        });
+        hueSliderTrack.addEventListener('pointercancel', () => {
+            draggingHue = false;
+            cachedHueRect = null;
+            persistAppColors();
+        });
 
         function initAppColors() {
             const savedP = localStorage.getItem(STORAGE_KEYS.primaryColor) || '#F4A8C4';
@@ -2103,18 +2185,25 @@
             const savedInk = localStorage.getItem(STORAGE_KEYS.inkMode) || 'default';
             primaryHsv = hexToHsv(savedP);
             secondaryHsv = hexToHsv(savedS);
-            applyAppColors(savedP, savedS, savedInk);
+            applyAppColors(savedP, savedS, savedInk, true);
             setPickerTarget('primary');
         }
 
         openAppColorBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            syncCustomPickerUi();
             appColorVignette.classList.add('is-open');
+            requestAnimationFrame(() => {
+                cachedSvRect = svColorArea.getBoundingClientRect();
+                cachedHueRect = hueSliderTrack.getBoundingClientRect();
+                syncCustomPickerUi();
+                cachedSvRect = null;
+                cachedHueRect = null;
+            });
             softVibrate(14);
         });
 
         function closeAppColorVignette() {
+            persistAppColors();
             appColorVignette.classList.remove('is-open');
             softVibrate(12);
         }
@@ -2131,7 +2220,8 @@
             applyAppColors(
                 hsvToHex(primaryHsv.h, primaryHsv.s, primaryHsv.v),
                 hsvToHex(secondaryHsv.h, secondaryHsv.s, secondaryHsv.v),
-                next
+                next,
+                true
             );
             softVibrate(12);
         });
@@ -2142,17 +2232,30 @@
             applyAppColors(
                 hsvToHex(primaryHsv.h, primaryHsv.s, primaryHsv.v),
                 hsvToHex(secondaryHsv.h, secondaryHsv.s, secondaryHsv.v),
-                next
+                next,
+                true
             );
             softVibrate(12);
         });
 
         // =====================================================================
-        // NUVOLETTE PENSIERO + TRONCAMENTO CON TASTINO "altro" + STREAK DOPPIO
+        // NUVOLETTE PENSIERO MODIFICABILI + MODALE COMPLETO + STREAK DOPPIO
         // =====================================================================
+        const editFromFullThoughtBtn = document.getElementById('editFromFullThoughtBtn');
+
         function openFullThoughtModal(authorName, fullText) {
             fullThoughtAuthor.textContent = `Pensiero di ${authorName}`;
             fullThoughtBody.textContent = fullText;
+            if (hasLoggedUser && authorName === currentUser) {
+                editFromFullThoughtBtn.style.display = 'inline-block';
+                editFromFullThoughtBtn.onclick = () => {
+                    fullThoughtModal.classList.remove('is-open');
+                    openThoughtEditor();
+                };
+            } else {
+                editFromFullThoughtBtn.style.display = 'none';
+                editFromFullThoughtBtn.onclick = null;
+            }
             fullThoughtModal.classList.add('is-open');
             softVibrate(12);
         }
@@ -2175,6 +2278,8 @@
         }
 
         function renderSingleThoughtBubble(authorName, fullText, textEl, moreBtnEl, placeholderText) {
+            const isOwner = hasLoggedUser && authorName === currentUser;
+
             if (!fullText) {
                 textEl.textContent = placeholderText;
                 moreBtnEl.style.display = 'none';
@@ -2185,6 +2290,7 @@
             if (fullText.length > THOUGHT_PREVIEW_MAX_CHARS) {
                 const cut = fullText.slice(0, THOUGHT_PREVIEW_MAX_CHARS).trimEnd() + '...';
                 textEl.textContent = cut;
+                moreBtnEl.textContent = 'altro';
                 moreBtnEl.style.display = 'inline-block';
                 moreBtnEl.onclick = (e) => {
                     e.stopPropagation();
@@ -2192,8 +2298,17 @@
                 };
             } else {
                 textEl.textContent = fullText;
-                moreBtnEl.style.display = 'none';
-                moreBtnEl.onclick = null;
+                if (isOwner) {
+                    moreBtnEl.textContent = 'modifica';
+                    moreBtnEl.style.display = 'inline-block';
+                    moreBtnEl.onclick = (e) => {
+                        e.stopPropagation();
+                        openThoughtEditor();
+                    };
+                } else {
+                    moreBtnEl.style.display = 'none';
+                    moreBtnEl.onclick = null;
+                }
             }
         }
 
@@ -2222,7 +2337,6 @@
             }
         }
 
-        // Controlla a mezzanotte e all'apertura: la streak si mantiene solo se ieri o oggi entrambi hanno messo il pensiero
         function evaluateStreakIntegrity(triggerIgniteAnimation = false) {
             const today = getDateKeyOffset(0);
             const yesterday = getDateKeyOffset(-1);
@@ -2234,14 +2348,12 @@
             const lastLitDate = localStorage.getItem(STORAGE_KEYS.streakLastLitDate) || '';
             let count = parseInt(localStorage.getItem(STORAGE_KEYS.streakCount) || '0', 10);
 
-            // Se l'ultimo giorno in cui entrambi avevano il pensiero è prima di ieri (cioè è passata la mezzanotte senza che entrambi lo mettessero), la streak si azzera
             if (lastLitDate && lastLitDate !== today && lastLitDate !== yesterday) {
                 count = 0;
                 localStorage.setItem(STORAGE_KEYS.streakCount, '0');
                 localStorage.setItem(STORAGE_KEYS.streakActive, 'false');
             }
 
-            // Se oggi tutti e due hanno messo il pensiero e la fiamma oggi non era ancora accesa
             if (bothToday && lastLitDate !== today) {
                 count = (lastLitDate === yesterday) ? Math.max(1, count + 1) : 1;
                 localStorage.setItem(STORAGE_KEYS.streakCount, String(count));
@@ -2264,7 +2376,6 @@
             streakBtn.classList.toggle('is-lit', showLit);
         }
 
-        // Pianifica controllo automatico allo scoccare della mezzanotte
         function scheduleMidnightStreakCheck() {
             const now = new Date();
             const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 2);
@@ -2310,29 +2421,42 @@
             if (!hasLoggedUser) return;
             thoughtTextInput.value = getActiveTodayThought(currentUser);
             thoughtEditorPopover.classList.add('is-open');
-            setTimeout(() => thoughtTextInput.focus(), 60);
+            setTimeout(() => {
+                thoughtTextInput.focus();
+                thoughtTextInput.setSelectionRange(thoughtTextInput.value.length, thoughtTextInput.value.length);
+            }, 60);
             softVibrate(12);
         }
 
-        thoughtBubbleEmma.addEventListener('click', () => {
+        thoughtBubbleEmma.addEventListener('click', (e) => {
+            e.stopPropagation();
             if (hasLoggedUser && currentUser === 'Emma') openThoughtEditor();
         });
 
-        thoughtBubbleAndrea.addEventListener('click', () => {
+        thoughtBubbleAndrea.addEventListener('click', (e) => {
+            e.stopPropagation();
             if (hasLoggedUser && currentUser === 'Andrea') openThoughtEditor();
+        });
+
+        thoughtEditorPopover.addEventListener('click', (e) => {
+            e.stopPropagation();
         });
 
         saveThoughtBtn.addEventListener('click', () => {
             if (!hasLoggedUser) return;
             const cleanText = thoughtTextInput.value.trim();
-            if (!cleanText) return;
-
             const today = getDateKeyOffset(0);
-            localStorage.setItem(STORAGE_KEYS.thoughtTextPrefix + currentUser, cleanText);
-            localStorage.setItem(STORAGE_KEYS.thoughtDatePrefix + currentUser, today);
+
+            if (!cleanText) {
+                localStorage.removeItem(STORAGE_KEYS.thoughtTextPrefix + currentUser);
+                localStorage.removeItem(STORAGE_KEYS.thoughtDatePrefix + currentUser);
+            } else {
+                localStorage.setItem(STORAGE_KEYS.thoughtTextPrefix + currentUser, cleanText);
+                localStorage.setItem(STORAGE_KEYS.thoughtDatePrefix + currentUser, today);
+            }
 
             renderThoughtsAndVisibility();
-            evaluateStreakIntegrity(true);
+            evaluateStreakIntegrity(Boolean(cleanText));
             thoughtEditorPopover.classList.remove('is-open');
             softVibrate(20);
         });
@@ -2345,12 +2469,51 @@
         });
 
         // =====================================================================
-        // PRIMO ACCESSO: SEI EMMA O ANDREA?
+        // PRIMO ACCESSO E BLOCCO PERSONAGGIO GIÀ PRESO (NESSUN DOPPIONE)
         // =====================================================================
+        const TAKEN_USERS_KEY = 'loveApp_takenUsers_v1';
+        const switchUserBtn = document.getElementById('switchUserBtn');
+
+        function getTakenUsersList() {
+            try {
+                const raw = localStorage.getItem(TAKEN_USERS_KEY);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function setTakenUsersList(list) {
+            try {
+                const unique = Array.from(new Set(list.filter((u) => u === 'Emma' || u === 'Andrea')));
+                localStorage.setItem(TAKEN_USERS_KEY, JSON.stringify(unique));
+            } catch (e) {}
+        }
+
+        function syncWhoButtonsAvailability() {
+            const taken = getTakenUsersList();
+            whoChoiceBtns.forEach((btn) => {
+                const userName = btn.getAttribute('data-user');
+                const isTaken = taken.includes(userName);
+                btn.classList.toggle('is-taken', isTaken);
+                btn.disabled = isTaken;
+                btn.setAttribute('aria-disabled', isTaken ? 'true' : 'false');
+            });
+        }
+
         function applyUserIdentity(userName) {
             currentUser = (userName === 'Andrea') ? 'Andrea' : 'Emma';
             hasLoggedUser = true;
             localStorage.setItem(STORAGE_KEYS.selectedUser, currentUser);
+
+            const taken = getTakenUsersList();
+            if (!taken.includes(currentUser)) {
+                taken.push(currentUser);
+                setTakenUsersList(taken);
+            }
+            syncWhoButtonsAvailability();
+
             profileDisplayName.textContent = currentUser;
             loadProfilePhotoForUser(currentUser);
             renderCoupleAvatars();
@@ -2359,6 +2522,7 @@
         }
 
         function initWelcomeGate() {
+            syncWhoButtonsAvailability();
             const savedUser = localStorage.getItem(STORAGE_KEYS.selectedUser);
             if (savedUser === 'Emma' || savedUser === 'Andrea') {
                 applyUserIdentity(savedUser);
@@ -2375,6 +2539,11 @@
         whoChoiceBtns.forEach((btn) => {
             btn.addEventListener('click', () => {
                 const chosen = btn.getAttribute('data-user');
+                const taken = getTakenUsersList();
+                if (taken.includes(chosen)) {
+                    syncWhoButtonsAvailability();
+                    return;
+                }
                 btn.classList.add('is-picked');
                 softVibrate(20);
                 applyUserIdentity(chosen);
@@ -2383,6 +2552,31 @@
                     welcomeGate.classList.add('is-dismissed');
                 }, 140);
             });
+        });
+
+        if (switchUserBtn) {
+            switchUserBtn.addEventListener('click', () => {
+                const taken = getTakenUsersList().filter((u) => u !== currentUser);
+                setTakenUsersList(taken);
+                localStorage.removeItem(STORAGE_KEYS.selectedUser);
+                hasLoggedUser = false;
+                closeProfileDrawer();
+                whoChoiceBtns.forEach((b) => b.classList.remove('is-picked'));
+                syncWhoButtonsAvailability();
+                welcomeGate.classList.remove('is-dismissed');
+                renderThoughtsAndVisibility();
+                softVibrate(15);
+            });
+        }
+
+        window.addEventListener('storage', (e) => {
+            if (e.key === TAKEN_USERS_KEY) {
+                syncWhoButtonsAvailability();
+            }
+            if (e.key && (e.key.startsWith(STORAGE_KEYS.thoughtTextPrefix) || e.key.startsWith(STORAGE_KEYS.thoughtDatePrefix))) {
+                renderThoughtsAndVisibility();
+                evaluateStreakIntegrity(false);
+            }
         });
 
         // =====================================================================
@@ -2444,6 +2638,9 @@
         document.addEventListener('click', () => {
             if (anniversaryPopover.classList.contains('is-open')) {
                 toggleAnniversaryPopover(false);
+            }
+            if (thoughtEditorPopover.classList.contains('is-open')) {
+                thoughtEditorPopover.classList.remove('is-open');
             }
         });
 
