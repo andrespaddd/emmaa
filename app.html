@@ -16,11 +16,17 @@
     <style>
         :root {
             --bg-pink: #FDF0F2;
+            --primary-color: #F4A8C4;
+            --secondary-color: #E56B9A;
             --text-burgundy: #6E1E3B;
             --accent-crimson: #9E0B3D;
-            --glass-bg-top: rgba(255, 255, 255, 0.56);
+            --ink-color: #6E1E3B;
+            --ink-soft: rgba(110, 30, 59, 0.68);
+            --orb-1: #FFD4E2;
+            --orb-2: #F4B8CD;
+            --glass-bg-top: rgba(255, 255, 255, 0.58);
             --glass-bg-mid: rgba(255, 255, 255, 0.28);
-            --glass-bg-bot: rgba(255, 238, 244, 0.42);
+            --glass-bg-bot: rgba(255, 238, 244, 0.44);
         }
 
         * {
@@ -42,10 +48,10 @@
             inset: 0;
             background-color: var(--bg-pink);
             font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
-            color: var(--text-burgundy);
+            color: var(--ink-color);
         }
 
-        /* Sfondo ambientale morbido per la rifrazione del Liquid Glass */
+        /* Sfondo ambientale dinamico basato sui colori scelti nell'app */
         .ambient-bg {
             position: fixed;
             inset: 0;
@@ -53,10 +59,11 @@
             pointer-events: none;
             background:
                 radial-gradient(circle at 18% 15%, rgba(255, 255, 255, 0.88) 0%, transparent 45%),
-                radial-gradient(circle at 84% 22%, rgba(246, 178, 204, 0.42) 0%, transparent 48%),
-                radial-gradient(circle at 22% 84%, rgba(248, 192, 214, 0.48) 0%, transparent 50%),
-                radial-gradient(circle at 80% 88%, rgba(242, 152, 186, 0.45) 0%, transparent 46%),
-                linear-gradient(165deg, #FFF5F7 0%, #FDF0F2 52%, #F9DCE5 100%);
+                radial-gradient(circle at 84% 22%, color-mix(in srgb, var(--secondary-color) 28%, transparent) 0%, transparent 50%),
+                radial-gradient(circle at 22% 84%, color-mix(in srgb, var(--primary-color) 42%, transparent) 0%, transparent 52%),
+                radial-gradient(circle at 80% 88%, color-mix(in srgb, var(--secondary-color) 32%, transparent) 0%, transparent 48%),
+                linear-gradient(165deg, color-mix(in srgb, var(--bg-pink) 72%, #FFFFFF) 0%, var(--bg-pink) 54%, color-mix(in srgb, var(--primary-color) 36%, var(--bg-pink)) 100%);
+            transition: background 0.45s ease;
         }
 
         .ambient-orb {
@@ -64,13 +71,13 @@
             border-radius: 50%;
             filter: blur(54px);
             opacity: 0.72;
-            transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+            transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.45s ease;
         }
 
         .orb-a {
             width: 260px;
             height: 260px;
-            background: #FFD4E2;
+            background: var(--orb-1);
             bottom: 8px;
             left: 6%;
         }
@@ -78,12 +85,12 @@
         .orb-b {
             width: 280px;
             height: 280px;
-            background: #F4B8CD;
+            background: var(--orb-2);
             bottom: 12px;
             right: 4%;
         }
 
-        /* Riutilizzabile Liquid Glass surface */
+        /* Superficie Liquid Glass riutilizzabile */
         .liquid-glass-surface {
             background: linear-gradient(
                 180deg,
@@ -94,14 +101,15 @@
             backdrop-filter: blur(24px) saturate(195%) contrast(105%);
             -webkit-backdrop-filter: blur(24px) saturate(195%) contrast(105%);
             border-top: 1.5px solid rgba(255, 255, 255, 0.95);
-            border-left: 1px solid rgba(255, 255, 255, 0.7);
-            border-right: 1px solid rgba(255, 255, 255, 0.48);
-            border-bottom: 1px solid rgba(255, 255, 255, 0.35);
+            border-left: 1px solid rgba(255, 255, 255, 0.72);
+            border-right: 1px solid rgba(255, 255, 255, 0.5);
+            border-bottom: 1px solid color-mix(in srgb, var(--secondary-color) 35%, rgba(255, 255, 255, 0.4));
             box-shadow:
-                0 12px 28px rgba(110, 30, 59, 0.12),
-                0 3px 10px rgba(110, 30, 59, 0.06),
+                0 12px 28px color-mix(in srgb, var(--secondary-color) 18%, transparent),
+                0 3px 10px color-mix(in srgb, var(--secondary-color) 10%, transparent),
                 inset 0 1.5px 2px rgba(255, 255, 255, 0.96),
-                inset 0 -2px 6px rgba(215, 115, 148, 0.12);
+                inset 0 -2px 6px color-mix(in srgb, var(--secondary-color) 16%, transparent);
+            transition: background 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
         }
 
         /* =====================================================================
@@ -117,8 +125,8 @@
             padding: calc(1.5rem + env(safe-area-inset-top, 0px)) 1.35rem calc(1.5rem + env(safe-area-inset-bottom, 0px));
             background:
                 radial-gradient(circle at 25% 20%, rgba(255, 255, 255, 0.78) 0%, transparent 50%),
-                radial-gradient(circle at 80% 80%, rgba(244, 174, 200, 0.52) 0%, transparent 52%),
-                rgba(253, 240, 242, 0.68);
+                radial-gradient(circle at 80% 80%, color-mix(in srgb, var(--primary-color) 42%, transparent) 0%, transparent 52%),
+                color-mix(in srgb, var(--bg-pink) 76%, transparent);
             backdrop-filter: blur(28px) saturate(185%);
             -webkit-backdrop-filter: blur(28px) saturate(185%);
             opacity: 1;
@@ -181,10 +189,10 @@
             font-weight: 700;
             letter-spacing: 0.04em;
             text-transform: uppercase;
-            color: var(--accent-crimson);
+            color: var(--ink-color);
             background: rgba(255, 255, 255, 0.68);
             border: 1px solid rgba(255, 255, 255, 0.95);
-            box-shadow: 0 4px 12px rgba(158, 11, 61, 0.08);
+            box-shadow: 0 4px 12px color-mix(in srgb, var(--secondary-color) 16%, transparent);
             margin-bottom: 1rem;
         }
 
@@ -193,13 +201,13 @@
             line-height: 1.16;
             font-weight: 800;
             letter-spacing: -0.025em;
-            color: var(--text-burgundy);
+            color: var(--ink-color);
             margin-bottom: 0.45rem;
         }
 
         .welcome-subtitle {
             font-size: 0.94rem;
-            color: rgba(110, 30, 59, 0.72);
+            color: var(--ink-soft);
             margin-bottom: 1.65rem;
             line-height: 1.4;
         }
@@ -219,16 +227,16 @@
             gap: 10px;
             padding: 1.35rem 0.9rem;
             border-radius: 26px;
-            border: 1.5px solid rgba(255, 255, 255, 0.92);
+            border: 1.5px solid color-mix(in srgb, var(--secondary-color) 42%, rgba(255, 255, 255, 0.9));
             background: linear-gradient(
                 165deg,
-                rgba(255, 255, 255, 0.76) 0%,
-                rgba(255, 240, 246, 0.44) 100%
+                rgba(255, 255, 255, 0.78) 0%,
+                color-mix(in srgb, var(--primary-color) 28%, rgba(255, 255, 255, 0.45)) 100%
             );
             backdrop-filter: blur(18px) saturate(190%);
             -webkit-backdrop-filter: blur(18px) saturate(190%);
             box-shadow:
-                0 10px 24px rgba(158, 11, 61, 0.11),
+                0 10px 24px color-mix(in srgb, var(--secondary-color) 18%, transparent),
                 inset 0 1.5px 2px rgba(255, 255, 255, 1);
             cursor: pointer;
             transition:
@@ -240,23 +248,12 @@
 
         .who-choice-btn:hover {
             transform: translateY(-3px) scale(1.02);
-            border-color: rgba(255, 255, 255, 1);
-            box-shadow:
-                0 16px 30px rgba(158, 11, 61, 0.16),
-                inset 0 2px 3px rgba(255, 255, 255, 1);
+            border-color: var(--secondary-color);
         }
 
         .who-choice-btn:active,
         .who-choice-btn.is-picked {
             transform: scale(0.95);
-            background: linear-gradient(
-                165deg,
-                rgba(255, 255, 255, 0.95) 0%,
-                rgba(255, 214, 229, 0.75) 100%
-            );
-            box-shadow:
-                0 6px 18px rgba(158, 11, 61, 0.22),
-                inset 0 2px 4px rgba(255, 255, 255, 1);
         }
 
         .who-avatar-ring {
@@ -268,17 +265,17 @@
             justify-content: center;
             font-size: 1.45rem;
             font-weight: 800;
-            color: var(--accent-crimson);
-            background: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(255, 212, 226, 0.85));
-            border: 1.5px solid rgba(255, 255, 255, 1);
-            box-shadow: 0 6px 14px rgba(158, 11, 61, 0.12);
+            color: var(--ink-color);
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.95), color-mix(in srgb, var(--primary-color) 48%, #FFFFFF));
+            border: 1.5px solid var(--secondary-color);
+            box-shadow: 0 6px 14px color-mix(in srgb, var(--secondary-color) 20%, transparent);
         }
 
         .who-name {
             font-size: 1.12rem;
             font-weight: 800;
             letter-spacing: -0.01em;
-            color: var(--text-burgundy);
+            color: var(--ink-color);
         }
 
         /* =====================================================================
@@ -317,8 +314,6 @@
 
         /* =====================================================================
            2. HEADER DELLA PRIMA SEZIONE DEL MENÙ (HOME - PAGE 0)
-           - In alto a sinistra: tastino profilo
-           - In alto a destra: pill fidanzamento (giorni calcolati + calendario) + streak icona
            ===================================================================== */
         .home-top-bar {
             width: 100%;
@@ -340,7 +335,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            color: var(--accent-crimson);
+            color: var(--ink-color);
             flex-shrink: 0;
             transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
         }
@@ -370,7 +365,7 @@
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            color: var(--text-burgundy);
+            color: var(--ink-color);
             font-size: 0.84rem;
             font-weight: 700;
             letter-spacing: -0.01em;
@@ -390,7 +385,7 @@
 
         .anniversary-days-num {
             font-weight: 800;
-            color: var(--accent-crimson);
+            color: var(--ink-color);
         }
 
         .streak-badge-btn {
@@ -404,7 +399,7 @@
             align-items: center;
             justify-content: center;
             gap: 4px;
-            color: var(--text-burgundy);
+            color: var(--ink-color);
             font-size: 0.84rem;
             font-weight: 800;
             transition: transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -420,14 +415,21 @@
             color: #FF5A36;
             flex-shrink: 0;
             filter: drop-shadow(0 1px 4px rgba(255, 90, 54, 0.28));
+            transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.35s ease, color 0.35s ease;
         }
 
-        /* Piccolo spazio / popover stile blu-vetro per impostare il giorno di fidanzamento */
+        .streak-badge-btn.is-lit .streak-flame-svg {
+            color: #FF3B00;
+            transform: scale(1.14);
+            filter: drop-shadow(0 0 8px rgba(255, 90, 54, 0.65));
+        }
+
+        /* Vignetta giorno di fidanzamento del colore dell'app (non azzurra) */
         .anniversary-popover {
             position: absolute;
             top: 50px;
             right: 0;
-            width: min(292px, calc(100vw - 2rem));
+            width: min(296px, calc(100vw - 2rem));
             border-radius: 24px;
             padding: 14px;
             z-index: 40;
@@ -438,22 +440,21 @@
                 opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1),
                 transform 0.28s cubic-bezier(0.34, 1.36, 0.64, 1);
 
-            /* Rifrazione azzurra/vetrosa ispirata al riquadro della foto */
             background: linear-gradient(
                 155deg,
-                rgba(224, 244, 255, 0.86) 0%,
-                rgba(205, 232, 255, 0.68) 55%,
-                rgba(235, 245, 255, 0.82) 100%
+                rgba(255, 255, 255, 0.86) 0%,
+                color-mix(in srgb, var(--primary-color) 42%, rgba(255, 255, 255, 0.68)) 58%,
+                color-mix(in srgb, var(--bg-pink) 85%, #FFFFFF) 100%
             );
             backdrop-filter: blur(26px) saturate(200%);
             -webkit-backdrop-filter: blur(26px) saturate(200%);
             border-top: 1.5px solid rgba(255, 255, 255, 0.96);
-            border-left: 1px solid rgba(255, 255, 255, 0.78);
-            border-right: 1px solid rgba(255, 255, 255, 0.55);
-            border-bottom: 1px solid rgba(255, 255, 255, 0.45);
+            border-left: 1px solid rgba(255, 255, 255, 0.8);
+            border-right: 1px solid color-mix(in srgb, var(--secondary-color) 45%, rgba(255, 255, 255, 0.6));
+            border-bottom: 1.5px solid color-mix(in srgb, var(--secondary-color) 52%, rgba(255, 255, 255, 0.5));
             box-shadow:
-                0 16px 34px rgba(32, 86, 148, 0.18),
-                0 4px 12px rgba(32, 86, 148, 0.1),
+                0 16px 34px color-mix(in srgb, var(--secondary-color) 24%, transparent),
+                0 4px 12px color-mix(in srgb, var(--secondary-color) 14%, transparent),
                 inset 0 1.5px 2px rgba(255, 255, 255, 1);
         }
 
@@ -466,7 +467,7 @@
         .popover-label {
             font-size: 0.78rem;
             font-weight: 800;
-            color: #1B4978;
+            color: var(--ink-color);
             margin-bottom: 8px;
             display: block;
         }
@@ -475,12 +476,12 @@
             width: 100%;
             height: 40px;
             border-radius: 14px;
-            border: 1px solid rgba(255, 255, 255, 0.9);
-            background: rgba(255, 255, 255, 0.76);
+            border: 1.5px solid color-mix(in srgb, var(--secondary-color) 45%, rgba(255, 255, 255, 0.9));
+            background: rgba(255, 255, 255, 0.8);
             padding: 0 12px;
             font-size: 0.9rem;
             font-weight: 700;
-            color: #163B63;
+            color: var(--ink-color);
             outline: none;
             user-select: auto;
             -webkit-user-select: auto;
@@ -494,15 +495,16 @@
         }
 
         .popover-save-btn {
-            border: none;
+            border: 1px solid rgba(255, 255, 255, 0.85);
             border-radius: 9999px;
-            padding: 7px 14px;
+            padding: 7px 15px;
             font-size: 0.78rem;
             font-weight: 800;
             color: #FFFFFF;
-            background: linear-gradient(135deg, #2575FC 0%, #4FACFE 100%);
-            box-shadow: 0 6px 14px rgba(37, 117, 252, 0.28);
+            background: linear-gradient(135deg, var(--secondary-color) 0%, color-mix(in srgb, var(--secondary-color) 75%, #000000 18%) 100%);
+            box-shadow: 0 6px 14px color-mix(in srgb, var(--secondary-color) 32%, transparent);
             cursor: pointer;
+            transition: transform 0.2s ease;
         }
 
         .popover-save-btn:active {
@@ -510,7 +512,227 @@
         }
 
         /* =====================================================================
-           3. FINESTRA PROFILO DA SINISTRA (SWIPE PER CHIUDERE)
+           3. SEZIONE COPPIA NELLA HOME (EMMA & ANDREA + NUVOLETTE PENSIERO)
+           ===================================================================== */
+        .couple-stage-wrap {
+            width: 100%;
+            max-width: 440px;
+            margin-top: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            z-index: 10;
+        }
+
+        .couple-row {
+            width: 100%;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            gap: 0;
+        }
+
+        .couple-slot {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            transition: opacity 0.35s ease, transform 0.35s ease;
+        }
+
+        .couple-slot.is-hidden-slot {
+            display: none;
+        }
+
+        .couple-slot.slot-andrea {
+            margin-left: -14px;
+        }
+
+        /* Nuvoletta pensiero sopra l'avatar */
+        .thought-bubble-wrap {
+            position: relative;
+            margin-bottom: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .thought-bubble-btn {
+            max-width: 156px;
+            min-width: 96px;
+            padding: 8px 13px;
+            border-radius: 18px;
+            border: 1.5px solid color-mix(in srgb, var(--secondary-color) 42%, rgba(255, 255, 255, 0.95));
+            background: linear-gradient(
+                165deg,
+                rgba(255, 255, 255, 0.92) 0%,
+                color-mix(in srgb, var(--primary-color) 22%, rgba(255, 255, 255, 0.82)) 100%
+            );
+            backdrop-filter: blur(18px) saturate(190%);
+            -webkit-backdrop-filter: blur(18px) saturate(190%);
+            box-shadow:
+                0 8px 20px color-mix(in srgb, var(--secondary-color) 18%, transparent),
+                inset 0 1.5px 2px rgba(255, 255, 255, 1);
+            color: var(--ink-color);
+            font-size: 0.78rem;
+            font-weight: 700;
+            line-height: 1.25;
+            text-align: center;
+            cursor: default;
+            transition: transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
+        }
+
+        .thought-bubble-btn.is-editable {
+            cursor: pointer;
+        }
+
+        .thought-bubble-btn.is-editable:active {
+            transform: scale(0.94);
+        }
+
+        .thought-bubble-text {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            word-break: break-word;
+        }
+
+        /* Codina a bollicine tipo nuvoletta come nella foto */
+        .thought-tail-dot-lg {
+            width: 8px;
+            height: 8px;
+            border-radius: 9999px;
+            background: rgba(255, 255, 255, 0.94);
+            border: 1px solid color-mix(in srgb, var(--secondary-color) 35%, rgba(255, 255, 255, 0.9));
+            box-shadow: 0 2px 6px color-mix(in srgb, var(--secondary-color) 16%, transparent);
+            margin-top: 3px;
+        }
+
+        .thought-tail-dot-sm {
+            width: 5px;
+            height: 5px;
+            border-radius: 9999px;
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid color-mix(in srgb, var(--secondary-color) 30%, rgba(255, 255, 255, 0.85));
+            margin-top: 2px;
+        }
+
+        /* Cerchio foto profilo nella coppia */
+        .couple-avatar-circle {
+            width: 96px;
+            height: 96px;
+            border-radius: 9999px;
+            padding: 3px;
+            background: linear-gradient(145deg, #FFFFFF, var(--secondary-color));
+            box-shadow:
+                0 10px 24px color-mix(in srgb, var(--secondary-color) 28%, transparent),
+                inset 0 1px 2px rgba(255, 255, 255, 1);
+            position: relative;
+        }
+
+        .couple-avatar-inner {
+            width: 100%;
+            height: 100%;
+            border-radius: 9999px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.95), color-mix(in srgb, var(--primary-color) 45%, #FFFFFF));
+            color: var(--ink-color);
+            font-size: 1.8rem;
+            font-weight: 800;
+        }
+
+        .couple-avatar-inner img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: none;
+        }
+
+        .couple-avatar-inner img.has-photo {
+            display: block;
+        }
+
+        .couple-slot-label {
+            margin-top: 6px;
+            font-size: 0.76rem;
+            font-weight: 700;
+            color: var(--ink-soft);
+        }
+
+        /* Editor nuvoletta pensiero (attiva la fiamma quando salvato) */
+        .thought-editor-popover {
+            margin-top: 14px;
+            width: 100%;
+            max-width: 340px;
+            border-radius: 22px;
+            padding: 12px 14px;
+            display: none;
+            flex-direction: column;
+            gap: 8px;
+            animation: fadePopIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .thought-editor-popover.is-open {
+            display: flex;
+        }
+
+        @keyframes fadePopIn {
+            from {
+                opacity: 0;
+                transform: translateY(-6px) scale(0.97);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .thought-input-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .thought-text-input {
+            flex: 1;
+            height: 38px;
+            border-radius: 14px;
+            border: 1.5px solid color-mix(in srgb, var(--secondary-color) 45%, rgba(255, 255, 255, 0.9));
+            background: rgba(255, 255, 255, 0.85);
+            padding: 0 12px;
+            font-size: 0.86rem;
+            font-weight: 600;
+            color: var(--ink-color);
+            outline: none;
+            user-select: auto;
+            -webkit-user-select: auto;
+        }
+
+        .thought-save-btn {
+            height: 38px;
+            padding: 0 14px;
+            border-radius: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            background: linear-gradient(135deg, var(--secondary-color) 0%, color-mix(in srgb, var(--secondary-color) 76%, #000000 18%) 100%);
+            color: #FFFFFF;
+            font-size: 0.8rem;
+            font-weight: 800;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .thought-hint-note {
+            font-size: 0.72rem;
+            color: var(--ink-soft);
+        }
+
+        /* =====================================================================
+           4. FINESTRA PROFILO DA SINISTRA (CHIUSURA FLUIDA + SEZIONE COLORE APP)
            ===================================================================== */
         .profile-drawer-backdrop {
             position: fixed;
@@ -521,12 +743,18 @@
             -webkit-backdrop-filter: blur(4px);
             opacity: 0;
             visibility: hidden;
-            transition: opacity 0.32s ease, visibility 0.32s ease;
+            pointer-events: none;
+            transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.42s ease;
         }
 
         .profile-drawer-backdrop.is-open {
             opacity: 1;
             visibility: visible;
+            pointer-events: auto;
+        }
+
+        .profile-drawer-backdrop.is-dragging {
+            transition: none;
         }
 
         .profile-drawer-panel {
@@ -539,8 +767,9 @@
             z-index: 95;
             padding: calc(1.4rem + env(safe-area-inset-top, 0px)) 1.35rem calc(1.6rem + env(safe-area-inset-bottom, 0px));
             border-radius: 0 32px 32px 0;
-            transform: translateX(-100%);
-            transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+            transform: translate3d(-100%, 0, 0);
+            transition: transform 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+            will-change: transform;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
@@ -548,7 +777,7 @@
         }
 
         .profile-drawer-panel.is-open {
-            transform: translateX(0);
+            transform: translate3d(0, 0, 0);
         }
 
         .profile-drawer-panel.is-dragging {
@@ -559,14 +788,14 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            margin-bottom: 1.5rem;
+            margin-bottom: 1.3rem;
         }
 
         .drawer-swipe-pill {
             width: 38px;
             height: 5px;
             border-radius: 9999px;
-            background: rgba(110, 30, 59, 0.2);
+            background: color-mix(in srgb, var(--ink-color) 22%, transparent);
         }
 
         .drawer-close-btn {
@@ -574,14 +803,19 @@
             height: 34px;
             border-radius: 9999px;
             border: 1px solid rgba(255, 255, 255, 0.85);
-            background: rgba(255, 255, 255, 0.55);
-            color: var(--text-burgundy);
+            background: rgba(255, 255, 255, 0.58);
+            color: var(--ink-color);
             font-size: 1rem;
             font-weight: 700;
             display: flex;
             align-items: center;
             justify-content: center;
             cursor: pointer;
+            transition: transform 0.22s ease;
+        }
+
+        .drawer-close-btn:active {
+            transform: scale(0.9);
         }
 
         .profile-center-box {
@@ -589,8 +823,7 @@
             flex-direction: column;
             align-items: center;
             text-align: center;
-            gap: 14px;
-            margin-top: 0.4rem;
+            gap: 12px;
         }
 
         .profile-avatar-upload-label {
@@ -606,11 +839,11 @@
             background: linear-gradient(
                 155deg,
                 rgba(255, 255, 255, 0.88) 0%,
-                rgba(255, 214, 229, 0.62) 100%
+                color-mix(in srgb, var(--primary-color) 42%, rgba(255, 255, 255, 0.65)) 100%
             );
-            border: 2px solid rgba(255, 255, 255, 0.98);
+            border: 2px solid color-mix(in srgb, var(--secondary-color) 45%, rgba(255, 255, 255, 0.98));
             box-shadow:
-                0 12px 26px rgba(158, 11, 61, 0.16),
+                0 12px 26px color-mix(in srgb, var(--secondary-color) 22%, transparent),
                 inset 0 2px 4px rgba(255, 255, 255, 1);
             transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
         }
@@ -636,7 +869,7 @@
             align-items: center;
             justify-content: center;
             gap: 4px;
-            color: var(--accent-crimson);
+            color: var(--ink-color);
             font-size: 0.74rem;
             font-weight: 700;
         }
@@ -658,7 +891,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            color: var(--accent-crimson);
+            color: var(--ink-color);
             font-size: 0.85rem;
         }
 
@@ -670,12 +903,217 @@
             font-size: 1.55rem;
             font-weight: 800;
             letter-spacing: -0.02em;
-            color: var(--text-burgundy);
+            color: var(--ink-color);
+        }
+
+        /* Pulsante "Colore app" sotto il nome */
+        .app-color-trigger-btn {
+            margin-top: 6px;
+            padding: 10px 18px;
+            border-radius: 9999px;
+            border: 1.5px solid color-mix(in srgb, var(--secondary-color) 48%, rgba(255, 255, 255, 0.95));
+            background: linear-gradient(
+                165deg,
+                rgba(255, 255, 255, 0.82) 0%,
+                color-mix(in srgb, var(--primary-color) 32%, rgba(255, 255, 255, 0.55)) 100%
+            );
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            color: var(--ink-color);
+            font-size: 0.9rem;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow:
+                0 8px 20px color-mix(in srgb, var(--secondary-color) 18%, transparent),
+                inset 0 1.5px 2px rgba(255, 255, 255, 0.95);
+            cursor: pointer;
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .app-color-trigger-btn:active {
+            transform: scale(0.95);
+        }
+
+        .color-swatch-dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 9999px;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border: 1.5px solid #FFFFFF;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16);
+        }
+
+        /* Vignetta "Colore app" leggermente più lunga del colore dell'app */
+        .app-color-vignette {
+            position: fixed;
+            inset: 0;
+            z-index: 110;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.25rem;
+            background: rgba(45, 12, 24, 0.26);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition: opacity 0.28s ease, visibility 0.28s ease;
+        }
+
+        .app-color-vignette.is-open {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+        }
+
+        .app-color-vignette-card {
+            width: 100%;
+            max-width: 344px;
+            min-height: 360px;
+            border-radius: 28px;
+            padding: 18px 16px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 14px;
+            transform: translateY(12px) scale(0.96);
+            transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+
+            background: linear-gradient(
+                160deg,
+                rgba(255, 255, 255, 0.9) 0%,
+                color-mix(in srgb, var(--primary-color) 42%, rgba(255, 255, 255, 0.72)) 58%,
+                color-mix(in srgb, var(--bg-pink) 85%, #FFFFFF) 100%
+            );
+            backdrop-filter: blur(28px) saturate(200%);
+            -webkit-backdrop-filter: blur(28px) saturate(200%);
+            border-top: 1.5px solid rgba(255, 255, 255, 0.98);
+            border-left: 1px solid rgba(255, 255, 255, 0.82);
+            border-right: 1px solid color-mix(in srgb, var(--secondary-color) 45%, rgba(255, 255, 255, 0.6));
+            border-bottom: 1.5px solid color-mix(in srgb, var(--secondary-color) 52%, rgba(255, 255, 255, 0.5));
+            box-shadow:
+                0 20px 44px color-mix(in srgb, var(--secondary-color) 28%, transparent),
+                inset 0 1.5px 2px rgba(255, 255, 255, 1);
+        }
+
+        .app-color-vignette.is-open .app-color-vignette-card {
+            transform: translateY(0) scale(1);
+        }
+
+        .vignette-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .vignette-title {
+            font-size: 1.05rem;
+            font-weight: 800;
+            color: var(--ink-color);
+        }
+
+        .vignette-close-btn {
+            width: 30px;
+            height: 30px;
+            border-radius: 9999px;
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            background: rgba(255, 255, 255, 0.7);
+            color: var(--ink-color);
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .color-field-box {
+            background: rgba(255, 255, 255, 0.56);
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            border-radius: 18px;
+            padding: 10px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .color-field-title {
+            font-size: 0.84rem;
+            font-weight: 800;
+            color: var(--ink-color);
+        }
+
+        .color-field-desc {
+            font-size: 0.72rem;
+            color: var(--ink-soft);
+            line-height: 1.25;
+        }
+
+        .color-picker-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 2px;
+        }
+
+        .color-hex-code {
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--ink-color);
+            opacity: 0.85;
+        }
+
+        input[type="color"].glass-color-input {
+            width: 46px;
+            height: 30px;
+            border: 1.5px solid rgba(255, 255, 255, 0.95);
+            border-radius: 9999px;
+            background: transparent;
+            cursor: pointer;
+            padding: 0;
+            overflow: hidden;
+        }
+
+        .bw-toggle-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 4px;
+        }
+
+        .bw-choice-btn {
+            height: 36px;
+            border-radius: 12px;
+            border: 1.5px solid color-mix(in srgb, var(--secondary-color) 35%, rgba(255, 255, 255, 0.85));
+            background: rgba(255, 255, 255, 0.65);
+            color: var(--ink-color);
+            font-size: 0.82rem;
+            font-weight: 800;
+            cursor: pointer;
+            transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease;
+        }
+
+        .bw-choice-btn.is-selected {
+            background: var(--ink-color);
+            color: #FFFFFF;
+            border-color: var(--ink-color);
+        }
+
+        .vignette-done-btn {
+            width: 100%;
+            height: 40px;
+            border-radius: 9999px;
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            background: linear-gradient(135deg, var(--secondary-color) 0%, color-mix(in srgb, var(--secondary-color) 76%, #000000 18%) 100%);
+            color: #FFFFFF;
+            font-size: 0.86rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 8px 18px color-mix(in srgb, var(--secondary-color) 28%, transparent);
         }
 
         .profile-swipe-caption {
             font-size: 0.78rem;
-            color: rgba(110, 30, 59, 0.58);
+            color: var(--ink-soft);
             text-align: center;
         }
 
@@ -708,9 +1146,9 @@
 
             background: linear-gradient(
                 180deg,
-                rgba(255, 255, 255, 0.52) 0%,
-                rgba(255, 255, 255, 0.24) 55%,
-                rgba(255, 238, 244, 0.36) 100%
+                rgba(255, 255, 255, 0.54) 0%,
+                rgba(255, 255, 255, 0.25) 55%,
+                color-mix(in srgb, var(--primary-color) 28%, rgba(255, 255, 255, 0.38)) 100%
             );
             backdrop-filter: blur(28px) saturate(195%) contrast(105%);
             -webkit-backdrop-filter: blur(28px) saturate(195%) contrast(105%);
@@ -718,13 +1156,13 @@
             border-top: 1.5px solid rgba(255, 255, 255, 0.95);
             border-left: 1px solid rgba(255, 255, 255, 0.68);
             border-right: 1px solid rgba(255, 255, 255, 0.45);
-            border-bottom: 1px solid rgba(255, 255, 255, 0.32);
+            border-bottom: 1px solid color-mix(in srgb, var(--secondary-color) 35%, rgba(255, 255, 255, 0.35));
 
             box-shadow:
-                0 18px 40px rgba(110, 30, 59, 0.16),
-                0 4px 12px rgba(110, 30, 59, 0.08),
+                0 18px 40px color-mix(in srgb, var(--secondary-color) 20%, transparent),
+                0 4px 12px color-mix(in srgb, var(--secondary-color) 10%, transparent),
                 inset 0 1.5px 2px rgba(255, 255, 255, 0.98),
-                inset 0 -3px 8px rgba(215, 115, 148, 0.14);
+                inset 0 -3px 8px color-mix(in srgb, var(--secondary-color) 16%, transparent);
         }
 
         .liquid-dock-bar::before {
@@ -758,7 +1196,7 @@
                 180deg,
                 rgba(255, 255, 255, 0.88) 0%,
                 rgba(255, 245, 249, 0.56) 58%,
-                rgba(255, 230, 239, 0.74) 100%
+                color-mix(in srgb, var(--primary-color) 35%, rgba(255, 255, 255, 0.72)) 100%
             );
             backdrop-filter: blur(14px) saturate(210%);
             -webkit-backdrop-filter: blur(14px) saturate(210%);
@@ -766,10 +1204,10 @@
             border-top: 1.5px solid rgba(255, 255, 255, 1);
             border-bottom: 1px solid rgba(255, 255, 255, 0.45);
             box-shadow:
-                0 6px 16px rgba(158, 11, 61, 0.14),
-                0 1px 4px rgba(158, 11, 61, 0.08),
+                0 6px 16px color-mix(in srgb, var(--secondary-color) 20%, transparent),
+                0 1px 4px color-mix(in srgb, var(--secondary-color) 12%, transparent),
                 inset 0 2px 3px rgba(255, 255, 255, 1),
-                inset 0 -2px 5px rgba(232, 130, 162, 0.22);
+                inset 0 -2px 5px color-mix(in srgb, var(--secondary-color) 24%, transparent);
 
             transition:
                 transform 0.48s cubic-bezier(0.32, 1.28, 0.36, 1),
@@ -792,7 +1230,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            color: rgba(110, 30, 59, 0.58);
+            color: var(--ink-soft);
             transition: color 0.26s ease, transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
             outline: none;
         }
@@ -806,12 +1244,12 @@
         }
 
         .dock-item-btn.is-active {
-            color: #9E0B3D;
+            color: var(--ink-color);
         }
 
         .dock-item-btn.is-active svg {
             transform: scale(1.1);
-            filter: drop-shadow(0 2px 6px rgba(158, 11, 61, 0.22));
+            filter: drop-shadow(0 2px 6px color-mix(in srgb, var(--secondary-color) 32%, transparent));
         }
 
         .dock-item-btn:active svg {
@@ -878,7 +1316,7 @@
                     </button>
                 </div>
 
-                <!-- Piccolo spazio stile riquadro azzurro della foto per impostare il giorno di fidanzamento -->
+                <!-- Vignetta del colore dell'app per impostare il giorno di fidanzamento -->
                 <div id="anniversaryPopover" class="anniversary-popover" role="dialog" aria-label="Giorno di fidanzamento">
                     <label for="anniversaryDateInput" class="popover-label">Giorno di fidanzamento</label>
                     <input type="date" id="anniversaryDateInput" class="popover-date-input">
@@ -887,6 +1325,56 @@
                     </div>
                 </div>
             </header>
+
+            <!-- Sezione cerchiata nell'immagine: foto di Emma e Andrea + nuvolette pensiero -->
+            <div class="couple-stage-wrap">
+                <div class="couple-row">
+                    <!-- Slot Emma -->
+                    <div id="coupleSlotEmma" class="couple-slot slot-emma">
+                        <div class="thought-bubble-wrap">
+                            <button type="button" id="thoughtBubbleEmma" class="thought-bubble-btn" aria-label="Pensiero di Emma">
+                                <span id="thoughtTextEmma" class="thought-bubble-text">Scrivi un pensiero...</span>
+                            </button>
+                            <span class="thought-tail-dot-lg" aria-hidden="true"></span>
+                            <span class="thought-tail-dot-sm" aria-hidden="true"></span>
+                        </div>
+                        <div class="couple-avatar-circle">
+                            <div class="couple-avatar-inner">
+                                <img id="coupleImgEmma" alt="Emma">
+                                <span id="coupleInitialEmma">E</span>
+                            </div>
+                        </div>
+                        <span class="couple-slot-label">Emma</span>
+                    </div>
+
+                    <!-- Slot Andrea -->
+                    <div id="coupleSlotAndrea" class="couple-slot slot-andrea">
+                        <div class="thought-bubble-wrap">
+                            <button type="button" id="thoughtBubbleAndrea" class="thought-bubble-btn" aria-label="Pensiero di Andrea">
+                                <span id="thoughtTextAndrea" class="thought-bubble-text">Scrivi un pensiero...</span>
+                            </button>
+                            <span class="thought-tail-dot-lg" aria-hidden="true"></span>
+                            <span class="thought-tail-dot-sm" aria-hidden="true"></span>
+                        </div>
+                        <div class="couple-avatar-circle">
+                            <div class="couple-avatar-inner">
+                                <img id="coupleImgAndrea" alt="Andrea">
+                                <span id="coupleInitialAndrea">A</span>
+                            </div>
+                        </div>
+                        <span class="couple-slot-label">Andrea</span>
+                    </div>
+                </div>
+
+                <!-- Box per modificare la propria nuvoletta e accendere la fiamma -->
+                <div id="thoughtEditorPopover" class="thought-editor-popover liquid-glass-surface" role="dialog" aria-label="Modifica pensiero">
+                    <div class="thought-input-row">
+                        <input type="text" id="thoughtTextInput" class="thought-text-input" maxlength="80" placeholder="Scrivi il tuo pensiero...">
+                        <button type="button" id="saveThoughtBtn" class="thought-save-btn">Salva</button>
+                    </div>
+                    <span class="thought-hint-note">Salvare un pensiero accende la fiamma dello streak.</span>
+                </div>
+            </div>
         </section>
 
         <section id="appPage1" class="app-screen-page" data-page="1" aria-label="Carte"></section>
@@ -915,11 +1403,56 @@
                 <input type="file" id="profilePhotoInput" accept="image/*">
 
                 <div id="profileDisplayName" class="profile-display-name">Emma</div>
+
+                <!-- Sezione Colore app sotto il nome -->
+                <button type="button" id="openAppColorBtn" class="app-color-trigger-btn">
+                    <span class="color-swatch-dot" aria-hidden="true"></span>
+                    <span>Colore app</span>
+                </button>
             </div>
         </div>
 
         <p class="profile-swipe-caption">Trascina verso sinistra per chiudere</p>
     </aside>
+
+    <!-- Vignetta "Colore app" (colore primario, colore secondario, bianco o nero per la scrittura) -->
+    <div id="appColorVignette" class="app-color-vignette" role="dialog" aria-modal="true" aria-labelledby="appColorTitle">
+        <div class="app-color-vignette-card">
+            <div class="vignette-header">
+                <h2 id="appColorTitle" class="vignette-title">Colore app</h2>
+                <button type="button" id="closeAppColorBtn" class="vignette-close-btn" aria-label="Chiudi colore app">✕</button>
+            </div>
+
+            <div class="color-field-box">
+                <span class="color-field-title">Colore primario</span>
+                <span class="color-field-desc">Colore predominante dello sfondo e delle superfici dell'app.</span>
+                <div class="color-picker-row">
+                    <span id="primaryHexLabel" class="color-hex-code">#F4A8C4</span>
+                    <input type="color" id="primaryColorPicker" class="glass-color-input" value="#F4A8C4">
+                </div>
+            </div>
+
+            <div class="color-field-box">
+                <span class="color-field-title">Colore secondario</span>
+                <span class="color-field-desc">Contorno dei tasti, dettagli e sfumature.</span>
+                <div class="color-picker-row">
+                    <span id="secondaryHexLabel" class="color-hex-code">#E56B9A</span>
+                    <input type="color" id="secondaryColorPicker" class="glass-color-input" value="#E56B9A">
+                </div>
+            </div>
+
+            <div class="color-field-box">
+                <span class="color-field-title">Colore scrittura</span>
+                <span class="color-field-desc">Scegli bianco o nero per le scritte nell'app.</span>
+                <div class="bw-toggle-group">
+                    <button type="button" id="textColorWhiteBtn" class="bw-choice-btn" data-ink="white">Bianco</button>
+                    <button type="button" id="textColorBlackBtn" class="bw-choice-btn" data-ink="black">Nero</button>
+                </div>
+            </div>
+
+            <button type="button" id="doneAppColorBtn" class="vignette-done-btn">Fatto</button>
+        </div>
+    </div>
 
     <!-- Menù in basso Liquid Glass -->
     <div class="liquid-dock-container">
@@ -964,7 +1497,12 @@
             anniversaryDate: 'loveApp_anniversaryDate_v1',
             streakActive: 'loveApp_streakActive_v1',
             streakCount: 'loveApp_streakCount_v1',
-            profilePhotoPrefix: 'loveApp_profilePhoto_'
+            streakLastThoughtDate: 'loveApp_streakLastThoughtDate_v1',
+            profilePhotoPrefix: 'loveApp_profilePhoto_',
+            thoughtPrefix: 'loveApp_thought_',
+            primaryColor: 'loveApp_primaryColor_v1',
+            secondaryColor: 'loveApp_secondaryColor_v1',
+            inkMode: 'loveApp_inkMode_v1'
         };
 
         const tabBtns = document.querySelectorAll('.dock-item-btn');
@@ -985,16 +1523,45 @@
         const profileAvatarPlaceholder = document.getElementById('profileAvatarPlaceholder');
         const profileDisplayName = document.getElementById('profileDisplayName');
 
+        const openAppColorBtn = document.getElementById('openAppColorBtn');
+        const appColorVignette = document.getElementById('appColorVignette');
+        const closeAppColorBtn = document.getElementById('closeAppColorBtn');
+        const doneAppColorBtn = document.getElementById('doneAppColorBtn');
+        const primaryColorPicker = document.getElementById('primaryColorPicker');
+        const secondaryColorPicker = document.getElementById('secondaryColorPicker');
+        const primaryHexLabel = document.getElementById('primaryHexLabel');
+        const secondaryHexLabel = document.getElementById('secondaryHexLabel');
+        const textColorWhiteBtn = document.getElementById('textColorWhiteBtn');
+        const textColorBlackBtn = document.getElementById('textColorBlackBtn');
+
         const anniversaryBtn = document.getElementById('anniversaryBtn');
         const anniversaryPopover = document.getElementById('anniversaryPopover');
         const anniversaryDateInput = document.getElementById('anniversaryDateInput');
         const saveAnniversaryBtn = document.getElementById('saveAnniversaryBtn');
         const anniversaryDaysCount = document.getElementById('anniversaryDaysCount');
+
+        const streakBtn = document.getElementById('streakBtn');
         const streakCountValue = document.getElementById('streakCountValue');
 
-        let activeTab = 2; // Parte selezionato sul Cuore come nella foto
+        const coupleSlotEmma = document.getElementById('coupleSlotEmma');
+        const coupleSlotAndrea = document.getElementById('coupleSlotAndrea');
+        const coupleImgEmma = document.getElementById('coupleImgEmma');
+        const coupleImgAndrea = document.getElementById('coupleImgAndrea');
+        const coupleInitialEmma = document.getElementById('coupleInitialEmma');
+        const coupleInitialAndrea = document.getElementById('coupleInitialAndrea');
+
+        const thoughtBubbleEmma = document.getElementById('thoughtBubbleEmma');
+        const thoughtBubbleAndrea = document.getElementById('thoughtBubbleAndrea');
+        const thoughtTextEmma = document.getElementById('thoughtTextEmma');
+        const thoughtTextAndrea = document.getElementById('thoughtTextAndrea');
+        const thoughtEditorPopover = document.getElementById('thoughtEditorPopover');
+        const thoughtTextInput = document.getElementById('thoughtTextInput');
+        const saveThoughtBtn = document.getElementById('saveThoughtBtn');
+
+        let activeTab = 2;
         let pillStretchTimeout = null;
-        let currentUser = localStorage.getItem(STORAGE_KEYS.selectedUser) || 'Emma';
+        let hasLoggedUser = false;
+        let currentUser = 'Emma';
 
         function softVibrate(ms = 15) {
             try {
@@ -1002,12 +1569,225 @@
             } catch (e) {}
         }
 
+        function getTodayKey() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        // --- COLORE APP (PRIMARIO, SECONDARIO, BIANCO O NERO SCRITTURA) ---
+        function applyAppColors(primaryHex, secondaryHex, inkMode) {
+            const pHex = primaryHex || '#F4A8C4';
+            const sHex = secondaryHex || '#E56B9A';
+            const mode = inkMode === 'white' ? 'white' : (inkMode === 'black' ? 'black' : 'default');
+
+            const root = document.documentElement;
+            root.style.setProperty('--primary-color', pHex);
+            root.style.setProperty('--secondary-color', sHex);
+            root.style.setProperty('--bg-pink', `color-mix(in srgb, ${pHex} 22%, #FFFFFF)`);
+            root.style.setProperty('--orb-1', `color-mix(in srgb, ${pHex} 68%, #FFFFFF)`);
+            root.style.setProperty('--orb-2', `color-mix(in srgb, ${sHex} 52%, ${pHex})`);
+
+            if (mode === 'white') {
+                root.style.setProperty('--ink-color', '#FFFFFF');
+                root.style.setProperty('--ink-soft', 'rgba(255, 255, 255, 0.78)');
+            } else if (mode === 'black') {
+                root.style.setProperty('--ink-color', '#141416');
+                root.style.setProperty('--ink-soft', 'rgba(20, 20, 22, 0.68)');
+            } else {
+                root.style.setProperty('--ink-color', '#6E1E3B');
+                root.style.setProperty('--ink-soft', 'rgba(110, 30, 59, 0.68)');
+            }
+
+            primaryColorPicker.value = pHex;
+            secondaryColorPicker.value = sHex;
+            primaryHexLabel.textContent = pHex.toUpperCase();
+            secondaryHexLabel.textContent = sHex.toUpperCase();
+
+            textColorWhiteBtn.classList.toggle('is-selected', mode === 'white');
+            textColorBlackBtn.classList.toggle('is-selected', mode === 'black');
+
+            localStorage.setItem(STORAGE_KEYS.primaryColor, pHex);
+            localStorage.setItem(STORAGE_KEYS.secondaryColor, sHex);
+            localStorage.setItem(STORAGE_KEYS.inkMode, mode);
+        }
+
+        function initAppColors() {
+            const savedP = localStorage.getItem(STORAGE_KEYS.primaryColor) || '#F4A8C4';
+            const savedS = localStorage.getItem(STORAGE_KEYS.secondaryColor) || '#E56B9A';
+            const savedInk = localStorage.getItem(STORAGE_KEYS.inkMode) || 'default';
+            applyAppColors(savedP, savedS, savedInk);
+        }
+
+        openAppColorBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            appColorVignette.classList.add('is-open');
+            softVibrate(14);
+        });
+
+        function closeAppColorVignette() {
+            appColorVignette.classList.remove('is-open');
+            softVibrate(12);
+        }
+
+        closeAppColorBtn.addEventListener('click', closeAppColorVignette);
+        doneAppColorBtn.addEventListener('click', closeAppColorVignette);
+        appColorVignette.addEventListener('click', (e) => {
+            if (e.target === appColorVignette) closeAppColorVignette();
+        });
+
+        primaryColorPicker.addEventListener('input', (e) => {
+            applyAppColors(e.target.value, secondaryColorPicker.value, localStorage.getItem(STORAGE_KEYS.inkMode) || 'default');
+        });
+
+        secondaryColorPicker.addEventListener('input', (e) => {
+            applyAppColors(primaryColorPicker.value, e.target.value, localStorage.getItem(STORAGE_KEYS.inkMode) || 'default');
+        });
+
+        textColorWhiteBtn.addEventListener('click', () => {
+            const current = localStorage.getItem(STORAGE_KEYS.inkMode);
+            const next = current === 'white' ? 'default' : 'white';
+            applyAppColors(primaryColorPicker.value, secondaryColorPicker.value, next);
+            softVibrate(12);
+        });
+
+        textColorBlackBtn.addEventListener('click', () => {
+            const current = localStorage.getItem(STORAGE_KEYS.inkMode);
+            const next = current === 'black' ? 'default' : 'black';
+            applyAppColors(primaryColorPicker.value, secondaryColorPicker.value, next);
+            softVibrate(12);
+        });
+
+        // --- AVATAR COPPIA & NUVOLETTE PENSIERO ---
+        function renderCoupleAvatars() {
+            const photoEmma = localStorage.getItem(STORAGE_KEYS.profilePhotoPrefix + 'Emma');
+            const photoAndrea = localStorage.getItem(STORAGE_KEYS.profilePhotoPrefix + 'Andrea');
+
+            if (photoEmma) {
+                coupleImgEmma.src = photoEmma;
+                coupleImgEmma.classList.add('has-photo');
+                coupleInitialEmma.style.display = 'none';
+            } else {
+                coupleImgEmma.removeAttribute('src');
+                coupleImgEmma.classList.remove('has-photo');
+                coupleInitialEmma.style.display = '';
+            }
+
+            if (photoAndrea) {
+                coupleImgAndrea.src = photoAndrea;
+                coupleImgAndrea.classList.add('has-photo');
+                coupleInitialAndrea.style.display = 'none';
+            } else {
+                coupleImgAndrea.removeAttribute('src');
+                coupleImgAndrea.classList.remove('has-photo');
+                coupleInitialAndrea.style.display = '';
+            }
+        }
+
+        function renderThoughtsAndVisibility() {
+            const thoughtEmma = localStorage.getItem(STORAGE_KEYS.thoughtPrefix + 'Emma') || '';
+            const thoughtAndrea = localStorage.getItem(STORAGE_KEYS.thoughtPrefix + 'Andrea') || '';
+
+            thoughtTextEmma.textContent = thoughtEmma || 'Scrivi un pensiero...';
+            thoughtTextAndrea.textContent = thoughtAndrea || 'Scrivi un pensiero...';
+
+            // Se nessuno è ancora loggato, nasconde entrambe le parti; appena loggato mostra la coppia
+            if (!hasLoggedUser) {
+                coupleSlotEmma.classList.add('is-hidden-slot');
+                coupleSlotAndrea.classList.add('is-hidden-slot');
+            } else {
+                coupleSlotEmma.classList.remove('is-hidden-slot');
+                coupleSlotAndrea.classList.remove('is-hidden-slot');
+            }
+
+            // Solo l'utente loggato può modificare la propria nuvoletta
+            const isEmmaLogged = hasLoggedUser && currentUser === 'Emma';
+            const isAndreaLogged = hasLoggedUser && currentUser === 'Andrea';
+
+            thoughtBubbleEmma.classList.toggle('is-editable', isEmmaLogged);
+            thoughtBubbleAndrea.classList.toggle('is-editable', isAndreaLogged);
+        }
+
+        function openThoughtEditor() {
+            if (!hasLoggedUser) return;
+            const existing = localStorage.getItem(STORAGE_KEYS.thoughtPrefix + currentUser) || '';
+            thoughtTextInput.value = existing;
+            thoughtEditorPopover.classList.add('is-open');
+            setTimeout(() => thoughtTextInput.focus(), 60);
+            softVibrate(12);
+        }
+
+        thoughtBubbleEmma.addEventListener('click', () => {
+            if (hasLoggedUser && currentUser === 'Emma') {
+                openThoughtEditor();
+            }
+        });
+
+        thoughtBubbleAndrea.addEventListener('click', () => {
+            if (hasLoggedUser && currentUser === 'Andrea') {
+                openThoughtEditor();
+            }
+        });
+
+        // --- STREAK (SI ACCENDE QUANDO SI METTE UN PENSIERO) ---
+        function refreshStreakDisplay() {
+            const isActivated = localStorage.getItem(STORAGE_KEYS.streakActive) === 'true';
+            const savedCount = parseInt(localStorage.getItem(STORAGE_KEYS.streakCount) || '0', 10);
+            const displayVal = isActivated ? String(Math.max(1, savedCount)) : '0';
+            streakCountValue.textContent = displayVal;
+            streakBtn.classList.toggle('is-lit', isActivated && Math.max(1, savedCount) > 0);
+        }
+
+        function activateStreakFromThought() {
+            const today = getTodayKey();
+            const lastDate = localStorage.getItem(STORAGE_KEYS.streakLastThoughtDate);
+            const wasActive = localStorage.getItem(STORAGE_KEYS.streakActive) === 'true';
+            let count = parseInt(localStorage.getItem(STORAGE_KEYS.streakCount) || '0', 10);
+
+            if (!wasActive) {
+                count = 1;
+            } else if (lastDate !== today) {
+                count = Math.max(1, count + 1);
+            } else {
+                count = Math.max(1, count);
+            }
+
+            localStorage.setItem(STORAGE_KEYS.streakActive, 'true');
+            localStorage.setItem(STORAGE_KEYS.streakCount, String(count));
+            localStorage.setItem(STORAGE_KEYS.streakLastThoughtDate, today);
+            refreshStreakDisplay();
+        }
+
+        saveThoughtBtn.addEventListener('click', () => {
+            if (!hasLoggedUser) return;
+            const cleanText = thoughtTextInput.value.trim();
+            if (!cleanText) return;
+
+            localStorage.setItem(STORAGE_KEYS.thoughtPrefix + currentUser, cleanText);
+            activateStreakFromThought();
+            renderThoughtsAndVisibility();
+            thoughtEditorPopover.classList.remove('is-open');
+            softVibrate(22);
+        });
+
+        thoughtTextInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                saveThoughtBtn.click();
+            }
+        });
+
         // --- 1. PRIMO ACCESSO: SEI EMMA O ANDREA? ---
         function applyUserIdentity(userName) {
             currentUser = (userName === 'Andrea') ? 'Andrea' : 'Emma';
+            hasLoggedUser = true;
             localStorage.setItem(STORAGE_KEYS.selectedUser, currentUser);
             profileDisplayName.textContent = currentUser;
             loadProfilePhotoForUser(currentUser);
+            renderCoupleAvatars();
+            renderThoughtsAndVisibility();
         }
 
         function initWelcomeGate() {
@@ -1016,7 +1796,10 @@
                 applyUserIdentity(savedUser);
                 welcomeGate.classList.add('is-dismissed');
             } else {
-                applyUserIdentity('Emma');
+                hasLoggedUser = false;
+                profileDisplayName.textContent = 'Emma';
+                renderCoupleAvatars();
+                renderThoughtsAndVisibility();
             }
         }
 
@@ -1093,14 +1876,7 @@
             }
         });
 
-        // --- 3. STREAK (ATTIVATA SOLO QUANDO SI FARA L'AZIONE IN FUTURO) ---
-        function refreshStreakDisplay() {
-            const isActivated = localStorage.getItem(STORAGE_KEYS.streakActive) === 'true';
-            const savedCount = parseInt(localStorage.getItem(STORAGE_KEYS.streakCount) || '0', 10);
-            streakCountValue.textContent = isActivated ? String(Math.max(1, savedCount)) : '0';
-        }
-
-        // --- 4. FINESTRA PROFILO DA SINISTRA CON SWIPE PER CHIUDERE ---
+        // --- 4. FINESTRA PROFILO DA SINISTRA CON CHIUSURA FLUIDA ---
         let isDrawerOpen = false;
         let dragStartX = 0;
         let currentDragX = 0;
@@ -1109,9 +1885,13 @@
         function openProfileDrawer() {
             isDrawerOpen = true;
             profileDrawerPanel.classList.remove('is-dragging');
+            profileDrawerBackdrop.classList.remove('is-dragging');
             profileDrawerPanel.style.transform = '';
+            profileDrawerBackdrop.style.opacity = '';
             profileDrawerBackdrop.classList.add('is-open');
-            profileDrawerPanel.classList.add('is-open');
+            requestAnimationFrame(() => {
+                profileDrawerPanel.classList.add('is-open');
+            });
             softVibrate(15);
         }
 
@@ -1119,7 +1899,9 @@
             isDrawerOpen = false;
             isDraggingDrawer = false;
             profileDrawerPanel.classList.remove('is-dragging');
+            profileDrawerBackdrop.classList.remove('is-dragging');
             profileDrawerPanel.style.transform = '';
+            profileDrawerBackdrop.style.opacity = '';
             profileDrawerPanel.classList.remove('is-open');
             profileDrawerBackdrop.classList.remove('is-open');
             softVibrate(12);
@@ -1135,13 +1917,18 @@
             currentDragX = dragStartX;
             isDraggingDrawer = true;
             profileDrawerPanel.classList.add('is-dragging');
+            profileDrawerBackdrop.classList.add('is-dragging');
         }, { passive: true });
 
         profileDrawerPanel.addEventListener('touchmove', (e) => {
             if (!isDraggingDrawer || !e.touches || e.touches.length === 0) return;
             currentDragX = e.touches[0].clientX;
             const deltaX = Math.min(0, currentDragX - dragStartX);
-            profileDrawerPanel.style.transform = `translateX(${deltaX}px)`;
+            const panelWidth = profileDrawerPanel.offsetWidth || 300;
+            const progress = Math.max(0, 1 + (deltaX / panelWidth));
+
+            profileDrawerPanel.style.transform = `translate3d(${deltaX}px, 0, 0)`;
+            profileDrawerBackdrop.style.opacity = String(progress);
         }, { passive: true });
 
         profileDrawerPanel.addEventListener('touchend', () => {
@@ -1149,12 +1936,17 @@
             isDraggingDrawer = false;
             const deltaX = currentDragX - dragStartX;
             const panelWidth = profileDrawerPanel.offsetWidth || 300;
+
             profileDrawerPanel.classList.remove('is-dragging');
+            profileDrawerBackdrop.classList.remove('is-dragging');
 
             if (deltaX < -panelWidth * 0.28) {
                 closeProfileDrawer();
             } else {
-                profileDrawerPanel.style.transform = 'translateX(0)';
+                requestAnimationFrame(() => {
+                    profileDrawerPanel.style.transform = 'translate3d(0, 0, 0)';
+                    profileDrawerBackdrop.style.opacity = '1';
+                });
             }
         });
 
@@ -1182,6 +1974,7 @@
                         localStorage.setItem(STORAGE_KEYS.profilePhotoPrefix + currentUser, dataUrl);
                     } catch (err) {}
                     loadProfilePhotoForUser(currentUser);
+                    renderCoupleAvatars();
                     softVibrate(18);
                 }
             };
@@ -1193,8 +1986,11 @@
             if (index === activeTab) return;
             activeTab = index;
 
-            if (index !== 0 && anniversaryPopover.classList.contains('is-open')) {
-                toggleAnniversaryPopover(false);
+            if (index !== 0) {
+                if (anniversaryPopover.classList.contains('is-open')) {
+                    toggleAnniversaryPopover(false);
+                }
+                thoughtEditorPopover.classList.remove('is-open');
             }
 
             liquidPill.classList.add('is-stretching');
@@ -1237,6 +2033,7 @@
         });
 
         // Inizializzazione
+        initAppColors();
         initWelcomeGate();
         refreshAnniversaryDisplay();
         refreshStreakDisplay();
