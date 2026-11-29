@@ -37,6 +37,7 @@
             padding: 0;
             width: 100%;
             height: 100%;
+            height: 100vh;
             height: 100dvh;
             overflow: hidden;
             position: fixed;
@@ -339,6 +340,7 @@
             inset: 0;
             width: 100%;
             height: 100%;
+            height: 100vh;
             height: 100dvh;
             perspective: 1800px;
             overflow: hidden;
@@ -2280,8 +2282,125 @@
             }
         }, { passive: true });
 
+
+        /**
+         * ============================================================================
+         * MOTORE APTICO + AUDIO-TATTILE UNIVERSALE (ANDROID + iOS 17.4+ E iOS VECCHI)
+         * ============================================================================
+         */
+        const triggerHapticFeedback = (function createUniversalHapticEngine() {
+            // 1. iOS 17.4+ Taptic Engine nativo tramite <input type="checkbox" switch>
+            let iosSwitchLabel = null;
+            let iosSwitchInput = null;
+            let supportsNativeIosSwitch = false;
+            try {
+                iosSwitchInput = document.createElement('input');
+                iosSwitchInput.type = 'checkbox';
+                iosSwitchInput.setAttribute('switch', '');
+                iosSwitchInput.id = 'iosTapticSwitchHelper';
+                iosSwitchInput.setAttribute('aria-hidden', 'true');
+                iosSwitchInput.tabIndex = -1;
+                iosSwitchInput.style.cssText = 'position:fixed;left:-9999px;top:-9999px;opacity:0;pointer-events:none;width:1px;height:1px;';
+
+                iosSwitchLabel = document.createElement('label');
+                iosSwitchLabel.htmlFor = 'iosTapticSwitchHelper';
+                iosSwitchLabel.setAttribute('aria-hidden', 'true');
+                iosSwitchLabel.style.cssText = 'position:fixed;left:-9999px;top:-9999px;opacity:0;pointer-events:none;width:1px;height:1px;';
+
+                document.body.appendChild(iosSwitchInput);
+                document.body.appendChild(iosSwitchLabel);
+                supportsNativeIosSwitch = ('switch' in iosSwitchInput);
+            } catch (e) {}
+
+            // 2. Fallback universale per iOS <= 17.3 (es. iOS 12–16):
+            // Su iPhone meno recenti Safari non espone API di vibrazione alle web app:
+            // un micro-impulso sub-basso + click tattile WebAudio fa vibrare leggermente
+            // la scocca/altoparlante inferiore dell'iPhone (effetto "thump" tattile) senza
+            // interferire con la musica!
+            let tactileAudioCtx = null;
+            function playTactileThump(tone = 'light') {
+                try {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioCtx) return;
+                    if (!tactileAudioCtx) tactileAudioCtx = new AudioCtx();
+                    if (tactileAudioCtx.state === 'suspended') {
+                        tactileAudioCtx.resume().catch(() => {});
+                    }
+                    const now = tactileAudioCtx.currentTime;
+                    const osc = tactileAudioCtx.createOscillator();
+                    const gain = tactileAudioCtx.createGain();
+
+                    if (tone === 'pop') {
+                        // Scatto brillante (apertura pacco / simbolo ∞)
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(165, now);
+                        osc.frequency.exponentialRampToValueAtTime(52, now + 0.045);
+                        gain.gain.setValueAtTime(0.18, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+                        osc.connect(gain);
+                        gain.connect(tactileAudioCtx.destination);
+                        osc.start(now);
+                        osc.stop(now + 0.055);
+                    } else {
+                        // Micro-impulso morbido (slider, giro Polaroid)
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(125, now);
+                        osc.frequency.exponentialRampToValueAtTime(45, now + 0.028);
+                        gain.gain.setValueAtTime(0.11, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.032);
+                        osc.connect(gain);
+                        gain.connect(tactileAudioCtx.destination);
+                        osc.start(now);
+                        osc.stop(now + 0.035);
+                    }
+                } catch (e) {}
+            }
+
+            function pulseSingleTap(ms = 14, tone = 'light') {
+                let didAndroid = false;
+                try {
+                    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+                        didAndroid = navigator.vibrate(ms);
+                    }
+                } catch (e) {}
+
+                if (didAndroid) return;
+
+                // iPhone iOS 17.4+: Taptic Engine fisico
+                if (supportsNativeIosSwitch && iosSwitchLabel) {
+                    try {
+                        iosSwitchLabel.click();
+                        return;
+                    } catch (e) {}
+                }
+
+                // iPhone iOS meno recenti (iOS 12 - 17.3): micro-impulso tattile WebAudio
+                playTactileThump(tone);
+            }
+
+            return function triggerHaptic(pattern = 'light') {
+                if (pattern === 'infinity') {
+                    pulseSingleTap(18, 'pop');
+                    setTimeout(() => pulseSingleTap(28, 'pop'), 95);
+                } else if (pattern === 'gift') {
+                    pulseSingleTap(16, 'pop');
+                    setTimeout(() => pulseSingleTap(12, 'light'), 110);
+                } else if (pattern === 'step') {
+                    pulseSingleTap(10, 'light');
+                } else {
+                    pulseSingleTap(12, 'light');
+                }
+            };
+        })();
+
+        let lastSliderHapticMilestone = -1;
         loveSlider.addEventListener('input', (e) => {
             const val = parseInt(e.target.value, 10);
+            const milestone = Math.floor(val / 25);
+            if (milestone !== lastSliderHapticMilestone) {
+                lastSliderHapticMilestone = milestone;
+                if (val > 0 && val < 100) triggerHapticFeedback('light');
+            }
             updateLoveMeter(val);
         });
 
@@ -2375,8 +2494,10 @@
                         percentageDisplay.classList.add('anim-infinity', 'text-4xl', 'sm:text-5xl');
                         finalNextBtn.classList.remove('hidden');
                         finalNextBtn.classList.add('screen-enter');
+                        triggerHapticFeedback('infinity');
                         spawnHeartBurst(22);
                     } else {
+                        triggerHapticFeedback('step');
                         spawnHeartBurst(6);
                     }
                 }, step.delay);
@@ -4584,6 +4705,7 @@
                     e.stopImmediatePropagation();
                     btn.dataset.lock3d = '1';
                     btn.classList.add('gift-opening-3d');
+                    triggerHapticFeedback('gift');
                     if (typeof spawnHeartBurst === 'function') spawnHeartBurst(12);
                     const dir = btn.getAttribute('data-gift-dir');
                     setTimeout(() => {
@@ -4633,6 +4755,7 @@
 
             function togglePolaroidFlip(forceState) {
                 polaroidFlipped = typeof forceState === 'boolean' ? forceState : !polaroidFlipped;
+                triggerHapticFeedback('light');
                 if (polaroidCard3D) {
                     polaroidCard3D.classList.toggle('is-flipped', polaroidFlipped);
                 }
@@ -4669,6 +4792,7 @@
 
             function unfoldCrumpledLetter() {
                 if (!paperBallStage || !letterSheetStage) return;
+                triggerHapticFeedback('gift');
                 paperBallStage.classList.add('is-hidden-ball');
                 if (typeof spawnHeartBurst === 'function') spawnHeartBurst(10);
                 setTimeout(() => {
