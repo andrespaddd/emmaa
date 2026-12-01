@@ -669,15 +669,11 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            cursor: default;
+            cursor: pointer;
             transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.24s ease;
         }
 
-        .thought-pill-bubble.is-editable {
-            cursor: pointer;
-        }
-
-        .thought-pill-bubble.is-editable:active {
+        .thought-pill-bubble:active {
             transform: scale(0.95);
         }
 
@@ -722,6 +718,35 @@
 
         .thought-snippet-line {
             word-break: break-word;
+        }
+
+        /* Pillola reazioni sul pensiero */
+        .thought-reactions-strip {
+            display: none;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            margin-top: 4px;
+            max-width: 100%;
+        }
+
+        .thought-reactions-strip.has-reactions {
+            display: inline-flex;
+        }
+
+        .thought-reaction-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+            padding: 1px 6px;
+            border-radius: 9999px;
+            background: color-mix(in srgb, var(--primary-color) 26%, #F6F6F8);
+            border: 1px solid color-mix(in srgb, var(--secondary-color) 28%, #FFFFFF);
+            font-size: 0.72rem;
+            line-height: 1.25;
+            font-weight: 800;
+            color: #1C1C1E;
         }
 
         .thought-more-link {
@@ -872,7 +897,7 @@
             line-height: 1.3;
         }
 
-        /* Vignetta per leggere tutto il pensiero quando si clicca su "altro" */
+        /* Vignetta per leggere tutto il pensiero e mandare reazioni con tutte le emoji */
         .full-thought-modal {
             position: fixed;
             inset: 0;
@@ -898,7 +923,7 @@
 
         .full-thought-card {
             width: 100%;
-            max-width: 320px;
+            max-width: 340px;
             border-radius: 26px;
             padding: 18px 16px;
             background: linear-gradient(
@@ -913,6 +938,9 @@
             box-shadow: 0 18px 40px color-mix(in srgb, var(--secondary-color) 28%, transparent);
             transform: scale(0.95);
             transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
         }
 
         .full-thought-modal.is-open .full-thought-card {
@@ -923,7 +951,6 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            margin-bottom: 10px;
         }
 
         .full-thought-author {
@@ -942,9 +969,162 @@
             -webkit-user-select: text;
         }
 
+        /* Sezione Reazioni Emoji nel modale pensiero */
+        .thought-react-section {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding-top: 10px;
+            border-top: 1px solid color-mix(in srgb, var(--secondary-color) 22%, rgba(255, 255, 255, 0.8));
+        }
+
+        .thought-react-active-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .thought-react-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 10px;
+            border-radius: 9999px;
+            border: 1px solid color-mix(in srgb, var(--secondary-color) 35%, rgba(255, 255, 255, 0.95));
+            background: rgba(255, 255, 255, 0.88);
+            font-size: 0.82rem;
+            font-weight: 800;
+            color: var(--ink-color);
+            cursor: pointer;
+        }
+
+        .thought-react-badge.is-mine {
+            background: color-mix(in srgb, var(--primary-color) 38%, #FFFFFF);
+            border-color: var(--secondary-color);
+        }
+
+        .thought-quick-emojis {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 4px;
+            background: rgba(255, 255, 255, 0.72);
+            padding: 5px 7px;
+            border-radius: 9999px;
+            border: 1px solid rgba(255, 255, 255, 0.95);
+        }
+
+        .quick-emoji-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 9999px;
+            border: none;
+            background: transparent;
+            font-size: 1.18rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s ease;
+        }
+
+        .quick-emoji-btn:active {
+            transform: scale(0.86);
+        }
+
+        .quick-emoji-more-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 9999px;
+            border: 1px solid color-mix(in srgb, var(--secondary-color) 35%, rgba(255, 255, 255, 0.9));
+            background: rgba(255, 255, 255, 0.9);
+            color: var(--ink-color);
+            font-size: 1rem;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .all-emojis-drawer {
+            display: none;
+            flex-direction: column;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.78);
+            border: 1px solid rgba(255, 255, 255, 0.95);
+            border-radius: 18px;
+            padding: 9px;
+        }
+
+        .all-emojis-drawer.is-open {
+            display: flex;
+        }
+
+        .emoji-custom-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .emoji-custom-input {
+            flex: 1;
+            min-width: 0;
+            height: 34px;
+            border-radius: 11px;
+            border: 1px solid color-mix(in srgb, var(--secondary-color) 40%, rgba(255, 255, 255, 0.95));
+            background: #FFFFFF;
+            padding: 0 10px;
+            font-size: 0.84rem;
+            font-weight: 600;
+            color: #1C1C1E;
+            outline: none;
+            user-select: auto;
+            -webkit-user-select: auto;
+        }
+
+        .emoji-custom-send-btn {
+            height: 34px;
+            padding: 0 11px;
+            border-radius: 11px;
+            border: none;
+            background: var(--secondary-color);
+            color: #FFFFFF;
+            font-size: 0.75rem;
+            font-weight: 800;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .emoji-catalog-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 4px;
+            max-height: 154px;
+            overflow-y: auto;
+            padding-right: 2px;
+        }
+
+        .emoji-grid-item {
+            height: 32px;
+            border-radius: 9px;
+            border: none;
+            background: rgba(255, 255, 255, 0.65);
+            font-size: 1.12rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .emoji-grid-item:active {
+            transform: scale(0.88);
+            background: color-mix(in srgb, var(--primary-color) 35%, #FFFFFF);
+        }
+
 
         /* =====================================================================
-           SEZIONE "DAILY SPARK" (COPIA ESATTA DELLA FOTO IN STILE LIQUID GLASS)
+           SEZIONE "DAILY SPARK" (SENZA LIQUID GLASS COME RICHIESTO)
            ===================================================================== */
         .daily-spark-section {
             width: 100%;
@@ -984,33 +1164,11 @@
 
             background: linear-gradient(
                 135deg,
-                color-mix(in srgb, var(--primary-color) 62%, rgba(255, 255, 255, 0.42)) 0%,
-                color-mix(in srgb, var(--secondary-color) 52%, rgba(255, 255, 255, 0.32)) 52%,
-                color-mix(in srgb, var(--primary-color) 48%, color-mix(in srgb, var(--secondary-color) 42%, rgba(255, 255, 255, 0.38))) 100%
+                color-mix(in srgb, var(--primary-color) 78%, #FFFFFF) 0%,
+                color-mix(in srgb, var(--secondary-color) 62%, #FFFFFF) 100%
             );
-            backdrop-filter: blur(26px) saturate(195%) contrast(105%);
-            -webkit-backdrop-filter: blur(26px) saturate(195%) contrast(105%);
-            border-top: 1.5px solid rgba(255, 255, 255, 0.92);
-            border-left: 1px solid rgba(255, 255, 255, 0.68);
-            border-right: 1px solid rgba(255, 255, 255, 0.48);
-            border-bottom: 1.5px solid color-mix(in srgb, var(--secondary-color) 42%, rgba(255, 255, 255, 0.45));
-            box-shadow:
-                0 16px 34px color-mix(in srgb, var(--secondary-color) 22%, transparent),
-                0 4px 12px color-mix(in srgb, var(--secondary-color) 12%, transparent),
-                inset 0 1.5px 2px rgba(255, 255, 255, 0.94),
-                inset 0 -3px 10px color-mix(in srgb, var(--secondary-color) 18%, transparent);
-        }
-
-        .daily-spark-card::before {
-            content: "";
-            position: absolute;
-            top: 0;
-            left: 14px;
-            right: 14px;
-            height: 34px;
-            border-radius: 0 0 999px 999px;
-            background: linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0) 100%);
-            pointer-events: none;
+            border: 1.5px solid color-mix(in srgb, var(--secondary-color) 42%, #FFFFFF);
+            box-shadow: 0 10px 24px color-mix(in srgb, var(--secondary-color) 18%, transparent);
         }
 
         .daily-spark-card:active {
@@ -1099,13 +1257,9 @@
             height: 34px;
             padding: 0 15px;
             border-radius: 9999px;
-            border: 1px solid rgba(255, 255, 255, 0.78);
-            background: color-mix(in srgb, var(--secondary-color) 32%, rgba(25, 16, 24, 0.34));
-            backdrop-filter: blur(14px) saturate(180%);
-            -webkit-backdrop-filter: blur(14px) saturate(180%);
-            box-shadow:
-                0 6px 14px rgba(0, 0, 0, 0.14),
-                inset 0 1px 1.5px rgba(255, 255, 255, 0.65);
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            background: var(--secondary-color);
+            box-shadow: 0 4px 12px color-mix(in srgb, var(--secondary-color) 30%, transparent);
             color: #FFFFFF;
             font-size: 0.73rem;
             font-weight: 800;
@@ -1124,7 +1278,7 @@
 
         /* =====================================================================
            SEZIONE "NOTE E PROMEMORIA" SOTTO IL DAILY SPARK
-           (VIGNETTA PRINCIPALE PER SCRIVERE + BARRA LATERALE A COLONNA PER ARCHIVIO)
+           (SENZA LIQUID GLASS NELLA SCHERMATA PRINCIPALE HOME)
            ===================================================================== */
         .notes-spark-section {
             width: 100%;
@@ -1170,33 +1324,11 @@
 
             background: linear-gradient(
                 135deg,
-                color-mix(in srgb, var(--primary-color) 58%, rgba(255, 255, 255, 0.46)) 0%,
-                color-mix(in srgb, var(--secondary-color) 46%, rgba(255, 255, 255, 0.34)) 55%,
-                color-mix(in srgb, var(--primary-color) 46%, color-mix(in srgb, var(--secondary-color) 38%, rgba(255, 255, 255, 0.42))) 100%
+                color-mix(in srgb, var(--primary-color) 74%, #FFFFFF) 0%,
+                color-mix(in srgb, var(--secondary-color) 56%, #FFFFFF) 100%
             );
-            backdrop-filter: blur(26px) saturate(195%) contrast(105%);
-            -webkit-backdrop-filter: blur(26px) saturate(195%) contrast(105%);
-            border-top: 1.5px solid rgba(255, 255, 255, 0.92);
-            border-left: 1px solid rgba(255, 255, 255, 0.68);
-            border-right: 1px solid rgba(255, 255, 255, 0.48);
-            border-bottom: 1.5px solid color-mix(in srgb, var(--secondary-color) 42%, rgba(255, 255, 255, 0.45));
-            box-shadow:
-                0 16px 34px color-mix(in srgb, var(--secondary-color) 20%, transparent),
-                0 4px 12px color-mix(in srgb, var(--secondary-color) 11%, transparent),
-                inset 0 1.5px 2px rgba(255, 255, 255, 0.94),
-                inset 0 -3px 10px color-mix(in srgb, var(--secondary-color) 16%, transparent);
-        }
-
-        .notes-compose-card::before {
-            content: "";
-            position: absolute;
-            top: 0;
-            left: 14px;
-            right: 14px;
-            height: 30px;
-            border-radius: 0 0 999px 999px;
-            background: linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0) 100%);
-            pointer-events: none;
+            border: 1.5px solid color-mix(in srgb, var(--secondary-color) 42%, #FFFFFF);
+            box-shadow: 0 10px 24px color-mix(in srgb, var(--secondary-color) 16%, transparent);
         }
 
         .notes-card-top-label {
@@ -1223,8 +1355,8 @@
             max-height: 112px;
             resize: none;
             border-radius: 16px;
-            border: 1px solid rgba(255, 255, 255, 0.86);
-            background: rgba(255, 255, 255, 0.68);
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            background: rgba(255, 255, 255, 0.88);
             padding: 10px 12px;
             font-family: inherit;
             font-size: 0.88rem;
@@ -1238,7 +1370,7 @@
         }
 
         .notes-quick-textarea:focus {
-            background: rgba(255, 255, 255, 0.88);
+            background: #FFFFFF;
             border-color: var(--secondary-color);
         }
 
@@ -1265,13 +1397,9 @@
             height: 33px;
             padding: 0 14px;
             border-radius: 9999px;
-            border: 1px solid rgba(255, 255, 255, 0.82);
-            background: color-mix(in srgb, var(--secondary-color) 36%, rgba(25, 16, 24, 0.34));
-            backdrop-filter: blur(14px) saturate(180%);
-            -webkit-backdrop-filter: blur(14px) saturate(180%);
-            box-shadow:
-                0 6px 14px rgba(0, 0, 0, 0.14),
-                inset 0 1px 1.5px rgba(255, 255, 255, 0.68);
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            background: var(--secondary-color);
+            box-shadow: 0 4px 12px color-mix(in srgb, var(--secondary-color) 28%, transparent);
             color: #FFFFFF;
             font-size: 0.72rem;
             font-weight: 800;
@@ -1289,7 +1417,7 @@
             transform: scale(0.94);
         }
 
-        /* Piccola barra verticale a stile di colonna a destra della vignetta */
+        /* Piccola barra verticale a stile di colonna a destra della vignetta (senza liquid glass) */
         .notes-column-bar-btn {
             position: relative;
             width: 44px;
@@ -1307,19 +1435,11 @@
 
             background: linear-gradient(
                 180deg,
-                rgba(255, 255, 255, 0.68) 0%,
-                color-mix(in srgb, var(--primary-color) 38%, rgba(255, 255, 255, 0.44)) 55%,
-                color-mix(in srgb, var(--secondary-color) 32%, rgba(255, 255, 255, 0.48)) 100%
+                color-mix(in srgb, var(--primary-color) 62%, #FFFFFF) 0%,
+                color-mix(in srgb, var(--secondary-color) 48%, #FFFFFF) 100%
             );
-            backdrop-filter: blur(24px) saturate(195%);
-            -webkit-backdrop-filter: blur(24px) saturate(195%);
-            border-top: 1.5px solid rgba(255, 255, 255, 0.95);
-            border-left: 1px solid rgba(255, 255, 255, 0.75);
-            border-right: 1px solid rgba(255, 255, 255, 0.52);
-            border-bottom: 1.5px solid color-mix(in srgb, var(--secondary-color) 42%, rgba(255, 255, 255, 0.45));
-            box-shadow:
-                0 12px 26px color-mix(in srgb, var(--secondary-color) 18%, transparent),
-                inset 0 1.5px 2px rgba(255, 255, 255, 0.96);
+            border: 1.5px solid color-mix(in srgb, var(--secondary-color) 42%, #FFFFFF);
+            box-shadow: 0 8px 18px color-mix(in srgb, var(--secondary-color) 16%, transparent);
         }
 
         .notes-column-bar-btn:active {
@@ -2870,6 +2990,7 @@
                     <div class="thought-cell cell-emma">
                         <div id="thoughtBubbleEmma" class="thought-pill-bubble" role="button" tabindex="0" aria-label="Pensiero di Emma">
                             <span id="thoughtTextEmma" class="thought-snippet-line">Scrivi un pensiero...</span>
+                            <div id="thoughtReactionsEmma" class="thought-reactions-strip"></div>
                             <button type="button" id="thoughtMoreEmma" class="thought-more-link" style="display:none;">altro</button>
                         </div>
                         <span class="thought-dot-drop" aria-hidden="true"></span>
@@ -2879,6 +3000,7 @@
                     <div class="thought-cell cell-andrea">
                         <div id="thoughtBubbleAndrea" class="thought-pill-bubble" role="button" tabindex="0" aria-label="Pensiero di Andrea">
                             <span id="thoughtTextAndrea" class="thought-snippet-line">Scrivi un pensiero...</span>
+                            <div id="thoughtReactionsAndrea" class="thought-reactions-strip"></div>
                             <button type="button" id="thoughtMoreAndrea" class="thought-more-link" style="display:none;">altro</button>
                         </div>
                         <span class="thought-dot-drop" aria-hidden="true"></span>
@@ -2993,7 +3115,7 @@
         <section id="appPage3" class="app-screen-page" data-page="3" aria-label="Giochi"></section>
     </main>
 
-    <!-- Modale per leggere l'intero pensiero premendo "altro" -->
+    <!-- Modale per leggere l'intero pensiero premendo "altro" e mandare reazioni emoji -->
     <div id="fullThoughtModal" class="full-thought-modal" role="dialog" aria-modal="true" aria-labelledby="fullThoughtAuthor">
         <div class="full-thought-card">
             <div class="full-thought-header">
@@ -3004,6 +3126,29 @@
                 </div>
             </div>
             <p id="fullThoughtBody" class="full-thought-body"></p>
+
+            <!-- Sezione Reazioni con tutte le emoji immaginabili -->
+            <div class="thought-react-section">
+                <div id="thoughtReactActiveList" class="thought-react-active-list"></div>
+
+                <div class="thought-quick-emojis" aria-label="Reazioni rapide">
+                    <button type="button" class="quick-emoji-btn" data-emoji="❤️">❤️</button>
+                    <button type="button" class="quick-emoji-btn" data-emoji="🥰">🥰</button>
+                    <button type="button" class="quick-emoji-btn" data-emoji="😂">😂</button>
+                    <button type="button" class="quick-emoji-btn" data-emoji="🥹">🥹</button>
+                    <button type="button" class="quick-emoji-btn" data-emoji="🔥">🔥</button>
+                    <button type="button" class="quick-emoji-btn" data-emoji="💋">💋</button>
+                    <button type="button" id="toggleAllEmojisBtn" class="quick-emoji-more-btn" aria-label="Tutte le emoji" title="Scegli qualsiasi emoji">+</button>
+                </div>
+
+                <div id="allEmojisDrawer" class="all-emojis-drawer">
+                    <div class="emoji-custom-row">
+                        <input type="text" id="customEmojiInput" class="emoji-custom-input" maxlength="12" placeholder="Qualsiasi emoji dalla tastiera 😊...">
+                        <button type="button" id="sendCustomEmojiBtn" class="emoji-custom-send-btn">Invia</button>
+                    </div>
+                    <div id="emojiCatalogGrid" class="emoji-catalog-grid"></div>
+                </div>
+            </div>
         </div>
     </div>
     <!-- Finestra conversazione Daily Spark stile WhatsApp Liquid Glass -->
@@ -3271,6 +3416,7 @@
             profilePhotoPrefix: 'loveApp_profilePhoto_',
             thoughtTextPrefix: 'loveApp_thoughtText_v2_',
             thoughtDatePrefix: 'loveApp_thoughtDate_v2_',
+            thoughtReactionsPrefix: 'loveApp_thoughtReactions_v1_',
             sparkMessagesPrefix: 'loveApp_sparkChat_v1_',
             savedNotesList: 'loveApp_savedNotes_v1',
             freezeCount: 'loveApp_freezeCount_v1',
@@ -3339,6 +3485,8 @@
         const thoughtBubbleAndrea = document.getElementById('thoughtBubbleAndrea');
         const thoughtTextEmma = document.getElementById('thoughtTextEmma');
         const thoughtTextAndrea = document.getElementById('thoughtTextAndrea');
+        const thoughtReactionsEmma = document.getElementById('thoughtReactionsEmma');
+        const thoughtReactionsAndrea = document.getElementById('thoughtReactionsAndrea');
         const thoughtMoreEmma = document.getElementById('thoughtMoreEmma');
         const thoughtMoreAndrea = document.getElementById('thoughtMoreAndrea');
         const thoughtEditorPopover = document.getElementById('thoughtEditorPopover');
@@ -3349,6 +3497,12 @@
         const fullThoughtAuthor = document.getElementById('fullThoughtAuthor');
         const fullThoughtBody = document.getElementById('fullThoughtBody');
         const closeFullThoughtBtn = document.getElementById('closeFullThoughtBtn');
+        const thoughtReactActiveList = document.getElementById('thoughtReactActiveList');
+        const toggleAllEmojisBtn = document.getElementById('toggleAllEmojisBtn');
+        const allEmojisDrawer = document.getElementById('allEmojisDrawer');
+        const customEmojiInput = document.getElementById('customEmojiInput');
+        const sendCustomEmojiBtn = document.getElementById('sendCustomEmojiBtn');
+        const emojiCatalogGrid = document.getElementById('emojiCatalogGrid');
 
         let activeTab = 0;
         let pillStretchTimeout = null;
@@ -3649,13 +3803,114 @@
         });
 
         // =====================================================================
-        // NUVOLETTE PENSIERO MODIFICABILI + MODALE COMPLETO + STREAK DOPPIO
+        // NUVOLETTE PENSIERO MODIFICABILI + MODALE COMPLETO + REAZIONI EMOJI
         // =====================================================================
         const editFromFullThoughtBtn = document.getElementById('editFromFullThoughtBtn');
+        let activeReactionTargetAuthor = 'Emma';
+
+        const ALL_IMAGINABLE_EMOJIS = [
+            '❤️', '🩷', '🧡', '💛', '💚', '🩵', '💙', '💜', '🖤', '🤍', '🤎', '💔', '❤️‍🔥', '❤️‍🩹', '❣️', '💕', '💞', '💓', '💗', '💖', '💘', '💝', '💟', '🫶',
+            '🥰', '😍', '🤩', '😘', '😗', '😚', '😙', '🥲', '😊', '😇', '🙂', '🙃', '😉', '😌', '🥹', '🥺', '😭', '😢', '😂', '🤣', '😅', '😆', '😁', '😄',
+            '🤗', '🤭', '🫣', '🫢', '🤫', '🤔', '🫡', '🤐', '🤨', '😐', '😑', '😶', '😏', '😒', '🙄', '😬', '😮‍💨', '🤥', '😴', '🤤', '😪', '😵', '🤯', '🥳',
+            '😎', '🤓', '🧐', '😕', '😟', '🙁', '😮', '😯', '😲', '😳', '😦', '😧', '😨', '😰', '😥', '😓', '😱', '😖', '😣', '😞', '😤', '😡', '😠', '🤬',
+            '😈', '👿', '💀', '🤡', '👻', '👽', '🤖', '💋', '💌', '💐', '🌹', '🥀', '🌺', '🌸', '🌼', '🌻', '🌷', '✨', '💫', '⭐', '🌟', '🔥', '💥', '🌈',
+            '☀️', '🌙', '☁️', '⛈️', '❄️', '🌊', '🍀', '🦋', '🐶', '🐱', '🐻', '🐼', '🐨', '🦊', '🐰', '🐥', '🐧', '🦄', '🐝', '🐞', '🍓', '🍒', '🍑', '🍉',
+            '🍕', '🍝', '🍔', '🍟', '🍣', '🍩', '🍪', '🎂', '🍫', '🍿', '☕', '🥂', '🍷', '🍹', '🍾', '🎉', '🎊', '🎁', '🎈', '🎶', '🎵', '🎧', '📸', '✈️',
+            '🚗', '🏖️', '⛰️', '🏠', '💍', '👑', '💎', '🧸', '🎯', '🏆', '🥇', '👍', '👎', '👏', '🙌', '🙏', '🤝', '💪', '🤞', '✌️', '🤟', '🤘', '👌', '🤌'
+        ];
+
+        function initEmojiCatalogGrid() {
+            if (!emojiCatalogGrid) return;
+            emojiCatalogGrid.innerHTML = ALL_IMAGINABLE_EMOJIS.map((em) =>
+                `<button type="button" class="emoji-grid-item" data-emoji="${em}">${em}</button>`
+            ).join('');
+        }
+
+        function getTodayThoughtReactions(authorName) {
+            const today = getDateKeyOffset(0);
+            try {
+                const raw = localStorage.getItem(`${STORAGE_KEYS.thoughtReactionsPrefix}${authorName}_${today}`);
+                const parsed = raw ? JSON.parse(raw) : {};
+                return (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : {};
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function setTodayThoughtReactions(authorName, reactionsMap) {
+            const today = getDateKeyOffset(0);
+            try {
+                localStorage.setItem(`${STORAGE_KEYS.thoughtReactionsPrefix}${authorName}_${today}`, JSON.stringify(reactionsMap));
+            } catch (e) {}
+        }
+
+        function toggleReactionOnThought(authorName, rawEmoji) {
+            if (!hasLoggedUser) return;
+            const emoji = String(rawEmoji || '').trim();
+            if (!emoji) return;
+
+            const map = getTodayThoughtReactions(authorName);
+            const users = Array.isArray(map[emoji]) ? map[emoji].slice() : [];
+            const idx = users.indexOf(currentUser);
+            if (idx >= 0) {
+                users.splice(idx, 1);
+            } else {
+                users.push(currentUser);
+            }
+
+            if (users.length === 0) {
+                delete map[emoji];
+            } else {
+                map[emoji] = users;
+            }
+
+            setTodayThoughtReactions(authorName, map);
+            renderThoughtsAndVisibility();
+            if (fullThoughtModal.classList.contains('is-open') && activeReactionTargetAuthor === authorName) {
+                renderModalThoughtReactions(authorName);
+            }
+            softVibrate(14);
+        }
+
+        function renderBubbleReactionsStrip(authorName, stripEl) {
+            if (!stripEl) return;
+            const map = getTodayThoughtReactions(authorName);
+            const entries = Object.entries(map).filter(([, arr]) => Array.isArray(arr) && arr.length > 0);
+            if (entries.length === 0) {
+                stripEl.innerHTML = '';
+                stripEl.classList.remove('has-reactions');
+                return;
+            }
+            stripEl.classList.add('has-reactions');
+            stripEl.innerHTML = entries.map(([em, users]) => {
+                const countText = users.length > 1 ? `<span>${users.length}</span>` : '';
+                return `<span class="thought-reaction-chip">${escapeHtmlText(em)}${countText}</span>`;
+            }).join('');
+        }
+
+        function renderModalThoughtReactions(authorName) {
+            if (!thoughtReactActiveList) return;
+            const map = getTodayThoughtReactions(authorName);
+            const entries = Object.entries(map).filter(([, arr]) => Array.isArray(arr) && arr.length > 0);
+            if (entries.length === 0) {
+                thoughtReactActiveList.innerHTML = '';
+                return;
+            }
+            thoughtReactActiveList.innerHTML = entries.map(([em, users]) => {
+                const isMine = users.includes(currentUser);
+                const namesLabel = users.join(' & ');
+                return `<button type="button" class="thought-react-badge ${isMine ? 'is-mine' : ''}" data-react-emoji="${escapeHtmlText(em)}">${escapeHtmlText(em)} <span>${escapeHtmlText(namesLabel)}</span></button>`;
+            }).join('');
+        }
 
         function openFullThoughtModal(authorName, fullText) {
+            activeReactionTargetAuthor = authorName;
             fullThoughtAuthor.textContent = `Pensiero di ${authorName}`;
-            fullThoughtBody.textContent = fullText;
+            fullThoughtBody.textContent = fullText || 'Nessun pensiero scritto ancora.';
+            if (allEmojisDrawer) allEmojisDrawer.classList.remove('is-open');
+            if (customEmojiInput) customEmojiInput.value = '';
+            renderModalThoughtReactions(authorName);
+
             if (hasLoggedUser && authorName === currentUser) {
                 editFromFullThoughtBtn.style.display = 'inline-block';
                 editFromFullThoughtBtn.onclick = () => {
@@ -3677,6 +3932,46 @@
             if (e.target === fullThoughtModal) fullThoughtModal.classList.remove('is-open');
         });
 
+        fullThoughtModal.addEventListener('click', (e) => {
+            const quickBtn = e.target.closest('[data-emoji]');
+            if (quickBtn) {
+                e.stopPropagation();
+                const em = quickBtn.getAttribute('data-emoji');
+                toggleReactionOnThought(activeReactionTargetAuthor, em);
+                return;
+            }
+            const activeBadge = e.target.closest('[data-react-emoji]');
+            if (activeBadge) {
+                e.stopPropagation();
+                const em = activeBadge.getAttribute('data-react-emoji');
+                toggleReactionOnThought(activeReactionTargetAuthor, em);
+            }
+        });
+
+        if (toggleAllEmojisBtn && allEmojisDrawer) {
+            toggleAllEmojisBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                allEmojisDrawer.classList.toggle('is-open');
+                softVibrate(10);
+            });
+        }
+
+        if (sendCustomEmojiBtn && customEmojiInput) {
+            sendCustomEmojiBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const val = customEmojiInput.value.trim();
+                if (!val) return;
+                toggleReactionOnThought(activeReactionTargetAuthor, val);
+                customEmojiInput.value = '';
+            });
+            customEmojiInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    sendCustomEmojiBtn.click();
+                }
+            });
+        }
+
         function getActiveTodayThought(userName) {
             const today = getDateKeyOffset(0);
             const savedDate = localStorage.getItem(STORAGE_KEYS.thoughtDatePrefix + userName);
@@ -3687,8 +3982,9 @@
             return '';
         }
 
-        function renderSingleThoughtBubble(authorName, fullText, textEl, moreBtnEl, placeholderText) {
+        function renderSingleThoughtBubble(authorName, fullText, textEl, reactionsEl, moreBtnEl, placeholderText) {
             const isOwner = hasLoggedUser && authorName === currentUser;
+            renderBubbleReactionsStrip(authorName, reactionsEl);
 
             if (!fullText) {
                 textEl.textContent = placeholderText;
@@ -3716,8 +4012,12 @@
                         openThoughtEditor();
                     };
                 } else {
-                    moreBtnEl.style.display = 'none';
-                    moreBtnEl.onclick = null;
+                    moreBtnEl.textContent = 'reagisci';
+                    moreBtnEl.style.display = 'inline-block';
+                    moreBtnEl.onclick = (e) => {
+                        e.stopPropagation();
+                        openFullThoughtModal(authorName, fullText);
+                    };
                 }
             }
         }
@@ -4453,6 +4753,7 @@
                 'Emma',
                 emmaThought,
                 thoughtTextEmma,
+                thoughtReactionsEmma,
                 thoughtMoreEmma,
                 currentUser === 'Emma' ? 'Scrivi pensiero...' : 'Nessun pensiero'
             );
@@ -4461,6 +4762,7 @@
                 'Andrea',
                 andreaThought,
                 thoughtTextAndrea,
+                thoughtReactionsAndrea,
                 thoughtMoreAndrea,
                 currentUser === 'Andrea' ? 'Scrivi pensiero...' : 'Nessun pensiero'
             );
@@ -4483,12 +4785,22 @@
 
         thoughtBubbleEmma.addEventListener('click', (e) => {
             e.stopPropagation();
-            if (hasLoggedUser && currentUser === 'Emma') openThoughtEditor();
+            if (!hasLoggedUser) return;
+            if (currentUser === 'Emma') {
+                openThoughtEditor();
+            } else {
+                openFullThoughtModal('Emma', getActiveTodayThought('Emma'));
+            }
         });
 
         thoughtBubbleAndrea.addEventListener('click', (e) => {
             e.stopPropagation();
-            if (hasLoggedUser && currentUser === 'Andrea') openThoughtEditor();
+            if (!hasLoggedUser) return;
+            if (currentUser === 'Andrea') {
+                openThoughtEditor();
+            } else {
+                openFullThoughtModal('Andrea', getActiveTodayThought('Andrea'));
+            }
         });
 
         thoughtEditorPopover.addEventListener('click', (e) => {
@@ -4629,9 +4941,13 @@
             if (e.key && (
                 e.key.startsWith(STORAGE_KEYS.thoughtTextPrefix) ||
                 e.key.startsWith(STORAGE_KEYS.thoughtDatePrefix) ||
+                e.key.startsWith(STORAGE_KEYS.thoughtReactionsPrefix) ||
                 e.key.startsWith(STORAGE_KEYS.sparkMessagesPrefix)
             )) {
                 renderThoughtsAndVisibility();
+                if (fullThoughtModal.classList.contains('is-open')) {
+                    renderModalThoughtReactions(activeReactionTargetAuthor);
+                }
                 renderDailySparkCard();
                 if (sparkChatModal.classList.contains('is-open')) {
                     renderSparkChatMessages();
@@ -5057,6 +5373,7 @@
         });
 
         // Inizializzazione
+        initEmojiCatalogGrid();
         initAppColors();
         initWelcomeGate();
         refreshAnniversaryDisplay();
