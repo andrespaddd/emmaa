@@ -51,7 +51,6 @@
             color: var(--ink-color);
         }
 
-        /* Sfondo ambientale dinamico basato sui colori scelti nell'app */
         .ambient-bg {
             position: fixed;
             inset: 0;
@@ -90,7 +89,6 @@
             right: 4%;
         }
 
-        /* Superficie Liquid Glass riutilizzabile */
         .liquid-glass-surface {
             background: linear-gradient(
                 180deg,
@@ -112,9 +110,6 @@
             transition: background 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
         }
 
-        /* =====================================================================
-           1. SCHERMATA INIZIALE DI BENVENUTO ("SEI EMMA O ANDREA?")
-           ===================================================================== */
         .welcome-gate {
             position: fixed;
             inset: 0;
@@ -300,9 +295,6 @@
             color: var(--ink-color);
         }
 
-        /* =====================================================================
-           CONTENITORE DELLE 4 PAGINE DELL'APP
-           ===================================================================== */
         .app-pages-stage {
             position: relative;
             z-index: 1;
@@ -340,9 +332,6 @@
             pointer-events: auto;
         }
 
-        /* =====================================================================
-           2. HEADER DELLA PRIMA SEZIONE DEL MENÙ (HOME - PAGE 0)
-           ===================================================================== */
         .home-top-bar {
             width: 100%;
             max-width: 440px;
@@ -416,7 +405,6 @@
             color: var(--ink-color);
         }
 
-        /* Badge Streak + animazioni accensione fiamma */
         .streak-badge-btn {
             position: relative;
             height: 40px;
@@ -477,44 +465,23 @@
         }
 
         @keyframes streakIgnitePop {
-            0% {
-                transform: scale(1);
-            }
-            28% {
-                transform: scale(1.32) rotate(-5deg);
-            }
-            56% {
-                transform: scale(0.95) rotate(3deg);
-            }
-            78% {
-                transform: scale(1.12) rotate(-1deg);
-            }
-            100% {
-                transform: scale(1) rotate(0deg);
-            }
+            0% { transform: scale(1); }
+            28% { transform: scale(1.32) rotate(-5deg); }
+            56% { transform: scale(0.95) rotate(3deg); }
+            78% { transform: scale(1.12) rotate(-1deg); }
+            100% { transform: scale(1) rotate(0deg); }
         }
 
         @keyframes streakRingWave {
-            0% {
-                transform: scale(0.85);
-                opacity: 0.95;
-            }
-            100% {
-                transform: scale(1.65);
-                opacity: 0;
-            }
+            0% { transform: scale(0.85); opacity: 0.95; }
+            100% { transform: scale(1.65); opacity: 0; }
         }
 
         @keyframes flameIdlePulse {
-            0%, 100% {
-                transform: scale(1.14) rotate(-2deg);
-            }
-            50% {
-                transform: scale(1.24) rotate(2deg);
-            }
+            0%, 100% { transform: scale(1.14) rotate(-2deg); }
+            50% { transform: scale(1.24) rotate(2deg); }
         }
 
-        /* Vignetta giorno di fidanzamento del colore dell'app */
         .anniversary-popover {
             position: absolute;
             top: 50px;
@@ -601,10 +568,6 @@
             transform: scale(0.95);
         }
 
-        /* =====================================================================
-           3. SEZIONE COPPIA NELLA HOME — FEDELE ALLA PRIMA FOTO ALLEGATA
-              (NUVOLETTE BIANCHE AFFIANCATE SENZA SOVRAPPOSIZIONE + AVATAR INCROCIATI)
-           ===================================================================== */
         .couple-stage-wrap {
             width: 100%;
             max-width: 440px;
@@ -630,7 +593,6 @@
             display: none;
         }
 
-        /* Riga 1: Nuvolette pensiero ben distanziate a sinistra e destra come nella foto */
         .thought-cell {
             width: 100%;
             display: flex;
@@ -681,7 +643,6 @@
             transform: scale(0.95);
         }
 
-        /* Codina della nuvoletta stile prima foto (mezzo cerchio attaccato + puntino sotto) */
         .thought-pill-bubble::after {
             content: "";
             position: absolute;
@@ -742,7 +703,6 @@
             transform: scale(0.93);
         }
 
-        /* Riga 2: I due cerchi foto affiancati che si toccano leggermente al centro come nella foto */
         .avatar-cell {
             display: flex;
             flex-direction: column;
@@ -804,7 +764,6 @@
             color: var(--ink-soft);
         }
 
-        /* Editor per scrivere il proprio pensiero */
         .thought-editor-popover {
             margin-top: 14px;
             width: 100%;
@@ -822,14 +781,8 @@
         }
 
         @keyframes fadePopIn {
-            from {
-                opacity: 0;
-                transform: translateY(-6px) scale(0.97);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0) scale(1);
-            }
+            from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
         }
 
         .thought-input-row {
@@ -872,7 +825,6 @@
             line-height: 1.3;
         }
 
-        /* Vignetta per leggere tutto il pensiero quando si clicca su "altro" */
         .full-thought-modal {
             position: fixed;
             inset: 0;
@@ -942,10 +894,6 @@
             -webkit-user-select: text;
         }
 
-
-        /* =====================================================================
-           SEZIONE "DAILY SPARK" (COPIA ESATTA DELLA FOTO IN STILE LIQUID GLASS)
-           ===================================================================== */
         .daily-spark-section {
             width: 100%;
             max-width: 368px;
@@ -1122,9 +1070,6 @@
             transform: scale(0.94);
         }
 
-        /* =====================================================================
-           FINESTRA CONVERSAZIONE DAILY SPARK STILE WHATSAPP LIQUID GLASS
-           ===================================================================== */
         .spark-chat-modal {
             position: fixed;
             inset: 0;
@@ -1272,14 +1217,8 @@
         }
 
         @keyframes waBubbleIn {
-            from {
-                opacity: 0;
-                transform: translateY(8px) scale(0.96);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0) scale(1);
-            }
+            from { opacity: 0; transform: translateY(8px) scale(0.96); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
         }
 
         .wa-msg-row.is-mine {
@@ -1425,9 +1364,6 @@
             transform: translateX(1px);
         }
 
-        /* =====================================================================
-           4. FINESTRA PROFILO DA SINISTRA (CHIUSURA FLUIDA + SEZIONE COLORE APP)
-           ===================================================================== */
         .profile-drawer-backdrop {
             position: fixed;
             inset: 0;
@@ -1600,7 +1536,6 @@
             color: var(--ink-color);
         }
 
-        /* Pulsante "Colore app" sotto il nome */
         .app-color-trigger-btn {
             margin-top: 6px;
             padding: 10px 18px;
@@ -1639,10 +1574,6 @@
             box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16);
         }
 
-        /* =====================================================================
-           5. VIGNETTA "COLORE APP" CON SELETTORE COLORI IN-APP STILE SECONDA FOTO
-              (QUADRATO SATURAZIONE/LUMINOSITÀ + BARRA ARCOBALENO + HEX, SENZA POPUP ANDROID)
-           ===================================================================== */
         .app-color-vignette {
             position: fixed;
             inset: 0;
@@ -1719,7 +1650,6 @@
             cursor: pointer;
         }
 
-        /* Tab per scegliere tra Colore Primario e Colore Secondario nello strumento colore */
         .target-color-tabs {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -1757,7 +1687,6 @@
             flex-shrink: 0;
         }
 
-        /* Strumento selezione colore identico alla seconda foto (in-app, no popup Android) */
         .custom-picker-box {
             background: rgba(255, 255, 255, 0.62);
             border: 1px solid rgba(255, 255, 255, 0.9);
@@ -1925,9 +1854,6 @@
             text-align: center;
         }
 
-        /* =====================================================================
-           MENÙ IN BASSO LIQUID GLASS (4 ICONE COME NELLA FOTO)
-           ===================================================================== */
         .liquid-dock-container {
             position: fixed;
             left: 0;
@@ -2067,7 +1993,6 @@
 </head>
 <body>
 
-    <!-- 1. SCHERMATA INIZIALE DI SCELTA ("SEI EMMA O ANDREA?") -->
     <div id="welcomeGate" class="welcome-gate" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
         <div class="welcome-card liquid-glass-surface">
             <div class="welcome-badge">
@@ -2092,25 +2017,20 @@
         </div>
     </div>
 
-    <!-- Sfondo morbido per rifrazione vetro -->
     <div class="ambient-bg" aria-hidden="true">
         <div id="orbA" class="ambient-orb orb-a"></div>
         <div id="orbB" class="ambient-orb orb-b"></div>
     </div>
 
-    <!-- 4 Pagine dell'app -->
     <main class="app-pages-stage">
-        <!-- Prima sezione del menù (Home - indice 0) -->
         <section id="appPage0" class="app-screen-page is-active" data-page="0" aria-label="Home">
             <header class="home-top-bar">
-                <!-- Tastino profilo in alto a sinistra -->
                 <button type="button" id="openProfileBtn" class="profile-trigger-btn liquid-glass-surface" aria-label="Apri profilo">
                     <svg viewBox="0 0 24 24" fill="currentColor">
                         <path fill-rule="evenodd" clip-rule="evenodd" d="M7.5 6a4.5 4.5 0 1 1 9 0 4.5 4.5 0 0 1-9 0ZM3.751 20.105a8.25 8.25 0 0 1 16.498 0 .75.75 0 0 1-.437.695A18.683 18.683 0 0 1 12 22.5c-2.786 0-5.433-.608-7.812-1.7a.75.75 0 0 1-.437-.695Z"/>
                     </svg>
                 </button>
 
-                <!-- A destra: contatore giorni fidanzamento + icona streak -->
                 <div class="top-right-status-group">
                     <button type="button" id="anniversaryBtn" class="anniversary-pill-btn liquid-glass-surface" aria-expanded="false" aria-controls="anniversaryPopover">
                         <span class="anniversary-heart">♥</span>
@@ -2126,7 +2046,6 @@
                     </button>
                 </div>
 
-                <!-- Vignetta del colore dell'app per impostare il giorno di fidanzamento -->
                 <div id="anniversaryPopover" class="anniversary-popover" role="dialog" aria-label="Giorno di fidanzamento">
                     <label for="anniversaryDateInput" class="popover-label">Giorno di fidanzamento</label>
                     <input type="date" id="anniversaryDateInput" class="popover-date-input">
@@ -2136,10 +2055,8 @@
                 </div>
             </header>
 
-            <!-- Sezione cerchiata: nuvolette pensiero affiancate (senza sovrapporsi) sopra i due cerchi -->
             <div class="couple-stage-wrap">
                 <div id="coupleHeroGrid" class="couple-hero-grid">
-                    <!-- Nuvoletta Emma (in alto a sinistra) -->
                     <div class="thought-cell cell-emma">
                         <div id="thoughtBubbleEmma" class="thought-pill-bubble" role="button" tabindex="0" aria-label="Pensiero di Emma">
                             <span id="thoughtTextEmma" class="thought-snippet-line">Scrivi un pensiero...</span>
@@ -2148,7 +2065,6 @@
                         <span class="thought-dot-drop" aria-hidden="true"></span>
                     </div>
 
-                    <!-- Nuvoletta Andrea (in alto a destra) -->
                     <div class="thought-cell cell-andrea">
                         <div id="thoughtBubbleAndrea" class="thought-pill-bubble" role="button" tabindex="0" aria-label="Pensiero di Andrea">
                             <span id="thoughtTextAndrea" class="thought-snippet-line">Scrivi un pensiero...</span>
@@ -2157,7 +2073,6 @@
                         <span class="thought-dot-drop" aria-hidden="true"></span>
                     </div>
 
-                    <!-- Avatar Emma (in basso a sinistra) -->
                     <div class="avatar-cell avatar-emma">
                         <div class="couple-avatar-ring">
                             <div class="couple-avatar-inner">
@@ -2168,7 +2083,6 @@
                         <span class="couple-name-caption">Emma</span>
                     </div>
 
-                    <!-- Avatar Andrea (in basso a destra) -->
                     <div class="avatar-cell avatar-andrea">
                         <div class="couple-avatar-ring">
                             <div class="couple-avatar-inner">
@@ -2180,7 +2094,6 @@
                     </div>
                 </div>
 
-                <!-- Box per modificare la propria nuvoletta -->
                 <div id="thoughtEditorPopover" class="thought-editor-popover liquid-glass-surface" role="dialog" aria-label="Modifica pensiero">
                     <div class="thought-input-row">
                         <input type="text" id="thoughtTextInput" class="thought-text-input" maxlength="240" placeholder="Scrivi il tuo pensiero...">
@@ -2189,7 +2102,7 @@
                     <span class="thought-hint-note">La fiamma si accende quando entrambi scrivete un pensiero o rispondete al Daily Spark.</span>
                 </div>
             </div>
-            <!-- Sezione cerchiata nella foto: Daily Spark con domanda AI giornaliera, timer, mini avatar e tasto ANSWER > (senza cuore in alto a destra) -->
+
             <section id="dailySparkSection" class="daily-spark-section" aria-labelledby="dailySparkTitle">
                 <h2 id="dailySparkTitle" class="daily-spark-heading">Daily Spark</h2>
 
@@ -2232,7 +2145,6 @@
         <section id="appPage3" class="app-screen-page" data-page="3" aria-label="Giochi"></section>
     </main>
 
-    <!-- Modale per leggere l'intero pensiero premendo "altro" -->
     <div id="fullThoughtModal" class="full-thought-modal" role="dialog" aria-modal="true" aria-labelledby="fullThoughtAuthor">
         <div class="full-thought-card">
             <div class="full-thought-header">
@@ -2245,7 +2157,7 @@
             <p id="fullThoughtBody" class="full-thought-body"></p>
         </div>
     </div>
-    <!-- Finestra conversazione Daily Spark stile WhatsApp Liquid Glass -->
+
     <div id="sparkChatModal" class="spark-chat-modal" role="dialog" aria-modal="true" aria-labelledby="sparkChatTitle">
         <div class="spark-chat-sheet">
             <div class="spark-chat-header">
@@ -2278,8 +2190,6 @@
         </div>
     </div>
 
-
-    <!-- Finestra profilo a scorrimento da sinistra -->
     <div id="profileDrawerBackdrop" class="profile-drawer-backdrop" aria-hidden="true"></div>
     <aside id="profileDrawerPanel" class="profile-drawer-panel liquid-glass-surface" aria-label="Profilo utente">
         <div>
@@ -2301,7 +2211,6 @@
 
                 <div id="profileDisplayName" class="profile-display-name">Emma</div>
 
-                <!-- Sezione Colore app sotto il nome -->
                 <button type="button" id="openAppColorBtn" class="app-color-trigger-btn">
                     <span class="color-swatch-dot" aria-hidden="true"></span>
                     <span>Colore app</span>
@@ -2315,7 +2224,6 @@
         </div>
     </aside>
 
-    <!-- Vignetta "Colore app" con color picker in-app completo (stile seconda foto, no Android picker) -->
     <div id="appColorVignette" class="app-color-vignette" role="dialog" aria-modal="true" aria-labelledby="appColorTitle">
         <div class="app-color-vignette-card">
             <div class="vignette-header">
@@ -2323,7 +2231,6 @@
                 <button type="button" id="closeAppColorBtn" class="vignette-close-btn" aria-label="Chiudi colore app">✕</button>
             </div>
 
-            <!-- Scelta tra Primario e Secondario -->
             <div class="target-color-tabs">
                 <button type="button" id="tabPrimaryColor" class="target-tab-btn is-active" data-target="primary">
                     <span id="tabPrimaryDot" class="target-tab-dot" style="background:#F4A8C4;"></span>
@@ -2335,28 +2242,23 @@
                 </button>
             </div>
 
-            <!-- Strumento colore completo integrato nell'app -->
             <div class="custom-picker-box">
                 <span id="pickerTargetDesc" class="custom-picker-desc">Colore predominante dello sfondo e delle superfici dell'app.</span>
 
-                <!-- Riquadro sfumatura saturazione/luminosità -->
                 <div id="svColorArea" class="sv-color-area">
                     <div id="svPickerThumb" class="sv-picker-thumb"></div>
                 </div>
 
-                <!-- Barra arcobaleno tonalità -->
                 <div id="hueSliderTrack" class="hue-slider-track">
                     <div id="hueSliderThumb" class="hue-slider-thumb"></div>
                 </div>
 
-                <!-- Anteprima cerchio + codice esadecimale come nella foto -->
                 <div class="picker-hex-row">
                     <span id="pickerPreviewCircle" class="picker-preview-circle"></span>
                     <div id="pickerHexCode" class="picker-hex-box">#F4A8C4</div>
                 </div>
             </div>
 
-            <!-- Scelta Bianco o Nero per le scritte -->
             <div class="color-field-box">
                 <span class="color-field-title">Colore scrittura (Bianco o Nero)</span>
                 <div class="bw-toggle-group">
@@ -2369,12 +2271,10 @@
         </div>
     </div>
 
-    <!-- Menù in basso Liquid Glass -->
     <div class="liquid-dock-container">
         <nav class="liquid-dock-bar" role="tablist" aria-label="Menù principale">
             <div id="liquidPill" class="liquid-pill-indicator" style="transform: translateX(0%);"></div>
 
-            <!-- 1. Casa -->
             <button type="button" class="dock-item-btn is-active" data-tab="0" role="tab" aria-selected="true" aria-label="Home">
                 <svg viewBox="0 0 24 24" fill="currentColor">
                     <path d="M11.47 3.84a.75.75 0 0 1 1.06 0l8.69 8.69a.75.75 0 1 0 1.06-1.06l-8.689-8.69a2.25 2.25 0 0 0-3.182 0l-8.69 8.69a.75.75 0 0 0 1.061 1.06l8.69-8.69Z"/>
@@ -2382,7 +2282,6 @@
                 </svg>
             </button>
 
-            <!-- 2. Carte sovrapposte -->
             <button type="button" class="dock-item-btn" data-tab="1" role="tab" aria-selected="false" aria-label="Carte">
                 <svg viewBox="0 0 24 24" fill="currentColor">
                     <path d="M5.2 4.35a2.1 2.1 0 0 1 2.52-1.57l7.35 1.56c.96.2 1.63 1.04 1.66 2.01H11.4A3.1 3.1 0 0 0 8.3 9.45v7.62l-2.67-.57a2.1 2.1 0 0 1-1.57-2.52L5.2 4.35Z" opacity="0.72"/>
@@ -2390,14 +2289,12 @@
                 </svg>
             </button>
 
-            <!-- 3. Cuore (attivo all'avvio) -->
             <button type="button" class="dock-item-btn" data-tab="2" role="tab" aria-selected="false" aria-label="Cuore">
                 <svg viewBox="0 0 24 24" fill="currentColor">
                     <path d="M11.645 20.91l-.007-.003-.022-.012a15.247 15.247 0 0 1-.383-.218 25.18 25.18 0 0 1-4.244-3.17C4.688 15.36 2.25 12.174 2.25 8.25 2.25 5.322 4.714 3 7.688 3A5.5 5.5 0 0 1 12 5.052 5.5 5.5 0 0 1 16.313 3c2.973 0 5.437 2.322 5.437 5.25 0 3.925-2.438 7.111-4.739 9.256a25.175 25.175 0 0 1-4.244 3.17 15.247 15.247 0 0 1-.383.219l-.022.012-.007.004-.003.001a.752.752 0 0 1-.704 0l-.003-.001Z"/>
                 </svg>
             </button>
 
-            <!-- 4. Controller Giochi -->
             <button type="button" class="dock-item-btn" data-tab="3" role="tab" aria-selected="false" aria-label="Giochi">
                 <svg viewBox="0 0 24 24" fill="currentColor">
                     <path fill-rule="evenodd" clip-rule="evenodd" d="M6.8 6.5h10.4c2.45 0 4.35 1.92 4.65 4.35l.55 4.55c.26 2.16-1.42 4.1-3.6 4.1-1.36 0-2.62-.75-3.27-1.95l-.85-1.55H9.32l-.85 1.55A3.73 3.73 0 0 1 5.2 19.5c-2.18 0-3.86-1.94-3.6-4.1l.55-4.55C2.45 8.42 4.35 6.5 6.8 6.5Zm1.45 3.1a.75.75 0 0 0-1.5 0v1.15H5.6a.75.75 0 0 0 0 1.5h1.15v1.15a.75.75 0 0 0 1.5 0v-1.15H9.4a.75.75 0 0 0 0-1.5H8.25V9.6Zm7.75.15a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8Zm-1.5 1.5a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8Zm3 0a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8Zm-1.5 1.5a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8Z"/>
@@ -2510,10 +2407,7 @@
             return `${y}-${m}-${d}`;
         }
 
-        // =====================================================================
-        // SELETTORE COLORI IN-APP DAVVERO FLUIDO (ZERO REPAINT PESANTI IN DRAG)
-        // =====================================================================
-        let activeColorTarget = 'primary'; // 'primary' | 'secondary'
+        let activeColorTarget = 'primary';
         let primaryHsv = { h: 338, s: 0.31, v: 0.96 };
         let secondaryHsv = { h: 337, s: 0.53, v: 0.90 };
         let cachedSvRect = null;
@@ -2557,7 +2451,6 @@
             return { h, s, v };
         }
 
-        // Aggiorna SOLO la grafica leggera del picker (puntino, cerchio anteprima, HEX) senza ricalcolare tutti i blur dell'app
         function syncCustomPickerUiOnly() {
             const hsv = activeColorTarget === 'primary' ? primaryHsv : secondaryHsv;
             const currentHex = hsvToHex(hsv.h, hsv.s, hsv.v);
@@ -2596,7 +2489,6 @@
             });
         }
 
-        // Applica i colori all'intera app e salva (chiamato al rilascio del dito, non 120 volte al secondo!)
         function commitAppColors(shouldSave = true) {
             const pHex = hsvToHex(primaryHsv.h, primaryHsv.s, primaryHsv.v);
             const sHex = hsvToHex(secondaryHsv.h, secondaryHsv.s, secondaryHsv.v);
@@ -2788,9 +2680,6 @@
             softVibrate(12);
         });
 
-        // =====================================================================
-        // NUVOLETTE PENSIERO MODIFICABILI + MODALE COMPLETO + STREAK DOPPIO
-        // =====================================================================
         const editFromFullThoughtBtn = document.getElementById('editFromFullThoughtBtn');
 
         function openFullThoughtModal(authorName, fullText) {
@@ -2862,9 +2751,6 @@
             }
         }
 
-        // =====================================================================
-        // INTELLIGENZA ARTIFICIALE DAILY SPARK (DOMANDA DIVERSA OGNI GIORNO)
-        // =====================================================================
         const dailySparkSection = document.getElementById('dailySparkSection');
         const dailySparkCard = document.getElementById('dailySparkCard');
         const sparkCountdownText = document.getElementById('sparkCountdownText');
@@ -2919,7 +2805,6 @@
             "In che modo il nostro modo di amare è cresciuto rispetto all'inizio?"
         ];
 
-        // Motore AI combinatorio secondario per generare domande sempre nuove anche oltre i 30 giorni
         const AI_SPARK_OPENERS = [
             "Se dovessimo affrontare insieme",
             "Immaginando il nostro futuro,",
@@ -3176,7 +3061,6 @@
             }
         }
 
-        // Streak unificata: basta che entrambi facciano ALMENO UNA azione oggi (pensiero O risposta al Daily Spark)
         function hasUserDoneAnyStreakActionToday(userName) {
             const hasThought = Boolean(getActiveTodayThought(userName));
             const hasSparkReply = hasUserAnsweredSparkToday(userName);
@@ -3320,9 +3204,6 @@
             }
         });
 
-        // =====================================================================
-        // PRIMO ACCESSO E BLOCCO PERSONAGGIO GIÀ PRESO (NESSUN DOPPIONE)
-        // =====================================================================
         const TAKEN_USERS_KEY = 'loveApp_takenUsers_v1';
         const switchUserBtn = document.getElementById('switchUserBtn');
 
@@ -3439,9 +3320,6 @@
             }
         });
 
-        // =====================================================================
-        // GIORNI DI FIDANZAMENTO + POPOVER CALENDARIO
-        // =====================================================================
         function calculateDaysSince(dateStr) {
             if (!dateStr) return 0;
             const parts = dateStr.split('-');
@@ -3504,9 +3382,6 @@
             }
         });
 
-        // =====================================================================
-        // FINESTRA PROFILO DA SINISTRA CON CHIUSURA FLUIDA
-        // =====================================================================
         let isDrawerOpen = false;
         let dragStartX = 0;
         let currentDragX = 0;
@@ -3611,9 +3486,6 @@
             reader.readAsDataURL(file);
         });
 
-        // =====================================================================
-        // NAVIGAZIONE DOCK LIQUID GLASS
-        // =====================================================================
         const PAGE_ROUTES = ['app.html', 'carteapp.html', 'cuoreapp.html', 'giochiapp.html'];
 
         function goToAppPage(index) {
@@ -3673,7 +3545,6 @@
             });
         });
 
-        // Inizializzazione
         initAppColors();
         initWelcomeGate();
         refreshAnniversaryDisplay();
@@ -3681,7 +3552,6 @@
         setInterval(updateSparkCountdown, 1000);
         scheduleMidnightStreakCheck();
 
-        // Registrazione Service Worker PWA
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('./sw.js', { scope: './' })
@@ -3689,5 +3559,129 @@
             });
         }
     </script>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+  const firebaseConfig = {
+    apiKey: "AIzaSyDGJJmtG_1k-_0ujE37oYqSTRPF_qhkMLo",
+    authDomain: "emmaa-b13f5.firebaseapp.com",
+    projectId: "emmaa-b13f5",
+    storageBucket: "emmaa-b13f5.firebasestorage.app",
+    messagingSenderId: "382176543301",
+    appId: "1:382176543301:web:ff13e15f8e680c4016592c"
+  };
+
+  if (!firebase.apps.length) {
+    firebase.initializeApp(firebaseConfig);
+  }
+  const db = firebase.firestore();
+
+  // Esempio scrittura e ascolto in tempo reale
+  async function salvaDato(docId, data) {
+    await db.collection("loveGiftShared").doc(docId).set(
+      { ...data, updatedAt: Date.now() },
+      { merge: true }
+    );
+  }
+
+  function ascoltaDato(docId, callback) {
+    return db.collection("loveGiftShared").doc(docId).onSnapshot((snap) => {
+      if (snap.exists) callback(snap.data());
+    });
+  }
+</script>
+
+<script>
+(function() {
+  if (typeof db === "undefined" || typeof salvaDato !== "function" || typeof ascoltaDato !== "function") return;
+
+  const SYNC_DOC_ID = "app_state";
+  const SYNCED_KEYS = [
+    "loveApp_selectedUser_v1",
+    "loveApp_takenUsers_v1",
+    "loveApp_anniversaryDate_v1",
+    "loveApp_streakActive_v1",
+    "loveApp_streakCount_v1",
+    "loveApp_streakLastLitDate_v2",
+    "loveApp_profilePhoto_Emma",
+    "loveApp_profilePhoto_Andrea",
+    "loveApp_primaryColor_v1",
+    "loveApp_secondaryColor_v1",
+    "loveApp_inkMode_v1"
+  ];
+
+  function isSyncedKey(k) {
+    if (!k) return false;
+    if (SYNCED_KEYS.includes(k)) return true;
+    return (
+      k.startsWith("loveApp_thoughtText_v2_") ||
+      k.startsWith("loveApp_thoughtDate_v2_") ||
+      k.startsWith("loveApp_sparkChat_v1_")
+    );
+  }
+
+  let isApplyingRemote = false;
+  const origSetItem = localStorage.setItem.bind(localStorage);
+  const origRemoveItem = localStorage.removeItem.bind(localStorage);
+
+  localStorage.setItem = function(key, value) {
+    origSetItem(key, value);
+    if (!isApplyingRemote && isSyncedKey(key)) {
+      salvaDato(SYNC_DOC_ID, { [key]: value }).catch(() => {});
+    }
+  };
+
+  localStorage.removeItem = function(key) {
+    origRemoveItem(key);
+    if (!isApplyingRemote && isSyncedKey(key)) {
+      salvaDato(SYNC_DOC_ID, { [key]: null }).catch(() => {});
+    }
+  };
+
+  ascoltaDato(SYNC_DOC_ID, (data) => {
+    if (!data) return;
+    let changed = false;
+    isApplyingRemote = true;
+    try {
+      Object.keys(data).forEach((k) => {
+        if (k === "updatedAt" || !isSyncedKey(k)) return;
+        const remoteVal = data[k];
+        const localVal = localStorage.getItem(k);
+        if (remoteVal === null || remoteVal === undefined) {
+          if (localVal !== null) {
+            origRemoveItem(k);
+            changed = true;
+          }
+        } else {
+          const strVal = String(remoteVal);
+          if (localVal !== strVal) {
+            origSetItem(k, strVal);
+            changed = true;
+          }
+        }
+      });
+    } finally {
+      isApplyingRemote = false;
+    }
+
+    if (changed) {
+      if (typeof initAppColors === "function") initAppColors();
+      if (typeof syncThemeFromStorage === "function") syncThemeFromStorage();
+      if (typeof syncWhoButtonsAvailability === "function") syncWhoButtonsAvailability();
+      if (typeof renderCoupleAvatars === "function") renderCoupleAvatars();
+      if (typeof renderThoughtsAndVisibility === "function") renderThoughtsAndVisibility();
+      if (typeof renderDailySparkCard === "function") renderDailySparkCard();
+      if (typeof refreshAnniversaryDisplay === "function") refreshAnniversaryDisplay();
+      if (typeof evaluateStreakIntegrity === "function") evaluateStreakIntegrity(false);
+      const chatModal = document.getElementById("sparkChatModal");
+      if (chatModal && chatModal.classList.contains("is-open") && typeof renderSparkChatMessages === "function") {
+        renderSparkChatMessages();
+      }
+    }
+  });
+})();
+</script>
+
 </body>
 </html>
