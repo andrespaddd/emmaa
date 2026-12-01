@@ -2227,7 +2227,9 @@
             </section>
         </section>
 
-
+        <section id="appPage1" class="app-screen-page" data-page="1" aria-label="Carte"></section>
+        <section id="appPage2" class="app-screen-page" data-page="2" aria-label="Cuore"></section>
+        <section id="appPage3" class="app-screen-page" data-page="3" aria-label="Giochi"></section>
     </main>
 
     <!-- Modale per leggere l'intero pensiero premendo "altro" -->
@@ -2388,7 +2390,7 @@
                 </svg>
             </button>
 
-            <!-- 3. Cuore -->
+            <!-- 3. Cuore (attivo all'avvio) -->
             <button type="button" class="dock-item-btn" data-tab="2" role="tab" aria-selected="false" aria-label="Cuore">
                 <svg viewBox="0 0 24 24" fill="currentColor">
                     <path d="M11.645 20.91l-.007-.003-.022-.012a15.247 15.247 0 0 1-.383-.218 25.18 25.18 0 0 1-4.244-3.17C4.688 15.36 2.25 12.174 2.25 8.25 2.25 5.322 4.714 3 7.688 3A5.5 5.5 0 0 1 12 5.052 5.5 5.5 0 0 1 16.313 3c2.973 0 5.437 2.322 5.437 5.25 0 3.925-2.438 7.111-4.739 9.256a25.175 25.175 0 0 1-4.244 3.17 15.247 15.247 0 0 1-.383.219l-.022.012-.007.004-.003.001a.752.752 0 0 1-.704 0l-.003-.001Z"/>
@@ -2489,7 +2491,6 @@
         const closeFullThoughtBtn = document.getElementById('closeFullThoughtBtn');
 
         let activeTab = 0;
-        const PAGE_ROUTES = ['app.html', 'carte.html', 'cuore.html', 'giochi.html'];
         let pillStretchTimeout = null;
         let hasLoggedUser = false;
         let currentUser = 'Emma';
@@ -3613,14 +3614,18 @@
         // =====================================================================
         // NAVIGAZIONE DOCK LIQUID GLASS
         // =====================================================================
+        const PAGE_ROUTES = ['app.html', 'carteapp.html', 'cuoreapp.html', 'giochiapp.html'];
+
         function goToAppPage(index) {
             if (index === activeTab) return;
             activeTab = index;
 
-            if (anniversaryPopover.classList.contains('is-open')) {
-                toggleAnniversaryPopover(false);
+            if (index !== 0) {
+                if (anniversaryPopover.classList.contains('is-open')) {
+                    toggleAnniversaryPopover(false);
+                }
+                thoughtEditorPopover.classList.remove('is-open');
             }
-            thoughtEditorPopover.classList.remove('is-open');
 
             liquidPill.classList.add('is-stretching');
             clearTimeout(pillStretchTimeout);
@@ -3636,9 +3641,25 @@
                 btn.setAttribute('aria-selected', isSel ? 'true' : 'false');
             });
 
+            appPages.forEach((page, idx) => {
+                page.classList.toggle('is-active', idx === index);
+            });
+
+            const orbOffsets = [
+                ['0px, 0px', '0px, 0px'],
+                ['26px, -10px', '-22px, 12px'],
+                ['44px, 8px', '-38px, -14px'],
+                ['16px, -16px', '-28px, 18px']
+            ];
+            if (orbA && orbB && orbOffsets[index]) {
+                orbA.style.transform = `translate(${orbOffsets[index][0]})`;
+                orbB.style.transform = `translate(${orbOffsets[index][1]})`;
+            }
+
             softVibrate(15);
+
             const targetUrl = PAGE_ROUTES[index];
-            if (targetUrl) {
+            if (targetUrl && index !== 0) {
                 setTimeout(() => {
                     window.location.href = targetUrl;
                 }, 170);
