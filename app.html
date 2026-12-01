@@ -51,6 +51,7 @@
             color: var(--ink-color);
         }
 
+        /* Sfondo ambientale dinamico basato sui colori scelti nell'app */
         .ambient-bg {
             position: fixed;
             inset: 0;
@@ -89,6 +90,7 @@
             right: 4%;
         }
 
+        /* Superficie Liquid Glass riutilizzabile */
         .liquid-glass-surface {
             background: linear-gradient(
                 180deg,
@@ -110,6 +112,9 @@
             transition: background 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
         }
 
+        /* =====================================================================
+           1. SCHERMATA INIZIALE DI BENVENUTO ("SEI EMMA O ANDREA?")
+           ===================================================================== */
         .welcome-gate {
             position: fixed;
             inset: 0;
@@ -295,6 +300,9 @@
             color: var(--ink-color);
         }
 
+        /* =====================================================================
+           CONTENITORE DELLE 4 PAGINE DELL'APP
+           ===================================================================== */
         .app-pages-stage {
             position: relative;
             z-index: 1;
@@ -332,6 +340,9 @@
             pointer-events: auto;
         }
 
+        /* =====================================================================
+           2. HEADER DELLA PRIMA SEZIONE DEL MENÙ (HOME - PAGE 0)
+           ===================================================================== */
         .home-top-bar {
             width: 100%;
             max-width: 440px;
@@ -405,6 +416,7 @@
             color: var(--ink-color);
         }
 
+        /* Badge Streak + animazioni accensione fiamma */
         .streak-badge-btn {
             position: relative;
             height: 40px;
@@ -465,23 +477,44 @@
         }
 
         @keyframes streakIgnitePop {
-            0% { transform: scale(1); }
-            28% { transform: scale(1.32) rotate(-5deg); }
-            56% { transform: scale(0.95) rotate(3deg); }
-            78% { transform: scale(1.12) rotate(-1deg); }
-            100% { transform: scale(1) rotate(0deg); }
+            0% {
+                transform: scale(1);
+            }
+            28% {
+                transform: scale(1.32) rotate(-5deg);
+            }
+            56% {
+                transform: scale(0.95) rotate(3deg);
+            }
+            78% {
+                transform: scale(1.12) rotate(-1deg);
+            }
+            100% {
+                transform: scale(1) rotate(0deg);
+            }
         }
 
         @keyframes streakRingWave {
-            0% { transform: scale(0.85); opacity: 0.95; }
-            100% { transform: scale(1.65); opacity: 0; }
+            0% {
+                transform: scale(0.85);
+                opacity: 0.95;
+            }
+            100% {
+                transform: scale(1.65);
+                opacity: 0;
+            }
         }
 
         @keyframes flameIdlePulse {
-            0%, 100% { transform: scale(1.14) rotate(-2deg); }
-            50% { transform: scale(1.24) rotate(2deg); }
+            0%, 100% {
+                transform: scale(1.14) rotate(-2deg);
+            }
+            50% {
+                transform: scale(1.24) rotate(2deg);
+            }
         }
 
+        /* Vignetta giorno di fidanzamento del colore dell'app */
         .anniversary-popover {
             position: absolute;
             top: 50px;
@@ -568,6 +601,10 @@
             transform: scale(0.95);
         }
 
+        /* =====================================================================
+           3. SEZIONE COPPIA NELLA HOME — FEDELE ALLA PRIMA FOTO ALLEGATA
+              (NUVOLETTE BIANCHE AFFIANCATE SENZA SOVRAPPOSIZIONE + AVATAR INCROCIATI)
+           ===================================================================== */
         .couple-stage-wrap {
             width: 100%;
             max-width: 440px;
@@ -593,6 +630,7 @@
             display: none;
         }
 
+        /* Riga 1: Nuvolette pensiero ben distanziate a sinistra e destra come nella foto */
         .thought-cell {
             width: 100%;
             display: flex;
@@ -643,6 +681,7 @@
             transform: scale(0.95);
         }
 
+        /* Codina della nuvoletta stile prima foto (mezzo cerchio attaccato + puntino sotto) */
         .thought-pill-bubble::after {
             content: "";
             position: absolute;
@@ -703,6 +742,7 @@
             transform: scale(0.93);
         }
 
+        /* Riga 2: I due cerchi foto affiancati che si toccano leggermente al centro come nella foto */
         .avatar-cell {
             display: flex;
             flex-direction: column;
@@ -764,6 +804,7 @@
             color: var(--ink-soft);
         }
 
+        /* Editor per scrivere il proprio pensiero */
         .thought-editor-popover {
             margin-top: 14px;
             width: 100%;
@@ -781,8 +822,14 @@
         }
 
         @keyframes fadePopIn {
-            from { opacity: 0; transform: translateY(-6px) scale(0.97); }
-            to { opacity: 1; transform: translateY(0) scale(1); }
+            from {
+                opacity: 0;
+                transform: translateY(-6px) scale(0.97);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
         }
 
         .thought-input-row {
@@ -825,6 +872,7 @@
             line-height: 1.3;
         }
 
+        /* Vignetta per leggere tutto il pensiero quando si clicca su "altro" */
         .full-thought-modal {
             position: fixed;
             inset: 0;
@@ -894,6 +942,10 @@
             -webkit-user-select: text;
         }
 
+
+        /* =====================================================================
+           SEZIONE "DAILY SPARK" (COPIA ESATTA DELLA FOTO IN STILE LIQUID GLASS)
+           ===================================================================== */
         .daily-spark-section {
             width: 100%;
             max-width: 368px;
@@ -1070,6 +1122,390 @@
             transform: scale(0.94);
         }
 
+        /* =====================================================================
+           SEZIONE "NOTE E PROMEMORIA" SOTTO IL DAILY SPARK
+           (VIGNETTA PRINCIPALE PER SCRIVERE + BARRA LATERALE A COLONNA PER ARCHIVIO)
+           ===================================================================== */
+        .notes-spark-section {
+            width: 100%;
+            max-width: 368px;
+            margin-top: 1.15rem;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .notes-spark-section.is-hidden-notes {
+            display: none;
+        }
+
+        .notes-spark-heading {
+            font-size: 1.05rem;
+            font-weight: 800;
+            letter-spacing: -0.015em;
+            color: var(--ink-color);
+            padding-left: 2px;
+        }
+
+        .notes-row-shell {
+            width: 100%;
+            display: flex;
+            align-items: stretch;
+            gap: 10px;
+        }
+
+        .notes-compose-card {
+            position: relative;
+            flex: 1;
+            min-width: 0;
+            border-radius: 26px;
+            padding: 15px 16px 14px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 10px;
+            overflow: hidden;
+
+            background: linear-gradient(
+                135deg,
+                color-mix(in srgb, var(--primary-color) 58%, rgba(255, 255, 255, 0.46)) 0%,
+                color-mix(in srgb, var(--secondary-color) 46%, rgba(255, 255, 255, 0.34)) 55%,
+                color-mix(in srgb, var(--primary-color) 46%, color-mix(in srgb, var(--secondary-color) 38%, rgba(255, 255, 255, 0.42))) 100%
+            );
+            backdrop-filter: blur(26px) saturate(195%) contrast(105%);
+            -webkit-backdrop-filter: blur(26px) saturate(195%) contrast(105%);
+            border-top: 1.5px solid rgba(255, 255, 255, 0.92);
+            border-left: 1px solid rgba(255, 255, 255, 0.68);
+            border-right: 1px solid rgba(255, 255, 255, 0.48);
+            border-bottom: 1.5px solid color-mix(in srgb, var(--secondary-color) 42%, rgba(255, 255, 255, 0.45));
+            box-shadow:
+                0 16px 34px color-mix(in srgb, var(--secondary-color) 20%, transparent),
+                0 4px 12px color-mix(in srgb, var(--secondary-color) 11%, transparent),
+                inset 0 1.5px 2px rgba(255, 255, 255, 0.94),
+                inset 0 -3px 10px color-mix(in srgb, var(--secondary-color) 16%, transparent);
+        }
+
+        .notes-compose-card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 14px;
+            right: 14px;
+            height: 30px;
+            border-radius: 0 0 999px 999px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0) 100%);
+            pointer-events: none;
+        }
+
+        .notes-card-top-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.68rem;
+            font-weight: 800;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            color: var(--ink-color);
+            opacity: 0.84;
+        }
+
+        .notes-card-top-label svg {
+            width: 13px;
+            height: 13px;
+            flex-shrink: 0;
+        }
+
+        .notes-quick-textarea {
+            width: 100%;
+            min-height: 68px;
+            max-height: 112px;
+            resize: none;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.86);
+            background: rgba(255, 255, 255, 0.68);
+            padding: 10px 12px;
+            font-family: inherit;
+            font-size: 0.88rem;
+            font-weight: 600;
+            line-height: 1.36;
+            color: #1C1C1E;
+            outline: none;
+            user-select: auto;
+            -webkit-user-select: auto;
+            transition: border-color 0.2s ease, background 0.2s ease;
+        }
+
+        .notes-quick-textarea:focus {
+            background: rgba(255, 255, 255, 0.88);
+            border-color: var(--secondary-color);
+        }
+
+        .notes-quick-textarea::placeholder {
+            color: rgba(28, 28, 30, 0.48);
+            font-weight: 600;
+        }
+
+        .notes-compose-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .notes-saved-feedback {
+            font-size: 0.71rem;
+            font-weight: 700;
+            color: var(--ink-color);
+            opacity: 0.82;
+        }
+
+        .notes-save-pill-btn {
+            height: 33px;
+            padding: 0 14px;
+            border-radius: 9999px;
+            border: 1px solid rgba(255, 255, 255, 0.82);
+            background: color-mix(in srgb, var(--secondary-color) 36%, rgba(25, 16, 24, 0.34));
+            backdrop-filter: blur(14px) saturate(180%);
+            -webkit-backdrop-filter: blur(14px) saturate(180%);
+            box-shadow:
+                0 6px 14px rgba(0, 0, 0, 0.14),
+                inset 0 1px 1.5px rgba(255, 255, 255, 0.68);
+            color: #FFFFFF;
+            font-size: 0.72rem;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .notes-save-pill-btn:active {
+            transform: scale(0.94);
+        }
+
+        /* Piccola barra verticale a stile di colonna a destra della vignetta */
+        .notes-column-bar-btn {
+            position: relative;
+            width: 44px;
+            flex-shrink: 0;
+            border-radius: 22px;
+            padding: 12px 4px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            cursor: pointer;
+            color: var(--ink-color);
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
+
+            background: linear-gradient(
+                180deg,
+                rgba(255, 255, 255, 0.68) 0%,
+                color-mix(in srgb, var(--primary-color) 38%, rgba(255, 255, 255, 0.44)) 55%,
+                color-mix(in srgb, var(--secondary-color) 32%, rgba(255, 255, 255, 0.48)) 100%
+            );
+            backdrop-filter: blur(24px) saturate(195%);
+            -webkit-backdrop-filter: blur(24px) saturate(195%);
+            border-top: 1.5px solid rgba(255, 255, 255, 0.95);
+            border-left: 1px solid rgba(255, 255, 255, 0.75);
+            border-right: 1px solid rgba(255, 255, 255, 0.52);
+            border-bottom: 1.5px solid color-mix(in srgb, var(--secondary-color) 42%, rgba(255, 255, 255, 0.45));
+            box-shadow:
+                0 12px 26px color-mix(in srgb, var(--secondary-color) 18%, transparent),
+                inset 0 1.5px 2px rgba(255, 255, 255, 0.96);
+        }
+
+        .notes-column-bar-btn:active {
+            transform: scale(0.94);
+        }
+
+        .notes-col-count-badge {
+            min-width: 24px;
+            height: 22px;
+            padding: 0 5px;
+            border-radius: 9999px;
+            background: rgba(255, 255, 255, 0.86);
+            border: 1px solid rgba(255, 255, 255, 0.98);
+            color: var(--ink-color);
+            font-size: 0.7rem;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+        }
+
+        .notes-col-vertical-label {
+            writing-mode: vertical-rl;
+            transform: rotate(180deg);
+            font-size: 0.68rem;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--ink-color);
+            line-height: 1;
+        }
+
+        .notes-col-arrow {
+            font-size: 0.95rem;
+            font-weight: 800;
+            line-height: 1;
+            color: var(--ink-color);
+        }
+
+        /* Pagina a grandezza della chat con tutte le note salvate */
+        .notes-archive-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 118;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            padding: calc(1rem + env(safe-area-inset-top, 0px)) 0.75rem calc(0.85rem + env(safe-area-inset-bottom, 0px));
+            background: rgba(34, 10, 20, 0.36);
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition: opacity 0.26s ease, visibility 0.26s ease;
+        }
+
+        .notes-archive-modal.is-open {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+        }
+
+        .notes-archive-sheet {
+            width: 100%;
+            max-width: 420px;
+            height: min(84dvh, 660px);
+            border-radius: 30px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transform: translateY(28px) scale(0.97);
+            transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+
+            background: linear-gradient(
+                165deg,
+                rgba(255, 255, 255, 0.88) 0%,
+                color-mix(in srgb, var(--primary-color) 36%, rgba(255, 255, 255, 0.72)) 55%,
+                color-mix(in srgb, var(--bg-pink) 86%, #FFFFFF) 100%
+            );
+            backdrop-filter: blur(28px) saturate(200%);
+            -webkit-backdrop-filter: blur(28px) saturate(200%);
+            border-top: 1.5px solid rgba(255, 255, 255, 0.98);
+            border-left: 1px solid rgba(255, 255, 255, 0.82);
+            border-right: 1px solid color-mix(in srgb, var(--secondary-color) 42%, rgba(255, 255, 255, 0.6));
+            border-bottom: 1.5px solid color-mix(in srgb, var(--secondary-color) 48%, rgba(255, 255, 255, 0.5));
+            box-shadow:
+                0 22px 48px color-mix(in srgb, var(--secondary-color) 28%, transparent),
+                inset 0 1.5px 2px rgba(255, 255, 255, 1);
+        }
+
+        .notes-archive-modal.is-open .notes-archive-sheet {
+            transform: translateY(0) scale(1);
+        }
+
+        .notes-archive-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 14px 13px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .saved-note-item {
+            position: relative;
+            border-radius: 20px;
+            padding: 11px 13px;
+            background: rgba(255, 255, 255, 0.84);
+            border: 1px solid rgba(255, 255, 255, 0.98);
+            box-shadow: 0 5px 14px color-mix(in srgb, var(--secondary-color) 12%, rgba(0, 0, 0, 0.05));
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        .saved-note-item.is-done {
+            opacity: 0.64;
+        }
+
+        .saved-note-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .saved-note-author-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.72rem;
+            font-weight: 800;
+            color: var(--secondary-color);
+        }
+
+        .saved-note-actions {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .saved-note-mini-btn {
+            height: 24px;
+            padding: 0 8px;
+            border-radius: 9999px;
+            border: 1px solid color-mix(in srgb, var(--secondary-color) 32%, rgba(255, 255, 255, 0.9));
+            background: rgba(255, 255, 255, 0.9);
+            color: var(--ink-color);
+            font-size: 0.68rem;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .saved-note-mini-btn:active {
+            transform: scale(0.92);
+        }
+
+        .saved-note-text {
+            font-size: 0.9rem;
+            font-weight: 600;
+            line-height: 1.4;
+            color: #1C1C1E;
+            white-space: pre-wrap;
+            word-break: break-word;
+            user-select: text;
+            -webkit-user-select: text;
+        }
+
+        .saved-note-item.is-done .saved-note-text {
+            text-decoration: line-through;
+        }
+
+        .saved-note-date {
+            font-size: 0.65rem;
+            font-weight: 700;
+            color: rgba(28, 28, 30, 0.5);
+            align-self: flex-end;
+        }
+
+
+        /* =====================================================================
+           FINESTRA CONVERSAZIONE DAILY SPARK STILE WHATSAPP LIQUID GLASS
+           ===================================================================== */
         .spark-chat-modal {
             position: fixed;
             inset: 0;
@@ -1217,8 +1653,14 @@
         }
 
         @keyframes waBubbleIn {
-            from { opacity: 0; transform: translateY(8px) scale(0.96); }
-            to { opacity: 1; transform: translateY(0) scale(1); }
+            from {
+                opacity: 0;
+                transform: translateY(8px) scale(0.96);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
         }
 
         .wa-msg-row.is-mine {
@@ -1364,6 +1806,9 @@
             transform: translateX(1px);
         }
 
+        /* =====================================================================
+           4. FINESTRA PROFILO DA SINISTRA (CHIUSURA FLUIDA + SEZIONE COLORE APP)
+           ===================================================================== */
         .profile-drawer-backdrop {
             position: fixed;
             inset: 0;
@@ -1536,6 +1981,7 @@
             color: var(--ink-color);
         }
 
+        /* Pulsante "Colore app" sotto il nome */
         .app-color-trigger-btn {
             margin-top: 6px;
             padding: 10px 18px;
@@ -1574,6 +2020,10 @@
             box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16);
         }
 
+        /* =====================================================================
+           5. VIGNETTA "COLORE APP" CON SELETTORE COLORI IN-APP STILE SECONDA FOTO
+              (QUADRATO SATURAZIONE/LUMINOSITÀ + BARRA ARCOBALENO + HEX, SENZA POPUP ANDROID)
+           ===================================================================== */
         .app-color-vignette {
             position: fixed;
             inset: 0;
@@ -1650,6 +2100,7 @@
             cursor: pointer;
         }
 
+        /* Tab per scegliere tra Colore Primario e Colore Secondario nello strumento colore */
         .target-color-tabs {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -1687,6 +2138,7 @@
             flex-shrink: 0;
         }
 
+        /* Strumento selezione colore identico alla seconda foto (in-app, no popup Android) */
         .custom-picker-box {
             background: rgba(255, 255, 255, 0.62);
             border: 1px solid rgba(255, 255, 255, 0.9);
@@ -1854,6 +2306,9 @@
             text-align: center;
         }
 
+        /* =====================================================================
+           MENÙ IN BASSO LIQUID GLASS (4 ICONE COME NELLA FOTO)
+           ===================================================================== */
         .liquid-dock-container {
             position: fixed;
             left: 0;
@@ -1993,6 +2448,7 @@
 </head>
 <body>
 
+    <!-- 1. SCHERMATA INIZIALE DI SCELTA ("SEI EMMA O ANDREA?") -->
     <div id="welcomeGate" class="welcome-gate" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
         <div class="welcome-card liquid-glass-surface">
             <div class="welcome-badge">
@@ -2017,20 +2473,25 @@
         </div>
     </div>
 
+    <!-- Sfondo morbido per rifrazione vetro -->
     <div class="ambient-bg" aria-hidden="true">
         <div id="orbA" class="ambient-orb orb-a"></div>
         <div id="orbB" class="ambient-orb orb-b"></div>
     </div>
 
+    <!-- 4 Pagine dell'app -->
     <main class="app-pages-stage">
+        <!-- Prima sezione del menù (Home - indice 0) -->
         <section id="appPage0" class="app-screen-page is-active" data-page="0" aria-label="Home">
             <header class="home-top-bar">
+                <!-- Tastino profilo in alto a sinistra -->
                 <button type="button" id="openProfileBtn" class="profile-trigger-btn liquid-glass-surface" aria-label="Apri profilo">
                     <svg viewBox="0 0 24 24" fill="currentColor">
                         <path fill-rule="evenodd" clip-rule="evenodd" d="M7.5 6a4.5 4.5 0 1 1 9 0 4.5 4.5 0 0 1-9 0ZM3.751 20.105a8.25 8.25 0 0 1 16.498 0 .75.75 0 0 1-.437.695A18.683 18.683 0 0 1 12 22.5c-2.786 0-5.433-.608-7.812-1.7a.75.75 0 0 1-.437-.695Z"/>
                     </svg>
                 </button>
 
+                <!-- A destra: contatore giorni fidanzamento + icona streak -->
                 <div class="top-right-status-group">
                     <button type="button" id="anniversaryBtn" class="anniversary-pill-btn liquid-glass-surface" aria-expanded="false" aria-controls="anniversaryPopover">
                         <span class="anniversary-heart">♥</span>
@@ -2046,6 +2507,7 @@
                     </button>
                 </div>
 
+                <!-- Vignetta del colore dell'app per impostare il giorno di fidanzamento -->
                 <div id="anniversaryPopover" class="anniversary-popover" role="dialog" aria-label="Giorno di fidanzamento">
                     <label for="anniversaryDateInput" class="popover-label">Giorno di fidanzamento</label>
                     <input type="date" id="anniversaryDateInput" class="popover-date-input">
@@ -2055,8 +2517,10 @@
                 </div>
             </header>
 
+            <!-- Sezione cerchiata: nuvolette pensiero affiancate (senza sovrapporsi) sopra i due cerchi -->
             <div class="couple-stage-wrap">
                 <div id="coupleHeroGrid" class="couple-hero-grid">
+                    <!-- Nuvoletta Emma (in alto a sinistra) -->
                     <div class="thought-cell cell-emma">
                         <div id="thoughtBubbleEmma" class="thought-pill-bubble" role="button" tabindex="0" aria-label="Pensiero di Emma">
                             <span id="thoughtTextEmma" class="thought-snippet-line">Scrivi un pensiero...</span>
@@ -2065,6 +2529,7 @@
                         <span class="thought-dot-drop" aria-hidden="true"></span>
                     </div>
 
+                    <!-- Nuvoletta Andrea (in alto a destra) -->
                     <div class="thought-cell cell-andrea">
                         <div id="thoughtBubbleAndrea" class="thought-pill-bubble" role="button" tabindex="0" aria-label="Pensiero di Andrea">
                             <span id="thoughtTextAndrea" class="thought-snippet-line">Scrivi un pensiero...</span>
@@ -2073,6 +2538,7 @@
                         <span class="thought-dot-drop" aria-hidden="true"></span>
                     </div>
 
+                    <!-- Avatar Emma (in basso a sinistra) -->
                     <div class="avatar-cell avatar-emma">
                         <div class="couple-avatar-ring">
                             <div class="couple-avatar-inner">
@@ -2083,6 +2549,7 @@
                         <span class="couple-name-caption">Emma</span>
                     </div>
 
+                    <!-- Avatar Andrea (in basso a destra) -->
                     <div class="avatar-cell avatar-andrea">
                         <div class="couple-avatar-ring">
                             <div class="couple-avatar-inner">
@@ -2094,6 +2561,7 @@
                     </div>
                 </div>
 
+                <!-- Box per modificare la propria nuvoletta -->
                 <div id="thoughtEditorPopover" class="thought-editor-popover liquid-glass-surface" role="dialog" aria-label="Modifica pensiero">
                     <div class="thought-input-row">
                         <input type="text" id="thoughtTextInput" class="thought-text-input" maxlength="240" placeholder="Scrivi il tuo pensiero...">
@@ -2102,7 +2570,7 @@
                     <span class="thought-hint-note">La fiamma si accende quando entrambi scrivete un pensiero o rispondete al Daily Spark.</span>
                 </div>
             </div>
-
+            <!-- Sezione cerchiata nella foto: Daily Spark con domanda AI giornaliera, timer, mini avatar e tasto ANSWER > (senza cuore in alto a destra) -->
             <section id="dailySparkSection" class="daily-spark-section" aria-labelledby="dailySparkTitle">
                 <h2 id="dailySparkTitle" class="daily-spark-heading">Daily Spark</h2>
 
@@ -2138,6 +2606,40 @@
                     </div>
                 </div>
             </section>
+            <!-- Sezione Note & Promemoria sotto il Daily Spark -->
+            <section id="notesSparkSection" class="notes-spark-section" aria-labelledby="notesSparkTitle">
+                <h2 id="notesSparkTitle" class="notes-spark-heading">Note &amp; Promemoria</h2>
+
+                <div class="notes-row-shell">
+                    <!-- Schermata principale della vignetta: scrivere subito la propria nota -->
+                    <div class="notes-compose-card">
+                        <div class="notes-card-top-label">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 7.125L16.862 4.487"></path>
+                            </svg>
+                            <span>Cose da fare o da dirci</span>
+                        </div>
+
+                        <textarea id="quickNoteInput" class="notes-quick-textarea" maxlength="600" placeholder="Scrivi qui una nota o qualcosa da ricordare..."></textarea>
+
+                        <div class="notes-compose-footer">
+                            <span id="quickNoteFeedback" class="notes-saved-feedback">Salva per non dimenticarlo</span>
+                            <button type="button" id="saveQuickNoteBtn" class="notes-save-pill-btn">
+                                <span>SALVA</span>
+                                <span aria-hidden="true">+</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Barra laterale a stile di colonna per aprire la pagina con tutte le note salvate -->
+                    <button type="button" id="openNotesArchiveBtn" class="notes-column-bar-btn" aria-label="Apri tutte le note salvate">
+                        <span id="notesCountBadge" class="notes-col-count-badge">0</span>
+                        <span class="notes-col-vertical-label">NOTE</span>
+                        <span class="notes-col-arrow" aria-hidden="true">&rsaquo;</span>
+                    </button>
+                </div>
+            </section>
         </section>
 
         <section id="appPage1" class="app-screen-page" data-page="1" aria-label="Carte"></section>
@@ -2145,6 +2647,7 @@
         <section id="appPage3" class="app-screen-page" data-page="3" aria-label="Giochi"></section>
     </main>
 
+    <!-- Modale per leggere l'intero pensiero premendo "altro" -->
     <div id="fullThoughtModal" class="full-thought-modal" role="dialog" aria-modal="true" aria-labelledby="fullThoughtAuthor">
         <div class="full-thought-card">
             <div class="full-thought-header">
@@ -2157,7 +2660,7 @@
             <p id="fullThoughtBody" class="full-thought-body"></p>
         </div>
     </div>
-
+    <!-- Finestra conversazione Daily Spark stile WhatsApp Liquid Glass -->
     <div id="sparkChatModal" class="spark-chat-modal" role="dialog" aria-modal="true" aria-labelledby="sparkChatTitle">
         <div class="spark-chat-sheet">
             <div class="spark-chat-header">
@@ -2190,6 +2693,38 @@
         </div>
     </div>
 
+
+    <!-- Pagina a grandezza della chat con tutte le note salvate -->
+    <div id="notesArchiveModal" class="notes-archive-modal" role="dialog" aria-modal="true" aria-labelledby="notesArchiveTitle">
+        <div class="notes-archive-sheet">
+            <div class="spark-chat-header">
+                <div class="spark-chat-top-bar">
+                    <div class="spark-chat-badge">
+                        <span id="notesArchiveTitle">Le nostre Note</span>
+                        <span id="notesArchiveTotalPill" class="spark-ai-pill">0 salvate</span>
+                    </div>
+                    <button type="button" id="closeNotesArchiveBtn" class="vignette-close-btn" aria-label="Chiudi note">✕</button>
+                </div>
+
+                <div class="spark-chat-status-strip">
+                    <span>Tutto ciò che vi siete appuntati da fare o da dirvi</span>
+                </div>
+            </div>
+
+            <div id="notesArchiveList" class="notes-archive-list" aria-live="polite"></div>
+
+            <form id="notesArchiveForm" class="spark-chat-composer">
+                <input type="text" id="notesArchiveInput" class="spark-chat-input" maxlength="600" placeholder="Aggiungi una nuova nota..." autocomplete="off">
+                <button type="submit" class="spark-chat-send-btn" aria-label="Salva nota">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M3.478 2.404a.75.75 0 0 0-.926.941l2.432 7.905H13.5a.75.75 0 0 1 0 1.5H4.984l-2.432 7.905a.75.75 0 0 0 .926.94 60.519 60.519 0 0 0 18.445-8.986.75.75 0 0 0 0-1.218A60.517 60.517 0 0 0 3.478 2.404Z"/>
+                    </svg>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Finestra profilo a scorrimento da sinistra -->
     <div id="profileDrawerBackdrop" class="profile-drawer-backdrop" aria-hidden="true"></div>
     <aside id="profileDrawerPanel" class="profile-drawer-panel liquid-glass-surface" aria-label="Profilo utente">
         <div>
@@ -2211,6 +2746,7 @@
 
                 <div id="profileDisplayName" class="profile-display-name">Emma</div>
 
+                <!-- Sezione Colore app sotto il nome -->
                 <button type="button" id="openAppColorBtn" class="app-color-trigger-btn">
                     <span class="color-swatch-dot" aria-hidden="true"></span>
                     <span>Colore app</span>
@@ -2224,6 +2760,7 @@
         </div>
     </aside>
 
+    <!-- Vignetta "Colore app" con color picker in-app completo (stile seconda foto, no Android picker) -->
     <div id="appColorVignette" class="app-color-vignette" role="dialog" aria-modal="true" aria-labelledby="appColorTitle">
         <div class="app-color-vignette-card">
             <div class="vignette-header">
@@ -2231,6 +2768,7 @@
                 <button type="button" id="closeAppColorBtn" class="vignette-close-btn" aria-label="Chiudi colore app">✕</button>
             </div>
 
+            <!-- Scelta tra Primario e Secondario -->
             <div class="target-color-tabs">
                 <button type="button" id="tabPrimaryColor" class="target-tab-btn is-active" data-target="primary">
                     <span id="tabPrimaryDot" class="target-tab-dot" style="background:#F4A8C4;"></span>
@@ -2242,23 +2780,28 @@
                 </button>
             </div>
 
+            <!-- Strumento colore completo integrato nell'app -->
             <div class="custom-picker-box">
                 <span id="pickerTargetDesc" class="custom-picker-desc">Colore predominante dello sfondo e delle superfici dell'app.</span>
 
+                <!-- Riquadro sfumatura saturazione/luminosità -->
                 <div id="svColorArea" class="sv-color-area">
                     <div id="svPickerThumb" class="sv-picker-thumb"></div>
                 </div>
 
+                <!-- Barra arcobaleno tonalità -->
                 <div id="hueSliderTrack" class="hue-slider-track">
                     <div id="hueSliderThumb" class="hue-slider-thumb"></div>
                 </div>
 
+                <!-- Anteprima cerchio + codice esadecimale come nella foto -->
                 <div class="picker-hex-row">
                     <span id="pickerPreviewCircle" class="picker-preview-circle"></span>
                     <div id="pickerHexCode" class="picker-hex-box">#F4A8C4</div>
                 </div>
             </div>
 
+            <!-- Scelta Bianco o Nero per le scritte -->
             <div class="color-field-box">
                 <span class="color-field-title">Colore scrittura (Bianco o Nero)</span>
                 <div class="bw-toggle-group">
@@ -2271,10 +2814,12 @@
         </div>
     </div>
 
+    <!-- Menù in basso Liquid Glass -->
     <div class="liquid-dock-container">
         <nav class="liquid-dock-bar" role="tablist" aria-label="Menù principale">
             <div id="liquidPill" class="liquid-pill-indicator" style="transform: translateX(0%);"></div>
 
+            <!-- 1. Casa -->
             <button type="button" class="dock-item-btn is-active" data-tab="0" role="tab" aria-selected="true" aria-label="Home">
                 <svg viewBox="0 0 24 24" fill="currentColor">
                     <path d="M11.47 3.84a.75.75 0 0 1 1.06 0l8.69 8.69a.75.75 0 1 0 1.06-1.06l-8.689-8.69a2.25 2.25 0 0 0-3.182 0l-8.69 8.69a.75.75 0 0 0 1.061 1.06l8.69-8.69Z"/>
@@ -2282,6 +2827,7 @@
                 </svg>
             </button>
 
+            <!-- 2. Carte sovrapposte -->
             <button type="button" class="dock-item-btn" data-tab="1" role="tab" aria-selected="false" aria-label="Carte">
                 <svg viewBox="0 0 24 24" fill="currentColor">
                     <path d="M5.2 4.35a2.1 2.1 0 0 1 2.52-1.57l7.35 1.56c.96.2 1.63 1.04 1.66 2.01H11.4A3.1 3.1 0 0 0 8.3 9.45v7.62l-2.67-.57a2.1 2.1 0 0 1-1.57-2.52L5.2 4.35Z" opacity="0.72"/>
@@ -2289,12 +2835,14 @@
                 </svg>
             </button>
 
+            <!-- 3. Cuore (attivo all'avvio) -->
             <button type="button" class="dock-item-btn" data-tab="2" role="tab" aria-selected="false" aria-label="Cuore">
                 <svg viewBox="0 0 24 24" fill="currentColor">
                     <path d="M11.645 20.91l-.007-.003-.022-.012a15.247 15.247 0 0 1-.383-.218 25.18 25.18 0 0 1-4.244-3.17C4.688 15.36 2.25 12.174 2.25 8.25 2.25 5.322 4.714 3 7.688 3A5.5 5.5 0 0 1 12 5.052 5.5 5.5 0 0 1 16.313 3c2.973 0 5.437 2.322 5.437 5.25 0 3.925-2.438 7.111-4.739 9.256a25.175 25.175 0 0 1-4.244 3.17 15.247 15.247 0 0 1-.383.219l-.022.012-.007.004-.003.001a.752.752 0 0 1-.704 0l-.003-.001Z"/>
                 </svg>
             </button>
 
+            <!-- 4. Controller Giochi -->
             <button type="button" class="dock-item-btn" data-tab="3" role="tab" aria-selected="false" aria-label="Giochi">
                 <svg viewBox="0 0 24 24" fill="currentColor">
                     <path fill-rule="evenodd" clip-rule="evenodd" d="M6.8 6.5h10.4c2.45 0 4.35 1.92 4.65 4.35l.55 4.55c.26 2.16-1.42 4.1-3.6 4.1-1.36 0-2.62-.75-3.27-1.95l-.85-1.55H9.32l-.85 1.55A3.73 3.73 0 0 1 5.2 19.5c-2.18 0-3.86-1.94-3.6-4.1l.55-4.55C2.45 8.42 4.35 6.5 6.8 6.5Zm1.45 3.1a.75.75 0 0 0-1.5 0v1.15H5.6a.75.75 0 0 0 0 1.5h1.15v1.15a.75.75 0 0 0 1.5 0v-1.15H9.4a.75.75 0 0 0 0-1.5H8.25V9.6Zm7.75.15a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8Zm-1.5 1.5a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8Zm3 0a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8Zm-1.5 1.5a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8Z"/>
@@ -2314,6 +2862,7 @@
             thoughtTextPrefix: 'loveApp_thoughtText_v2_',
             thoughtDatePrefix: 'loveApp_thoughtDate_v2_',
             sparkMessagesPrefix: 'loveApp_sparkChat_v1_',
+            savedNotesList: 'loveApp_savedNotes_v1',
             primaryColor: 'loveApp_primaryColor_v1',
             secondaryColor: 'loveApp_secondaryColor_v1',
             inkMode: 'loveApp_inkMode_v1'
@@ -2407,7 +2956,10 @@
             return `${y}-${m}-${d}`;
         }
 
-        let activeColorTarget = 'primary';
+        // =====================================================================
+        // SELETTORE COLORI IN-APP DAVVERO FLUIDO (ZERO REPAINT PESANTI IN DRAG)
+        // =====================================================================
+        let activeColorTarget = 'primary'; // 'primary' | 'secondary'
         let primaryHsv = { h: 338, s: 0.31, v: 0.96 };
         let secondaryHsv = { h: 337, s: 0.53, v: 0.90 };
         let cachedSvRect = null;
@@ -2451,6 +3003,7 @@
             return { h, s, v };
         }
 
+        // Aggiorna SOLO la grafica leggera del picker (puntino, cerchio anteprima, HEX) senza ricalcolare tutti i blur dell'app
         function syncCustomPickerUiOnly() {
             const hsv = activeColorTarget === 'primary' ? primaryHsv : secondaryHsv;
             const currentHex = hsvToHex(hsv.h, hsv.s, hsv.v);
@@ -2489,6 +3042,7 @@
             });
         }
 
+        // Applica i colori all'intera app e salva (chiamato al rilascio del dito, non 120 volte al secondo!)
         function commitAppColors(shouldSave = true) {
             const pHex = hsvToHex(primaryHsv.h, primaryHsv.s, primaryHsv.v);
             const sHex = hsvToHex(secondaryHsv.h, secondaryHsv.s, secondaryHsv.v);
@@ -2680,6 +3234,9 @@
             softVibrate(12);
         });
 
+        // =====================================================================
+        // NUVOLETTE PENSIERO MODIFICABILI + MODALE COMPLETO + STREAK DOPPIO
+        // =====================================================================
         const editFromFullThoughtBtn = document.getElementById('editFromFullThoughtBtn');
 
         function openFullThoughtModal(authorName, fullText) {
@@ -2751,6 +3308,9 @@
             }
         }
 
+        // =====================================================================
+        // INTELLIGENZA ARTIFICIALE DAILY SPARK (DOMANDA DIVERSA OGNI GIORNO)
+        // =====================================================================
         const dailySparkSection = document.getElementById('dailySparkSection');
         const dailySparkCard = document.getElementById('dailySparkCard');
         const sparkCountdownText = document.getElementById('sparkCountdownText');
@@ -2805,6 +3365,7 @@
             "In che modo il nostro modo di amare è cresciuto rispetto all'inizio?"
         ];
 
+        // Motore AI combinatorio secondario per generare domande sempre nuove anche oltre i 30 giorni
         const AI_SPARK_OPENERS = [
             "Se dovessimo affrontare insieme",
             "Immaginando il nostro futuro,",
@@ -2889,9 +3450,11 @@
             if (!dailySparkSection) return;
             if (!hasLoggedUser) {
                 dailySparkSection.classList.add('is-hidden-spark');
+                if (typeof renderNotesSection === 'function') renderNotesSection();
                 return;
             }
             dailySparkSection.classList.remove('is-hidden-spark');
+            if (typeof renderNotesSection === 'function') renderNotesSection();
 
             const today = getDateKeyOffset(0);
             const q = getAiQuestionForDate(today);
@@ -3061,6 +3624,7 @@
             }
         }
 
+        // Streak unificata: basta che entrambi facciano ALMENO UNA azione oggi (pensiero O risposta al Daily Spark)
         function hasUserDoneAnyStreakActionToday(userName) {
             const hasThought = Boolean(getActiveTodayThought(userName));
             const hasSparkReply = hasUserAnsweredSparkToday(userName);
@@ -3204,6 +3768,9 @@
             }
         });
 
+        // =====================================================================
+        // PRIMO ACCESSO E BLOCCO PERSONAGGIO GIÀ PRESO (NESSUN DOPPIONE)
+        // =====================================================================
         const TAKEN_USERS_KEY = 'loveApp_takenUsers_v1';
         const switchUserBtn = document.getElementById('switchUserBtn');
 
@@ -3320,6 +3887,9 @@
             }
         });
 
+        // =====================================================================
+        // GIORNI DI FIDANZAMENTO + POPOVER CALENDARIO
+        // =====================================================================
         function calculateDaysSince(dateStr) {
             if (!dateStr) return 0;
             const parts = dateStr.split('-');
@@ -3382,6 +3952,9 @@
             }
         });
 
+        // =====================================================================
+        // FINESTRA PROFILO DA SINISTRA CON CHIUSURA FLUIDA
+        // =====================================================================
         let isDrawerOpen = false;
         let dragStartX = 0;
         let currentDragX = 0;
@@ -3486,6 +4059,9 @@
             reader.readAsDataURL(file);
         });
 
+        // =====================================================================
+        // NAVIGAZIONE DOCK LIQUID GLASS
+        // =====================================================================
         const PAGE_ROUTES = ['app.html', 'carteapp.html', 'cuoreapp.html', 'giochiapp.html'];
 
         function goToAppPage(index) {
@@ -3545,6 +4121,189 @@
             });
         });
 
+        // =====================================================================
+        // SEZIONE NOTE & PROMEMORIA (VIGNETTA + COLONNA + PAGINA ARCHIVIO)
+        // =====================================================================
+        const notesSparkSection = document.getElementById('notesSparkSection');
+        const quickNoteInput = document.getElementById('quickNoteInput');
+        const quickNoteFeedback = document.getElementById('quickNoteFeedback');
+        const saveQuickNoteBtn = document.getElementById('saveQuickNoteBtn');
+        const openNotesArchiveBtn = document.getElementById('openNotesArchiveBtn');
+        const notesCountBadge = document.getElementById('notesCountBadge');
+
+        const notesArchiveModal = document.getElementById('notesArchiveModal');
+        const closeNotesArchiveBtn = document.getElementById('closeNotesArchiveBtn');
+        const notesArchiveTotalPill = document.getElementById('notesArchiveTotalPill');
+        const notesArchiveList = document.getElementById('notesArchiveList');
+        const notesArchiveForm = document.getElementById('notesArchiveForm');
+        const notesArchiveInput = document.getElementById('notesArchiveInput');
+
+        function getSavedNotesList() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEYS.savedNotesList);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function setSavedNotesList(list) {
+            try {
+                localStorage.setItem(STORAGE_KEYS.savedNotesList, JSON.stringify(list));
+            } catch (e) {}
+        }
+
+        function addNewSavedNote(rawText) {
+            if (!hasLoggedUser) return false;
+            const clean = String(rawText || '').trim();
+            if (!clean) return false;
+
+            const now = new Date();
+            const dd = String(now.getDate()).padStart(2, '0');
+            const mm = String(now.getMonth() + 1).padStart(2, '0');
+            const hh = String(now.getHours()).padStart(2, '0');
+            const min = String(now.getMinutes()).padStart(2, '0');
+
+            const notes = getSavedNotesList();
+            notes.unshift({
+                id: 'note_' + now.getTime() + '_' + Math.random().toString(36).slice(2, 6),
+                author: currentUser,
+                text: clean,
+                dateLabel: `${dd}/${mm} · ${hh}:${min}`,
+                done: false
+            });
+            setSavedNotesList(notes);
+            renderNotesSection();
+            renderNotesArchiveList();
+            return true;
+        }
+
+        function toggleSavedNoteDone(noteId) {
+            const notes = getSavedNotesList().map((n) => {
+                if (n && n.id === noteId) {
+                    return Object.assign({}, n, { done: !n.done });
+                }
+                return n;
+            });
+            setSavedNotesList(notes);
+            renderNotesSection();
+            renderNotesArchiveList();
+            softVibrate(12);
+        }
+
+        function deleteSavedNote(noteId) {
+            const notes = getSavedNotesList().filter((n) => n && n.id !== noteId);
+            setSavedNotesList(notes);
+            renderNotesSection();
+            renderNotesArchiveList();
+            softVibrate(15);
+        }
+
+        function renderNotesSection() {
+            if (!notesSparkSection) return;
+            if (!hasLoggedUser) {
+                notesSparkSection.classList.add('is-hidden-notes');
+                return;
+            }
+            notesSparkSection.classList.remove('is-hidden-notes');
+            const notes = getSavedNotesList();
+            if (notesCountBadge) notesCountBadge.textContent = String(notes.length);
+            if (notesArchiveTotalPill) {
+                notesArchiveTotalPill.textContent = notes.length === 1 ? '1 salvata' : `${notes.length} salvate`;
+            }
+        }
+
+        function renderNotesArchiveList() {
+            if (!notesArchiveList) return;
+            const notes = getSavedNotesList();
+            renderNotesSection();
+
+            if (notes.length === 0) {
+                notesArchiveList.innerHTML = `
+                    <div class="spark-empty-state">
+                        Nessuna nota salvata ancora. Scrivi nella vignetta sulla Home o qui sotto per ricordare cose da fare o da dirvi!
+                    </div>
+                `;
+                return;
+            }
+
+            notesArchiveList.innerHTML = notes.map((n) => `
+                <div class="saved-note-item ${n.done ? 'is-done' : ''}" data-note-id="${escapeHtmlText(n.id)}">
+                    <div class="saved-note-top">
+                        <span class="saved-note-author-pill">${escapeHtmlText(n.author || 'Nota')}</span>
+                        <div class="saved-note-actions">
+                            <button type="button" class="saved-note-mini-btn" data-action="toggle-note" data-id="${escapeHtmlText(n.id)}">${n.done ? 'Ripristina' : 'Fatto ✓'}</button>
+                            <button type="button" class="saved-note-mini-btn" data-action="delete-note" data-id="${escapeHtmlText(n.id)}" aria-label="Elimina nota">✕</button>
+                        </div>
+                    </div>
+                    <div class="saved-note-text">${escapeHtmlText(n.text)}</div>
+                    <span class="saved-note-date">${escapeHtmlText(n.dateLabel || '')}</span>
+                </div>
+            `).join('');
+        }
+
+        function openNotesArchiveModal() {
+            if (!hasLoggedUser) return;
+            renderNotesArchiveList();
+            notesArchiveModal.classList.add('is-open');
+            softVibrate(14);
+        }
+
+        function closeNotesArchiveModal() {
+            notesArchiveModal.classList.remove('is-open');
+            softVibrate(10);
+        }
+
+        saveQuickNoteBtn.addEventListener('click', () => {
+            if (addNewSavedNote(quickNoteInput.value)) {
+                quickNoteInput.value = '';
+                quickNoteFeedback.textContent = 'Nota salvata!';
+                softVibrate(18);
+                setTimeout(() => {
+                    if (quickNoteFeedback) quickNoteFeedback.textContent = 'Salva per non dimenticarlo';
+                }, 2000);
+            } else {
+                quickNoteInput.focus();
+            }
+        });
+
+        openNotesArchiveBtn.addEventListener('click', openNotesArchiveModal);
+        closeNotesArchiveBtn.addEventListener('click', closeNotesArchiveModal);
+        notesArchiveModal.addEventListener('click', (e) => {
+            if (e.target === notesArchiveModal) closeNotesArchiveModal();
+        });
+
+        notesArchiveForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (addNewSavedNote(notesArchiveInput.value)) {
+                notesArchiveInput.value = '';
+                softVibrate(18);
+            }
+        });
+
+        notesArchiveList.addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-action]');
+            if (!btn) return;
+            const id = btn.getAttribute('data-id');
+            const action = btn.getAttribute('data-action');
+            if (action === 'toggle-note' && id) {
+                toggleSavedNoteDone(id);
+            } else if (action === 'delete-note' && id) {
+                deleteSavedNote(id);
+            }
+        });
+
+        window.addEventListener('storage', (e) => {
+            if (e.key === STORAGE_KEYS.savedNotesList) {
+                renderNotesSection();
+                if (notesArchiveModal.classList.contains('is-open')) {
+                    renderNotesArchiveList();
+                }
+            }
+        });
+
+        // Inizializzazione
         initAppColors();
         initWelcomeGate();
         refreshAnniversaryDisplay();
@@ -3552,6 +4311,7 @@
         setInterval(updateSparkCountdown, 1000);
         scheduleMidnightStreakCheck();
 
+        // Registrazione Service Worker PWA
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('./sw.js', { scope: './' })
@@ -3559,129 +4319,5 @@
             });
         }
     </script>
-
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script>
-  const firebaseConfig = {
-    apiKey: "AIzaSyDGJJmtG_1k-_0ujE37oYqSTRPF_qhkMLo",
-    authDomain: "emmaa-b13f5.firebaseapp.com",
-    projectId: "emmaa-b13f5",
-    storageBucket: "emmaa-b13f5.firebasestorage.app",
-    messagingSenderId: "382176543301",
-    appId: "1:382176543301:web:ff13e15f8e680c4016592c"
-  };
-
-  if (!firebase.apps.length) {
-    firebase.initializeApp(firebaseConfig);
-  }
-  const db = firebase.firestore();
-
-  // Esempio scrittura e ascolto in tempo reale
-  async function salvaDato(docId, data) {
-    await db.collection("loveGiftShared").doc(docId).set(
-      { ...data, updatedAt: Date.now() },
-      { merge: true }
-    );
-  }
-
-  function ascoltaDato(docId, callback) {
-    return db.collection("loveGiftShared").doc(docId).onSnapshot((snap) => {
-      if (snap.exists) callback(snap.data());
-    });
-  }
-</script>
-
-<script>
-(function() {
-  if (typeof db === "undefined" || typeof salvaDato !== "function" || typeof ascoltaDato !== "function") return;
-
-  const SYNC_DOC_ID = "app_state";
-  const SYNCED_KEYS = [
-    "loveApp_selectedUser_v1",
-    "loveApp_takenUsers_v1",
-    "loveApp_anniversaryDate_v1",
-    "loveApp_streakActive_v1",
-    "loveApp_streakCount_v1",
-    "loveApp_streakLastLitDate_v2",
-    "loveApp_profilePhoto_Emma",
-    "loveApp_profilePhoto_Andrea",
-    "loveApp_primaryColor_v1",
-    "loveApp_secondaryColor_v1",
-    "loveApp_inkMode_v1"
-  ];
-
-  function isSyncedKey(k) {
-    if (!k) return false;
-    if (SYNCED_KEYS.includes(k)) return true;
-    return (
-      k.startsWith("loveApp_thoughtText_v2_") ||
-      k.startsWith("loveApp_thoughtDate_v2_") ||
-      k.startsWith("loveApp_sparkChat_v1_")
-    );
-  }
-
-  let isApplyingRemote = false;
-  const origSetItem = localStorage.setItem.bind(localStorage);
-  const origRemoveItem = localStorage.removeItem.bind(localStorage);
-
-  localStorage.setItem = function(key, value) {
-    origSetItem(key, value);
-    if (!isApplyingRemote && isSyncedKey(key)) {
-      salvaDato(SYNC_DOC_ID, { [key]: value }).catch(() => {});
-    }
-  };
-
-  localStorage.removeItem = function(key) {
-    origRemoveItem(key);
-    if (!isApplyingRemote && isSyncedKey(key)) {
-      salvaDato(SYNC_DOC_ID, { [key]: null }).catch(() => {});
-    }
-  };
-
-  ascoltaDato(SYNC_DOC_ID, (data) => {
-    if (!data) return;
-    let changed = false;
-    isApplyingRemote = true;
-    try {
-      Object.keys(data).forEach((k) => {
-        if (k === "updatedAt" || !isSyncedKey(k)) return;
-        const remoteVal = data[k];
-        const localVal = localStorage.getItem(k);
-        if (remoteVal === null || remoteVal === undefined) {
-          if (localVal !== null) {
-            origRemoveItem(k);
-            changed = true;
-          }
-        } else {
-          const strVal = String(remoteVal);
-          if (localVal !== strVal) {
-            origSetItem(k, strVal);
-            changed = true;
-          }
-        }
-      });
-    } finally {
-      isApplyingRemote = false;
-    }
-
-    if (changed) {
-      if (typeof initAppColors === "function") initAppColors();
-      if (typeof syncThemeFromStorage === "function") syncThemeFromStorage();
-      if (typeof syncWhoButtonsAvailability === "function") syncWhoButtonsAvailability();
-      if (typeof renderCoupleAvatars === "function") renderCoupleAvatars();
-      if (typeof renderThoughtsAndVisibility === "function") renderThoughtsAndVisibility();
-      if (typeof renderDailySparkCard === "function") renderDailySparkCard();
-      if (typeof refreshAnniversaryDisplay === "function") refreshAnniversaryDisplay();
-      if (typeof evaluateStreakIntegrity === "function") evaluateStreakIntegrity(false);
-      const chatModal = document.getElementById("sparkChatModal");
-      if (chatModal && chatModal.classList.contains("is-open") && typeof renderSparkChatMessages === "function") {
-        renderSparkChatMessages();
-      }
-    }
-  });
-})();
-</script>
-
 </body>
 </html>
