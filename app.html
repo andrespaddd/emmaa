@@ -1502,6 +1502,352 @@
             align-self: flex-end;
         }
 
+        /* =====================================================================
+           VIGNETTA "SLANCIO" (STREAK + FREEZE + CALENDARIO DELLO SLANCIO)
+           ===================================================================== */
+        .streak-vignette-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 119;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: calc(1rem + env(safe-area-inset-top, 0px)) 0.9rem calc(1rem + env(safe-area-inset-bottom, 0px));
+            background: rgba(34, 10, 20, 0.42);
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition: opacity 0.26s ease, visibility 0.26s ease;
+        }
+
+        .streak-vignette-modal.is-open {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+        }
+
+        .streak-vignette-card {
+            width: 100%;
+            max-width: 392px;
+            max-height: min(88dvh, 720px);
+            overflow-y: auto;
+            scrollbar-width: none;
+            border-radius: 30px;
+            padding: 16px 16px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            transform: translateY(18px) scale(0.96);
+            transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+
+            background: linear-gradient(
+                165deg,
+                rgba(255, 255, 255, 0.90) 0%,
+                color-mix(in srgb, var(--primary-color) 42%, rgba(255, 255, 255, 0.76)) 56%,
+                color-mix(in srgb, var(--bg-pink) 86%, #FFFFFF) 100%
+            );
+            backdrop-filter: blur(28px) saturate(200%);
+            -webkit-backdrop-filter: blur(28px) saturate(200%);
+            border-top: 1.5px solid rgba(255, 255, 255, 0.98);
+            border-left: 1px solid rgba(255, 255, 255, 0.84);
+            border-right: 1px solid color-mix(in srgb, var(--secondary-color) 42%, rgba(255, 255, 255, 0.62));
+            border-bottom: 1.5px solid color-mix(in srgb, var(--secondary-color) 50%, rgba(255, 255, 255, 0.52));
+            box-shadow:
+                0 22px 48px color-mix(in srgb, var(--secondary-color) 28%, transparent),
+                inset 0 1.5px 2px rgba(255, 255, 255, 1);
+        }
+
+        .streak-vignette-card::-webkit-scrollbar {
+            display: none;
+        }
+
+        .streak-vignette-modal.is-open .streak-vignette-card {
+            transform: translateY(0) scale(1);
+        }
+
+        .slancio-top-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .slancio-header-title {
+            font-size: 1.05rem;
+            font-weight: 800;
+            letter-spacing: -0.015em;
+            color: var(--ink-color);
+        }
+
+        .slancio-hero-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 6px 4px;
+        }
+
+        .slancio-count-big {
+            font-size: 3.15rem;
+            line-height: 0.96;
+            font-weight: 900;
+            letter-spacing: -0.03em;
+            color: var(--secondary-color);
+        }
+
+        .slancio-count-sub {
+            margin-top: 6px;
+            font-size: 1.28rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: var(--secondary-color);
+        }
+
+        .slancio-emblem-badge {
+            width: 84px;
+            height: 84px;
+            border-radius: 26px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(
+                155deg,
+                color-mix(in srgb, var(--primary-color) 42%, rgba(255, 255, 255, 0.85)),
+                color-mix(in srgb, var(--secondary-color) 34%, rgba(255, 255, 255, 0.65))
+            );
+            border: 1.5px solid rgba(255, 255, 255, 0.95);
+            box-shadow:
+                0 12px 24px color-mix(in srgb, var(--secondary-color) 24%, transparent),
+                inset 0 1.5px 2px rgba(255, 255, 255, 1);
+            color: var(--secondary-color);
+        }
+
+        .slancio-emblem-badge svg {
+            width: 48px;
+            height: 48px;
+            filter: drop-shadow(0 4px 10px color-mix(in srgb, var(--secondary-color) 38%, transparent));
+        }
+
+        .slancio-freeze-box {
+            border-radius: 22px;
+            padding: 12px 13px;
+            background: rgba(255, 255, 255, 0.72);
+            border: 1px solid rgba(255, 255, 255, 0.96);
+            box-shadow: 0 6px 16px color-mix(in srgb, var(--secondary-color) 12%, rgba(0, 0, 0, 0.04));
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .slancio-freeze-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .slancio-freeze-title {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.84rem;
+            font-weight: 800;
+            color: var(--ink-color);
+        }
+
+        .slancio-freeze-slots {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .freeze-slot-chip {
+            padding: 3px 9px;
+            border-radius: 9999px;
+            font-size: 0.7rem;
+            font-weight: 800;
+            border: 1px solid color-mix(in srgb, var(--secondary-color) 35%, rgba(255, 255, 255, 0.9));
+            background: rgba(255, 255, 255, 0.65);
+            color: var(--ink-soft);
+        }
+
+        .freeze-slot-chip.is-charged {
+            background: linear-gradient(135deg, #38BDF8 0%, #0284C7 100%);
+            border-color: #BAE6FD;
+            color: #FFFFFF;
+            box-shadow: 0 3px 10px rgba(2, 132, 199, 0.28);
+        }
+
+        .slancio-freeze-meta {
+            font-size: 0.74rem;
+            font-weight: 600;
+            line-height: 1.32;
+            color: var(--ink-soft);
+        }
+
+        .slancio-freeze-progress-track {
+            width: 100%;
+            height: 7px;
+            border-radius: 9999px;
+            background: rgba(110, 30, 59, 0.10);
+            overflow: hidden;
+        }
+
+        .slancio-freeze-progress-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 9999px;
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+            transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .slancio-cal-heading {
+            font-size: 1.05rem;
+            font-weight: 800;
+            letter-spacing: -0.015em;
+            color: var(--ink-color);
+            padding-left: 2px;
+        }
+
+        .slancio-calendar-card {
+            border-radius: 24px;
+            padding: 13px 12px 14px;
+            background: rgba(255, 255, 255, 0.76);
+            border: 1px solid rgba(255, 255, 255, 0.96);
+            box-shadow: 0 8px 20px color-mix(in srgb, var(--secondary-color) 14%, rgba(0, 0, 0, 0.05));
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .slancio-cal-month-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .slancio-cal-month-label {
+            font-size: 0.94rem;
+            font-weight: 800;
+            color: var(--ink-color);
+            text-transform: lowercase;
+        }
+
+        .slancio-cal-nav-btn {
+            width: 30px;
+            height: 30px;
+            border-radius: 9999px;
+            border: 1px solid color-mix(in srgb, var(--secondary-color) 28%, rgba(255, 255, 255, 0.9));
+            background: rgba(255, 255, 255, 0.88);
+            color: var(--ink-color);
+            font-size: 0.95rem;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .slancio-cal-nav-btn:active {
+            transform: scale(0.92);
+        }
+
+        .slancio-cal-weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            text-align: center;
+            font-size: 0.74rem;
+            font-weight: 800;
+            color: var(--ink-soft);
+        }
+
+        .slancio-cal-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            row-gap: 6px;
+            align-items: center;
+            justify-items: center;
+        }
+
+        .slancio-day-cell {
+            position: relative;
+            width: 100%;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: var(--ink-soft);
+        }
+
+        .slancio-day-cell.is-empty {
+            pointer-events: none;
+        }
+
+        .slancio-day-cell.is-streak-run::before {
+            content: "";
+            position: absolute;
+            top: 2px;
+            bottom: 2px;
+            left: 0;
+            right: 0;
+            background: color-mix(in srgb, var(--secondary-color) 24%, rgba(255, 255, 255, 0.65));
+            z-index: 0;
+        }
+
+        .slancio-day-cell.is-streak-run.is-run-start::before {
+            left: 4px;
+            border-top-left-radius: 9999px;
+            border-bottom-left-radius: 9999px;
+        }
+
+        .slancio-day-cell.is-streak-run.is-run-end::before {
+            right: 4px;
+            border-top-right-radius: 9999px;
+            border-bottom-right-radius: 9999px;
+        }
+
+        .slancio-day-cell.is-streak-run.is-run-start.is-run-end::before {
+            left: 4px;
+            right: 4px;
+            border-radius: 9999px;
+        }
+
+        .slancio-day-num {
+            position: relative;
+            z-index: 1;
+            width: 28px;
+            height: 28px;
+            border-radius: 9999px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .slancio-day-cell.is-lit-day .slancio-day-num {
+            background: var(--secondary-color);
+            color: #FFFFFF;
+            font-weight: 800;
+            box-shadow: 0 3px 10px color-mix(in srgb, var(--secondary-color) 36%, transparent);
+        }
+
+        .slancio-day-cell.is-freeze-day .slancio-day-num {
+            background: #0284C7;
+            color: #FFFFFF;
+            font-weight: 800;
+            box-shadow: 0 3px 10px rgba(2, 132, 199, 0.34);
+        }
+
+        .slancio-day-cell.is-today-mark:not(.is-lit-day):not(.is-freeze-day) .slancio-day-num {
+            border: 1.5px solid var(--secondary-color);
+            color: var(--ink-color);
+            font-weight: 800;
+        }
+
+
 
         /* =====================================================================
            FINESTRA CONVERSAZIONE DAILY SPARK STILE WHATSAPP LIQUID GLASS
@@ -2694,6 +3040,70 @@
     </div>
 
 
+    <!-- Vignetta "Slancio" (aperta schiacciando la fiamma) -->
+    <div id="streakSlancioModal" class="streak-vignette-modal" role="dialog" aria-modal="true" aria-labelledby="slancioModalTitle">
+        <div class="streak-vignette-card">
+            <div class="slancio-top-bar">
+                <span id="slancioModalTitle" class="slancio-header-title">Slancio</span>
+                <button type="button" id="closeSlancioModalBtn" class="vignette-close-btn" aria-label="Chiudi Slancio">✕</button>
+            </div>
+
+            <div class="slancio-hero-row">
+                <div>
+                    <div id="slancioDaysBig" class="slancio-count-big">0</div>
+                    <div id="slancioDaysLabel" class="slancio-count-sub">giorni di slancio!</div>
+                </div>
+                <div class="slancio-emblem-badge" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <path fill-rule="evenodd" clip-rule="evenodd" d="M12.963 2.286a.75.75 0 0 0-1.071-.136 9.742 9.742 0 0 0-3.539 6.176 7.547 7.547 0 0 1-1.705-1.715.75.75 0 0 0-1.152-.082A9 9 0 1 0 15.68 4.534a7.46 7.46 0 0 1-2.717-2.248ZM15.75 14.25a3.75 3.75 0 1 1-7.313-1.172c.628.465 1.35.81 2.133 1a.75.75 0 0 0 .884-.575 3.76 3.76 0 0 1 .936-1.778c.194.67.552 1.273 1.036 1.755a.75.75 0 0 0 1.278-.53c0-.508-.075-.998-.215-1.46a3.76 3.76 0 0 1 .265 2.76Z"/>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- Freeze: salvano la streak, max 2 accumulabili, 1 nuovo ogni 5 giorni di streak -->
+            <div class="slancio-freeze-box">
+                <div class="slancio-freeze-top">
+                    <span class="slancio-freeze-title">
+                        <span>❄️</span>
+                        <span>Freeze (max 2)</span>
+                    </span>
+                    <div class="slancio-freeze-slots">
+                        <span id="freezeSlot1" class="freeze-slot-chip">Freeze 1</span>
+                        <span id="freezeSlot2" class="freeze-slot-chip">Freeze 2</span>
+                    </div>
+                </div>
+                <div id="slancioFreezeDesc" class="slancio-freeze-meta">
+                    1 Freeze ogni 5 giorni di slancio · Protegge automaticamente i giorni mancanti.
+                </div>
+                <div class="slancio-freeze-progress-track" aria-hidden="true">
+                    <div id="slancioFreezeProgressFill" class="slancio-freeze-progress-fill"></div>
+                </div>
+            </div>
+
+            <h3 class="slancio-cal-heading">Calendario dello slancio</h3>
+
+            <div class="slancio-calendar-card">
+                <div class="slancio-cal-month-bar">
+                    <button type="button" id="slancioPrevMonthBtn" class="slancio-cal-nav-btn" aria-label="Mese precedente">&lsaquo;</button>
+                    <span id="slancioCalMonthLabel" class="slancio-cal-month-label">dicembre 2026</span>
+                    <button type="button" id="slancioNextMonthBtn" class="slancio-cal-nav-btn" aria-label="Mese successivo">&rsaquo;</button>
+                </div>
+
+                <div class="slancio-cal-weekdays" aria-hidden="true">
+                    <span>L</span>
+                    <span>M</span>
+                    <span>M</span>
+                    <span>G</span>
+                    <span>V</span>
+                    <span>S</span>
+                    <span>D</span>
+                </div>
+
+                <div id="slancioCalGrid" class="slancio-cal-grid"></div>
+            </div>
+        </div>
+    </div>
+
     <!-- Pagina a grandezza della chat con tutte le note salvate -->
     <div id="notesArchiveModal" class="notes-archive-modal" role="dialog" aria-modal="true" aria-labelledby="notesArchiveTitle">
         <div class="notes-archive-sheet">
@@ -2863,6 +3273,10 @@
             thoughtDatePrefix: 'loveApp_thoughtDate_v2_',
             sparkMessagesPrefix: 'loveApp_sparkChat_v1_',
             savedNotesList: 'loveApp_savedNotes_v1',
+            freezeCount: 'loveApp_freezeCount_v1',
+            freezeProgressDays: 'loveApp_freezeProgressDays_v1',
+            freezeLastProcessedDate: 'loveApp_freezeLastProcessedDate_v1',
+            streakHistoryMap: 'loveApp_streakHistoryMap_v1',
             primaryColor: 'loveApp_primaryColor_v1',
             secondaryColor: 'loveApp_secondaryColor_v1',
             inkMode: 'loveApp_inkMode_v1'
@@ -3631,6 +4045,120 @@
             return hasThought || hasSparkReply;
         }
 
+        // =====================================================================
+        // STREAK + FREEZE (MAX 2, 1 OGNI 5 GIORNI) + CALENDARIO DELLO SLANCIO
+        // =====================================================================
+        const FREEZE_MAX_CAPACITY = 2;
+        const FREEZE_DAYS_PER_CHARGE = 5;
+
+        const streakSlancioModal = document.getElementById('streakSlancioModal');
+        const closeSlancioModalBtn = document.getElementById('closeSlancioModalBtn');
+        const slancioDaysBig = document.getElementById('slancioDaysBig');
+        const slancioDaysLabel = document.getElementById('slancioDaysLabel');
+        const freezeSlot1 = document.getElementById('freezeSlot1');
+        const freezeSlot2 = document.getElementById('freezeSlot2');
+        const slancioFreezeDesc = document.getElementById('slancioFreezeDesc');
+        const slancioFreezeProgressFill = document.getElementById('slancioFreezeProgressFill');
+        const slancioPrevMonthBtn = document.getElementById('slancioPrevMonthBtn');
+        const slancioNextMonthBtn = document.getElementById('slancioNextMonthBtn');
+        const slancioCalMonthLabel = document.getElementById('slancioCalMonthLabel');
+        const slancioCalGrid = document.getElementById('slancioCalGrid');
+
+        let slancioViewYear = new Date().getFullYear();
+        let slancioViewMonth = new Date().getMonth(); // 0-11
+
+        function getFreezeCount() {
+            const val = parseInt(localStorage.getItem(STORAGE_KEYS.freezeCount) || '0', 10);
+            if (isNaN(val) || val < 0) return 0;
+            return Math.min(FREEZE_MAX_CAPACITY, val);
+        }
+
+        function setFreezeCount(val) {
+            const clamped = Math.max(0, Math.min(FREEZE_MAX_CAPACITY, parseInt(val, 10) || 0));
+            localStorage.setItem(STORAGE_KEYS.freezeCount, String(clamped));
+            return clamped;
+        }
+
+        function getFreezeProgressDays() {
+            const val = parseInt(localStorage.getItem(STORAGE_KEYS.freezeProgressDays) || '0', 10);
+            if (isNaN(val) || val < 0) return 0;
+            return Math.min(FREEZE_DAYS_PER_CHARGE - 1, val);
+        }
+
+        function setFreezeProgressDays(val) {
+            const clamped = Math.max(0, Math.min(FREEZE_DAYS_PER_CHARGE - 1, parseInt(val, 10) || 0));
+            localStorage.setItem(STORAGE_KEYS.freezeProgressDays, String(clamped));
+            return clamped;
+        }
+
+        function getStreakHistoryMap() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEYS.streakHistoryMap);
+                const parsed = raw ? JSON.parse(raw) : {};
+                return (parsed && typeof parsed === 'object') ? parsed : {};
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function saveStreakHistoryMap(mapObj) {
+            try {
+                localStorage.setItem(STORAGE_KEYS.streakHistoryMap, JSON.stringify(mapObj));
+            } catch (e) {}
+        }
+
+        function markCalendarDayStatus(dateKey, status) {
+            if (!dateKey || !status) return;
+            const map = getStreakHistoryMap();
+            map[dateKey] = status; // 'lit' | 'freeze'
+            saveStreakHistoryMap(map);
+        }
+
+        function clearCalendarRange(startMsInclusive, endMsInclusive) {
+            if (isNaN(startMsInclusive) || isNaN(endMsInclusive) || endMsInclusive < startMsInclusive) return;
+            const map = getStreakHistoryMap();
+            let changed = false;
+            Object.keys(map).forEach((k) => {
+                const ms = dateKeyToUtcMs(k);
+                if (!isNaN(ms) && ms >= startMsInclusive && ms <= endMsInclusive) {
+                    delete map[k];
+                    changed = true;
+                }
+            });
+            if (changed) saveStreakHistoryMap(map);
+        }
+
+        function advanceFreezeChargeByOneDay() {
+            let freezes = getFreezeCount();
+            let prog = getFreezeProgressDays() + 1;
+            while (prog >= FREEZE_DAYS_PER_CHARGE) {
+                prog -= FREEZE_DAYS_PER_CHARGE;
+                if (freezes < FREEZE_MAX_CAPACITY) {
+                    freezes += 1;
+                }
+            }
+            setFreezeCount(freezes);
+            setFreezeProgressDays(prog);
+        }
+
+        function dateKeyToUtcMs(dateStr) {
+            const parts = String(dateStr || '').split('-');
+            if (parts.length !== 3) return NaN;
+            return Date.UTC(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+        }
+
+        function utcMsToDateKey(ms) {
+            const d = new Date(ms);
+            const y = d.getUTCFullYear();
+            const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+            const day = String(d.getUTCDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
+        // Aggiorna la streak mantenendo le regole esistenti:
+        // - Serve almeno 1 azione oggi (pensiero o risposta Daily Spark) da Emma e da Andrea
+        // - Se si salta uno o più giorni, i Freeze (max 2, 1 ogni 5 giorni) salvano la streak automaticamente
+        // - Se i Freeze non bastano, la streak si azzera e riparte da 1 quando entrambi completano oggi
         function evaluateStreakIntegrity(triggerIgniteAnimation = false) {
             const today = getDateKeyOffset(0);
             const yesterday = getDateKeyOffset(-1);
@@ -3639,35 +4167,260 @@
             const andreaDoneToday = hasUserDoneAnyStreakActionToday('Andrea');
             const bothDoneToday = emmaDoneToday && andreaDoneToday;
 
-            const lastLitDate = localStorage.getItem(STORAGE_KEYS.streakLastLitDate) || '';
+            let freezes = getFreezeCount();
+            let lastLitDate = localStorage.getItem(STORAGE_KEYS.streakLastLitDate) || '';
             let count = parseInt(localStorage.getItem(STORAGE_KEYS.streakCount) || '0', 10);
+            if (isNaN(count) || count < 0) count = 0;
 
-            if (lastLitDate && lastLitDate !== today && lastLitDate !== yesterday) {
-                count = 0;
-                localStorage.setItem(STORAGE_KEYS.streakCount, '0');
-                localStorage.setItem(STORAGE_KEYS.streakActive, 'false');
-            }
+            const todayMs = dateKeyToUtcMs(today);
+            const yesterdayMs = dateKeyToUtcMs(yesterday);
 
-            if (bothDoneToday && lastLitDate !== today) {
-                count = (lastLitDate === yesterday) ? Math.max(1, count + 1) : 1;
-                localStorage.setItem(STORAGE_KEYS.streakCount, String(count));
-                localStorage.setItem(STORAGE_KEYS.streakLastLitDate, today);
-                localStorage.setItem(STORAGE_KEYS.streakActive, 'true');
+            // Se esiste una streak precedente e c'è un buco di giorni fino a ieri, applichiamo i Freeze disponibili
+            if (count > 0 && lastLitDate) {
+                const lastLitMs = dateKeyToUtcMs(lastLitDate);
+                if (!isNaN(lastLitMs) && !isNaN(todayMs) && lastLitMs < yesterdayMs) {
+                    const firstMissedMs = lastLitMs + 86400000;
+                    const totalMissedDays = Math.floor((yesterdayMs - firstMissedMs) / 86400000) + 1;
+                    let usedFreezes = 0;
+                    let brokenAtStep = -1;
 
-                if (triggerIgniteAnimation) {
-                    streakBtn.classList.remove('is-igniting');
-                    void streakBtn.offsetWidth;
-                    streakBtn.classList.add('is-igniting');
-                    softVibrate(35);
+                    for (let step = 0; step < totalMissedDays; step++) {
+                        const missMs = firstMissedMs + step * 86400000;
+                        const missKey = utcMsToDateKey(missMs);
+                        if (freezes > 0) {
+                            freezes -= 1;
+                            usedFreezes += 1;
+                            markCalendarDayStatus(missKey, 'freeze');
+                            lastLitDate = missKey;
+                        } else {
+                            brokenAtStep = step;
+                            break;
+                        }
+                    }
+
+                    if (usedFreezes > 0) {
+                        setFreezeCount(freezes);
+                        localStorage.setItem(STORAGE_KEYS.streakLastLitDate, lastLitDate);
+                    }
+
+                    if (brokenAtStep !== -1) {
+                        const brokenFromMs = firstMissedMs + brokenAtStep * 86400000;
+                        clearCalendarRange(brokenFromMs, yesterdayMs);
+                        count = 0;
+                        setFreezeProgressDays(0);
+                        localStorage.setItem(STORAGE_KEYS.streakCount, '0');
+                        localStorage.setItem(STORAGE_KEYS.streakActive, 'false');
+                    }
                 }
             }
 
-            const isLitToday = (localStorage.getItem(STORAGE_KEYS.streakLastLitDate) === today) && bothDoneToday;
-            const isCarriedFromYesterday = (localStorage.getItem(STORAGE_KEYS.streakLastLitDate) === yesterday) && count > 0;
+            // Controllo finale di sicurezza se l'ultima data utile è più vecchia di ieri
+            if (count > 0 && lastLitDate && lastLitDate !== today && lastLitDate !== yesterday) {
+                const lastLitMs = dateKeyToUtcMs(lastLitDate);
+                if (!isNaN(lastLitMs) && !isNaN(todayMs)) {
+                    const daysDiff = Math.floor((todayMs - lastLitMs) / 86400000);
+                    if (daysDiff > 1) {
+                        clearCalendarRange(lastLitMs + 86400000, yesterdayMs);
+                        count = 0;
+                        setFreezeProgressDays(0);
+                        localStorage.setItem(STORAGE_KEYS.streakCount, '0');
+                        localStorage.setItem(STORAGE_KEYS.streakActive, 'false');
+                    }
+                }
+            }
+
+            // Aggiornamento della streak quando entrambi completano almeno un'azione oggi
+            if (bothDoneToday) {
+                if (lastLitDate !== today) {
+                    count = (lastLitDate === yesterday) ? Math.max(1, count + 1) : 1;
+                    localStorage.setItem(STORAGE_KEYS.streakCount, String(count));
+                    localStorage.setItem(STORAGE_KEYS.streakLastLitDate, today);
+                    localStorage.setItem(STORAGE_KEYS.streakActive, 'true');
+                    markCalendarDayStatus(today, 'lit');
+                    advanceFreezeChargeByOneDay();
+
+                    if (triggerIgniteAnimation) {
+                        streakBtn.classList.remove('is-igniting');
+                        void streakBtn.offsetWidth;
+                        streakBtn.classList.add('is-igniting');
+                        softVibrate(35);
+                    }
+                } else {
+                    if (count < 1) {
+                        count = 1;
+                        localStorage.setItem(STORAGE_KEYS.streakCount, '1');
+                    }
+                    localStorage.setItem(STORAGE_KEYS.streakActive, 'true');
+                    markCalendarDayStatus(today, 'lit');
+                }
+            }
+
+            localStorage.setItem(STORAGE_KEYS.freezeLastProcessedDate, today);
+
+            const currentLastLit = localStorage.getItem(STORAGE_KEYS.streakLastLitDate) || '';
+            const isLitToday = (currentLastLit === today) && bothDoneToday;
+            const isCarriedFromYesterday = (currentLastLit === yesterday) && count > 0;
             const showLit = isLitToday || isCarriedFromYesterday;
 
             streakCountValue.textContent = String(showLit ? count : 0);
             streakBtn.classList.toggle('is-lit', showLit);
+
+            if (streakSlancioModal && streakSlancioModal.classList.contains('is-open')) {
+                renderSlancioModal();
+            }
+        }
+
+        const ITALIAN_MONTHS = [
+            'gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno',
+            'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'
+        ];
+
+        function renderSlancioModal() {
+            const count = parseInt(localStorage.getItem(STORAGE_KEYS.streakCount) || '0', 10) || 0;
+            const freezes = getFreezeCount();
+            const prog = getFreezeProgressDays();
+            const remainingForNext = FREEZE_DAYS_PER_CHARGE - prog;
+
+            if (slancioDaysBig) slancioDaysBig.textContent = String(count);
+            if (slancioDaysLabel) {
+                slancioDaysLabel.textContent = count === 1 ? 'giorno di slancio!' : 'giorni di slancio!';
+            }
+
+            if (freezeSlot1) {
+                freezeSlot1.classList.toggle('is-charged', freezes >= 1);
+                freezeSlot1.textContent = freezes >= 1 ? '❄️ Freeze 1 pronto' : 'Freeze 1';
+            }
+            if (freezeSlot2) {
+                freezeSlot2.classList.toggle('is-charged', freezes >= 2);
+                freezeSlot2.textContent = freezes >= 2 ? '❄️ Freeze 2 pronto' : 'Freeze 2';
+            }
+
+            if (slancioFreezeDesc) {
+                if (freezes >= FREEZE_MAX_CAPACITY) {
+                    slancioFreezeDesc.textContent = 'Hai raggiunto il massimo di 2 Freeze accumulabili. Salvano automaticamente la streak se salti un giorno.';
+                } else {
+                    slancioFreezeDesc.textContent = `Mancano ${remainingForNext} ${remainingForNext === 1 ? 'giorno' : 'giorni'} di slancio per generare un nuovo Freeze (max 2).`;
+                }
+            }
+
+            if (slancioFreezeProgressFill) {
+                const pct = freezes >= FREEZE_MAX_CAPACITY
+                    ? 100
+                    : Math.round((prog / FREEZE_DAYS_PER_CHARGE) * 100);
+                slancioFreezeProgressFill.style.width = `${pct}%`;
+            }
+
+            renderSlancioCalendarMonth(slancioViewYear, slancioViewMonth);
+        }
+
+        function renderSlancioCalendarMonth(year, month) {
+            if (!slancioCalGrid || !slancioCalMonthLabel) return;
+            slancioCalMonthLabel.textContent = `${ITALIAN_MONTHS[month]} ${year}`;
+
+            const firstDayOfMonth = new Date(year, month, 1);
+            // Lunedì = 0 ... Domenica = 6
+            const startWeekday = (firstDayOfMonth.getDay() + 6) % 7;
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const todayKey = getDateKeyOffset(0);
+            const historyMap = getStreakHistoryMap();
+
+            const cells = [];
+            for (let i = 0; i < startWeekday; i++) {
+                cells.push('<div class="slancio-day-cell is-empty" aria-hidden="true"></div>');
+            }
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const mm = String(month + 1).padStart(2, '0');
+                const dd = String(day).padStart(2, '0');
+                const key = `${year}-${mm}-${dd}`;
+                const status = historyMap[key] || '';
+                const isActiveDay = status === 'lit' || status === 'freeze';
+
+                const prevDay = day > 1 ? new Date(year, month, day - 1) : null;
+                const nextDay = day < daysInMonth ? new Date(year, month, day + 1) : null;
+
+                const prevKey = prevDay
+                    ? `${prevDay.getFullYear()}-${String(prevDay.getMonth() + 1).padStart(2, '0')}-${String(prevDay.getDate()).padStart(2, '0')}`
+                    : '';
+                const nextKey = nextDay
+                    ? `${nextDay.getFullYear()}-${String(nextDay.getMonth() + 1).padStart(2, '0')}-${String(nextDay.getDate()).padStart(2, '0')}`
+                    : '';
+
+                const prevActive = Boolean(prevKey && (historyMap[prevKey] === 'lit' || historyMap[prevKey] === 'freeze'));
+                const nextActive = Boolean(nextKey && (historyMap[nextKey] === 'lit' || historyMap[nextKey] === 'freeze'));
+
+                const classes = ['slancio-day-cell'];
+                if (status === 'lit') classes.push('is-lit-day');
+                if (status === 'freeze') classes.push('is-freeze-day');
+                if (key === todayKey) classes.push('is-today-mark');
+                if (isActiveDay) {
+                    classes.push('is-streak-run');
+                    if (!prevActive) classes.push('is-run-start');
+                    if (!nextActive) classes.push('is-run-end');
+                }
+
+                cells.push(`
+                    <div class="${classes.join(' ')}" data-date="${key}">
+                        <span class="slancio-day-num">${day}</span>
+                    </div>
+                `);
+            }
+
+            slancioCalGrid.innerHTML = cells.join('');
+        }
+
+        function openStreakSlancioModal() {
+            if (!streakSlancioModal) return;
+            const now = new Date();
+            slancioViewYear = now.getFullYear();
+            slancioViewMonth = now.getMonth();
+            evaluateStreakIntegrity(false);
+            renderSlancioModal();
+            streakSlancioModal.classList.add('is-open');
+            softVibrate(14);
+        }
+
+        function closeStreakSlancioModal() {
+            if (!streakSlancioModal) return;
+            streakSlancioModal.classList.remove('is-open');
+            softVibrate(10);
+        }
+
+        if (streakBtn) {
+            streakBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                openStreakSlancioModal();
+            });
+        }
+        if (closeSlancioModalBtn) {
+            closeSlancioModalBtn.addEventListener('click', closeStreakSlancioModal);
+        }
+        if (streakSlancioModal) {
+            streakSlancioModal.addEventListener('click', (e) => {
+                if (e.target === streakSlancioModal) closeStreakSlancioModal();
+            });
+        }
+        if (slancioPrevMonthBtn) {
+            slancioPrevMonthBtn.addEventListener('click', () => {
+                slancioViewMonth -= 1;
+                if (slancioViewMonth < 0) {
+                    slancioViewMonth = 11;
+                    slancioViewYear -= 1;
+                }
+                renderSlancioCalendarMonth(slancioViewYear, slancioViewMonth);
+                softVibrate(10);
+            });
+        }
+        if (slancioNextMonthBtn) {
+            slancioNextMonthBtn.addEventListener('click', () => {
+                slancioViewMonth += 1;
+                if (slancioViewMonth > 11) {
+                    slancioViewMonth = 0;
+                    slancioViewYear += 1;
+                }
+                renderSlancioCalendarMonth(slancioViewYear, slancioViewMonth);
+                softVibrate(10);
+            });
         }
 
         function scheduleMidnightStreakCheck() {
