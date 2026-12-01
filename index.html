@@ -1625,13 +1625,55 @@
         </section>
 
         <!-- ===================================================================== -->
-        <!-- PAGINA 4: RICORDO SPECIALE DOPO AVER APERTO TUTTI I REGALI           -->
+        <!-- PAGINA 4: INSTALLAZIONE PWA CON STILE DEL SITO                        -->
         <!-- ===================================================================== -->
-        <section id="screen4" class="book-page page-hidden flex flex-col items-center justify-center px-6 py-8 text-center">
-            <div class="w-full max-w-[380px] sm:max-w-[430px] flex flex-col items-center justify-center">
-                <p class="text-[1.2rem] sm:text-[1.45rem] font-extrabold text-[#6E1E3B] leading-snug tracking-tight">
-                    siccome non voglio che questo sito vada nel dimenticatoio qua cè una cosa che ci farà ridordare meglio. dopo ti dico cosa voglio mettere la
+        <section id="screen4" class="book-page page-hidden flex flex-col items-center justify-center px-5 py-8 text-center">
+            <div class="w-full max-w-[370px] sm:max-w-[410px] flex flex-col items-center justify-center">
+                <p class="text-[1.25rem] sm:text-[1.48rem] font-extrabold text-[#6E1E3B] leading-snug tracking-tight mb-7 px-1">
+                    siccome non voglio che questo sito vada nel dimenticatoio qua c'è una cosa che ci farà ricordare meglio.
                 </p>
+
+                <!-- Card orizzontale stile liquid glass rosa del sito -->
+                <div class="w-full rounded-[28px] p-3 sm:p-3.5 flex items-center justify-between gap-3 relative overflow-hidden"
+                     style="background: linear-gradient(145deg, rgba(255, 255, 255, 0.88) 0%, rgba(252, 212, 224, 0.82) 55%, rgba(246, 178, 198, 0.78) 100%);
+                            backdrop-filter: blur(18px);
+                            -webkit-backdrop-filter: blur(18px);
+                            border: 2px solid rgba(255, 255, 255, 0.92);
+                            box-shadow: 0 16px 34px rgba(158, 11, 61, 0.16), inset 0 2px 3px rgba(255, 255, 255, 0.95);">
+
+                    <!-- Icona app a sinistra (usa icon-192.png con fallback a cuore) -->
+                    <div class="w-16 h-16 sm:w-[70px] sm:h-[70px] rounded-[20px] bg-white flex items-center justify-center shrink-0 overflow-hidden"
+                         style="box-shadow: 0 8px 18px rgba(158, 11, 61, 0.16), inset 0 1px 2px rgba(255, 255, 255, 0.9);
+                                border: 1.5px solid rgba(244, 180, 200, 0.75);">
+                        <img id="pwaInstallAppIcon" src="./icon-192.png" alt="Love Me"
+                             class="w-full h-full object-cover"
+                             onerror="this.style.display='none'; document.getElementById('pwaInstallFallbackHeart').style.display='flex';">
+                        <div id="pwaInstallFallbackHeart" style="display:none;" class="w-full h-full items-center justify-center bg-gradient-to-br from-[#FFF5F7] to-[#FCE0E8]">
+                            <i class="fa-solid fa-heart text-3xl text-[#D41846]" style="filter: drop-shadow(0 3px 6px rgba(212, 24, 70, 0.25));"></i>
+                        </div>
+                    </div>
+
+                    <!-- Testo centrale discreto dell'app -->
+                    <div class="flex-1 min-w-0 text-left">
+                        <div class="text-[15px] sm:text-base font-black text-[#6E1E3B] leading-tight truncate">
+                            Love Me
+                        </div>
+                        <div id="pwaInstallSubtitle" class="text-[11px] font-bold text-[#8C4A60] leading-tight mt-0.5 truncate">
+                            Aggiungi alla schermata Home
+                        </div>
+                    </div>
+
+                    <!-- Pulsante Installa cremisi del sito -->
+                    <button type="button" id="pwaInstallActionBtn"
+                        class="px-5 py-2.5 rounded-full bg-[#9E0B3D] hover:bg-[#b30d45] active:scale-95 text-white text-xs sm:text-sm font-extrabold shrink-0 transition cursor-pointer"
+                        style="box-shadow: 0 8px 20px rgba(158, 11, 61, 0.3), inset 0 1px 1px rgba(255, 255, 255, 0.35);">
+                        Installa
+                    </button>
+                </div>
+
+                <!-- Guida rapida compatta solo se serve (es. iPhone o browser senza prompt automatico) -->
+                <div id="pwaInstallHelpBox" class="hidden mt-4 w-full rounded-2xl bg-white/80 border border-[#EED5DA] px-4 py-3 text-xs font-bold text-[#6E1E3B] leading-relaxed shadow-sm">
+                </div>
             </div>
         </section>
 
@@ -3521,7 +3563,7 @@
                     const resp = await fetch(url + '?v=' + Date.now(), { cache: 'no-store' });
                     if (resp.ok) {
                         const txt = await resp.text();
-                        const cleaned = txt.replace(/^\uFEFF/, '');
+                        const cleaned = txt.replace(/^﻿/, '');
                         const lower = cleaned.trim().toLowerCase();
                         if (
                             cleaned.trim().length > 0 &&
@@ -4107,217 +4149,193 @@
                 } catch (e) {}
             }
 
-            if (EMBEDDED_SNAPSHOT && EMBEDDED_SNAPSHOT.album) {
-                albumData = mergeLocalCaptionsIntoAlbum(normalizeAlbumStructure(EMBEDDED_SNAPSHOT.album));
+            if (loadedLocal) {
+                albumData = normalizeAlbumStructure(loadedLocal);
+                albumData = mergeLocalCaptionsIntoAlbum(albumData);
+            } else if (EMBEDDED_SNAPSHOT && EMBEDDED_SNAPSHOT.album) {
+                albumData = normalizeAlbumStructure(EMBEDDED_SNAPSHOT.album);
+            }
+
+            // Controlla anche il file statico album/album.json se presente nel repository
+            let remoteAlbumRaw = null;
+            try {
+                const resp = await fetch('album/album.json?t=' + Date.now(), { cache: 'no-store' });
+                if (resp.ok) {
+                    remoteAlbumRaw = await resp.json();
+                }
+            } catch (e) {}
+
+            // Controlla anche Firebase Firestore Cloud
+            if (!remoteAlbumRaw && firebaseCloudReady) {
+                remoteAlbumRaw = await fetchAlbumFromFirebaseCloud();
+            }
+
+            const localStats = countTotalPhotosAndCaptions(albumData);
+            const remoteNorm = remoteAlbumRaw ? normalizeAlbumStructure(remoteAlbumRaw) : null;
+            const remoteStats = remoteNorm ? countTotalPhotosAndCaptions(remoteNorm) : { photos: 0, captions: 0 };
+
+            if (remoteNorm && (remoteStats.photos > localStats.photos || (remoteStats.photos === localStats.photos && remoteStats.captions > localStats.captions))) {
+                isApplyingRemoteCloudUpdate = true;
+                albumData = mergeLocalCaptionsIntoAlbum(remoteNorm);
                 await saveAlbumLocally();
-            } else if (loadedLocal) {
-                albumData = mergeLocalCaptionsIntoAlbum(normalizeAlbumStructure(loadedLocal));
+                isApplyingRemoteCloudUpdate = false;
+            } else if (localStats.photos > 0 || localStats.captions > 0) {
                 await saveAlbumLocally();
+                if (firebaseCloudReady) {
+                    enqueueCloudTask(syncAlbumToFirebaseCloud);
+                }
             }
 
             renderAlbumPage();
-
-            if (firebaseCloudReady) {
-                updateAlbumStatusUI('syncing', 'Sincronizzazione cloud...');
-                const remoteCloudAlbum = await fetchAlbumFromFirebaseCloud();
-                const localStats = countTotalPhotosAndCaptions(albumData);
-                const remoteStats = countTotalPhotosAndCaptions(remoteCloudAlbum);
-
-                if (remoteCloudAlbum && (remoteStats.photos > 0 || remoteStats.captions > 0 || localStats.photos === 0)) {
-                    albumData = normalizeAlbumStructure(remoteCloudAlbum);
-                    await saveAlbumLocally();
-                    renderAlbumPage();
-                } else if (localStats.photos > 0 || localStats.captions > 0) {
-                    // Se sul telefono c'erano già foto locali e il cloud era vuoto, le carica subito nel cloud!
-                    enqueueCloudTask(() => syncAlbumToFirebaseCloud());
-                }
-
-                // Sincronizza anche eventuali dati locali di lettera/polaroid/gattini se il cloud era vuoto
-                try {
-                    const [lSnap, sSnap, cSnap] = await Promise.all([
-                        firestoreDb.collection('loveGiftShared').doc('letter').get(),
-                        firestoreDb.collection('loveGiftShared').doc('songMeta').get(),
-                        firestoreDb.collection('loveGiftShared').doc('customCats').get()
-                    ]);
-                    if (!lSnap.exists && letterTextarea.value.trim()) {
-                        saveLetterState(true);
-                    }
-                    if (!sSnap.exists && Object.keys(songMetaState).length > 0) {
-                        pushCloudDoc('songMeta', { meta: songMetaState });
-                    }
-                    if (!cSnap.exists && Object.keys(customCatImages).length > 0) {
-                        pushCloudDoc('customCats', { images: customCatImages });
-                    }
-                } catch (e) {}
-
-                setupFirebaseRealtimeListeners();
-            }
-
             refreshAlbumStatusBadge();
+            setupFirebaseRealtimeListeners();
         }
 
-        const MAX_PHOTOS_PER_NOTEBOOK_PAGE = 6;
-
-        function enforceMaxSixPerPage() {
-            if (!albumData || !Array.isArray(albumData.pages)) return;
-            const normalized = [];
-            albumData.pages.forEach((pg) => {
-                const title = pg.title || getDefaultPageTitle(normalized.length);
-                const validSlots = Array.isArray(pg.slots) ? pg.slots.filter(s => s && s.src) : [];
-                if (validSlots.length === 0) {
-                    normalized.push({ title, slots: [] });
-                } else {
-                    for (let i = 0; i < validSlots.length; i += MAX_PHOTOS_PER_NOTEBOOK_PAGE) {
-                        const chunk = validSlots.slice(i, i + MAX_PHOTOS_PER_NOTEBOOK_PAGE);
-                        const pageTitle = i === 0 ? title : `${title} (${Math.floor(i / MAX_PHOTOS_PER_NOTEBOOK_PAGE) + 1})`;
-                        normalized.push({ title: pageTitle, slots: chunk });
-                    }
+        function reencodeDataUrl(dataUrl, maxDim, quality) {
+            return new Promise((resolve) => {
+                if (!dataUrl || !dataUrl.startsWith('data:image')) {
+                    resolve(dataUrl);
+                    return;
                 }
+                const img = new Image();
+                img.onload = () => {
+                    let w = img.width || maxDim;
+                    let h = img.height || maxDim;
+                    if (w > maxDim || h > maxDim) {
+                        if (w > h) { h = Math.max(1, Math.round((h * maxDim) / w)); w = maxDim; }
+                        else { w = Math.max(1, Math.round((w * maxDim) / h)); h = maxDim; }
+                    }
+                    const c = document.createElement('canvas');
+                    c.width = w;
+                    c.height = h;
+                    c.getContext('2d').drawImage(img, 0, 0, w, h);
+                    resolve(c.toDataURL('image/jpeg', quality));
+                };
+                img.onerror = () => resolve(dataUrl);
+                img.src = dataUrl;
             });
-            if (normalized.length === 0) {
-                normalized.push({ title: getDefaultPageTitle(0), slots: [] });
-            }
-            albumData.pages = normalized;
         }
 
-        function renderAlbumPage(flipDirection = null) {
-            enforceMaxSixPerPage();
-            if (currentAlbumPageIdx >= albumData.pages.length) {
-                currentAlbumPageIdx = albumData.pages.length - 1;
+        function renderAlbumPage() {
+            if (!Array.isArray(albumData.pages) || albumData.pages.length === 0) {
+                albumData.pages = [{ title: getDefaultPageTitle(0), slots: [] }];
             }
             if (currentAlbumPageIdx < 0) currentAlbumPageIdx = 0;
+            if (currentAlbumPageIdx >= albumData.pages.length) currentAlbumPageIdx = albumData.pages.length - 1;
 
             const page = albumData.pages[currentAlbumPageIdx];
-            if (!Array.isArray(page.slots)) page.slots = [];
-            const slots = page.slots.slice(0, MAX_PHOTOS_PER_NOTEBOOK_PAGE);
-
-            if (flipDirection) {
-                albumPageSheet.classList.remove('page-turn-next', 'page-turn-prev');
-                void albumPageSheet.offsetWidth;
-                albumPageSheet.classList.add(flipDirection === 'next' ? 'page-turn-next' : 'page-turn-prev');
+            if (!page.title || !page.title.trim()) {
+                page.title = getDefaultPageTitle(currentAlbumPageIdx);
             }
+            if (!Array.isArray(page.slots)) page.slots = [];
 
-            albumPageTitleInput.value = page.title || getDefaultPageTitle(currentAlbumPageIdx);
-            const photoCount = slots.filter(Boolean).length;
+            albumPageTitleInput.value = page.title;
+            const photoCount = page.slots.filter(s => s && s.src).length;
             albumPageBadge.textContent = `${photoCount} / 6 foto`;
             albumPageCounter.textContent = `Pag. ${currentAlbumPageIdx + 1} / ${albumData.pages.length}`;
 
             albumPrevPageBtn.disabled = currentAlbumPageIdx === 0;
-            albumNextPageBtn.disabled = currentAlbumPageIdx === albumData.pages.length - 1;
-            albumDeletePageBtn.disabled = albumData.pages.length <= 1;
+            albumNextPageBtn.disabled = currentAlbumPageIdx >= albumData.pages.length - 1;
+
+            if (albumDeletePageBtn) {
+                albumDeletePageBtn.disabled = albumData.pages.length <= 1;
+                albumDeletePageBtn.classList.toggle('opacity-40', albumData.pages.length <= 1);
+            }
 
             albumPageDots.innerHTML = '';
             albumData.pages.forEach((_, idx) => {
                 const dot = document.createElement('button');
                 dot.type = 'button';
+                dot.title = `Vai a pagina ${idx + 1}`;
                 dot.className = idx === currentAlbumPageIdx
                     ? 'w-4 h-2 rounded-full bg-[#9E0B3D] transition-all shrink-0'
-                    : 'w-2 h-2 rounded-full bg-[#E5B8C6] hover:bg-[#C96B88] transition-all shrink-0';
+                    : 'w-2 h-2 rounded-full bg-[#E3B4C5] hover:bg-[#C77D98] transition-all shrink-0';
                 dot.addEventListener('click', () => {
-                    if (idx === currentAlbumPageIdx) return;
-                    const dir = idx > currentAlbumPageIdx ? 'next' : 'prev';
-                    currentAlbumPageIdx = idx;
-                    renderAlbumPage(dir);
+                    if (idx !== currentAlbumPageIdx) {
+                        turnNotebookPage(idx > currentAlbumPageIdx ? 'next' : 'prev', idx);
+                    }
                 });
                 albumPageDots.appendChild(dot);
             });
 
+            renderAlbumSlotsGrid(page);
+        }
+
+        const PHOTO_TILTS = [-2.4, 2.1, -1.7, 2.5, -2.0, 1.8];
+
+        function renderAlbumSlotsGrid(page) {
             albumPhotosGrid.innerHTML = '';
 
-            if (slots.length === 0) {
-                albumPhotosGrid.className = 'relative z-20 flex-1 w-full overflow-hidden flex items-center justify-center';
-                const emptySlotBtn = document.createElement('button');
-                emptySlotBtn.type = 'button';
-                emptySlotBtn.className = 'w-full h-full max-h-[250px] rounded-2xl border-2 border-dashed border-[#E4AEC0] bg-white/65 hover:bg-[#FCE8EF]/80 flex flex-col items-center justify-center text-center p-4 cursor-pointer transition group';
-                emptySlotBtn.innerHTML = `
-                    <div class="w-12 h-12 rounded-full bg-white shadow-sm flex items-center justify-center text-[#9E0B3D] mb-2 group-hover:scale-110 transition">
-                        <i class="fa-solid fa-camera-retro text-lg"></i>
+            const populatedSlots = [];
+            page.slots.forEach((slot, sIdx) => {
+                if (slot && slot.src) {
+                    populatedSlots.push({ slot, slotIdx: sIdx });
+                }
+            });
+
+            if (populatedSlots.length === 0) {
+                albumPhotosGrid.innerHTML = `
+                    <div class="w-full h-full flex flex-col items-center justify-center text-center px-4">
+                        <div class="w-12 h-12 rounded-full bg-[#FCE4EC] text-[#9E0B3D] flex items-center justify-center mb-2 shadow-sm">
+                            <i class="fa-solid fa-images text-lg"></i>
+                        </div>
+                        <p class="font-caveat text-xl font-bold text-[#8E2446] leading-tight">
+                            Nessuna foto in questa pagina
+                        </p>
+                        <p class="text-[11px] font-bold text-[#8C4A60] mt-0.5">
+                            Tocca <strong>+ Aggiungi foto</strong> qui sotto (fino a 6 per pagina)
+                        </p>
                     </div>
-                    <div class="text-xs font-extrabold text-[#6E1E3B]">Pagina vuota (max 6 foto)</div>
-                    <div class="text-[11px] text-[#8C4A60] mt-0.5">Tocca qui per incollare le tue foto sul quaderno</div>
                 `;
-                emptySlotBtn.addEventListener('click', () => {
-                    triggerUploadForSlot(currentAlbumPageIdx, -1);
-                });
-                albumPhotosGrid.appendChild(emptySlotBtn);
                 return;
             }
 
-            const totalSlots = slots.length;
-            albumPhotosGrid.className = 'relative z-20 flex-1 w-full overflow-hidden flex items-center justify-center py-0.5';
-
-            // Layout pulito senza scroll: 1 foto grande, 2 affiancate, 3-4 griglia 2x2, 5-6 griglia 3x2
-            let containerCls = 'w-full h-full flex items-center justify-center p-1';
-            if (totalSlots === 2) {
-                containerCls = 'w-full h-full grid grid-cols-2 gap-2.5 items-center px-1';
-            } else if (totalSlots === 3 || totalSlots === 4) {
-                containerCls = 'w-full h-full grid grid-cols-2 grid-rows-2 gap-2 items-center justify-items-center px-0.5';
-            } else if (totalSlots >= 5) {
-                containerCls = 'w-full h-full grid grid-cols-3 grid-rows-2 gap-1.5 items-center justify-items-center';
+            let colsClass = 'grid-cols-2';
+            let rowsClass = 'grid-rows-1';
+            if (populatedSlots.length === 1) {
+                colsClass = 'grid-cols-1';
+                rowsClass = 'grid-rows-1';
+            } else if (populatedSlots.length === 2) {
+                colsClass = 'grid-cols-2';
+                rowsClass = 'grid-rows-1';
+            } else if (populatedSlots.length <= 4) {
+                colsClass = 'grid-cols-2';
+                rowsClass = 'grid-rows-2';
+            } else {
+                colsClass = 'grid-cols-3';
+                rowsClass = 'grid-rows-2';
             }
 
-            const cardsHtml = slots.map((slotData, slotIdx) => {
-                const rots = ['-1.8deg', '1.6deg', '-1.2deg', '1.5deg', '-1.4deg', '1.2deg'];
-                const rot = rots[slotIdx % rots.length];
-                let frameCls = 'w-[82%] max-w-[225px]';
-                let aspectCls = 'aspect-[4/4.1]';
-                let padBottom = '16px';
+            const gridEl = document.createElement('div');
+            gridEl.className = `w-full h-full grid ${colsClass} ${rowsClass} gap-2.5 p-1 items-center justify-items-center`;
 
-                if (totalSlots === 2) {
-                    frameCls = 'w-full';
-                    aspectCls = 'aspect-[4/3.8]';
-                    padBottom = '15px';
-                } else if (totalSlots === 3 || totalSlots === 4) {
-                    frameCls = 'w-full max-w-[142px]';
-                    aspectCls = 'aspect-[4/3.3]';
-                    padBottom = '12px';
-                } else if (totalSlots >= 5) {
-                    frameCls = 'w-full max-w-[104px]';
-                    aspectCls = 'aspect-square';
-                    padBottom = '10px';
-                }
+            populatedSlots.slice(0, 6).forEach(({ slot, slotIdx }, visualIdx) => {
+                const tilt = PHOTO_TILTS[visualIdx % PHOTO_TILTS.length];
+                const card = document.createElement('div');
+                card.className = 'album-photo-frame w-full h-full max-h-full cursor-pointer flex flex-col overflow-hidden';
+                card.style.transform = `rotate(${tilt}deg)`;
+                card.title = slot.caption ? `${slot.caption} (tocca per ingrandire)` : 'Tocca per ingrandire o scrivere una dedica';
 
-                if (slotData && slotData.src) {
-                    const hasCaption = typeof slotData.caption === 'string' && slotData.caption.trim().length > 0;
-                    const ded = hasCaption ? slotData.caption.trim() : 'Dedica ♥';
-                    return `
-                        <div data-open-slot="${slotIdx}" class="album-photo-frame ${frameCls} cursor-pointer" style="transform: rotate(${rot}); padding-bottom: ${padBottom};">
-                            <div class="album-tape"></div>
-                            <div class="w-full ${aspectCls} bg-[#FDF0F2] overflow-hidden rounded-[2px]">
-                                <img src="${slotData.src}" alt="Ricordo" class="w-full h-full object-cover" onerror="this.style.opacity='0.25'">
-                            </div>
-                            <div class="font-caveat ${totalSlots >= 5 ? 'text-[10px]' : (totalSlots >= 3 ? 'text-[11px]' : 'text-xs sm:text-sm')} font-bold ${hasCaption ? 'text-[#9E0B3D]' : 'text-[#8C4A60]/75'} text-center truncate mt-0.5 px-0.5 leading-tight">
-                                ${escapeHtml(ded)}
-                            </div>
-                        </div>
-                    `;
-                } else {
-                    return `
-                        <button type="button" data-fill-slot="${slotIdx}"
-                            class="${frameCls} ${aspectCls} rounded-xl border-2 border-dashed border-[#D9829B] bg-[#FDF5F8]/85 hover:bg-[#FCE4EC] flex flex-col items-center justify-center text-[#9E0B3D] cursor-pointer transition p-1"
-                            style="transform: rotate(${rot});">
-                            <i class="fa-solid fa-plus text-xs mb-0.5"></i>
-                            <span class="text-[9px] font-extrabold">Foto ${slotIdx + 1}</span>
-                        </button>
-                    `;
-                }
-            }).join('');
+                const capHtml = slot.caption
+                    ? `<div class="mt-0.5 px-1 font-caveat text-xs sm:text-sm font-bold text-[#5C2338] truncate text-center leading-tight">${escapeHtml(slot.caption)}</div>`
+                    : `<div class="mt-0.5 px-1 font-caveat text-[11px] text-[#B07A8C] truncate text-center leading-tight">tocca per dedica...</div>`;
 
-            albumPhotosGrid.innerHTML = `<div class="${containerCls}">${cardsHtml}</div>`;
+                card.innerHTML = `
+                    <span class="album-tape"></span>
+                    <div class="relative flex-1 w-full min-h-0 overflow-hidden rounded-[2px] bg-[#FDF0F2]">
+                        <img src="${slot.src}" alt="${escapeHtml(slot.caption || 'Ricordo')}" class="w-full h-full object-cover">
+                    </div>
+                    ${capHtml}
+                `;
 
-            albumPhotosGrid.querySelectorAll('[data-fill-slot]').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const sIdx = parseInt(btn.getAttribute('data-fill-slot'), 10);
-                    triggerUploadForSlot(currentAlbumPageIdx, sIdx);
+                card.addEventListener('click', () => {
+                    openPhotoDetailModal(currentAlbumPageIdx, slotIdx);
                 });
+
+                gridEl.appendChild(card);
             });
 
-            albumPhotosGrid.querySelectorAll('[data-open-slot]').forEach(el => {
-                el.addEventListener('click', () => {
-                    const sIdx = parseInt(el.getAttribute('data-open-slot'), 10);
-                    openPhotoDetail(currentAlbumPageIdx, sIdx);
-                });
-            });
+            albumPhotosGrid.appendChild(gridEl);
         }
 
         function escapeHtml(str) {
@@ -4328,66 +4346,107 @@
                 .replace(/"/g, '&quot;');
         }
 
-        function triggerUploadForSlot(pageIdx, slotIdx) {
-            pendingUploadSlot = { pageIdx, slotIdx };
-            albumPhotoUploadInput.value = '';
-            albumPhotoUploadInput.click();
+        let isTurningNotebookPage = false;
+
+        function turnNotebookPage(direction, targetIdx) {
+            if (isTurningNotebookPage) return;
+            if (targetIdx < 0 || targetIdx >= albumData.pages.length || targetIdx === currentAlbumPageIdx) return;
+
+            isTurningNotebookPage = true;
+            const animClass = direction === 'prev' ? 'page-turn-prev' : 'page-turn-next';
+
+            albumPageSheet.classList.remove('page-turn-next', 'page-turn-prev');
+            void albumPageSheet.offsetWidth;
+            albumPageSheet.classList.add(animClass);
+
+            setTimeout(() => {
+                currentAlbumPageIdx = targetIdx;
+                renderAlbumPage();
+            }, 300);
+
+            setTimeout(() => {
+                albumPageSheet.classList.remove('page-turn-next', 'page-turn-prev');
+                isTurningNotebookPage = false;
+            }, 740);
         }
-
-        let titleSyncTimer = null;
-        albumPageTitleInput.addEventListener('input', (e) => {
-            const page = albumData.pages[currentAlbumPageIdx];
-            if (!page) return;
-            page.title = e.target.value;
-            saveAlbumLocally();
-            clearTimeout(titleSyncTimer);
-            titleSyncTimer = setTimeout(() => {
-                enqueueCloudTask(() => syncAlbumToFirebaseCloud());
-            }, 800);
-        });
-        albumPageTitleInput.addEventListener('blur', () => {
-            const page = albumData.pages[currentAlbumPageIdx];
-            if (page && !page.title.trim()) {
-                page.title = getDefaultPageTitle(currentAlbumPageIdx);
-                albumPageTitleInput.value = page.title;
-                saveAlbumLocally();
-            }
-            enqueueCloudTask(() => syncAlbumToFirebaseCloud());
-        });
-        albumEditTitleBtn.addEventListener('click', () => {
-            albumPageTitleInput.focus();
-            albumPageTitleInput.select();
-        });
-
-        albumDeletePageBtn.addEventListener('click', async () => {
-            if (albumData.pages.length <= 1) {
-                showToast("Deve restare almeno una pagina nel quaderno!");
-                return;
-            }
-            const removedPage = albumData.pages.splice(currentAlbumPageIdx, 1)[0];
-            if (currentAlbumPageIdx >= albumData.pages.length) {
-                currentAlbumPageIdx = albumData.pages.length - 1;
-            }
-            await saveAlbumLocally();
-            renderAlbumPage('prev');
-            refreshAlbumStatusBadge();
-            showToast(`Pagina "${removedPage.title || ''}" eliminata`);
-            enqueueCloudTask(() => syncAlbumToFirebaseCloud());
-        });
 
         albumPrevPageBtn.addEventListener('click', () => {
             if (currentAlbumPageIdx > 0) {
-                currentAlbumPageIdx--;
-                renderAlbumPage('prev');
+                turnNotebookPage('prev', currentAlbumPageIdx - 1);
             }
         });
 
         albumNextPageBtn.addEventListener('click', () => {
             if (currentAlbumPageIdx < albumData.pages.length - 1) {
-                currentAlbumPageIdx++;
-                renderAlbumPage('next');
+                turnNotebookPage('next', currentAlbumPageIdx + 1);
             }
         });
+
+        let titleSaveTimer = null;
+        albumPageTitleInput.addEventListener('input', (e) => {
+            const page = albumData.pages[currentAlbumPageIdx];
+            if (!page) return;
+            page.title = e.target.value;
+            saveAlbumLocalStorageBackup();
+            clearTimeout(titleSaveTimer);
+            titleSaveTimer = setTimeout(() => {
+                saveAlbumLocally();
+                if (firebaseCloudReady) enqueueCloudTask(syncAlbumToFirebaseCloud);
+            }, 400);
+        });
+
+        albumPageTitleInput.addEventListener('blur', () => {
+            const page = albumData.pages[currentAlbumPageIdx];
+            if (!page) return;
+            if (!page.title.trim()) {
+                page.title = getDefaultPageTitle(currentAlbumPageIdx);
+                albumPageTitleInput.value = page.title;
+            }
+            saveAlbumLocally();
+            if (firebaseCloudReady) enqueueCloudTask(syncAlbumToFirebaseCloud);
+        });
+
+        if (albumEditTitleBtn) {
+            albumEditTitleBtn.addEventListener('click', () => {
+                albumPageTitleInput.focus();
+                albumPageTitleInput.select();
+            });
+        }
+
+        if (albumAddSlotBtn) {
+            albumAddSlotBtn.addEventListener('click', () => {
+                const page = albumData.pages[currentAlbumPageIdx];
+                const photoCount = (page?.slots || []).filter(s => s && s.src).length;
+                if (photoCount >= 6) {
+                    showToast("Questa pagina ha già 6 foto! Crea una 'Nuova pag.'");
+                    return;
+                }
+                pendingUploadSlot = null;
+                albumPhotoUploadInput.value = '';
+                albumPhotoUploadInput.click();
+            });
+        }
+
+        if (albumDeletePageBtn) {
+            albumDeletePageBtn.addEventListener('click', async () => {
+                if (albumData.pages.length <= 1) {
+                    showToast("Deve restare almeno una pagina nel quaderno!");
+                    return;
+                }
+                albumData.pages.splice(currentAlbumPageIdx, 1);
+                if (currentAlbumPageIdx >= albumData.pages.length) {
+                    currentAlbumPageIdx = albumData.pages.length - 1;
+                }
+                await saveAlbumLocally();
+                renderAlbumPage();
+                if (firebaseCloudReady) {
+                    await enqueueCloudTask(syncAlbumToFirebaseCloud);
+                } else {
+                    refreshAlbumStatusBadge();
+                }
+                showToast("Pagina eliminata!");
+            });
+        }
 
         albumNewPageBtn.addEventListener('click', async () => {
             const newIdx = albumData.pages.length;
@@ -4395,48 +4454,38 @@
                 title: getDefaultPageTitle(newIdx),
                 slots: []
             });
-            currentAlbumPageIdx = newIdx;
             await saveAlbumLocally();
-            renderAlbumPage('next');
-            showToast(`Nuova pagina di quaderno creata!`);
-            enqueueCloudTask(() => syncAlbumToFirebaseCloud());
+            turnNotebookPage('next', newIdx);
+            if (firebaseCloudReady) {
+                enqueueCloudTask(syncAlbumToFirebaseCloud);
+            } else {
+                refreshAlbumStatusBadge();
+            }
+            showToast(`Creata Pagina ${newIdx + 1}!`);
         });
 
-        albumAddSlotBtn.addEventListener('click', () => {
-            triggerUploadForSlot(currentAlbumPageIdx, -1);
-        });
-
-        function reencodeDataUrl(dataUrl, maxDim = 560, quality = 0.58) {
+        function compressAlbumPhotoFile(file, maxDim = 560, quality = 0.65) {
             return new Promise((resolve) => {
-                if (!dataUrl || !dataUrl.startsWith('data:image')) {
-                    resolve(dataUrl);
-                    return;
-                }
-                const img = new Image();
-                img.onload = () => {
-                    let w = img.width, h = img.height;
-                    if (w > maxDim || h > maxDim) {
-                        if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
-                        else { w = Math.round((w * maxDim) / h); h = maxDim; }
-                    }
-                    const canvas = document.createElement('canvas');
-                    canvas.width = w;
-                    canvas.height = h;
-                    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-                    resolve(canvas.toDataURL('image/jpeg', quality));
-                };
-                img.onerror = () => resolve(dataUrl);
-                img.src = dataUrl;
-            });
-        }
-
-        function compressAlbumPhoto(file, maxDim = 580, quality = 0.60) {
-            return new Promise((resolve, reject) => {
                 const reader = new FileReader();
                 reader.onload = (ev) => {
-                    reencodeDataUrl(ev.target.result, maxDim, quality).then(resolve).catch(reject);
+                    const img = new Image();
+                    img.onload = () => {
+                        let w = img.width || maxDim;
+                        let h = img.height || maxDim;
+                        if (w > maxDim || h > maxDim) {
+                            if (w > h) { h = Math.max(1, Math.round((h * maxDim) / w)); w = maxDim; }
+                            else { w = Math.max(1, Math.round((w * maxDim) / h)); h = maxDim; }
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                        resolve(canvas.toDataURL('image/jpeg', quality));
+                    };
+                    img.onerror = () => resolve(ev.target.result);
+                    img.src = ev.target.result;
                 };
-                reader.onerror = reject;
+                reader.onerror = () => resolve(null);
                 reader.readAsDataURL(file);
             });
         }
@@ -4445,158 +4494,93 @@
             const files = Array.from(e.target.files || []);
             if (files.length === 0) return;
 
-            try {
-                let targetPageIdx = currentAlbumPageIdx;
-                let firstTargetSlotIdx = -1;
+            const targetPageIdx = currentAlbumPageIdx;
+            const page = albumData.pages[targetPageIdx];
+            if (!page) return;
+            if (!Array.isArray(page.slots)) page.slots = [];
 
-                if (pendingUploadSlot && albumData.pages[pendingUploadSlot.pageIdx]) {
-                    targetPageIdx = pendingUploadSlot.pageIdx;
-                    firstTargetSlotIdx = pendingUploadSlot.slotIdx;
-                }
-                pendingUploadSlot = null;
+            const currentPhotoCount = page.slots.filter(s => s && s.src).length;
+            const availableSpace = Math.max(0, 6 - currentPhotoCount);
 
-                let lastUsedPageIdx = targetPageIdx;
-
-                for (let fIdx = 0; fIdx < files.length; fIdx++) {
-                    const dataUrl = await compressAlbumPhoto(files[fIdx], 580, 0.60);
-
-                    // Trova una pagina con meno di 6 foto, partendo da targetPageIdx
-                    let pIdx = targetPageIdx;
-                    while (
-                        albumData.pages[pIdx] &&
-                        albumData.pages[pIdx].slots.filter(Boolean).length >= MAX_PHOTOS_PER_NOTEBOOK_PAGE &&
-                        !(fIdx === 0 && firstTargetSlotIdx >= 0 && pIdx === targetPageIdx)
-                    ) {
-                        pIdx++;
-                        if (!albumData.pages[pIdx]) {
-                            albumData.pages.push({
-                                title: getDefaultPageTitle(pIdx),
-                                slots: []
-                            });
-                        }
-                    }
-
-                    const page = albumData.pages[pIdx];
-                    let slotIdx = -1;
-                    if (fIdx === 0 && firstTargetSlotIdx >= 0 && pIdx === targetPageIdx) {
-                        slotIdx = firstTargetSlotIdx;
-                    } else {
-                        slotIdx = page.slots.findIndex(s => s === null);
-                        if (slotIdx < 0) {
-                            page.slots.push(null);
-                            slotIdx = page.slots.length - 1;
-                        }
-                    }
-
-                    const photoId = 'p_' + Date.now() + '_' + fIdx + '_' + Math.random().toString(36).slice(2, 6);
-                    const existingCaption = (page.slots[slotIdx] && page.slots[slotIdx].caption) || '';
-
-                    page.slots[slotIdx] = {
-                        id: photoId,
-                        src: dataUrl,
-                        path: `album/${photoId}.jpg`,
-                        caption: existingCaption,
-                        synced: false
-                    };
-                    lastUsedPageIdx = pIdx;
-                }
-
-                const changedPage = lastUsedPageIdx !== currentAlbumPageIdx;
-                currentAlbumPageIdx = lastUsedPageIdx;
-                await saveAlbumLocally();
-                renderAlbumPage(changedPage ? 'next' : null);
-                refreshAlbumStatusBadge();
-
-                showToast("Foto aggiunta al quaderno (max 6 per pagina)!");
-                enqueueCloudTask(() => syncAlbumToFirebaseCloud());
-            } catch (err) {
-                console.error("Errore caricamento foto:", err);
-                showToast("Errore durante il caricamento della foto.");
+            if (availableSpace === 0) {
+                showToast("Massimo 6 foto per pagina! Crea una 'Nuova pag.'");
+                albumPhotoUploadInput.value = '';
+                return;
             }
 
+            const filesToProcess = files.slice(0, availableSpace);
+            if (files.length > availableSpace) {
+                showToast(`Aggiunte ${availableSpace} foto (max 6 per pagina)`);
+            }
+
+            updateAlbumStatusUI('syncing', 'Salvataggio foto in corso...');
+
+            for (const file of filesToProcess) {
+                const compressedUrl = await compressAlbumPhotoFile(file, 560, 0.65);
+                if (!compressedUrl) continue;
+
+                const newSlotObj = {
+                    id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+                    src: compressedUrl,
+                    caption: '',
+                    synced: false
+                };
+
+                page.slots.push(newSlotObj);
+            }
+
+            pendingUploadSlot = null;
             albumPhotoUploadInput.value = '';
+
+            await saveAlbumLocally();
+            renderAlbumPage();
+
+            if (firebaseCloudReady) {
+                await enqueueCloudTask(syncAlbumToFirebaseCloud);
+                showToast("Foto salvate nel cloud!");
+            } else {
+                refreshAlbumStatusBadge();
+                showToast("Foto salvate sul dispositivo!");
+            }
         });
 
-        function openPhotoDetail(pageIdx, slotIdx) {
+        function openPhotoDetailModal(pageIdx, slotIdx) {
             const page = albumData.pages[pageIdx];
-            const slot = page?.slots?.[slotIdx];
+            const slot = page && page.slots ? page.slots[slotIdx] : null;
             if (!slot || !slot.src) return;
-            selectedPhotoDetail = { pageIdx, slotIdx, photoId: slot.id };
+
+            selectedPhotoDetail = { pageIdx, slotIdx };
             albumDetailImg.src = slot.src;
             albumDetailCaptionInput.value = slot.caption || '';
             albumPhotoDetailModal.classList.remove('hidden');
-            setTimeout(() => albumDetailCaptionInput.focus(), 60);
         }
 
-        function getSelectedPhotoObject() {
-            if (!selectedPhotoDetail) return null;
-            const { pageIdx, slotIdx, photoId } = selectedPhotoDetail;
-            if (photoId) {
-                for (let p = 0; p < albumData.pages.length; p++) {
-                    const found = (albumData.pages[p]?.slots || []).find(s => s && s.id === photoId);
-                    if (found) return found;
-                }
-            }
-            const page = albumData.pages[pageIdx];
-            return page?.slots?.[slotIdx] || null;
-        }
-
-        let captionSaveDebounce = null;
-        albumDetailCaptionInput.addEventListener('input', () => {
-            const targetPhoto = getSelectedPhotoObject();
-            if (!targetPhoto) return;
-            targetPhoto.caption = albumDetailCaptionInput.value;
-            saveAlbumLocalStorageBackup();
-            saveAlbumToIDB(albumData);
-
-            clearTimeout(captionSaveDebounce);
-            captionSaveDebounce = setTimeout(() => {
-                renderAlbumPage();
-                refreshAlbumStatusBadge();
-                enqueueCloudTask(() => syncAlbumToFirebaseCloud());
-            }, 450);
-        });
-
-        albumDetailCaptionInput.addEventListener('blur', async () => {
-            const targetPhoto = getSelectedPhotoObject();
-            if (!targetPhoto) return;
-            targetPhoto.caption = albumDetailCaptionInput.value.trim();
-            await saveAlbumLocally();
-            renderAlbumPage();
-            refreshAlbumStatusBadge();
-            enqueueCloudTask(() => syncAlbumToFirebaseCloud());
-        });
-
-        async function closePhotoDetailAndSaveIfChanged(showNotification = false) {
-            clearTimeout(captionSaveDebounce);
-            const targetPhoto = getSelectedPhotoObject();
-            if (targetPhoto) {
-                const trimmed = albumDetailCaptionInput.value.trim();
-                targetPhoto.caption = trimmed;
-                await saveAlbumLocally();
-                renderAlbumPage();
-                refreshAlbumStatusBadge();
-                if (showNotification) {
-                    showToast("Dedica salvata sotto la foto!");
-                }
-                enqueueCloudTask(() => syncAlbumToFirebaseCloud());
-            }
+        function closePhotoDetailModal() {
             albumPhotoDetailModal.classList.add('hidden');
             selectedPhotoDetail = null;
         }
 
-        closeAlbumPhotoDetailBtn.addEventListener('click', () => {
-            closePhotoDetailAndSaveIfChanged(false);
-        });
+        closeAlbumPhotoDetailBtn.addEventListener('click', closePhotoDetailModal);
 
-        albumSaveCaptionBtn.addEventListener('click', () => {
-            closePhotoDetailAndSaveIfChanged(true);
-        });
+        albumSaveCaptionBtn.addEventListener('click', async () => {
+            if (!selectedPhotoDetail) return;
+            const { pageIdx, slotIdx } = selectedPhotoDetail;
+            const page = albumData.pages[pageIdx];
+            const slot = page && page.slots ? page.slots[slotIdx] : null;
+            if (!slot) return;
 
-        albumDetailCaptionInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                closePhotoDetailAndSaveIfChanged(true);
+            slot.caption = albumDetailCaptionInput.value.trim();
+            slot.synced = false;
+            await saveAlbumLocally();
+            renderAlbumPage();
+            closePhotoDetailModal();
+
+            if (firebaseCloudReady) {
+                await enqueueCloudTask(syncAlbumToFirebaseCloud);
+                showToast("Dedica salvata nel cloud!");
+            } else {
+                refreshAlbumStatusBadge();
+                showToast("Dedica salvata!");
             }
         });
 
@@ -4604,23 +4588,22 @@
             if (!selectedPhotoDetail) return;
             const { pageIdx, slotIdx } = selectedPhotoDetail;
             const page = albumData.pages[pageIdx];
-            if (page && page.slots) {
-                page.slots.splice(slotIdx, 1);
-                await saveAlbumLocally();
-                renderAlbumPage();
+            if (!page || !Array.isArray(page.slots)) return;
+
+            page.slots.splice(slotIdx, 1);
+            await saveAlbumLocally();
+            renderAlbumPage();
+            closePhotoDetailModal();
+
+            if (firebaseCloudReady) {
+                await enqueueCloudTask(syncAlbumToFirebaseCloud);
+                showToast("Foto eliminata dal cloud!");
+            } else {
                 refreshAlbumStatusBadge();
-                albumPhotoDetailModal.classList.add('hidden');
-                selectedPhotoDetail = null;
-                showToast("Foto eliminata dall'album");
-                enqueueCloudTask(() => syncAlbumToFirebaseCloud());
+                showToast("Foto eliminata!");
             }
         });
 
-        /**
-         * ============================================================================
-         * 6B. MODALE STATO CLOUD & BACKUP AUTONOMO
-         * ============================================================================
-         */
         openAlbumGitHubModalBtn.addEventListener('click', () => {
             refreshAlbumStatusBadge();
             albumGitHubModal.classList.remove('hidden');
@@ -4630,321 +4613,310 @@
             albumGitHubModal.classList.add('hidden');
         });
 
-        syncAlbumNowBtn.addEventListener('click', async () => {
-            albumGitHubModal.classList.add('hidden');
-            showToast("Sincronizzazione con il cloud in corso...");
-            await enqueueCloudTask(async () => {
-                await syncAlbumToFirebaseCloud();
-                saveLetterState(true);
-                if (Object.keys(songMetaState).length > 0) await pushCloudDoc('songMeta', { meta: songMetaState });
-                if (Object.keys(customCatImages).length > 0) await pushCloudDoc('customCats', { images: customCatImages });
-            });
-            showToast("Tutto sincronizzato nel cloud!");
-        });
-
-        // Esporta un file index.html autonomo con TUTTE le foto dell'album, dediche, lettera, Polaroid e gattini incorporati!
-        exportStandaloneHtmlBtn.addEventListener('click', async () => {
-            try {
-                flushAllStateBeforeExit();
-                const snapshot = {
-                    album: albumData,
-                    letter: {
-                        text: letterTextarea.value,
-                        font: letterFontSelect.value,
-                        size: letterFontSize
-                    },
-                    songMeta: songMetaState,
-                    customCatImages: customCatImages
-                };
-                const safeJson = JSON.stringify(snapshot).replace(/<\/script/gi, '<\/script');
-                const docClone = document.documentElement.cloneNode(true);
-
-                const s1 = docClone.querySelector('#screen1');
-                const s2 = docClone.querySelector('#screen2');
-                const s3 = docClone.querySelector('#screen3');
-                const s4 = docClone.querySelector('#screen4');
-                if (s1) s1.className = 'book-page page-active flex flex-col items-center justify-center px-6 text-center';
-                if (s2) s2.className = 'book-page page-hidden flex flex-col items-center justify-center px-5 py-8 overflow-hidden';
-                if (s3) s3.className = 'book-page page-hidden overflow-hidden';
-                if (s4) s4.className = 'book-page page-hidden flex flex-col items-center justify-center px-6 py-8 text-center';
-                const sw = docClone.querySelector('#spatialWorld');
-                if (sw) sw.style.transform = 'translate3d(0%, 0%, 0)';
-
-                ['songEditModal', 'customModal', 'albumGitHubModal', 'albumPhotoDetailModal'].forEach(id => {
-                    const m = docClone.querySelector('#' + id);
-                    if (m && !m.classList.contains('hidden')) m.classList.add('hidden');
-                });
-
-                const embScript = docClone.querySelector('#embeddedGiftData');
-                if (embScript) {
-                    embScript.textContent = safeJson;
+        if (syncAlbumNowBtn) {
+            syncAlbumNowBtn.addEventListener('click', async () => {
+                await saveAlbumLocally();
+                if (firebaseCloudReady) {
+                    await enqueueCloudTask(syncAlbumToFirebaseCloud);
+                    showToast("Sincronizzazione cloud completata!");
+                } else {
+                    refreshAlbumStatusBadge();
+                    showToast("Salvato in locale!");
                 }
-
-                const fullHtml = '<!DOCTYPE html>\n' + docClone.outerHTML;
-                const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = 'index.html';
-                document.body.appendChild(a);
-                a.click();
-                a.remove();
-                setTimeout(() => URL.revokeObjectURL(url), 4000);
-
-                albumGitHubModal.classList.add('hidden');
-                showToast("index.html scaricato con tutte le foto e dediche incluse!");
-            } catch (err) {
-                console.error(err);
-                showToast("Errore durante l'esportazione del file.");
-            }
-        });
-
-        function flushAllStateBeforeExit() {
-            const activePhoto = getSelectedPhotoObject();
-            if (activePhoto && albumDetailCaptionInput) {
-                activePhoto.caption = albumDetailCaptionInput.value.trim();
-            }
-            saveAlbumLocalStorageBackup();
-            saveAlbumToIDB(albumData);
-            saveLetterState(false);
+            });
         }
 
-        window.addEventListener('pagehide', flushAllStateBeforeExit);
-        window.addEventListener('beforeunload', flushAllStateBeforeExit);
-        document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'hidden') {
-                flushAllStateBeforeExit();
-                if (firebaseCloudReady) {
-                    enqueueCloudTask(() => syncAlbumToFirebaseCloud());
-                    saveLetterState(true);
+        // Esporta una copia HTML autonoma con tutti i dati incorporati
+        if (exportStandaloneHtmlBtn) {
+            exportStandaloneHtmlBtn.addEventListener('click', () => {
+                try {
+                    const snapshot = {
+                        album: albumData,
+                        letter: {
+                            text: letterTextarea.value,
+                            font: letterFontSelect.value,
+                            size: letterFontSize
+                        },
+                        songMeta: songMetaState,
+                        customCatImages: customCatImages
+                    };
+                    const serialized = JSON.stringify(snapshot).replace(/<\/script>/gi, '<\/script>');
+                    let htmlDoc = '<!DOCTYPE html>
+' + document.documentElement.outerHTML;
+                    htmlDoc = htmlDoc.replace(
+                        /<script id="embeddedGiftData" type="application\/json">[\s\S]*?<\/script>/i,
+                        `<script id="embeddedGiftData" type="application/json">${serialized}<\/script>`
+                    );
+                    const blob = new Blob([htmlDoc], { type: 'text/html;charset=utf-8' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'index.html';
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    setTimeout(() => URL.revokeObjectURL(url), 4000);
+                    showToast("Copia index.html scaricata!");
+                } catch (e) {
+                    showToast("Errore durante l'esportazione");
                 }
-            }
-        });
+            });
+        }
 
-        let letterSyncDebounce = null;
-        function saveLetterState(triggerRemoteSync = true) {
+        function applyLetterFont(fontClass) {
+            FONT_CLASSES.forEach(fc => letterTextarea.classList.remove(fc));
+            letterTextarea.classList.add(fontClass);
+        }
+
+        function applyLetterSize(px) {
+            letterTextarea.style.fontSize = `${px}px`;
+            if (letterSizeLabel) letterSizeLabel.textContent = `${px}px`;
+        }
+
+        function saveLetterState(syncCloud = true) {
             const payload = {
                 text: letterTextarea.value,
                 font: letterFontSelect.value,
                 size: letterFontSize
             };
-            const serialized = JSON.stringify(payload);
             idbSet(LETTER_STORAGE_KEY, payload);
-            try { localStorage.setItem(LETTER_STORAGE_KEY, serialized); } catch (e) {}
-            try { sessionStorage.setItem(LETTER_STORAGE_KEY, serialized); } catch (e) {}
-            try { window.name = 'LOVE_LETTER_V1:' + serialized; } catch (e) {}
-
-            if (triggerRemoteSync && firebaseCloudReady && !isApplyingRemoteCloudUpdate) {
-                clearTimeout(letterSyncDebounce);
-                letterSyncDebounce = setTimeout(() => {
-                    pushCloudDoc('letter', payload);
-                }, 650);
+            try {
+                localStorage.setItem(LETTER_STORAGE_KEY, JSON.stringify(payload));
+            } catch (e) {}
+            try {
+                sessionStorage.setItem(LETTER_STORAGE_KEY, JSON.stringify(payload));
+            } catch (e) {}
+            try {
+                window.name = 'LOVE_LETTER_V1:' + JSON.stringify(payload);
+            } catch (e) {}
+            try {
+                const encodedHash = encodeLetterToHash(payload);
+                if (encodedHash && window.location.hash !== encodedHash) {
+                    history.replaceState(null, '', encodedHash);
+                }
+            } catch (e) {}
+            if (syncCloud && firebaseCloudReady && !isApplyingRemoteCloudUpdate) {
+                pushCloudDoc('letter', payload);
             }
         }
-
-        letterTextarea.addEventListener('blur', () => saveLetterState(true));
-
-        function applyLetterFont(fontClass) {
-            FONT_CLASSES.forEach(cls => letterTextarea.classList.remove(cls));
-            letterTextarea.classList.add(fontClass);
-        }
-
-        function applyLetterSize(sizePx) {
-            letterTextarea.style.fontSize = `${sizePx}px`;
-            if (typeof letterSizeLabel !== 'undefined' && letterSizeLabel) letterSizeLabel.textContent = sizePx;
-        }
-
-        letterTextarea.addEventListener('input', () => saveLetterState(true));
 
         letterFontSelect.addEventListener('change', (e) => {
             applyLetterFont(e.target.value);
             saveLetterState(true);
         });
 
-        if (letterSizeDown) letterSizeDown.addEventListener('click', () => {
-            letterFontSize = Math.max(14, letterFontSize - 2);
-            applyLetterSize(letterFontSize);
-            saveLetterState(true);
-        });
-
-        if (letterSizeUp) letterSizeUp.addEventListener('click', () => {
-            letterFontSize = Math.min(34, letterFontSize + 2);
-            applyLetterSize(letterFontSize);
-            saveLetterState(true);
-        });
-
-        const letterCopyLinkBtn = document.getElementById('letterCopyLinkBtn');
-        if (letterCopyLinkBtn) {
-            letterCopyLinkBtn.addEventListener('click', async () => {
-                saveLetterState(true);
-                const payload = {
-                    text: letterTextarea.value,
-                    font: letterFontSelect.value,
-                    size: letterFontSize
-                };
-                const hash = encodeLetterToHash(payload);
-                const shareUrl = window.location.origin + window.location.pathname + hash;
-                try {
-                    history.replaceState(null, '', hash);
-                } catch (e) {}
-                try {
-                    if (navigator.clipboard && navigator.clipboard.writeText) {
-                        await navigator.clipboard.writeText(shareUrl);
-                        showToast("Lettera salvata e link copiato!");
-                        return;
-                    }
-                } catch (e) {}
-                showToast("Lettera salvata! Puoi copiare il link dalla barra in alto.");
+        if (letterSizeDown) {
+            letterSizeDown.addEventListener('click', () => {
+                if (letterFontSize > 15) {
+                    letterFontSize -= 1;
+                    applyLetterSize(letterFontSize);
+                    saveLetterState(true);
+                }
             });
         }
 
-        
-        /**
-         * ============================================================================
-         * 7. ANIMAZIONI 3D & INTERAZIONI (PACCHI, POLAROID, FOGLIO PIEGATO A PALLA)
-         * ============================================================================
-         */
-        (function init3DEffects() {
-            // A) Apertura realistica dei pacchi regalo con coperchio che si solleva e bagliore
-            const giftBtns = document.querySelectorAll('[data-gift-dir]');
-            giftBtns.forEach(btn => {
-                btn.addEventListener('click', (e) => {
-                    if (btn.dataset.lock3d === '1') return;
+        if (letterSizeUp) {
+            letterSizeUp.addEventListener('click', () => {
+                if (letterFontSize < 30) {
+                    letterFontSize += 1;
+                    applyLetterSize(letterFontSize);
+                    saveLetterState(true);
+                }
+            });
+        }
+
+        let letterSaveTimer = null;
+        letterTextarea.addEventListener('input', () => {
+            clearTimeout(letterSaveTimer);
+            letterSaveTimer = setTimeout(() => saveLetterState(true), 250);
+        });
+
+        letterTextarea.addEventListener('change', () => saveLetterState(true));
+        letterTextarea.addEventListener('blur', () => saveLetterState(true));
+        window.addEventListener('pagehide', () => {
+            saveLetterState(false);
+            saveAlbumLocalStorageBackup();
+        });
+        window.addEventListener('beforeunload', () => {
+            saveLetterState(false);
+            saveAlbumLocalStorageBackup();
+        });
+
+        loadLetterFromGitHubOrStorage();
+        initAlbumData();
+
+        // Inizializzazione iniziale
+        updateLoveMeter(0);
+        syncSpatialPanelGeometry(false);
+    
+        // =========================================================================
+        // INTERAZIONE TATTILE 3D: PACCHI REGALO, PARALLASSE, POLAROID & LETTERA
+        // =========================================================================
+        (function initTactile3DInteractions() {
+            const giftButtons = Array.from(document.querySelectorAll('[data-gift-dir]'));
+            giftButtons.forEach((btn) => {
+                btn.addEventListener('click', function (e) {
+                    e.preventDefault();
                     e.stopImmediatePropagation();
-                    btn.dataset.lock3d = '1';
-                    btn.classList.add('gift-opening-3d');
-                    triggerHapticFeedback('gift');
-                    if (typeof spawnHeartBurst === 'function') spawnHeartBurst(12);
                     const dir = btn.getAttribute('data-gift-dir');
-                    if (typeof markGiftOpened === 'function') markGiftOpened(dir);
+                    if (!dir || isCameraMoving) return;
+
+                    triggerHapticFeedback('gift');
+                    btn.classList.add('gift-opening-3d');
+
                     setTimeout(() => {
-                        if (typeof panSpatialCamera === 'function') panSpatialCamera(dir);
+                        markGiftOpened(dir);
+                        if (dir === 'bottom') {
+                            const ballStage = document.getElementById('paperBallStage');
+                            const sheetStage = document.getElementById('letterSheetStage');
+                            if (ballStage) ballStage.classList.remove('is-hidden-ball');
+                            if (sheetStage) sheetStage.classList.remove('is-unfolded');
+                        }
+                        panSpatialCamera(dir);
                         setTimeout(() => {
                             btn.classList.remove('gift-opening-3d');
-                            btn.dataset.lock3d = '0';
-                        }, 550);
-                    }, 520);
+                        }, 650);
+                    }, 360);
                 }, true);
             });
 
-            // B) Polaroid 3D con tasto gira in primo piano e frase fissa sul retro
-            const polaroidCard3D = document.getElementById('polaroidCard3D');
-            const polaroidFlipFrontBtn = document.getElementById('polaroidFlipFrontBtn');
+            // Parallasse 3D leggera sui fondali
+            document.querySelectorAll('.spatial-panel').forEach((panel) => {
+                const layers = panel.querySelectorAll('.parallax-3d-layer');
+                if (!layers.length) return;
+
+                panel.addEventListener('pointermove', (ev) => {
+                    const rect = panel.getBoundingClientRect();
+                    const nx = ((ev.clientX - rect.left) / Math.max(1, rect.width)) - 0.5;
+                    const ny = ((ev.clientY - rect.top) / Math.max(1, rect.height)) - 0.5;
+                    layers.forEach((layer) => {
+                        layer.style.transform = `translate3d(${(-nx * 14).toFixed(1)}px, ${(-ny * 14).toFixed(1)}px, 0px)`;
+                    });
+                }, { passive: true });
+
+                panel.addEventListener('pointerleave', () => {
+                    layers.forEach((layer) => {
+                        layer.style.transform = 'translate3d(0px, 0px, 0px)';
+                    });
+                }, { passive: true });
+            });
+
+            // Polaroid 3D con giro fronte/retro
+            const polaroidCard = document.getElementById('polaroidCard3D');
             const polaroidFlipBtn = document.getElementById('polaroidFlipBtn');
+            const polaroidFlipFrontBtn = document.getElementById('polaroidFlipFrontBtn');
             const polaroidFlipBtnLabel = document.getElementById('polaroidFlipBtnLabel');
+            let isPolaroidFlipped = false;
 
-            let polaroidFlipped = false;
-            let tiltX = 0, tiltY = 0;
-
-            function applyPolaroidTransform() {
-                if (!polaroidCard3D) return;
-                if (polaroidFlipped) {
-                    polaroidCard3D.style.transform = `rotateY(180deg) rotateX(${(-tiltX * 0.4).toFixed(1)}deg)`;
-                } else {
-                    polaroidCard3D.style.transform = `rotateZ(1.2deg) rotateX(${tiltX.toFixed(1)}deg) rotateY(${tiltY.toFixed(1)}deg)`;
-                }
-            }
-
-            if (polaroidCard3D) {
-                polaroidCard3D.addEventListener('pointermove', (ev) => {
-                    if (polaroidFlipped) return;
-                    const rect = polaroidCard3D.getBoundingClientRect();
-                    const nx = ((ev.clientX - rect.left) / rect.width) - 0.5;
-                    const ny = ((ev.clientY - rect.top) / rect.height) - 0.5;
-                    tiltY = nx * 14;
-                    tiltX = -ny * 14;
-                    applyPolaroidTransform();
-                });
-                polaroidCard3D.addEventListener('pointerleave', () => {
-                    tiltX = 0;
-                    tiltY = 0;
-                    applyPolaroidTransform();
-                });
-            }
-
-            function togglePolaroidFlip(forceState) {
-                polaroidFlipped = typeof forceState === 'boolean' ? forceState : !polaroidFlipped;
+            function setPolaroidFlip(flipped) {
+                if (!polaroidCard) return;
+                isPolaroidFlipped = flipped;
                 triggerHapticFeedback('light');
-                if (polaroidCard3D) {
-                    polaroidCard3D.classList.toggle('is-flipped', polaroidFlipped);
+                if (isPolaroidFlipped) {
+                    polaroidCard.classList.add('is-flipped');
+                    if (polaroidFlipBtnLabel) polaroidFlipBtnLabel.textContent = 'Davanti';
+                } else {
+                    polaroidCard.classList.remove('is-flipped');
+                    if (polaroidFlipBtnLabel) polaroidFlipBtnLabel.textContent = 'Gira';
                 }
-                if (polaroidFlipBtnLabel) {
-                    polaroidFlipBtnLabel.textContent = polaroidFlipped ? 'Foto' : 'Gira';
-                }
-                applyPolaroidTransform();
             }
 
             if (polaroidFlipFrontBtn) {
                 polaroidFlipFrontBtn.addEventListener('click', (e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    togglePolaroidFlip();
+                    setPolaroidFlip(!isPolaroidFlipped);
                 });
             }
+
             if (polaroidFlipBtn) {
                 polaroidFlipBtn.addEventListener('click', (e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    togglePolaroidFlip(false);
+                    setPolaroidFlip(false);
                 });
             }
 
-            // C) Foglio piegato a palla -> apertura fluida della lettera
+            // Lettera piegata a palla -> apertura fluida sul foglio a righe
+            const openCrumpledPaperBtn = document.getElementById('openCrumpledPaperBtn');
             const paperBallStage = document.getElementById('paperBallStage');
             const letterSheetStage = document.getElementById('letterSheetStage');
-            const openCrumpledPaperBtn = document.getElementById('openCrumpledPaperBtn');
 
-            function resetLetterToPaperBall() {
-                if (paperBallStage) paperBallStage.classList.remove('is-hidden-ball');
-                if (letterSheetStage) letterSheetStage.classList.remove('is-unfolded');
-            }
-
-            function unfoldCrumpledLetter() {
-                if (!paperBallStage || !letterSheetStage) return;
-                triggerHapticFeedback('gift');
-                paperBallStage.classList.add('is-hidden-ball');
-                if (typeof spawnHeartBurst === 'function') spawnHeartBurst(10);
-                setTimeout(() => {
-                    letterSheetStage.classList.add('is-unfolded');
-                }, 140);
-            }
-
-            if (openCrumpledPaperBtn) {
+            if (openCrumpledPaperBtn && paperBallStage && letterSheetStage) {
                 openCrumpledPaperBtn.addEventListener('click', (e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    unfoldCrumpledLetter();
+                    triggerHapticFeedback('gift');
+                    paperBallStage.classList.add('is-hidden-ball');
+                    setTimeout(() => {
+                        letterSheetStage.classList.add('is-unfolded');
+                    }, 180);
                 });
             }
-
-            // Ogni volta che si apre il pacco della lettera, mostra prima la palla di carta piegata
-            const bottomGiftBtn = document.querySelector('[data-gift-dir="bottom"]');
-            if (bottomGiftBtn) {
-                bottomGiftBtn.addEventListener('click', () => {
-                    resetLetterToPaperBall();
-                });
-            }
-
-            // D) Parallasse 3D sugli sfondi decorativi
-            const parallaxLayers = document.querySelectorAll('.parallax-3d-layer');
-            window.addEventListener('pointermove', (ev) => {
-                if (!parallaxLayers.length) return;
-                const rx = (ev.clientX / Math.max(1, window.innerWidth)) - 0.5;
-                const ry = (ev.clientY / Math.max(1, window.innerHeight)) - 0.5;
-                parallaxLayers.forEach((layer, idx) => {
-                    const depth = idx === 0 ? 18 : 24;
-                    layer.style.transform = `translate3d(${(-rx * depth).toFixed(1)}px, ${(-ry * depth).toFixed(1)}px, 0) scale(1.04)`;
-                });
-            }, { passive: true });
         })();
-
-        // Avvio inizializzazione persistenza lettera e album fotografico
-        loadLetterFromGitHubOrStorage();
-        initAlbumData();
+    
     </script>
 
-    <!-- Registrazione Service Worker per funzionamento PWA -->
+    <!-- Registrazione Service Worker + Installazione PWA (Android & iPhone) -->
     <script>
+        let deferredPwaInstallPrompt = null;
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPwaInstallPrompt = e;
+            const sub = document.getElementById('pwaInstallSubtitle');
+            if (sub) sub.textContent = 'Pronta per l\'installazione diretta';
+        });
+
+        window.addEventListener('appinstalled', () => {
+            deferredPwaInstallPrompt = null;
+            const btn = document.getElementById('pwaInstallActionBtn');
+            const sub = document.getElementById('pwaInstallSubtitle');
+            if (btn) btn.textContent = 'Installata ✓';
+            if (sub) sub.textContent = 'La trovi sulla schermata Home';
+            if (typeof showToast === 'function') showToast('App installata sulla Home!');
+        });
+
+        (function initPwaInstallButton() {
+            const installBtn = document.getElementById('pwaInstallActionBtn');
+            const helpBox = document.getElementById('pwaInstallHelpBox');
+            const sub = document.getElementById('pwaInstallSubtitle');
+            if (!installBtn) return;
+
+            const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+            if (isStandalone) {
+                installBtn.textContent = 'Installata ✓';
+                if (sub) sub.textContent = 'Stai già usando l\'app installata';
+            }
+
+            installBtn.addEventListener('click', async () => {
+                if (typeof triggerHapticFeedback === 'function') triggerHapticFeedback('gift');
+
+                if (deferredPwaInstallPrompt) {
+                    deferredPwaInstallPrompt.prompt();
+                    const choice = await deferredPwaInstallPrompt.userChoice;
+                    if (choice && choice.outcome === 'accepted') {
+                        installBtn.textContent = 'Installata ✓';
+                        if (sub) sub.textContent = 'La trovi sulla schermata Home';
+                        if (helpBox) helpBox.classList.add('hidden');
+                    }
+                    deferredPwaInstallPrompt = null;
+                    return;
+                }
+
+                const ua = navigator.userAgent || '';
+                const isIos = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+                if (helpBox) {
+                    helpBox.classList.remove('hidden');
+                    if (isIos) {
+                        helpBox.innerHTML = '<i class="fa-solid fa-arrow-up-from-bracket text-[#9E0B3D] mr-1"></i> Su iPhone tocca <strong>Condividi</strong> in basso e poi <strong>Aggiungi alla schermata Home</strong>.';
+                    } else {
+                        helpBox.innerHTML = '<i class="fa-solid fa-mobile-screen-button text-[#9E0B3D] mr-1"></i> Se il pop-up non appare subito, apri il menu del browser e seleziona <strong>Aggiungi a schermata Home</strong> / <strong>Installa app</strong>.';
+                    }
+                }
+            });
+        })();
+
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('./sw.js', { scope: './' })
