@@ -1480,6 +1480,522 @@
             color: var(--ink-color);
         }
 
+        /* =====================================================================
+           SEZIONE WIDGETS NELLA HOME (ISPIRATA ALLE FOTO ALLEGATE)
+           ===================================================================== */
+        .widgets-home-section {
+            width: 100%;
+            max-width: 368px;
+            margin-top: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .widgets-home-section.is-hidden-widgets {
+            display: none;
+        }
+
+        .widgets-header-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 2px;
+        }
+
+        .widgets-section-title {
+            font-size: 1.05rem;
+            font-weight: 800;
+            letter-spacing: -0.015em;
+            color: var(--ink-color);
+        }
+
+        .widgets-customize-link {
+            border: none;
+            background: transparent;
+            color: var(--ink-color);
+            font-size: 0.92rem;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            padding: 4px 6px;
+            border-radius: 9999px;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        .widgets-customize-link:active {
+            opacity: 0.7;
+            transform: scale(0.95);
+        }
+
+        /* Banner permessi se non ancora abilitati nelle impostazioni */
+        .widgets-permission-bar {
+            border-radius: 20px;
+            padding: 10px 13px;
+            background: rgba(255, 255, 255, 0.76);
+            border: 1.5px solid color-mix(in srgb, var(--secondary-color) 38%, #FFFFFF);
+            box-shadow: 0 6px 16px color-mix(in srgb, var(--secondary-color) 14%, transparent);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .widgets-permission-bar.is-hidden {
+            display: none;
+        }
+
+        .widgets-permission-copy {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
+        }
+
+        .widgets-permission-title {
+            font-size: 0.78rem;
+            font-weight: 800;
+            color: var(--ink-color);
+        }
+
+        .widgets-permission-sub {
+            font-size: 0.69rem;
+            font-weight: 600;
+            line-height: 1.28;
+            color: var(--ink-soft);
+        }
+
+        .widgets-permission-btn {
+            height: 32px;
+            padding: 0 12px;
+            border-radius: 9999px;
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            background: var(--secondary-color);
+            color: #FFFFFF;
+            font-size: 0.72rem;
+            font-weight: 800;
+            cursor: pointer;
+            flex-shrink: 0;
+            box-shadow: 0 4px 10px color-mix(in srgb, var(--secondary-color) 28%, transparent);
+        }
+
+        .widgets-permission-btn:active {
+            transform: scale(0.94);
+        }
+
+        /* Carosello orizzontale delle card widget */
+        .widgets-carousel {
+            width: 100%;
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            overflow-x: auto;
+            padding: 2px 2px 6px;
+            scroll-snap-type: x mandatory;
+            scrollbar-width: none;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .widgets-carousel::-webkit-scrollbar {
+            display: none;
+        }
+
+        .widget-item-col {
+            width: 158px;
+            flex-shrink: 0;
+            scroll-snap-align: start;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            cursor: pointer;
+        }
+
+        .widget-square-card {
+            position: relative;
+            width: 158px;
+            height: 158px;
+            border-radius: 30px;
+            overflow: hidden;
+            border: 1.5px solid color-mix(in srgb, var(--secondary-color) 38%, rgba(255, 255, 255, 0.9));
+            box-shadow: 0 10px 22px color-mix(in srgb, var(--secondary-color) 18%, rgba(0, 0, 0, 0.12));
+            transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .widget-item-col:active .widget-square-card {
+            transform: scale(0.96);
+        }
+
+        /* Widget 1: DAYS TOGETHER */
+        .widget-card-days {
+            background:
+                radial-gradient(circle at 50% 34%, color-mix(in srgb, var(--primary-color) 52%, rgba(28, 18, 24, 0.72)) 0%, rgba(24, 16, 22, 0.92) 100%);
+            padding: 14px 10px 12px;
+            justify-content: space-between;
+            color: #FFFFFF;
+        }
+
+        .widget-card-days-bg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0.34;
+            filter: blur(4px) scale(1.08);
+            pointer-events: none;
+        }
+
+        .widget-duo-avatars {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 2px;
+        }
+
+        .widget-mini-circle {
+            width: 52px;
+            height: 52px;
+            border-radius: 9999px;
+            border: 2.5px solid #FFFFFF;
+            overflow: hidden;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.95), color-mix(in srgb, var(--primary-color) 55%, #FFFFFF));
+            color: var(--ink-color);
+            font-size: 1.05rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+        }
+
+        .widget-mini-circle.is-left {
+            margin-right: -6px;
+            z-index: 2;
+        }
+
+        .widget-mini-circle.is-right {
+            margin-left: -6px;
+            z-index: 1;
+        }
+
+        .widget-mini-circle img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: none;
+        }
+
+        .widget-mini-circle img.has-photo {
+            display: block;
+        }
+
+        .widget-days-text-block {
+            position: relative;
+            z-index: 2;
+            text-align: center;
+            line-height: 1.08;
+        }
+
+        .widget-days-main-line {
+            font-size: 1.18rem;
+            font-weight: 900;
+            letter-spacing: -0.02em;
+            color: #FFFFFF;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+        }
+
+        .widget-days-sub-line {
+            font-size: 1.02rem;
+            font-weight: 800;
+            color: rgba(255, 255, 255, 0.94);
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+        }
+
+        /* Widget 2: LIVE DISTANCE */
+        .widget-card-distance {
+            background-color: #243C44;
+            background-image:
+                radial-gradient(circle at 24% 28%, rgba(76, 134, 146, 0.36) 0%, transparent 48%),
+                repeating-linear-gradient(28deg, rgba(163, 212, 220, 0.14) 0px, rgba(163, 212, 220, 0.14) 1px, transparent 1px, transparent 22px),
+                repeating-linear-gradient(-58deg, rgba(163, 212, 220, 0.12) 0px, rgba(163, 212, 220, 0.12) 1px, transparent 1px, transparent 26px),
+                linear-gradient(155deg, #2B4852 0%, #1C3138 100%);
+            padding: 13px 10px 14px;
+            justify-content: space-between;
+        }
+
+        .widget-distance-pill {
+            position: relative;
+            z-index: 2;
+            padding: 5px 13px;
+            border-radius: 9999px;
+            background: #FFFFFF;
+            color: #16181D;
+            font-size: 0.78rem;
+            font-weight: 900;
+            letter-spacing: -0.01em;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+            max-width: 138px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* Widget 3: CANVAS */
+        .widget-card-canvas {
+            background: #2D3139;
+            padding: 8px;
+        }
+
+        .widget-canvas-preview {
+            width: 100%;
+            height: 100%;
+            border-radius: 22px;
+            display: block;
+        }
+
+        .widget-canvas-hint-tag {
+            position: absolute;
+            bottom: 9px;
+            right: 10px;
+            padding: 2px 7px;
+            border-radius: 9999px;
+            background: rgba(255, 255, 255, 0.14);
+            color: rgba(255, 255, 255, 0.86);
+            font-size: 0.62rem;
+            font-weight: 700;
+            pointer-events: none;
+        }
+
+        .widget-meta-kicker {
+            font-size: 0.67rem;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--ink-soft);
+            padding-left: 2px;
+            margin-top: 2px;
+        }
+
+        .widget-meta-desc {
+            font-size: 0.94rem;
+            line-height: 1.22;
+            font-weight: 800;
+            color: var(--ink-color);
+            padding-left: 2px;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        /* Vignetta grande per Customize Widget (struttura pronta per il prossimo step) */
+        .widget-customize-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 120;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: calc(1rem + env(safe-area-inset-top, 0px)) 0.85rem calc(1rem + env(safe-area-inset-bottom, 0px));
+            background: rgba(34, 10, 20, 0.42);
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition: opacity 0.26s ease, visibility 0.26s ease;
+        }
+
+        .widget-customize-modal.is-open {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+        }
+
+        .widget-customize-card {
+            width: 100%;
+            max-width: 404px;
+            min-height: min(78dvh, 620px);
+            max-height: min(88dvh, 720px);
+            border-radius: 32px;
+            padding: 18px 16px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 14px;
+            overflow-y: auto;
+            transform: translateY(20px) scale(0.96);
+            transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+
+            background: linear-gradient(
+                165deg,
+                rgba(255, 255, 255, 0.92) 0%,
+                color-mix(in srgb, var(--primary-color) 42%, rgba(255, 255, 255, 0.78)) 56%,
+                color-mix(in srgb, var(--bg-pink) 88%, #FFFFFF) 100%
+            );
+            backdrop-filter: blur(28px) saturate(200%);
+            -webkit-backdrop-filter: blur(28px) saturate(200%);
+            border-top: 1.5px solid rgba(255, 255, 255, 0.98);
+            border-left: 1px solid rgba(255, 255, 255, 0.84);
+            border-right: 1px solid color-mix(in srgb, var(--secondary-color) 42%, rgba(255, 255, 255, 0.62));
+            border-bottom: 1.5px solid color-mix(in srgb, var(--secondary-color) 50%, rgba(255, 255, 255, 0.52));
+            box-shadow:
+                0 22px 48px color-mix(in srgb, var(--secondary-color) 28%, transparent),
+                inset 0 1.5px 2px rgba(255, 255, 255, 1);
+        }
+
+        .widget-customize-modal.is-open .widget-customize-card {
+            transform: translateY(0) scale(1);
+        }
+
+        .widget-customize-placeholder-box {
+            flex: 1;
+            border-radius: 24px;
+            padding: 20px 16px;
+            background: rgba(255, 255, 255, 0.66);
+            border: 1.5px dashed color-mix(in srgb, var(--secondary-color) 42%, rgba(255, 255, 255, 0.9));
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            gap: 10px;
+            color: var(--ink-color);
+        }
+
+        /* Modale lavagnetta rapida per il widget Canvas */
+        .widget-doodle-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 121;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            background: rgba(34, 10, 20, 0.44);
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition: opacity 0.24s ease, visibility 0.24s ease;
+        }
+
+        .widget-doodle-modal.is-open {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+        }
+
+        .widget-doodle-card {
+            width: 100%;
+            max-width: 356px;
+            border-radius: 28px;
+            padding: 16px;
+            background: linear-gradient(
+                165deg,
+                rgba(255, 255, 255, 0.92) 0%,
+                color-mix(in srgb, var(--primary-color) 38%, rgba(255, 255, 255, 0.78)) 100%
+            );
+            backdrop-filter: blur(26px) saturate(200%);
+            -webkit-backdrop-filter: blur(26px) saturate(200%);
+            border: 1.5px solid rgba(255, 255, 255, 0.96);
+            box-shadow: 0 20px 44px color-mix(in srgb, var(--secondary-color) 28%, transparent);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .widget-doodle-board {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            border-radius: 24px;
+            background: #2D3139;
+            touch-action: none;
+            cursor: crosshair;
+            display: block;
+        }
+
+        .widget-doodle-actions {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        /* Sezione permessi nel cassetto Profilo / Impostazioni */
+        .profile-permissions-card {
+            width: 100%;
+            margin-top: 8px;
+            border-radius: 22px;
+            padding: 12px 13px;
+            background: rgba(255, 255, 255, 0.64);
+            border: 1px solid rgba(255, 255, 255, 0.92);
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+            text-align: left;
+        }
+
+        .profile-permissions-heading {
+            font-size: 0.78rem;
+            font-weight: 800;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+            color: var(--ink-color);
+        }
+
+        .permission-setting-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .permission-setting-info {
+            display: flex;
+            flex-direction: column;
+            gap: 1px;
+            min-width: 0;
+        }
+
+        .permission-setting-name {
+            font-size: 0.82rem;
+            font-weight: 800;
+            color: var(--ink-color);
+        }
+
+        .permission-setting-status {
+            font-size: 0.69rem;
+            font-weight: 600;
+            color: var(--ink-soft);
+        }
+
+        .permission-toggle-pill {
+            height: 30px;
+            padding: 0 11px;
+            border-radius: 9999px;
+            border: 1px solid color-mix(in srgb, var(--secondary-color) 42%, rgba(255, 255, 255, 0.95));
+            background: rgba(255, 255, 255, 0.86);
+            color: var(--ink-color);
+            font-size: 0.72rem;
+            font-weight: 800;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .permission-toggle-pill.is-enabled {
+            background: var(--secondary-color);
+            color: #FFFFFF;
+            border-color: rgba(255, 255, 255, 0.85);
+        }
+
         /* Pagina a grandezza della chat con tutte le note salvate */
         .notes-archive-modal {
             position: fixed;
@@ -2315,6 +2831,12 @@
             flex-direction: column;
             justify-content: space-between;
             touch-action: pan-y;
+            overflow-y: auto;
+            scrollbar-width: none;
+        }
+
+        .profile-drawer-panel::-webkit-scrollbar {
+            display: none;
         }
 
         .profile-drawer-panel.is-open {
@@ -3108,6 +3630,81 @@
                     </button>
                 </div>
             </section>
+
+            <!-- Sezione Widgets sotto Note & Promemoria -->
+            <section id="widgetsHomeSection" class="widgets-home-section" aria-labelledby="widgetsSectionTitle">
+                <div class="widgets-header-row">
+                    <h2 id="widgetsSectionTitle" class="widgets-section-title">Widgets</h2>
+                    <button type="button" id="openWidgetsCustomizeBtn" class="widgets-customize-link" aria-label="Personalizza i widget">
+                        <span>Customize</span>
+                        <span aria-hidden="true">&rsaquo;</span>
+                    </button>
+                </div>
+
+                <!-- Avviso permessi nelle impostazioni per far funzionare i widget -->
+                <div id="widgetsPermissionBar" class="widgets-permission-bar">
+                    <div class="widgets-permission-copy">
+                        <span class="widgets-permission-title">Attiva i permessi nelle impostazioni</span>
+                        <span id="widgetsPermissionSub" class="widgets-permission-sub">Abilita Posizione e Notifiche per Live Distance e widget attivi.</span>
+                    </div>
+                    <button type="button" id="enableWidgetsPermissionsBtn" class="widgets-permission-btn">Abilita</button>
+                </div>
+
+                <!-- Carosello dei 3 widget -->
+                <div class="widgets-carousel" role="list">
+                    <!-- 1. DAYS TOGETHER -->
+                    <article id="widgetCardDaysItem" class="widget-item-col" role="listitem">
+                        <div class="widget-square-card widget-card-days">
+                            <img id="widgetDaysBgImg" class="widget-card-days-bg" alt="">
+                            <div class="widget-duo-avatars">
+                                <div class="widget-mini-circle is-left">
+                                    <img id="widgetDaysImgEmma" alt="Emma">
+                                    <span id="widgetDaysInitEmma">E</span>
+                                </div>
+                                <div class="widget-mini-circle is-right">
+                                    <img id="widgetDaysImgAndrea" alt="Andrea">
+                                    <span id="widgetDaysInitAndrea">A</span>
+                                </div>
+                            </div>
+                            <div class="widget-days-text-block">
+                                <div id="widgetDaysNumberText" class="widget-days-main-line">0 days</div>
+                                <div class="widget-days-sub-line">together</div>
+                            </div>
+                        </div>
+                        <span class="widget-meta-kicker">DAYS TOGETHER</span>
+                        <p class="widget-meta-desc">Count your days together</p>
+                    </article>
+
+                    <!-- 2. LIVE DISTANCE -->
+                    <article id="widgetCardDistanceItem" class="widget-item-col" role="listitem">
+                        <div class="widget-square-card widget-card-distance">
+                            <div id="widgetDistancePill" class="widget-distance-pill">Attiva posizione</div>
+                            <div class="widget-duo-avatars">
+                                <div class="widget-mini-circle is-left">
+                                    <img id="widgetDistImgEmma" alt="Emma">
+                                    <span id="widgetDistInitEmma">E</span>
+                                </div>
+                                <div class="widget-mini-circle is-right">
+                                    <img id="widgetDistImgAndrea" alt="Andrea">
+                                    <span id="widgetDistInitAndrea">A</span>
+                                </div>
+                            </div>
+                        </div>
+                        <span class="widget-meta-kicker">LIVE DISTANCE</span>
+                        <p class="widget-meta-desc">Track your distance live</p>
+                    </article>
+
+                    <!-- 3. CANVAS -->
+                    <article id="widgetCardCanvasItem" class="widget-item-col" role="listitem">
+                        <div class="widget-square-card widget-card-canvas">
+                            <canvas id="widgetCanvasPreview" class="widget-canvas-preview" width="280" height="280"></canvas>
+                            <span class="widget-canvas-hint-tag">Disegna</span>
+                        </div>
+                        <span class="widget-meta-kicker">CANVAS</span>
+                        <p class="widget-meta-desc">Send a little doodle</p>
+                    </article>
+                </div>
+            </section>
         </section>
 
         <section id="appPage1" class="app-screen-page" data-page="1" aria-label="Carte"></section>
@@ -3249,6 +3846,43 @@
         </div>
     </div>
 
+    <!-- Vignetta grande per Customize Widgets (pronta da personalizzare al prossimo step) -->
+    <div id="widgetCustomizeModal" class="widget-customize-modal" role="dialog" aria-modal="true" aria-labelledby="widgetCustomizeTitle">
+        <div class="widget-customize-card">
+            <div class="vignette-header">
+                <h2 id="widgetCustomizeTitle" class="vignette-title">Customize Widgets</h2>
+                <button type="button" id="closeWidgetCustomizeBtn" class="vignette-close-btn" aria-label="Chiudi Customize Widgets">✕</button>
+            </div>
+
+            <div class="widget-customize-placeholder-box">
+                <span style="font-size:1.75rem;">✨</span>
+                <strong style="font-size:1.05rem;">Area personalizzazione widget</strong>
+                <p style="font-size:0.84rem;line-height:1.4;color:var(--ink-soft);">
+                    Qui personalizzeremo sfondo, stile, testo e opzioni dei widget <strong>Days Together</strong>, <strong>Live Distance</strong> e <strong>Canvas</strong>.
+                </p>
+            </div>
+
+            <button type="button" id="doneWidgetCustomizeBtn" class="vignette-done-btn">Chiudi</button>
+        </div>
+    </div>
+
+    <!-- Modale lavagnetta Doodle per il widget Canvas -->
+    <div id="widgetDoodleModal" class="widget-doodle-modal" role="dialog" aria-modal="true" aria-labelledby="widgetDoodleTitle">
+        <div class="widget-doodle-card">
+            <div class="vignette-header">
+                <h2 id="widgetDoodleTitle" class="vignette-title">Canvas Doodle</h2>
+                <button type="button" id="closeWidgetDoodleBtn" class="vignette-close-btn" aria-label="Chiudi lavagnetta">✕</button>
+            </div>
+
+            <canvas id="widgetDoodleBoard" class="widget-doodle-board" width="320" height="320"></canvas>
+
+            <div class="widget-doodle-actions">
+                <button type="button" id="clearWidgetDoodleBtn" class="bw-choice-btn" style="padding:0 14px;">Cancella</button>
+                <button type="button" id="saveWidgetDoodleBtn" class="popover-save-btn">Salva nel widget</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Pagina a grandezza della chat con tutte le note salvate -->
     <div id="notesArchiveModal" class="notes-archive-modal" role="dialog" aria-modal="true" aria-labelledby="notesArchiveTitle">
         <div class="notes-archive-sheet">
@@ -3306,10 +3940,31 @@
                     <span class="color-swatch-dot" aria-hidden="true"></span>
                     <span>Colore app</span>
                 </button>
+
+                <!-- Sezione Permessi Widget nelle impostazioni del profilo -->
+                <div class="profile-permissions-card" aria-label="Permessi Widget">
+                    <span class="profile-permissions-heading">Permessi Widget</span>
+
+                    <div class="permission-setting-row">
+                        <div class="permission-setting-info">
+                            <span class="permission-setting-name">Posizione (Live Distance)</span>
+                            <span id="settingLocationStatus" class="permission-setting-status">Non attiva</span>
+                        </div>
+                        <button type="button" id="settingToggleLocationBtn" class="permission-toggle-pill">Attiva</button>
+                    </div>
+
+                    <div class="permission-setting-row">
+                        <div class="permission-setting-info">
+                            <span class="permission-setting-name">Notifiche e aggiornamenti</span>
+                            <span id="settingNotifStatus" class="permission-setting-status">Non attive</span>
+                        </div>
+                        <button type="button" id="settingToggleNotifBtn" class="permission-toggle-pill">Attiva</button>
+                    </div>
+                </div>
             </div>
         </div>
 
-        <div style="display:flex;flex-direction:column;align-items:center;gap:10px;">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:14px;">
             <button type="button" id="switchUserBtn" class="bw-choice-btn" style="padding:0 16px;height:36px;font-size:0.78rem;">Cambia profilo (esci)</button>
             <p class="profile-swipe-caption">Trascina verso sinistra per chiudere</p>
         </div>
@@ -3425,7 +4080,11 @@
             streakHistoryMap: 'loveApp_streakHistoryMap_v1',
             primaryColor: 'loveApp_primaryColor_v1',
             secondaryColor: 'loveApp_secondaryColor_v1',
-            inkMode: 'loveApp_inkMode_v1'
+            inkMode: 'loveApp_inkMode_v1',
+            widgetLocationPrefix: 'loveApp_widgetLocation_v1_',
+            widgetLocationPerm: 'loveApp_widgetLocationPerm_v1',
+            widgetNotifPerm: 'loveApp_widgetNotifPerm_v1',
+            widgetCanvasData: 'loveApp_widgetCanvasDoodle_v1'
         };
 
         const THOUGHT_PREVIEW_MAX_CHARS = 24;
@@ -4165,10 +4824,12 @@
             if (!hasLoggedUser) {
                 dailySparkSection.classList.add('is-hidden-spark');
                 if (typeof renderNotesSection === 'function') renderNotesSection();
+                if (typeof renderWidgetsSection === 'function') renderWidgetsSection();
                 return;
             }
             dailySparkSection.classList.remove('is-hidden-spark');
             if (typeof renderNotesSection === 'function') renderNotesSection();
+            if (typeof renderWidgetsSection === 'function') renderWidgetsSection();
 
             const today = getDateKeyOffset(0);
             const q = getAiQuestionForDate(today);
@@ -4335,6 +4996,10 @@
                 sparkMiniImgAndrea.removeAttribute('src');
                 sparkMiniImgAndrea.classList.remove('has-photo');
                 sparkMiniInitialAndrea.style.display = '';
+            }
+
+            if (typeof syncWidgetAvatars === 'function') {
+                syncWidgetAvatars();
             }
         }
 
@@ -4776,427 +5441,78 @@
             if (!hasLoggedUser) return;
             thoughtTextInput.value = getActiveTodayThought(currentUser);
             thoughtEditorPopover.classList.add('is-open');
-            setTimeout(() => {
-                thoughtTextInput.focus();
-                thoughtTextInput.setSelectionRange(thoughtTextInput.value.length, thoughtTextInput.value.length);
-            }, 60);
+            setTimeout(() => thoughtTextInput.focus(), 60);
             softVibrate(12);
         }
 
         thoughtBubbleEmma.addEventListener('click', (e) => {
+            if (e.target === thoughtMoreEmma) return;
             e.stopPropagation();
-            if (!hasLoggedUser) return;
+            const fullEmma = getActiveTodayThought('Emma');
             if (currentUser === 'Emma') {
-                openThoughtEditor();
-            } else {
-                openFullThoughtModal('Emma', getActiveTodayThought('Emma'));
+                if (fullEmma) {
+                    openFullThoughtModal('Emma', fullEmma);
+                } else {
+                    openThoughtEditor();
+                }
+            } else if (fullEmma) {
+                openFullThoughtModal('Emma', fullEmma);
             }
         });
 
         thoughtBubbleAndrea.addEventListener('click', (e) => {
+            if (e.target === thoughtMoreAndrea) return;
             e.stopPropagation();
-            if (!hasLoggedUser) return;
+            const fullAndrea = getActiveTodayThought('Andrea');
             if (currentUser === 'Andrea') {
-                openThoughtEditor();
-            } else {
-                openFullThoughtModal('Andrea', getActiveTodayThought('Andrea'));
+                if (fullAndrea) {
+                    openFullThoughtModal('Andrea', fullAndrea);
+                } else {
+                    openThoughtEditor();
+                }
+            } else if (fullAndrea) {
+                openFullThoughtModal('Andrea', fullAndrea);
             }
         });
 
-        thoughtEditorPopover.addEventListener('click', (e) => {
-            e.stopPropagation();
-        });
-
-        saveThoughtBtn.addEventListener('click', () => {
+        function saveUserThought() {
             if (!hasLoggedUser) return;
             const cleanText = thoughtTextInput.value.trim();
             const today = getDateKeyOffset(0);
 
-            if (!cleanText) {
-                localStorage.removeItem(STORAGE_KEYS.thoughtTextPrefix + currentUser);
-                localStorage.removeItem(STORAGE_KEYS.thoughtDatePrefix + currentUser);
-            } else {
+            if (cleanText.length > 0) {
                 localStorage.setItem(STORAGE_KEYS.thoughtTextPrefix + currentUser, cleanText);
                 localStorage.setItem(STORAGE_KEYS.thoughtDatePrefix + currentUser, today);
+            } else {
+                localStorage.removeItem(STORAGE_KEYS.thoughtTextPrefix + currentUser);
+                localStorage.removeItem(STORAGE_KEYS.thoughtDatePrefix + currentUser);
             }
 
-            renderThoughtsAndVisibility();
-            evaluateStreakIntegrity(Boolean(cleanText));
             thoughtEditorPopover.classList.remove('is-open');
-            softVibrate(20);
+            renderThoughtsAndVisibility();
+            evaluateStreakIntegrity(true);
+            softVibrate(18);
+        }
+
+        saveThoughtBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            saveUserThought();
         });
 
         thoughtTextInput.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
                 e.preventDefault();
-                saveThoughtBtn.click();
+                saveUserThought();
             }
         });
 
         // =====================================================================
-        // PRIMO ACCESSO E BLOCCO PERSONAGGIO GIÀ PRESO (NESSUN DOPPIONE)
-        // =====================================================================
-        const TAKEN_USERS_KEY = 'loveApp_takenUsers_v1';
-        const switchUserBtn = document.getElementById('switchUserBtn');
-
-        function getTakenUsersList() {
-            try {
-                const raw = localStorage.getItem(TAKEN_USERS_KEY);
-                const parsed = raw ? JSON.parse(raw) : [];
-                return Array.isArray(parsed) ? parsed : [];
-            } catch (e) {
-                return [];
-            }
-        }
-
-        function setTakenUsersList(list) {
-            try {
-                const unique = Array.from(new Set(list.filter((u) => u === 'Emma' || u === 'Andrea')));
-                localStorage.setItem(TAKEN_USERS_KEY, JSON.stringify(unique));
-            } catch (e) {}
-        }
-
-        function syncWhoButtonsAvailability() {
-            const taken = getTakenUsersList();
-            whoChoiceBtns.forEach((btn) => {
-                const userName = btn.getAttribute('data-user');
-                const isTaken = taken.includes(userName);
-                btn.classList.toggle('is-taken', isTaken);
-                btn.disabled = isTaken;
-                btn.setAttribute('aria-disabled', isTaken ? 'true' : 'false');
-            });
-        }
-
-        function applyUserIdentity(userName) {
-            currentUser = (userName === 'Andrea') ? 'Andrea' : 'Emma';
-            hasLoggedUser = true;
-            localStorage.setItem(STORAGE_KEYS.selectedUser, currentUser);
-
-            const taken = getTakenUsersList();
-            if (!taken.includes(currentUser)) {
-                taken.push(currentUser);
-                setTakenUsersList(taken);
-            }
-            syncWhoButtonsAvailability();
-
-            profileDisplayName.textContent = currentUser;
-            loadProfilePhotoForUser(currentUser);
-            renderCoupleAvatars();
-            renderThoughtsAndVisibility();
-            evaluateStreakIntegrity(false);
-        }
-
-        function initWelcomeGate() {
-            syncWhoButtonsAvailability();
-            const savedUser = localStorage.getItem(STORAGE_KEYS.selectedUser);
-            if (savedUser === 'Emma' || savedUser === 'Andrea') {
-                applyUserIdentity(savedUser);
-                welcomeGate.classList.add('is-dismissed');
-            } else {
-                hasLoggedUser = false;
-                profileDisplayName.textContent = 'Emma';
-                renderCoupleAvatars();
-                renderThoughtsAndVisibility();
-                evaluateStreakIntegrity(false);
-            }
-        }
-
-        whoChoiceBtns.forEach((btn) => {
-            btn.addEventListener('click', () => {
-                const chosen = btn.getAttribute('data-user');
-                const taken = getTakenUsersList();
-                if (taken.includes(chosen)) {
-                    syncWhoButtonsAvailability();
-                    return;
-                }
-                btn.classList.add('is-picked');
-                softVibrate(20);
-                applyUserIdentity(chosen);
-
-                setTimeout(() => {
-                    welcomeGate.classList.add('is-dismissed');
-                }, 140);
-            });
-        });
-
-        if (switchUserBtn) {
-            switchUserBtn.addEventListener('click', () => {
-                const taken = getTakenUsersList().filter((u) => u !== currentUser);
-                setTakenUsersList(taken);
-                localStorage.removeItem(STORAGE_KEYS.selectedUser);
-                hasLoggedUser = false;
-                closeProfileDrawer();
-                whoChoiceBtns.forEach((b) => b.classList.remove('is-picked'));
-                syncWhoButtonsAvailability();
-                welcomeGate.classList.remove('is-dismissed');
-                renderThoughtsAndVisibility();
-                softVibrate(15);
-            });
-        }
-
-        window.addEventListener('storage', (e) => {
-            if (e.key === TAKEN_USERS_KEY) {
-                syncWhoButtonsAvailability();
-            }
-            if (e.key && (
-                e.key.startsWith(STORAGE_KEYS.thoughtTextPrefix) ||
-                e.key.startsWith(STORAGE_KEYS.thoughtDatePrefix) ||
-                e.key.startsWith(STORAGE_KEYS.thoughtReactionsPrefix) ||
-                e.key.startsWith(STORAGE_KEYS.sparkMessagesPrefix)
-            )) {
-                renderThoughtsAndVisibility();
-                if (fullThoughtModal.classList.contains('is-open')) {
-                    renderModalThoughtReactions(activeReactionTargetAuthor);
-                }
-                renderDailySparkCard();
-                if (sparkChatModal.classList.contains('is-open')) {
-                    renderSparkChatMessages();
-                }
-                evaluateStreakIntegrity(false);
-            }
-        });
-
-        // =====================================================================
-        // GIORNI DI FIDANZAMENTO + POPOVER CALENDARIO
-        // =====================================================================
-        function calculateDaysSince(dateStr) {
-            if (!dateStr) return 0;
-            const parts = dateStr.split('-');
-            if (parts.length !== 3) return 0;
-            const year = parseInt(parts[0], 10);
-            const month = parseInt(parts[1], 10) - 1;
-            const day = parseInt(parts[2], 10);
-
-            const startUtc = Date.UTC(year, month, day);
-            const now = new Date();
-            const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-
-            const diffDays = Math.floor((todayUtc - startUtc) / 86400000);
-            return diffDays > 0 ? diffDays : 0;
-        }
-
-        function refreshAnniversaryDisplay() {
-            const savedDate = localStorage.getItem(STORAGE_KEYS.anniversaryDate) || '';
-            anniversaryDateInput.value = savedDate;
-            anniversaryDaysCount.textContent = String(calculateDaysSince(savedDate));
-        }
-
-        function toggleAnniversaryPopover(forceState) {
-            const shouldOpen = typeof forceState === 'boolean'
-                ? forceState
-                : !anniversaryPopover.classList.contains('is-open');
-            anniversaryPopover.classList.toggle('is-open', shouldOpen);
-            anniversaryBtn.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
-            softVibrate(12);
-        }
-
-        anniversaryBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            toggleAnniversaryPopover();
-        });
-
-        saveAnniversaryBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const chosenDate = anniversaryDateInput.value;
-            if (chosenDate) {
-                localStorage.setItem(STORAGE_KEYS.anniversaryDate, chosenDate);
-            } else {
-                localStorage.removeItem(STORAGE_KEYS.anniversaryDate);
-            }
-            refreshAnniversaryDisplay();
-            toggleAnniversaryPopover(false);
-            softVibrate(18);
-        });
-
-        anniversaryPopover.addEventListener('click', (e) => {
-            e.stopPropagation();
-        });
-
-        document.addEventListener('click', () => {
-            if (anniversaryPopover.classList.contains('is-open')) {
-                toggleAnniversaryPopover(false);
-            }
-            if (thoughtEditorPopover.classList.contains('is-open')) {
-                thoughtEditorPopover.classList.remove('is-open');
-            }
-        });
-
-        // =====================================================================
-        // FINESTRA PROFILO DA SINISTRA CON CHIUSURA FLUIDA
-        // =====================================================================
-        let isDrawerOpen = false;
-        let dragStartX = 0;
-        let currentDragX = 0;
-        let isDraggingDrawer = false;
-
-        function openProfileDrawer() {
-            isDrawerOpen = true;
-            profileDrawerPanel.classList.remove('is-dragging');
-            profileDrawerBackdrop.classList.remove('is-dragging');
-            profileDrawerPanel.style.transform = '';
-            profileDrawerBackdrop.style.opacity = '';
-            profileDrawerBackdrop.classList.add('is-open');
-            requestAnimationFrame(() => {
-                profileDrawerPanel.classList.add('is-open');
-            });
-            softVibrate(15);
-        }
-
-        function closeProfileDrawer() {
-            isDrawerOpen = false;
-            isDraggingDrawer = false;
-            profileDrawerPanel.classList.remove('is-dragging');
-            profileDrawerBackdrop.classList.remove('is-dragging');
-            profileDrawerPanel.style.transform = '';
-            profileDrawerBackdrop.style.opacity = '';
-            profileDrawerPanel.classList.remove('is-open');
-            profileDrawerBackdrop.classList.remove('is-open');
-            softVibrate(12);
-        }
-
-        openProfileBtn.addEventListener('click', openProfileDrawer);
-        closeProfileBtn.addEventListener('click', closeProfileDrawer);
-        profileDrawerBackdrop.addEventListener('click', closeProfileDrawer);
-
-        profileDrawerPanel.addEventListener('touchstart', (e) => {
-            if (!isDrawerOpen || !e.touches || e.touches.length === 0) return;
-            dragStartX = e.touches[0].clientX;
-            currentDragX = dragStartX;
-            isDraggingDrawer = true;
-            profileDrawerPanel.classList.add('is-dragging');
-            profileDrawerBackdrop.classList.add('is-dragging');
-        }, { passive: true });
-
-        profileDrawerPanel.addEventListener('touchmove', (e) => {
-            if (!isDraggingDrawer || !e.touches || e.touches.length === 0) return;
-            currentDragX = e.touches[0].clientX;
-            const deltaX = Math.min(0, currentDragX - dragStartX);
-            const panelWidth = profileDrawerPanel.offsetWidth || 300;
-            const progress = Math.max(0, 1 + (deltaX / panelWidth));
-
-            profileDrawerPanel.style.transform = `translate3d(${deltaX}px, 0, 0)`;
-            profileDrawerBackdrop.style.opacity = String(progress);
-        }, { passive: true });
-
-        profileDrawerPanel.addEventListener('touchend', () => {
-            if (!isDraggingDrawer) return;
-            isDraggingDrawer = false;
-            const deltaX = currentDragX - dragStartX;
-            const panelWidth = profileDrawerPanel.offsetWidth || 300;
-
-            profileDrawerPanel.classList.remove('is-dragging');
-            profileDrawerBackdrop.classList.remove('is-dragging');
-
-            if (deltaX < -panelWidth * 0.28) {
-                closeProfileDrawer();
-            } else {
-                requestAnimationFrame(() => {
-                    profileDrawerPanel.style.transform = 'translate3d(0, 0, 0)';
-                    profileDrawerBackdrop.style.opacity = '1';
-                });
-            }
-        });
-
-        function loadProfilePhotoForUser(userName) {
-            const photoData = localStorage.getItem(STORAGE_KEYS.profilePhotoPrefix + userName);
-            if (photoData) {
-                profileAvatarImg.src = photoData;
-                profileAvatarImg.classList.add('has-photo');
-                profileAvatarPlaceholder.classList.add('is-hidden');
-            } else {
-                profileAvatarImg.removeAttribute('src');
-                profileAvatarImg.classList.remove('has-photo');
-                profileAvatarPlaceholder.classList.remove('is-hidden');
-            }
-        }
-
-        profilePhotoInput.addEventListener('change', (e) => {
-            const file = e.target.files && e.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = (ev) => {
-                const dataUrl = ev.target && ev.target.result;
-                if (typeof dataUrl === 'string') {
-                    try {
-                        localStorage.setItem(STORAGE_KEYS.profilePhotoPrefix + currentUser, dataUrl);
-                    } catch (err) {}
-                    loadProfilePhotoForUser(currentUser);
-                    renderCoupleAvatars();
-                    softVibrate(18);
-                }
-            };
-            reader.readAsDataURL(file);
-        });
-
-        // =====================================================================
-        // NAVIGAZIONE DOCK LIQUID GLASS
-        // =====================================================================
-        const PAGE_ROUTES = ['app.html', 'carteapp.html', 'cuoreapp.html', 'giochiapp.html'];
-
-        function goToAppPage(index) {
-            if (index === activeTab) return;
-            activeTab = index;
-
-            if (index !== 0) {
-                if (anniversaryPopover.classList.contains('is-open')) {
-                    toggleAnniversaryPopover(false);
-                }
-                thoughtEditorPopover.classList.remove('is-open');
-            }
-
-            liquidPill.classList.add('is-stretching');
-            clearTimeout(pillStretchTimeout);
-            pillStretchTimeout = setTimeout(() => {
-                liquidPill.classList.remove('is-stretching');
-            }, 230);
-
-            liquidPill.style.transform = `translateX(${index * 100}%)`;
-
-            tabBtns.forEach((btn, idx) => {
-                const isSel = idx === index;
-                btn.classList.toggle('is-active', isSel);
-                btn.setAttribute('aria-selected', isSel ? 'true' : 'false');
-            });
-
-            appPages.forEach((page, idx) => {
-                page.classList.toggle('is-active', idx === index);
-            });
-
-            const orbOffsets = [
-                ['0px, 0px', '0px, 0px'],
-                ['26px, -10px', '-22px, 12px'],
-                ['44px, 8px', '-38px, -14px'],
-                ['16px, -16px', '-28px, 18px']
-            ];
-            if (orbA && orbB && orbOffsets[index]) {
-                orbA.style.transform = `translate(${orbOffsets[index][0]})`;
-                orbB.style.transform = `translate(${orbOffsets[index][1]})`;
-            }
-
-            softVibrate(15);
-
-            const targetUrl = PAGE_ROUTES[index];
-            if (targetUrl && index !== 0) {
-                setTimeout(() => {
-                    window.location.href = targetUrl;
-                }, 170);
-            }
-        }
-
-        tabBtns.forEach((btn) => {
-            btn.addEventListener('click', () => {
-                const idx = parseInt(btn.getAttribute('data-tab'), 10);
-                goToAppPage(idx);
-            });
-        });
-
-        // =====================================================================
-        // SEZIONE NOTE & PROMEMORIA (VIGNETTA + COLONNA + PAGINA ARCHIVIO)
+        // SEZIONE NOTE & PROMEMORIA + PAGINA ARCHIVIO NOTE SALVATE
         // =====================================================================
         const notesSparkSection = document.getElementById('notesSparkSection');
         const quickNoteInput = document.getElementById('quickNoteInput');
-        const quickNoteFeedback = document.getElementById('quickNoteFeedback');
         const saveQuickNoteBtn = document.getElementById('saveQuickNoteBtn');
+        const quickNoteFeedback = document.getElementById('quickNoteFeedback');
         const openNotesArchiveBtn = document.getElementById('openNotesArchiveBtn');
         const notesCountBadge = document.getElementById('notesCountBadge');
 
@@ -5207,7 +5523,9 @@
         const notesArchiveForm = document.getElementById('notesArchiveForm');
         const notesArchiveInput = document.getElementById('notesArchiveInput');
 
-        function getSavedNotesList() {
+        let noteFeedbackResetTimer = null;
+
+        function getSavedNotes() {
             try {
                 const raw = localStorage.getItem(STORAGE_KEYS.savedNotesList);
                 const parsed = raw ? JSON.parse(raw) : [];
@@ -5217,56 +5535,19 @@
             }
         }
 
-        function setSavedNotesList(list) {
+        function setSavedNotes(notesArr) {
             try {
-                localStorage.setItem(STORAGE_KEYS.savedNotesList, JSON.stringify(list));
+                localStorage.setItem(STORAGE_KEYS.savedNotesList, JSON.stringify(notesArr));
             } catch (e) {}
         }
 
-        function addNewSavedNote(rawText) {
-            if (!hasLoggedUser) return false;
-            const clean = String(rawText || '').trim();
-            if (!clean) return false;
-
-            const now = new Date();
-            const dd = String(now.getDate()).padStart(2, '0');
-            const mm = String(now.getMonth() + 1).padStart(2, '0');
-            const hh = String(now.getHours()).padStart(2, '0');
-            const min = String(now.getMinutes()).padStart(2, '0');
-
-            const notes = getSavedNotesList();
-            notes.unshift({
-                id: 'note_' + now.getTime() + '_' + Math.random().toString(36).slice(2, 6),
-                author: currentUser,
-                text: clean,
-                dateLabel: `${dd}/${mm} · ${hh}:${min}`,
-                done: false
-            });
-            setSavedNotesList(notes);
-            renderNotesSection();
-            renderNotesArchiveList();
-            return true;
-        }
-
-        function toggleSavedNoteDone(noteId) {
-            const notes = getSavedNotesList().map((n) => {
-                if (n && n.id === noteId) {
-                    return Object.assign({}, n, { done: !n.done });
-                }
-                return n;
-            });
-            setSavedNotesList(notes);
-            renderNotesSection();
-            renderNotesArchiveList();
-            softVibrate(12);
-        }
-
-        function deleteSavedNote(noteId) {
-            const notes = getSavedNotesList().filter((n) => n && n.id !== noteId);
-            setSavedNotesList(notes);
-            renderNotesSection();
-            renderNotesArchiveList();
-            softVibrate(15);
+        function formatNoteDateLabel(ts) {
+            const d = new Date(ts || Date.now());
+            const dd = String(d.getDate()).padStart(2, '0');
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const hh = String(d.getHours()).padStart(2, '0');
+            const min = String(d.getMinutes()).padStart(2, '0');
+            return `${dd}/${mm} · ${hh}:${min}`;
         }
 
         function renderNotesSection() {
@@ -5276,118 +5557,975 @@
                 return;
             }
             notesSparkSection.classList.remove('is-hidden-notes');
-            const notes = getSavedNotesList();
-            if (notesCountBadge) notesCountBadge.textContent = String(notes.length);
+
+            const notes = getSavedNotes();
+            if (notesCountBadge) {
+                notesCountBadge.textContent = String(notes.length);
+            }
             if (notesArchiveTotalPill) {
-                notesArchiveTotalPill.textContent = notes.length === 1 ? '1 salvata' : `${notes.length} salvate`;
+                notesArchiveTotalPill.textContent = `${notes.length} ${notes.length === 1 ? 'salvata' : 'salvate'}`;
             }
         }
 
         function renderNotesArchiveList() {
             if (!notesArchiveList) return;
-            const notes = getSavedNotesList();
+            const notes = getSavedNotes();
             renderNotesSection();
 
             if (notes.length === 0) {
                 notesArchiveList.innerHTML = `
                     <div class="spark-empty-state">
-                        Nessuna nota salvata ancora. Scrivi nella vignetta sulla Home o qui sotto per ricordare cose da fare o da dirvi!
+                        Nessuna nota salvata ancora. Appuntate qui film da vedere, posti in cui andare o cose da dirvi!
                     </div>
                 `;
                 return;
             }
 
-            notesArchiveList.innerHTML = notes.map((n) => `
-                <div class="saved-note-item ${n.done ? 'is-done' : ''}" data-note-id="${escapeHtmlText(n.id)}">
-                    <div class="saved-note-top">
-                        <span class="saved-note-author-pill">${escapeHtmlText(n.author || 'Nota')}</span>
-                        <div class="saved-note-actions">
-                            <button type="button" class="saved-note-mini-btn" data-action="toggle-note" data-id="${escapeHtmlText(n.id)}">${n.done ? 'Ripristina' : 'Fatto ✓'}</button>
-                            <button type="button" class="saved-note-mini-btn" data-action="delete-note" data-id="${escapeHtmlText(n.id)}" aria-label="Elimina nota">✕</button>
+            notesArchiveList.innerHTML = notes.map((n) => {
+                const doneClass = n.done ? 'is-done' : '';
+                const toggleLabel = n.done ? 'Riapri' : 'Fatto';
+                return `
+                    <article class="saved-note-item ${doneClass}" data-note-id="${escapeHtmlText(n.id)}">
+                        <div class="saved-note-top">
+                            <span class="saved-note-author-pill">♥ ${escapeHtmlText(n.author || 'Noi')}</span>
+                            <div class="saved-note-actions">
+                                <button type="button" class="saved-note-mini-btn" data-note-action="toggle">${toggleLabel}</button>
+                                <button type="button" class="saved-note-mini-btn" data-note-action="delete" aria-label="Elimina nota">✕</button>
+                            </div>
                         </div>
-                    </div>
-                    <div class="saved-note-text">${escapeHtmlText(n.text)}</div>
-                    <span class="saved-note-date">${escapeHtmlText(n.dateLabel || '')}</span>
-                </div>
-            `).join('');
+                        <div class="saved-note-text">${escapeHtmlText(n.text)}</div>
+                        <span class="saved-note-date">${escapeHtmlText(formatNoteDateLabel(n.createdAt))}</span>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        function addNewSavedNote(rawText) {
+            if (!hasLoggedUser) return false;
+            const clean = String(rawText || '').trim();
+            if (!clean) return false;
+
+            const notes = getSavedNotes();
+            notes.unshift({
+                id: 'note_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                author: currentUser,
+                text: clean,
+                done: false,
+                createdAt: Date.now()
+            });
+            setSavedNotes(notes);
+            renderNotesSection();
+            if (notesArchiveModal && notesArchiveModal.classList.contains('is-open')) {
+                renderNotesArchiveList();
+            }
+            return true;
+        }
+
+        if (saveQuickNoteBtn && quickNoteInput) {
+            saveQuickNoteBtn.addEventListener('click', () => {
+                if (!addNewSavedNote(quickNoteInput.value)) {
+                    quickNoteInput.focus();
+                    return;
+                }
+                quickNoteInput.value = '';
+                if (quickNoteFeedback) {
+                    quickNoteFeedback.textContent = 'Nota salvata nell’archivio!';
+                    clearTimeout(noteFeedbackResetTimer);
+                    noteFeedbackResetTimer = setTimeout(() => {
+                        quickNoteFeedback.textContent = 'Salva per non dimenticarlo';
+                    }, 2200);
+                }
+                softVibrate(18);
+            });
         }
 
         function openNotesArchiveModal() {
-            if (!hasLoggedUser) return;
+            if (!hasLoggedUser || !notesArchiveModal) return;
             renderNotesArchiveList();
             notesArchiveModal.classList.add('is-open');
             softVibrate(14);
         }
 
         function closeNotesArchiveModal() {
+            if (!notesArchiveModal) return;
             notesArchiveModal.classList.remove('is-open');
             softVibrate(10);
         }
 
-        saveQuickNoteBtn.addEventListener('click', () => {
-            if (addNewSavedNote(quickNoteInput.value)) {
-                quickNoteInput.value = '';
-                quickNoteFeedback.textContent = 'Nota salvata!';
-                softVibrate(18);
-                setTimeout(() => {
-                    if (quickNoteFeedback) quickNoteFeedback.textContent = 'Salva per non dimenticarlo';
-                }, 2000);
-            } else {
-                quickNoteInput.focus();
-            }
-        });
+        if (openNotesArchiveBtn) {
+            openNotesArchiveBtn.addEventListener('click', openNotesArchiveModal);
+        }
+        if (closeNotesArchiveBtn) {
+            closeNotesArchiveBtn.addEventListener('click', closeNotesArchiveModal);
+        }
+        if (notesArchiveModal) {
+            notesArchiveModal.addEventListener('click', (e) => {
+                if (e.target === notesArchiveModal) closeNotesArchiveModal();
+            });
+        }
 
-        openNotesArchiveBtn.addEventListener('click', openNotesArchiveModal);
-        closeNotesArchiveBtn.addEventListener('click', closeNotesArchiveModal);
-        notesArchiveModal.addEventListener('click', (e) => {
-            if (e.target === notesArchiveModal) closeNotesArchiveModal();
-        });
-
-        notesArchiveForm.addEventListener('submit', (e) => {
-            e.preventDefault();
-            if (addNewSavedNote(notesArchiveInput.value)) {
+        if (notesArchiveForm && notesArchiveInput) {
+            notesArchiveForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                if (!addNewSavedNote(notesArchiveInput.value)) return;
                 notesArchiveInput.value = '';
-                softVibrate(18);
+                softVibrate(16);
+            });
+        }
+
+        if (notesArchiveList) {
+            notesArchiveList.addEventListener('click', (e) => {
+                const actionBtn = e.target.closest('[data-note-action]');
+                if (!actionBtn) return;
+                const itemEl = actionBtn.closest('[data-note-id]');
+                if (!itemEl) return;
+
+                const noteId = itemEl.getAttribute('data-note-id');
+                const action = actionBtn.getAttribute('data-note-action');
+                const notes = getSavedNotes();
+                const idx = notes.findIndex((n) => n && n.id === noteId);
+                if (idx === -1) return;
+
+                if (action === 'toggle') {
+                    notes[idx].done = !notes[idx].done;
+                    setSavedNotes(notes);
+                } else if (action === 'delete') {
+                    notes.splice(idx, 1);
+                    setSavedNotes(notes);
+                }
+
+                renderNotesArchiveList();
+                softVibrate(12);
+            });
+        }
+
+        // =====================================================================
+        // SEZIONE WIDGETS NELLA HOME + PERMESSI IMPOSTAZIONI + CUSTOMIZE
+        // =====================================================================
+        const widgetsHomeSection = document.getElementById('widgetsHomeSection');
+        const widgetsPermissionBar = document.getElementById('widgetsPermissionBar');
+        const widgetsPermissionSub = document.getElementById('widgetsPermissionSub');
+        const enableWidgetsPermissionsBtn = document.getElementById('enableWidgetsPermissionsBtn');
+
+        const openWidgetsCustomizeBtn = document.getElementById('openWidgetsCustomizeBtn');
+        const widgetCustomizeModal = document.getElementById('widgetCustomizeModal');
+        const closeWidgetCustomizeBtn = document.getElementById('closeWidgetCustomizeBtn');
+        const doneWidgetCustomizeBtn = document.getElementById('doneWidgetCustomizeBtn');
+
+        const widgetCardDaysItem = document.getElementById('widgetCardDaysItem');
+        const widgetCardDistanceItem = document.getElementById('widgetCardDistanceItem');
+        const widgetCardCanvasItem = document.getElementById('widgetCardCanvasItem');
+
+        const widgetDaysBgImg = document.getElementById('widgetDaysBgImg');
+        const widgetDaysImgEmma = document.getElementById('widgetDaysImgEmma');
+        const widgetDaysImgAndrea = document.getElementById('widgetDaysImgAndrea');
+        const widgetDaysInitEmma = document.getElementById('widgetDaysInitEmma');
+        const widgetDaysInitAndrea = document.getElementById('widgetDaysInitAndrea');
+        const widgetDaysNumberText = document.getElementById('widgetDaysNumberText');
+
+        const widgetDistancePill = document.getElementById('widgetDistancePill');
+        const widgetDistImgEmma = document.getElementById('widgetDistImgEmma');
+        const widgetDistImgAndrea = document.getElementById('widgetDistImgAndrea');
+        const widgetDistInitEmma = document.getElementById('widgetDistInitEmma');
+        const widgetDistInitAndrea = document.getElementById('widgetDistInitAndrea');
+
+        const widgetCanvasPreview = document.getElementById('widgetCanvasPreview');
+        const widgetDoodleModal = document.getElementById('widgetDoodleModal');
+        const closeWidgetDoodleBtn = document.getElementById('closeWidgetDoodleBtn');
+        const widgetDoodleBoard = document.getElementById('widgetDoodleBoard');
+        const clearWidgetDoodleBtn = document.getElementById('clearWidgetDoodleBtn');
+        const saveWidgetDoodleBtn = document.getElementById('saveWidgetDoodleBtn');
+
+        const settingLocationStatus = document.getElementById('settingLocationStatus');
+        const settingToggleLocationBtn = document.getElementById('settingToggleLocationBtn');
+        const settingNotifStatus = document.getElementById('settingNotifStatus');
+        const settingToggleNotifBtn = document.getElementById('settingToggleNotifBtn');
+
+        let locationWatchId = null;
+
+        function computeHaversineKm(lat1, lon1, lat2, lon2) {
+            const toRad = (deg) => (deg * Math.PI) / 180;
+            const R = 6371;
+            const dLat = toRad(lat2 - lat1);
+            const dLon = toRad(lon2 - lon1);
+            const a =
+                Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+                Math.sin(dLon / 2) * Math.sin(dLon / 2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            return R * c;
+        }
+
+        function formatLiveDistanceText(km) {
+            if (!isFinite(km) || km < 0) return 'In attesa...';
+            if (km < 0.05) return 'Insieme ora ♥';
+            if (km < 1) return `${Math.round(km * 1000)} m di distanza`;
+            if (km < 10) return `${km.toFixed(1)} km di distanza`;
+            return `${Math.round(km)} km di distanza`;
+        }
+
+        function getSavedUserCoords(userName) {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEYS.widgetLocationPrefix + userName);
+                const parsed = raw ? JSON.parse(raw) : null;
+                if (parsed && typeof parsed.lat === 'number' && typeof parsed.lng === 'number') {
+                    return parsed;
+                }
+            } catch (e) {}
+            return null;
+        }
+
+        function saveUserCoords(userName, lat, lng) {
+            try {
+                localStorage.setItem(
+                    STORAGE_KEYS.widgetLocationPrefix + userName,
+                    JSON.stringify({ lat, lng, updatedAt: Date.now() })
+                );
+            } catch (e) {}
+        }
+
+        function updateLiveDistanceWidgetUi() {
+            if (!widgetDistancePill) return;
+            const locAllowed = localStorage.getItem(STORAGE_KEYS.widgetLocationPerm) === 'granted';
+            if (!locAllowed) {
+                widgetDistancePill.textContent = 'Attiva posizione';
+                return;
+            }
+            const posEmma = getSavedUserCoords('Emma');
+            const posAndrea = getSavedUserCoords('Andrea');
+
+            if (posEmma && posAndrea) {
+                const km = computeHaversineKm(posEmma.lat, posEmma.lng, posAndrea.lat, posAndrea.lng);
+                widgetDistancePill.textContent = formatLiveDistanceText(km);
+            } else if (posEmma || posAndrea) {
+                widgetDistancePill.textContent = 'Posizione attiva ✓';
+            } else {
+                widgetDistancePill.textContent = 'Rilevamento GPS...';
+            }
+        }
+
+        function startLiveLocationTracking() {
+            if (!('geolocation' in navigator) || !hasLoggedUser) return;
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    localStorage.setItem(STORAGE_KEYS.widgetLocationPerm, 'granted');
+                    saveUserCoords(currentUser, pos.coords.latitude, pos.coords.longitude);
+                    syncWidgetPermissionsUi();
+                    updateLiveDistanceWidgetUi();
+                },
+                () => {
+                    localStorage.setItem(STORAGE_KEYS.widgetLocationPerm, 'denied');
+                    syncWidgetPermissionsUi();
+                    updateLiveDistanceWidgetUi();
+                },
+                { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
+            );
+
+            if (locationWatchId === null) {
+                try {
+                    locationWatchId = navigator.geolocation.watchPosition(
+                        (pos) => {
+                            saveUserCoords(currentUser, pos.coords.latitude, pos.coords.longitude);
+                            updateLiveDistanceWidgetUi();
+                        },
+                        () => {},
+                        { enableHighAccuracy: true, maximumAge: 25000 }
+                    );
+                } catch (e) {}
+            }
+        }
+
+        function requestWidgetPermissionsFlow(fromSettings = false) {
+            if ('geolocation' in navigator) {
+                startLiveLocationTracking();
+            } else {
+                localStorage.setItem(STORAGE_KEYS.widgetLocationPerm, 'granted');
+            }
+
+            if ('Notification' in window) {
+                if (Notification.permission === 'default') {
+                    Notification.requestPermission().then((res) => {
+                        localStorage.setItem(STORAGE_KEYS.widgetNotifPerm, res);
+                        syncWidgetPermissionsUi();
+                    }).catch(() => {});
+                } else {
+                    localStorage.setItem(STORAGE_KEYS.widgetNotifPerm, Notification.permission);
+                }
+            } else {
+                localStorage.setItem(STORAGE_KEYS.widgetNotifPerm, 'granted');
+            }
+
+            syncWidgetPermissionsUi();
+            if (!fromSettings && typeof openProfileDrawer === 'function' && localStorage.getItem(STORAGE_KEYS.widgetLocationPerm) === 'denied') {
+                openProfileDrawer();
+            }
+            softVibrate(14);
+        }
+
+        function syncWidgetPermissionsUi() {
+            const locState = localStorage.getItem(STORAGE_KEYS.widgetLocationPerm) || 'prompt';
+            const notifBrowserState = ('Notification' in window) ? Notification.permission : (localStorage.getItem(STORAGE_KEYS.widgetNotifPerm) || 'prompt');
+            const notifGranted = notifBrowserState === 'granted' || localStorage.getItem(STORAGE_KEYS.widgetNotifPerm) === 'granted';
+            const locGranted = locState === 'granted';
+
+            if (settingLocationStatus && settingToggleLocationBtn) {
+                settingLocationStatus.textContent = locGranted ? 'Attiva · Aggiornamento live' : (locState === 'denied' ? 'Bloccata dal browser' : 'Non attiva');
+                settingToggleLocationBtn.textContent = locGranted ? 'Attiva ✓' : 'Attiva';
+                settingToggleLocationBtn.classList.toggle('is-enabled', locGranted);
+            }
+
+            if (settingNotifStatus && settingToggleNotifBtn) {
+                settingNotifStatus.textContent = notifGranted ? 'Attive' : (notifBrowserState === 'denied' ? 'Bloccate dal browser' : 'Non attive');
+                settingToggleNotifBtn.textContent = notifGranted ? 'Attive ✓' : 'Attiva';
+                settingToggleNotifBtn.classList.toggle('is-enabled', notifGranted);
+            }
+
+            if (widgetsPermissionBar) {
+                const allReady = locGranted && notifGranted;
+                widgetsPermissionBar.classList.toggle('is-hidden', allReady);
+                if (!allReady && widgetsPermissionSub) {
+                    if (!locGranted && !notifGranted) {
+                        widgetsPermissionSub.textContent = 'Attiva Posizione e Notifiche nelle impostazioni per far funzionare i widget.';
+                    } else if (!locGranted) {
+                        widgetsPermissionSub.textContent = 'Attiva il permesso Posizione nelle impostazioni per Live Distance.';
+                    } else {
+                        widgetsPermissionSub.textContent = 'Attiva le Notifiche nelle impostazioni per aggiornamenti rapidi dei widget.';
+                    }
+                }
+            }
+        }
+
+        function syncWidgetAvatars() {
+            const photoEmma = localStorage.getItem(STORAGE_KEYS.profilePhotoPrefix + 'Emma');
+            const photoAndrea = localStorage.getItem(STORAGE_KEYS.profilePhotoPrefix + 'Andrea');
+
+            const applyPair = (imgEl, initEl, photo) => {
+                if (!imgEl || !initEl) return;
+                if (photo) {
+                    imgEl.src = photo;
+                    imgEl.classList.add('has-photo');
+                    initEl.style.display = 'none';
+                } else {
+                    imgEl.removeAttribute('src');
+                    imgEl.classList.remove('has-photo');
+                    initEl.style.display = '';
+                }
+            };
+
+            applyPair(widgetDaysImgEmma, widgetDaysInitEmma, photoEmma);
+            applyPair(widgetDaysImgAndrea, widgetDaysInitAndrea, photoAndrea);
+            applyPair(widgetDistImgEmma, widgetDistInitEmma, photoEmma);
+            applyPair(widgetDistImgAndrea, widgetDistInitAndrea, photoAndrea);
+
+            if (widgetDaysBgImg) {
+                const bgSrc = photoEmma || photoAndrea || '';
+                if (bgSrc) {
+                    widgetDaysBgImg.src = bgSrc;
+                    widgetDaysBgImg.style.display = 'block';
+                } else {
+                    widgetDaysBgImg.removeAttribute('src');
+                    widgetDaysBgImg.style.display = 'none';
+                }
+            }
+        }
+
+        function drawDefaultWidgetHeart(canvasEl) {
+            if (!canvasEl) return;
+            const ctx = canvasEl.getContext('2d');
+            if (!ctx) return;
+            const w = canvasEl.width;
+            const h = canvasEl.height;
+            ctx.clearRect(0, 0, w, h);
+
+            ctx.save();
+            ctx.translate(w / 2, h / 2 + 6);
+            ctx.strokeStyle = '#FF5C77';
+            ctx.lineWidth = Math.max(8, w * 0.036);
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            const scale = w / 260;
+            ctx.beginPath();
+            ctx.moveTo(0, -18 * scale);
+            ctx.bezierCurveTo(-24 * scale, -56 * scale, -78 * scale, -44 * scale, -74 * scale, 2 * scale);
+            ctx.bezierCurveTo(-70 * scale, 42 * scale, -22 * scale, 68 * scale, 0, 84 * scale);
+            ctx.bezierCurveTo(22 * scale, 68 * scale, 70 * scale, 42 * scale, 74 * scale, 2 * scale);
+            ctx.bezierCurveTo(78 * scale, -44 * scale, 24 * scale, -56 * scale, 0, -18 * scale);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function renderWidgetCanvasPreview() {
+            if (!widgetCanvasPreview) return;
+            const savedDataUrl = localStorage.getItem(STORAGE_KEYS.widgetCanvasData);
+            if (!savedDataUrl) {
+                drawDefaultWidgetHeart(widgetCanvasPreview);
+                return;
+            }
+            const img = new Image();
+            img.onload = () => {
+                const ctx = widgetCanvasPreview.getContext('2d');
+                if (!ctx) return;
+                ctx.clearRect(0, 0, widgetCanvasPreview.width, widgetCanvasPreview.height);
+                ctx.drawImage(img, 0, 0, widgetCanvasPreview.width, widgetCanvasPreview.height);
+            };
+            img.onerror = () => drawDefaultWidgetHeart(widgetCanvasPreview);
+            img.src = savedDataUrl;
+        }
+
+        function renderWidgetsSection() {
+            if (!widgetsHomeSection) return;
+            if (!hasLoggedUser) {
+                widgetsHomeSection.classList.add('is-hidden-widgets');
+                return;
+            }
+            widgetsHomeSection.classList.remove('is-hidden-widgets');
+
+            const daysVal = anniversaryDaysCount ? anniversaryDaysCount.textContent : '0';
+            if (widgetDaysNumberText) {
+                widgetDaysNumberText.textContent = `${daysVal} ${daysVal === '1' ? 'day' : 'days'}`;
+            }
+
+            syncWidgetAvatars();
+            syncWidgetPermissionsUi();
+            updateLiveDistanceWidgetUi();
+            renderWidgetCanvasPreview();
+        }
+
+        // Customize Widget modal (vignetta grande pronta per il prossimo step)
+        function openWidgetCustomizeModal() {
+            if (!widgetCustomizeModal) return;
+            widgetCustomizeModal.classList.add('is-open');
+            softVibrate(14);
+        }
+
+        function closeWidgetCustomizeModal() {
+            if (!widgetCustomizeModal) return;
+            widgetCustomizeModal.classList.remove('is-open');
+            softVibrate(10);
+        }
+
+        if (openWidgetsCustomizeBtn) {
+            openWidgetsCustomizeBtn.addEventListener('click', openWidgetCustomizeModal);
+        }
+        if (closeWidgetCustomizeBtn) {
+            closeWidgetCustomizeBtn.addEventListener('click', closeWidgetCustomizeModal);
+        }
+        if (doneWidgetCustomizeBtn) {
+            doneWidgetCustomizeBtn.addEventListener('click', closeWidgetCustomizeModal);
+        }
+        if (widgetCustomizeModal) {
+            widgetCustomizeModal.addEventListener('click', (e) => {
+                if (e.target === widgetCustomizeModal) closeWidgetCustomizeModal();
+            });
+        }
+
+        // Interazioni dirette sui 3 widget
+        if (widgetCardDaysItem) {
+            widgetCardDaysItem.addEventListener('click', () => {
+                if (anniversaryPopover) {
+                    anniversaryPopover.classList.add('is-open');
+                    anniversaryBtn.setAttribute('aria-expanded', 'true');
+                }
+                softVibrate(12);
+            });
+        }
+
+        if (widgetCardDistanceItem) {
+            widgetCardDistanceItem.addEventListener('click', () => {
+                requestWidgetPermissionsFlow(false);
+            });
+        }
+
+        if (enableWidgetsPermissionsBtn) {
+            enableWidgetsPermissionsBtn.addEventListener('click', () => {
+                requestWidgetPermissionsFlow(false);
+            });
+        }
+
+        if (settingToggleLocationBtn) {
+            settingToggleLocationBtn.addEventListener('click', () => {
+                startLiveLocationTracking();
+                softVibrate(12);
+            });
+        }
+
+        if (settingToggleNotifBtn) {
+            settingToggleNotifBtn.addEventListener('click', () => {
+                if ('Notification' in window) {
+                    Notification.requestPermission().then((res) => {
+                        localStorage.setItem(STORAGE_KEYS.widgetNotifPerm, res);
+                        syncWidgetPermissionsUi();
+                    }).catch(() => {});
+                } else {
+                    localStorage.setItem(STORAGE_KEYS.widgetNotifPerm, 'granted');
+                    syncWidgetPermissionsUi();
+                }
+                softVibrate(12);
+            });
+        }
+
+        // Lavagnetta Doodle interattiva per il widget Canvas
+        let isDoodleDrawing = false;
+        let lastDoodlePt = null;
+
+        function openWidgetDoodleModal() {
+            if (!widgetDoodleModal || !widgetDoodleBoard) return;
+            const savedDataUrl = localStorage.getItem(STORAGE_KEYS.widgetCanvasData);
+            if (savedDataUrl) {
+                const img = new Image();
+                img.onload = () => {
+                    const ctx = widgetDoodleBoard.getContext('2d');
+                    ctx.clearRect(0, 0, widgetDoodleBoard.width, widgetDoodleBoard.height);
+                    ctx.drawImage(img, 0, 0, widgetDoodleBoard.width, widgetDoodleBoard.height);
+                };
+                img.src = savedDataUrl;
+            } else {
+                drawDefaultWidgetHeart(widgetDoodleBoard);
+            }
+            widgetDoodleModal.classList.add('is-open');
+            softVibrate(12);
+        }
+
+        function closeWidgetDoodleModal() {
+            if (!widgetDoodleModal) return;
+            widgetDoodleModal.classList.remove('is-open');
+        }
+
+        if (widgetCardCanvasItem) {
+            widgetCardCanvasItem.addEventListener('click', openWidgetDoodleModal);
+        }
+        if (closeWidgetDoodleBtn) {
+            closeWidgetDoodleBtn.addEventListener('click', closeWidgetDoodleModal);
+        }
+        if (widgetDoodleModal) {
+            widgetDoodleModal.addEventListener('click', (e) => {
+                if (e.target === widgetDoodleModal) closeWidgetDoodleModal();
+            });
+        }
+
+        if (widgetDoodleBoard) {
+            const getBoardCoords = (e) => {
+                const rect = widgetDoodleBoard.getBoundingClientRect();
+                return {
+                    x: ((e.clientX - rect.left) / rect.width) * widgetDoodleBoard.width,
+                    y: ((e.clientY - rect.top) / rect.height) * widgetDoodleBoard.height
+                };
+            };
+
+            widgetDoodleBoard.addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                isDoodleDrawing = true;
+                lastDoodlePt = getBoardCoords(e);
+                if (widgetDoodleBoard.setPointerCapture) {
+                    try { widgetDoodleBoard.setPointerCapture(e.pointerId); } catch (err) {}
+                }
+            });
+
+            widgetDoodleBoard.addEventListener('pointermove', (e) => {
+                if (!isDoodleDrawing || !lastDoodlePt) return;
+                e.preventDefault();
+                const pt = getBoardCoords(e);
+                const ctx = widgetDoodleBoard.getContext('2d');
+                ctx.strokeStyle = '#FF5C77';
+                ctx.lineWidth = 10;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.beginPath();
+                ctx.moveTo(lastDoodlePt.x, lastDoodlePt.y);
+                ctx.lineTo(pt.x, pt.y);
+                ctx.stroke();
+                lastDoodlePt = pt;
+            });
+
+            const stopDoodle = () => {
+                isDoodleDrawing = false;
+                lastDoodlePt = null;
+            };
+            widgetDoodleBoard.addEventListener('pointerup', stopDoodle);
+            widgetDoodleBoard.addEventListener('pointercancel', stopDoodle);
+        }
+
+        if (clearWidgetDoodleBtn && widgetDoodleBoard) {
+            clearWidgetDoodleBtn.addEventListener('click', () => {
+                const ctx = widgetDoodleBoard.getContext('2d');
+                ctx.clearRect(0, 0, widgetDoodleBoard.width, widgetDoodleBoard.height);
+                softVibrate(10);
+            });
+        }
+
+        if (saveWidgetDoodleBtn && widgetDoodleBoard) {
+            saveWidgetDoodleBtn.addEventListener('click', () => {
+                try {
+                    const dataUrl = widgetDoodleBoard.toDataURL('image/png');
+                    localStorage.setItem(STORAGE_KEYS.widgetCanvasData, dataUrl);
+                } catch (e) {}
+                renderWidgetCanvasPreview();
+                closeWidgetDoodleModal();
+                softVibrate(16);
+            });
+        }
+
+        // =====================================================================
+        // PROFILO UTENTE + GESTIONE STATO OCCUPATO EMMA / ANDREA
+        // =====================================================================
+        function syncWelcomeGateLocks() {
+            const savedUser = localStorage.getItem(STORAGE_KEYS.selectedUser);
+            whoChoiceBtns.forEach((btn) => {
+                const u = btn.dataset.user;
+                const isTakenByOther = Boolean(savedUser && savedUser !== u);
+                btn.classList.toggle('is-taken', isTakenByOther);
+                btn.disabled = isTakenByOther;
+            });
+        }
+
+        function loadProfileForUser(userName) {
+            currentUser = userName;
+            profileDisplayName.textContent = userName;
+            const savedPhoto = localStorage.getItem(STORAGE_KEYS.profilePhotoPrefix + userName);
+            if (savedPhoto) {
+                profileAvatarImg.src = savedPhoto;
+                profileAvatarImg.classList.add('has-photo');
+                profileAvatarPlaceholder.classList.add('is-hidden');
+            } else {
+                profileAvatarImg.removeAttribute('src');
+                profileAvatarImg.classList.remove('has-photo');
+                profileAvatarPlaceholder.classList.remove('is-hidden');
+            }
+            renderCoupleAvatars();
+            renderThoughtsAndVisibility();
+            if (localStorage.getItem(STORAGE_KEYS.widgetLocationPerm) === 'granted') {
+                startLiveLocationTracking();
+            }
+        }
+
+        function enterAppAsUser(userName, animateButton = true) {
+            const existingUser = localStorage.getItem(STORAGE_KEYS.selectedUser);
+            if (existingUser && existingUser !== userName) {
+                syncWelcomeGateLocks();
+                return;
+            }
+
+            localStorage.setItem(STORAGE_KEYS.selectedUser, userName);
+            hasLoggedUser = true;
+            loadProfileForUser(userName);
+
+            if (animateButton) {
+                whoChoiceBtns.forEach((btn) => {
+                    btn.classList.toggle('is-picked', btn.dataset.user === userName);
+                });
+                softVibrate(22);
+                setTimeout(() => {
+                    welcomeGate.classList.add('is-dismissed');
+                    evaluateStreakIntegrity(false);
+                }, 170);
+            } else {
+                welcomeGate.classList.add('is-dismissed');
+                evaluateStreakIntegrity(false);
+            }
+        }
+
+        whoChoiceBtns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                if (btn.classList.contains('is-taken')) return;
+                enterAppAsUser(btn.dataset.user, true);
+            });
+        });
+
+        const switchUserBtn = document.getElementById('switchUserBtn');
+        if (switchUserBtn) {
+            switchUserBtn.addEventListener('click', () => {
+                localStorage.removeItem(STORAGE_KEYS.selectedUser);
+                hasLoggedUser = false;
+                closeProfileDrawer();
+                syncWelcomeGateLocks();
+                renderThoughtsAndVisibility();
+                whoChoiceBtns.forEach((btn) => btn.classList.remove('is-picked'));
+                welcomeGate.classList.remove('is-dismissed');
+                softVibrate(14);
+            });
+        }
+
+        function openProfileDrawer() {
+            profileDrawerPanel.style.transform = '';
+            profileDrawerBackdrop.style.opacity = '';
+            profileDrawerBackdrop.classList.add('is-open');
+            profileDrawerPanel.classList.add('is-open');
+            softVibrate(14);
+        }
+
+        function closeProfileDrawer() {
+            profileDrawerPanel.classList.remove('is-dragging');
+            profileDrawerBackdrop.classList.remove('is-dragging');
+            profileDrawerPanel.style.transform = '';
+            profileDrawerBackdrop.style.opacity = '';
+            profileDrawerBackdrop.classList.remove('is-open');
+            profileDrawerPanel.classList.remove('is-open');
+            softVibrate(10);
+        }
+
+        openProfileBtn.addEventListener('click', openProfileDrawer);
+        closeProfileBtn.addEventListener('click', closeProfileDrawer);
+        profileDrawerBackdrop.addEventListener('click', closeProfileDrawer);
+
+        // Chiusura fluida con trascinamento verso sinistra senza scatti
+        let drawerStartX = 0;
+        let drawerStartY = 0;
+        let drawerDeltaX = 0;
+        let isDraggingDrawer = false;
+        let drawerAxisLocked = null;
+
+        profileDrawerPanel.addEventListener('touchstart', (e) => {
+            if (!profileDrawerPanel.classList.contains('is-open')) return;
+            drawerStartX = e.touches[0].clientX;
+            drawerStartY = e.touches[0].clientY;
+            drawerDeltaX = 0;
+            drawerAxisLocked = null;
+            isDraggingDrawer = true;
+        }, { passive: true });
+
+        profileDrawerPanel.addEventListener('touchmove', (e) => {
+            if (!isDraggingDrawer) return;
+            const dx = e.touches[0].clientX - drawerStartX;
+            const dy = e.touches[0].clientY - drawerStartY;
+
+            if (!drawerAxisLocked) {
+                if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+                drawerAxisLocked = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+                if (drawerAxisLocked === 'x') {
+                    profileDrawerPanel.classList.add('is-dragging');
+                    profileDrawerBackdrop.classList.add('is-dragging');
+                }
+            }
+
+            if (drawerAxisLocked === 'x') {
+                drawerDeltaX = Math.min(0, dx);
+                const panelWidth = profileDrawerPanel.offsetWidth || 320;
+                const progress = Math.max(0, 1 + drawerDeltaX / panelWidth);
+                profileDrawerPanel.style.transform = `translate3d(${drawerDeltaX}px, 0, 0)`;
+                profileDrawerBackdrop.style.opacity = String(progress);
+            }
+        }, { passive: true });
+
+        function endDrawerDrag() {
+            if (!isDraggingDrawer) return;
+            isDraggingDrawer = false;
+            const wasHorizontal = drawerAxisLocked === 'x';
+            drawerAxisLocked = null;
+
+            if (!wasHorizontal) return;
+
+            const panelWidth = profileDrawerPanel.offsetWidth || 320;
+            const shouldClose = drawerDeltaX < -Math.min(72, panelWidth * 0.24);
+
+            requestAnimationFrame(() => {
+                profileDrawerPanel.classList.remove('is-dragging');
+                profileDrawerBackdrop.classList.remove('is-dragging');
+                if (shouldClose) {
+                    closeProfileDrawer();
+                } else {
+                    profileDrawerPanel.style.transform = '';
+                    profileDrawerBackdrop.style.opacity = '';
+                }
+            });
+        }
+
+        profileDrawerPanel.addEventListener('touchend', endDrawerDrag);
+        profileDrawerPanel.addEventListener('touchcancel', endDrawerDrag);
+
+        profilePhotoInput.addEventListener('change', (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                const img = new Image();
+                img.onload = () => {
+                    const maxSide = 440;
+                    const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+                    const canvas = document.createElement('canvas');
+                    canvas.width = Math.round(img.width * scale);
+                    canvas.height = Math.round(img.height * scale);
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.84);
+
+                    localStorage.setItem(STORAGE_KEYS.profilePhotoPrefix + currentUser, compressedDataUrl);
+                    profileAvatarImg.src = compressedDataUrl;
+                    profileAvatarImg.classList.add('has-photo');
+                    profileAvatarPlaceholder.classList.add('is-hidden');
+                    renderCoupleAvatars();
+                    softVibrate(18);
+                };
+                img.src = reader.result;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        // =====================================================================
+        // GIORNO DI FIDANZAMENTO + POPOVER
+        // =====================================================================
+        function calculateDaysTogether(isoDateStr) {
+            if (!isoDateStr) return 0;
+            const parts = isoDateStr.split('-');
+            if (parts.length !== 3) return 0;
+            const start = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const diffMs = today.getTime() - start.getTime();
+            const days = Math.floor(diffMs / 86400000);
+            return days >= 0 ? days : 0;
+        }
+
+        function refreshAnniversaryUI() {
+            const savedDate = localStorage.getItem(STORAGE_KEYS.anniversaryDate);
+            if (savedDate) {
+                anniversaryDateInput.value = savedDate;
+                anniversaryDaysCount.textContent = String(calculateDaysTogether(savedDate));
+            } else {
+                anniversaryDaysCount.textContent = '0';
+            }
+            if (typeof renderWidgetsSection === 'function') {
+                renderWidgetsSection();
+            }
+        }
+
+        function toggleAnniversaryPopover(forceState) {
+            const nextState = typeof forceState === 'boolean'
+                ? forceState
+                : !anniversaryPopover.classList.contains('is-open');
+            anniversaryPopover.classList.toggle('is-open', nextState);
+            anniversaryBtn.setAttribute('aria-expanded', String(nextState));
+            softVibrate(12);
+        }
+
+        anniversaryBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleAnniversaryPopover();
+        });
+
+        saveAnniversaryBtn.addEventListener('click', () => {
+            const chosenDate = anniversaryDateInput.value;
+            if (chosenDate) {
+                localStorage.setItem(STORAGE_KEYS.anniversaryDate, chosenDate);
+            } else {
+                localStorage.removeItem(STORAGE_KEYS.anniversaryDate);
+            }
+            refreshAnniversaryUI();
+            toggleAnniversaryPopover(false);
+            softVibrate(18);
+        });
+
+        document.addEventListener('click', (e) => {
+            if (anniversaryPopover.classList.contains('is-open') &&
+                !anniversaryPopover.contains(e.target) &&
+                !anniversaryBtn.contains(e.target)) {
+                toggleAnniversaryPopover(false);
+            }
+            if (thoughtEditorPopover.classList.contains('is-open') &&
+                !thoughtEditorPopover.contains(e.target) &&
+                !thoughtBubbleEmma.contains(e.target) &&
+                !thoughtBubbleAndrea.contains(e.target)) {
+                thoughtEditorPopover.classList.remove('is-open');
             }
         });
 
-        notesArchiveList.addEventListener('click', (e) => {
-            const btn = e.target.closest('button[data-action]');
-            if (!btn) return;
-            const id = btn.getAttribute('data-id');
-            const action = btn.getAttribute('data-action');
-            if (action === 'toggle-note' && id) {
-                toggleSavedNoteDone(id);
-            } else if (action === 'delete-note' && id) {
-                deleteSavedNote(id);
+        // =====================================================================
+        // NAVIGAZIONE DEL MENÙ IN BASSO (4 SEZIONI)
+        // =====================================================================
+        function activateDockTab(index, withFeedback = true) {
+            if (index < 0 || index > 3) return;
+            const changed = index !== activeTab;
+            activeTab = index;
+
+            tabBtns.forEach((btn, i) => {
+                const isSelected = i === index;
+                btn.classList.toggle('is-active', isSelected);
+                btn.setAttribute('aria-selected', String(isSelected));
+            });
+
+            appPages.forEach((page, i) => {
+                page.classList.toggle('is-active', i === index);
+            });
+
+            liquidPill.style.transform = `translateX(${index * 100}%)`;
+
+            const shiftX = (index - 1.5) * 14;
+            orbA.style.transform = `translateX(${shiftX}px)`;
+            orbB.style.transform = `translateX(${-shiftX}px)`;
+
+            if (changed) {
+                liquidPill.classList.add('is-stretching');
+                clearTimeout(pillStretchTimeout);
+                pillStretchTimeout = setTimeout(() => {
+                    liquidPill.classList.remove('is-stretching');
+                }, 220);
+
+                if (withFeedback) softVibrate(14);
             }
+        }
+
+        tabBtns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const tabIndex = Number(btn.dataset.tab);
+                activateDockTab(tabIndex, true);
+            });
         });
 
         window.addEventListener('storage', (e) => {
+            if (!e.key) return;
+            if (e.key === STORAGE_KEYS.selectedUser) {
+                syncWelcomeGateLocks();
+            }
             if (e.key === STORAGE_KEYS.savedNotesList) {
                 renderNotesSection();
-                if (notesArchiveModal.classList.contains('is-open')) {
+                if (notesArchiveModal && notesArchiveModal.classList.contains('is-open')) {
                     renderNotesArchiveList();
                 }
+            }
+            if (e.key.startsWith(STORAGE_KEYS.widgetLocationPrefix) ||
+                e.key === STORAGE_KEYS.widgetLocationPerm ||
+                e.key === STORAGE_KEYS.widgetNotifPerm ||
+                e.key === STORAGE_KEYS.widgetCanvasData) {
+                renderWidgetsSection();
+            }
+            if (e.key.startsWith(STORAGE_KEYS.thoughtTextPrefix) ||
+                e.key.startsWith(STORAGE_KEYS.thoughtDatePrefix) ||
+                e.key.startsWith(STORAGE_KEYS.thoughtReactionsPrefix) ||
+                e.key.startsWith(STORAGE_KEYS.sparkMessagesPrefix) ||
+                e.key === STORAGE_KEYS.streakCount ||
+                e.key === STORAGE_KEYS.streakLastLitDate ||
+                e.key === STORAGE_KEYS.freezeCount ||
+                e.key === STORAGE_KEYS.freezeProgressDays ||
+                e.key === STORAGE_KEYS.streakHistoryMap) {
+                renderCoupleAvatars();
+                renderThoughtsAndVisibility();
+                if (fullThoughtModal.classList.contains('is-open')) {
+                    renderModalThoughtReactions(activeReactionTargetAuthor);
+                }
+                if (sparkChatModal.classList.contains('is-open')) {
+                    renderSparkChatMessages();
+                }
+                evaluateStreakIntegrity(true);
             }
         });
 
         // Inizializzazione
-        initEmojiCatalogGrid();
         initAppColors();
-        initWelcomeGate();
-        refreshAnniversaryDisplay();
+        initEmojiCatalogGrid();
+        refreshAnniversaryUI();
+        activateDockTab(0, false);
         updateSparkCountdown();
         setInterval(updateSparkCountdown, 1000);
-        scheduleMidnightStreakCheck();
 
-        // Registrazione Service Worker PWA
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('./sw.js', { scope: './' })
-                    .catch(() => {});
-            });
+        const previouslySelectedUser = localStorage.getItem(STORAGE_KEYS.selectedUser);
+        if (previouslySelectedUser === 'Emma' || previouslySelectedUser === 'Andrea') {
+            enterAppAsUser(previouslySelectedUser, false);
+        } else {
+            syncWelcomeGateLocks();
+            renderThoughtsAndVisibility();
+            evaluateStreakIntegrity(false);
         }
+        scheduleMidnightStreakCheck();
     </script>
 </body>
 </html>
