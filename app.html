@@ -1,3 +1,8 @@
+
+
+
+Icona HTML
+app
 <!DOCTYPE html>
 <html lang="it">
 <head>
@@ -2163,7 +2168,88 @@
             touch-action: none;
         }
 
-        .widget-doodle-actions {
+        
+        .doodle-brush-btn {
+            position: relative;
+        }
+        .doodle-brush-btn.is-longpress-holding {
+            transform: scale(1.08);
+            box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.34);
+        }
+        .doodle-eraser-size-badge {
+            position: absolute;
+            bottom: -2px;
+            right: -2px;
+            min-width: 17px;
+            height: 17px;
+            padding: 0 3px;
+            border-radius: 9999px;
+            background: #1A73E8;
+            color: #FFFFFF;
+            font-size: 0.62rem;
+            font-weight: 800;
+            line-height: 17px;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22);
+            pointer-events: none;
+        }
+        .doodle-eraser-size-popover {
+            display: none;
+            flex-direction: column;
+            gap: 8px;
+            padding: 10px 12px;
+            border-radius: 18px;
+            background: rgba(255, 255, 255, 0.94);
+            border: 1px solid rgba(255, 255, 255, 0.98);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+        }
+        .doodle-eraser-size-popover.is-open {
+            display: flex;
+        }
+        .doodle-eraser-size-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .doodle-eraser-size-title {
+            font-size: 0.76rem;
+            font-weight: 800;
+            color: var(--ink-color);
+        }
+        .doodle-eraser-size-val {
+            font-size: 0.75rem;
+            font-weight: 800;
+            color: #1A73E8;
+        }
+        .doodle-eraser-size-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .doodle-eraser-range {
+            flex: 1;
+            accent-color: #1A73E8;
+            cursor: pointer;
+        }
+        .doodle-eraser-preview-dot {
+            width: 34px;
+            height: 34px;
+            border-radius: 9999px;
+            background: rgba(26, 115, 232, 0.08);
+            border: 1px dashed rgba(26, 115, 232, 0.45);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .doodle-eraser-preview-circle {
+            border-radius: 9999px;
+            background: #1C1C1E;
+            transition: width 0.12s ease, height 0.12s ease;
+        }
+
+.widget-doodle-actions {
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -4137,6 +4223,7 @@
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M5 19h14M8.5 15.5l7-7 2.5 2.5-7 7H8.5v-2.5z"/>
                             </svg>
+                        <span id="doodleEraserSizeBadge" class="doodle-eraser-size-badge">18</span>
                         </button>
                         <span class="doodle-brush-dot"></span>
                     </div>
@@ -4179,6 +4266,20 @@
                             <span id="doodlePickerPreview" class="picker-preview-circle"></span>
                             <div id="doodlePickerHex" class="picker-hex-box">#FF5C77</div>
                         </div>
+                    </div>
+                </div>
+            </div>
+
+                        <!-- Pannello grandezza gomma (aperto tenendo premuto 1 secondo sul tasto gomma) -->
+            <div id="doodleEraserSizePopover" class="doodle-eraser-size-popover" role="region" aria-label="Grandezza gomma">
+                <div class="doodle-eraser-size-top">
+                    <span class="doodle-eraser-size-title">Grandezza gomma</span>
+                    <span id="doodleEraserSizeLabel" class="doodle-eraser-size-val">18 px</span>
+                </div>
+                <div class="doodle-eraser-size-row">
+                    <input type="range" id="doodleEraserSizeRange" class="doodle-eraser-range" min="6" max="52" step="1" value="18" aria-label="Seleziona grandezza gomma">
+                    <div class="doodle-eraser-preview-dot" aria-hidden="true">
+                        <span id="doodleEraserPreviewCircle" class="doodle-eraser-preview-circle" style="width:18px;height:18px;"></span>
                     </div>
                 </div>
             </div>
@@ -6747,6 +6848,7 @@
             doodleBackToSwatchesBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
                 setDoodleGradientMode(false);
+            setEraserSizePopoverOpen(false);
                 softVibrate(10);
             });
         }
@@ -6899,7 +7001,7 @@
             } else if (doodleBrushType === 'eraser') {
                 ctx.globalCompositeOperation = 'destination-out';
                 ctx.globalAlpha = 1;
-                ctx.lineWidth = 18;
+                ctx.lineWidth = doodleEraserSize;
                 ctx.beginPath();
                 ctx.moveTo(fromPt.x, fromPt.y);
                 ctx.lineTo(toPt.x, toPt.y);
@@ -6908,7 +7010,118 @@
             ctx.restore();
         }
 
-        function openWidgetDoodleModal() {
+        
+        const ERASER_SIZE_STORAGE_KEY = 'loveApp_doodleEraserSize_v1';
+        let doodleEraserSize = parseInt(localStorage.getItem(ERASER_SIZE_STORAGE_KEY) || '18', 10);
+        if (isNaN(doodleEraserSize) || doodleEraserSize < 6 || doodleEraserSize > 52) {
+            doodleEraserSize = 18;
+        }
+
+        const doodleEraserSizePopover = document.getElementById('doodleEraserSizePopover');
+        const doodleEraserSizeRange = document.getElementById('doodleEraserSizeRange');
+        const doodleEraserSizeLabel = document.getElementById('doodleEraserSizeLabel');
+        const doodleEraserSizeBadge = document.getElementById('doodleEraserSizeBadge');
+        const doodleEraserPreviewCircle = document.getElementById('doodleEraserPreviewCircle');
+
+        function syncEraserSizeUi() {
+            if (doodleEraserSizeRange) doodleEraserSizeRange.value = String(doodleEraserSize);
+            if (doodleEraserSizeLabel) doodleEraserSizeLabel.textContent = `${doodleEraserSize} px`;
+            if (doodleEraserSizeBadge) doodleEraserSizeBadge.textContent = String(doodleEraserSize);
+            if (doodleEraserPreviewCircle) {
+                const visualSize = Math.max(4, Math.min(28, Math.round(doodleEraserSize * 0.54)));
+                doodleEraserPreviewCircle.style.width = `${visualSize}px`;
+                doodleEraserPreviewCircle.style.height = `${visualSize}px`;
+            }
+        }
+
+        function setEraserSizePopoverOpen(open) {
+            if (!doodleEraserSizePopover) return;
+            const willOpen = Boolean(open);
+            if (willOpen) {
+                setDoodleGradientMode(false);
+            }
+            doodleEraserSizePopover.classList.toggle('is-open', willOpen);
+            syncEraserSizeUi();
+        }
+
+        if (doodleEraserSizeRange) {
+            doodleEraserSizeRange.addEventListener('input', (e) => {
+                e.stopPropagation();
+                const val = parseInt(doodleEraserSizeRange.value, 10);
+                if (!isNaN(val)) {
+                    doodleEraserSize = Math.max(6, Math.min(52, val));
+                    localStorage.setItem(ERASER_SIZE_STORAGE_KEY, String(doodleEraserSize));
+                    syncEraserSizeUi();
+                }
+            });
+            doodleEraserSizeRange.addEventListener('pointerdown', (e) => e.stopPropagation());
+        }
+
+        const eraserBrushBtn = document.querySelector('[data-brush="eraser"]');
+        if (eraserBrushBtn) {
+            let eraserHoldTimer = null;
+            let eraserLongPressed = false;
+
+            const clearEraserHold = () => {
+                if (eraserHoldTimer !== null) {
+                    clearTimeout(eraserHoldTimer);
+                    eraserHoldTimer = null;
+                }
+                eraserBrushBtn.classList.remove('is-longpress-holding');
+            };
+
+            eraserBrushBtn.addEventListener('pointerdown', (e) => {
+                e.stopPropagation();
+                eraserLongPressed = false;
+                clearEraserHold();
+                eraserBrushBtn.classList.add('is-longpress-holding');
+                eraserHoldTimer = setTimeout(() => {
+                    eraserLongPressed = true;
+                    eraserBrushBtn.classList.remove('is-longpress-holding');
+                    setDoodleBrush('eraser');
+                    setEraserSizePopoverOpen(true);
+                    softVibrate(22);
+                }, 1000);
+            });
+
+            eraserBrushBtn.addEventListener('pointerup', (e) => {
+                e.stopPropagation();
+                const wasLong = eraserLongPressed;
+                clearEraserHold();
+                if (wasLong) {
+                    eraserLongPressed = false;
+                    return;
+                }
+                setDoodleBrush('eraser');
+                if (doodleEraserSizePopover && doodleEraserSizePopover.classList.contains('is-open')) {
+                    setEraserSizePopoverOpen(false);
+                }
+            });
+
+            eraserBrushBtn.addEventListener('pointercancel', () => {
+                clearEraserHold();
+                eraserLongPressed = false;
+            });
+
+            eraserBrushBtn.addEventListener('pointerleave', () => {
+                clearEraserHold();
+            });
+
+            eraserBrushBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+            });
+        }
+
+        document.querySelectorAll('[data-brush]:not([data-brush="eraser"])').forEach((otherBtn) => {
+            otherBtn.addEventListener('click', () => {
+                setEraserSizePopoverOpen(false);
+            });
+        });
+
+        syncEraserSizeUi();
+
+function openWidgetDoodleModal() {
             if (!widgetDoodleModal || !widgetDoodleBoard) return;
             setDoodleGradientMode(false);
             const savedDataUrl = localStorage.getItem(STORAGE_KEYS.widgetCanvasData);
@@ -7477,3 +7690,4 @@ function ensureEmojiCatalogPopulated() {
     </script>
 </body>
 </html>
+Elaborazione e analisi nel codice
