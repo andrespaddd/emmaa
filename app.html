@@ -1978,6 +1978,31 @@
             transform: scale(1);
         }
 
+        .doodle-swatch-collapse {
+            display: grid;
+            grid-template-rows: 1fr;
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            transform-origin: top center;
+            transition:
+                grid-template-rows 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+                opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+            will-change: grid-template-rows, opacity, transform;
+        }
+
+        .doodle-swatch-collapse.is-collapsed {
+            grid-template-rows: 0fr;
+            opacity: 0;
+            transform: translateY(-6px) scale(0.97);
+            pointer-events: none;
+        }
+
+        .doodle-swatch-collapse-inner {
+            overflow: hidden;
+            min-height: 0;
+        }
+
         .doodle-swatch-grid {
             display: grid;
             grid-template-columns: repeat(9, 1fr);
@@ -2024,10 +2049,36 @@
             border-color: #1A73E8;
         }
 
+        .doodle-gradient-collapse {
+            display: grid;
+            grid-template-rows: 0fr;
+            opacity: 0;
+            transform: translateY(6px) scale(0.97);
+            transform-origin: bottom center;
+            pointer-events: none;
+            transition:
+                grid-template-rows 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+                opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+            will-change: grid-template-rows, opacity, transform;
+        }
+
+        .doodle-gradient-collapse.is-open {
+            grid-template-rows: 1fr;
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            pointer-events: auto;
+        }
+
+        .doodle-gradient-collapse-inner {
+            overflow: hidden;
+            min-height: 0;
+        }
+
         .doodle-gradient-panel {
-            display: none;
+            display: flex;
             flex-direction: column;
-            gap: 9px;
+            gap: 8px;
             padding: 10px;
             border-radius: 18px;
             background: rgba(255, 255, 255, 0.92);
@@ -2035,8 +2086,37 @@
             box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
         }
 
-        .doodle-gradient-panel.is-open {
+        .doodle-gradient-header {
             display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .doodle-gradient-title {
+            font-size: 0.75rem;
+            font-weight: 800;
+            color: var(--ink-color);
+        }
+
+        .doodle-back-palette-btn {
+            height: 26px;
+            padding: 0 10px;
+            border-radius: 9999px;
+            border: 1px solid rgba(26, 115, 232, 0.28);
+            background: rgba(26, 115, 232, 0.10);
+            color: #1A73E8;
+            font-size: 0.72rem;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: transform 0.18s ease, background 0.18s ease;
+        }
+
+        .doodle-back-palette-btn:active {
+            transform: scale(0.94);
         }
 
         .doodle-sv-area {
@@ -4057,20 +4137,32 @@
                 </div>
             </div>
 
-            <!-- 2. Colori standard + Matita in basso a destra -->
-            <div id="doodleStandardSwatches" class="doodle-swatch-grid" role="group" aria-label="Colori standard"></div>
+            <!-- 2. Colori standard + Matita in basso a destra (si chiude gradualmente quando si apre la griglia) -->
+            <div id="doodleSwatchCollapse" class="doodle-swatch-collapse">
+                <div class="doodle-swatch-collapse-inner">
+                    <div id="doodleStandardSwatches" class="doodle-swatch-grid" role="group" aria-label="Colori standard"></div>
+                </div>
+            </div>
 
-            <!-- Pannello griglia sfumature esadecimali (come il selettore colore app) -->
-            <div id="doodleGradientPanel" class="doodle-gradient-panel" aria-label="Sfumature colori esadecimali">
-                <div id="doodleSvArea" class="doodle-sv-area">
-                    <div id="doodleSvThumb" class="sv-picker-thumb"></div>
-                </div>
-                <div id="doodleHueTrack" class="doodle-hue-track">
-                    <div id="doodleHueThumb" class="hue-slider-thumb"></div>
-                </div>
-                <div class="picker-hex-row">
-                    <span id="doodlePickerPreview" class="picker-preview-circle"></span>
-                    <div id="doodlePickerHex" class="picker-hex-box">#FF5C77</div>
+            <!-- Pannello griglia sfumature esadecimali (compare gradualmente al posto della sezione colori) -->
+            <div id="doodleGradientCollapse" class="doodle-gradient-collapse" aria-label="Sfumature colori esadecimali">
+                <div class="doodle-gradient-collapse-inner">
+                    <div id="doodleGradientPanel" class="doodle-gradient-panel">
+                        <div class="doodle-gradient-header">
+                            <span class="doodle-gradient-title">Sfumatura personalizzata</span>
+                            <button type="button" id="doodleBackToSwatchesBtn" class="doodle-back-palette-btn">← Colori</button>
+                        </div>
+                        <div id="doodleSvArea" class="doodle-sv-area" style="height:108px;">
+                            <div id="doodleSvThumb" class="sv-picker-thumb"></div>
+                        </div>
+                        <div id="doodleHueTrack" class="doodle-hue-track">
+                            <div id="doodleHueThumb" class="hue-slider-thumb"></div>
+                        </div>
+                        <div class="picker-hex-row">
+                            <span id="doodlePickerPreview" class="picker-preview-circle"></span>
+                            <div id="doodlePickerHex" class="picker-hex-box">#FF5C77</div>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -6546,8 +6638,11 @@
         let isDoodleDrawing = false;
         let lastDoodlePt = null;
 
+        const doodleSwatchCollapse = document.getElementById('doodleSwatchCollapse');
         const doodleStandardSwatches = document.getElementById('doodleStandardSwatches');
+        const doodleGradientCollapse = document.getElementById('doodleGradientCollapse');
         const doodleGradientPanel = document.getElementById('doodleGradientPanel');
+        const doodleBackToSwatchesBtn = document.getElementById('doodleBackToSwatchesBtn');
         const doodleSvArea = document.getElementById('doodleSvArea');
         const doodleSvThumb = document.getElementById('doodleSvThumb');
         const doodleHueTrack = document.getElementById('doodleHueTrack');
@@ -6555,9 +6650,26 @@
         const doodlePickerPreview = document.getElementById('doodlePickerPreview');
         const doodlePickerHex = document.getElementById('doodlePickerHex');
 
+        function setDoodleGradientMode(openGradient) {
+            const isOpen = Boolean(openGradient);
+            if (doodleSwatchCollapse) {
+                doodleSwatchCollapse.classList.toggle('is-collapsed', isOpen);
+            }
+            if (doodleGradientCollapse) {
+                doodleGradientCollapse.classList.toggle('is-open', isOpen);
+            }
+            renderDoodleSwatchGrid();
+            if (isOpen) {
+                requestAnimationFrame(() => {
+                    syncDoodleGradientPickerUi();
+                    setTimeout(syncDoodleGradientPickerUi, 200);
+                });
+            }
+        }
+
         function renderDoodleSwatchGrid() {
             if (!doodleStandardSwatches) return;
-            const isGradOpen = Boolean(doodleGradientPanel && doodleGradientPanel.classList.contains('is-open'));
+            const isGradOpen = Boolean(doodleGradientCollapse && doodleGradientCollapse.classList.contains('is-open'));
             const tilesHtml = DOODLE_STANDARD_COLORS.map((hex) => {
                 const selected = !isGradOpen && doodleActiveColor.toUpperCase() === hex.toUpperCase();
                 return `<button type="button" class="doodle-color-tile ${selected ? 'is-selected' : ''}" data-doodle-color="${hex}" style="background:${hex};" aria-label="Colore ${hex}"></button>`;
@@ -6580,7 +6692,7 @@
             doodleActiveColor = hex;
 
             const w = doodleSvArea.offsetWidth || 260;
-            const h = doodleSvArea.offsetHeight || 124;
+            const h = doodleSvArea.offsetHeight || 108;
             const hueW = doodleHueTrack.offsetWidth || 260;
 
             if (doodleSvThumb) {
@@ -6614,19 +6726,21 @@
             });
         });
 
+        if (doodleBackToSwatchesBtn) {
+            doodleBackToSwatchesBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                setDoodleGradientMode(false);
+                softVibrate(10);
+            });
+        }
+
         if (doodleStandardSwatches) {
             doodleStandardSwatches.addEventListener('click', (e) => {
                 const pencilBtn = e.target.closest('#doodleOpenGradientPencilBtn');
                 if (pencilBtn) {
                     e.stopPropagation();
-                    if (doodleGradientPanel) {
-                        const willOpen = !doodleGradientPanel.classList.contains('is-open');
-                        doodleGradientPanel.classList.toggle('is-open', willOpen);
-                        renderDoodleSwatchGrid();
-                        if (willOpen) {
-                            requestAnimationFrame(syncDoodleGradientPickerUi);
-                        }
-                    }
+                    const willOpen = !(doodleGradientCollapse && doodleGradientCollapse.classList.contains('is-open'));
+                    setDoodleGradientMode(willOpen);
                     softVibrate(12);
                     return;
                 }
@@ -6637,8 +6751,7 @@
                     const chosen = tile.getAttribute('data-doodle-color');
                     doodleActiveColor = chosen;
                     doodleHsv = hexToHsv(chosen);
-                    if (doodleGradientPanel) doodleGradientPanel.classList.remove('is-open');
-                    renderDoodleSwatchGrid();
+                    setDoodleGradientMode(false);
                     syncDoodleGradientPickerUi();
                     softVibrate(10);
                 }
@@ -6692,6 +6805,37 @@
             doodleHueTrack.addEventListener('pointercancel', () => { draggingDoodleHue = false; });
         }
 
+        let highlighterStrokePoints = [];
+        let highlighterBaseSnapshot = null;
+
+        function renderHighlighterStrokeSnapshot(ctx) {
+            if (!highlighterBaseSnapshot || highlighterStrokePoints.length === 0) return;
+            ctx.putImageData(highlighterBaseSnapshot, 0, 0);
+            ctx.save();
+            ctx.strokeStyle = doodleActiveColor;
+            ctx.fillStyle = doodleActiveColor;
+            ctx.globalAlpha = 0.34;
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.lineWidth = 16;
+
+            if (highlighterStrokePoints.length === 1) {
+                const p = highlighterStrokePoints[0];
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 8, 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                ctx.beginPath();
+                ctx.moveTo(highlighterStrokePoints[0].x, highlighterStrokePoints[0].y);
+                for (let i = 1; i < highlighterStrokePoints.length; i++) {
+                    ctx.lineTo(highlighterStrokePoints[i].x, highlighterStrokePoints[i].y);
+                }
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
         function drawStrokeWithActiveBrush(ctx, fromPt, toPt) {
             ctx.save();
             ctx.strokeStyle = doodleActiveColor;
@@ -6730,19 +6874,15 @@
                     ctx.fill();
                 }
             } else if (doodleBrushType === 'highlighter') {
-                ctx.globalAlpha = 0.42;
-                ctx.lineWidth = 16;
-                ctx.beginPath();
-                ctx.moveTo(fromPt.x, fromPt.y);
-                ctx.lineTo(toPt.x, toPt.y);
-                ctx.stroke();
+                highlighterStrokePoints.push(toPt);
+                renderHighlighterStrokeSnapshot(ctx);
             }
             ctx.restore();
         }
 
         function openWidgetDoodleModal() {
             if (!widgetDoodleModal || !widgetDoodleBoard) return;
-            renderDoodleSwatchGrid();
+            setDoodleGradientMode(false);
             const savedDataUrl = localStorage.getItem(STORAGE_KEYS.widgetCanvasData);
             if (savedDataUrl) {
                 const img = new Image();
@@ -6794,7 +6934,13 @@
                     try { widgetDoodleBoard.setPointerCapture(e.pointerId); } catch (err) {}
                 }
                 const ctx = widgetDoodleBoard.getContext('2d');
-                drawStrokeWithActiveBrush(ctx, lastDoodlePt, lastDoodlePt);
+                if (doodleBrushType === 'highlighter') {
+                    highlighterBaseSnapshot = ctx.getImageData(0, 0, widgetDoodleBoard.width, widgetDoodleBoard.height);
+                    highlighterStrokePoints = [lastDoodlePt];
+                    renderHighlighterStrokeSnapshot(ctx);
+                } else {
+                    drawStrokeWithActiveBrush(ctx, lastDoodlePt, lastDoodlePt);
+                }
             });
 
             widgetDoodleBoard.addEventListener('pointermove', (e) => {
@@ -6809,6 +6955,8 @@
             const stopDoodle = () => {
                 isDoodleDrawing = false;
                 lastDoodlePt = null;
+                highlighterStrokePoints = [];
+                highlighterBaseSnapshot = null;
             };
             widgetDoodleBoard.addEventListener('pointerup', stopDoodle);
             widgetDoodleBoard.addEventListener('pointercancel', stopDoodle);
