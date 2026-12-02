@@ -4488,8 +4488,8 @@
             if (presenceRef) {
                 presenceRef.onSnapshot((snap) => {
                     const d = snap.exists ? (snap.data() || {}) : {};
-                    cloudTakenProfiles.Emma = Boolean(d.Emma && d.Emma.active);
-                    cloudTakenProfiles.Andrea = Boolean(d.Andrea && d.Andrea.active);
+                    cloudTakenProfiles.Emma = false;
+                    cloudTakenProfiles.Andrea = false;
                     syncWelcomeGateLocks();
                 }, (err) => console.warn("Listener activeSessions_v1:", err));
             }
@@ -6837,14 +6837,9 @@
         // PROFILO UTENTE + GESTIONE STATO OCCUPATO EMMA / ANDREA
         // =====================================================================
         function syncWelcomeGateLocks() {
-            const savedUser = localStorage.getItem(STORAGE_KEYS.selectedUser);
             whoChoiceBtns.forEach((btn) => {
-                const u = btn.dataset.user;
-                const isTakenLocally = Boolean(savedUser && savedUser !== u);
-                const isTakenRemotely = Boolean(cloudTakenProfiles[u] && savedUser !== u);
-                const isTaken = isTakenLocally || isTakenRemotely;
-                btn.classList.toggle('is-taken', isTaken);
-                btn.disabled = isTaken;
+                btn.classList.remove('is-taken');
+                btn.disabled = false;
             });
         }
 
@@ -6869,11 +6864,6 @@
         }
 
         function enterAppAsUser(userName, animateButton = true) {
-            const existingUser = localStorage.getItem(STORAGE_KEYS.selectedUser);
-            if (existingUser && existingUser !== userName) {
-                syncWelcomeGateLocks();
-                return;
-            }
 
             localStorage.setItem(STORAGE_KEYS.selectedUser, userName);
             updateCloudUserPresence(userName, true);
