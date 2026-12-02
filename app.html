@@ -3433,6 +3433,9 @@
             transform: scale(0.9);
         }
     </style>
+    <!-- Firebase SDK (App + Firestore) per sincronizzazione universale istantanea -->
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 </head>
 <body>
 
@@ -4088,6 +4091,214 @@
         };
 
         const THOUGHT_PREVIEW_MAX_CHARS = 24;
+
+        // =====================================================================
+        // FIREBASE FIRESTORE CLOUD SYNC (SINCRONIZZAZIONE ISTANTANEA EMMA & ANDREA)
+        // =====================================================================
+        const FIREBASE_CONFIG = {
+            apiKey: "AIzaSyDGJJmtG_1k-_0ujE37oYqSTRPF_qhkMLo",
+            authDomain: "emmaa-b13f5.firebaseapp.com",
+            projectId: "emmaa-b13f5",
+            storageBucket: "emmaa-b13f5.firebasestorage.app",
+            messagingSenderId: "382176543301",
+            appId: "1:382176543301:web:ff13e15f8e680c4016592c"
+        };
+
+        let firestoreDb = null;
+        let firebaseCloudReady = false;
+        let isApplyingRemoteCloudUpdate = false;
+        const cloudKeyTimestamps = {};
+
+        try {
+            if (window.firebase) {
+                if (!firebase.apps || firebase.apps.length === 0) {
+                    firebase.initializeApp(FIREBASE_CONFIG);
+                }
+                firestoreDb = firebase.firestore();
+                firebaseCloudReady = true;
+            }
+        } catch (fbErr) {
+            console.warn("Firebase init warning:", fbErr);
+        }
+
+        function isSharedCloudKey(key) {
+            if (!key) return false;
+            if (key === STORAGE_KEYS.primaryColor ||
+                key === STORAGE_KEYS.secondaryColor ||
+                key === STORAGE_KEYS.inkMode ||
+                key === STORAGE_KEYS.selectedUser ||
+                key === STORAGE_KEYS.widgetLocationPerm ||
+                key === STORAGE_KEYS.widgetNotifPerm) {
+                return false;
+            }
+            return (
+                key === STORAGE_KEYS.anniversaryDate ||
+                key === STORAGE_KEYS.streakActive ||
+                key === STORAGE_KEYS.streakCount ||
+                key === STORAGE_KEYS.streakLastLitDate ||
+                key === STORAGE_KEYS.savedNotesList ||
+                key === STORAGE_KEYS.freezeCount ||
+                key === STORAGE_KEYS.freezeProgressDays ||
+                key === STORAGE_KEYS.freezeLastProcessedDate ||
+                key === STORAGE_KEYS.streakHistoryMap ||
+                key === STORAGE_KEYS.widgetCanvasData ||
+                key.startsWith(STORAGE_KEYS.profilePhotoPrefix) ||
+                key.startsWith(STORAGE_KEYS.thoughtTextPrefix) ||
+                key.startsWith(STORAGE_KEYS.thoughtDatePrefix) ||
+                key.startsWith(STORAGE_KEYS.thoughtReactionsPrefix) ||
+                key.startsWith(STORAGE_KEYS.sparkMessagesPrefix) ||
+                key.startsWith(STORAGE_KEYS.widgetLocationPrefix)
+            );
+        }
+
+        function getCloudSharedDocRef() {
+            if (!firestoreDb) return null;
+            return firestoreDb.collection('loveAppShared').doc('coupleState_v1');
+        }
+
+        function getCloudPresenceDocRef() {
+            if (!firestoreDb) return null;
+            return firestoreDb.collection('loveAppShared').doc('activeSessions_v1');
+        }
+
+        let cloudPushTimer = null;
+        let pendingCloudEntries = {};
+
+        function queueCloudKeySync(key, value) {
+            if (!firebaseCloudReady || isApplyingRemoteCloudUpdate || !isSharedCloudKey(key)) return;
+            const nowTs = Date.now();
+            cloudKeyTimestamps[key] = nowTs;
+            pendingCloudEntries[key] = {
+                v: value === undefined ? null : value,
+                t: nowTs
+            };
+            clearTimeout(cloudPushTimer);
+            cloudPushTimer = setTimeout(flushPendingCloudEntries, 180);
+        }
+
+        async function flushPendingCloudEntries() {
+            const ref = getCloudSharedDocRef();
+            if (!ref) return;
+            const batch = pendingCloudEntries;
+            pendingCloudEntries = {};
+            const keys = Object.keys(batch);
+            if (keys.length === 0) return;
+            try {
+                await ref.set({
+                    entries: batch,
+                    updatedAt: Date.now()
+                }, { merge: true });
+            } catch (err) {
+                console.warn("Errore salvataggio Firestore:", err);
+            }
+        }
+
+        const _origSetItem = localStorage.setItem.bind(localStorage);
+        const _origRemoveItem = localStorage.removeItem.bind(localStorage);
+
+        localStorage.setItem = function(key, value) {
+            _origSetItem(key, value);
+            queueCloudKeySync(key, String(value));
+        };
+
+        localStorage.removeItem = function(key) {
+            _origRemoveItem(key);
+            queueCloudKeySync(key, null);
+        };
+
+        let cloudTakenProfiles = { Emma: false, Andrea: false };
+
+        async function updateCloudUserPresence(userName, isOccupied) {
+            const ref = getCloudPresenceDocRef();
+            if (!ref || (userName !== 'Emma' && userName !== 'Andrea')) return;
+            try {
+                await ref.set({
+                    [userName]: isOccupied ? { active: true, updatedAt: Date.now() } : null
+                }, { merge: true });
+            } catch (e) {
+                console.warn("Errore presenza profilo:", e);
+            }
+        }
+
+        function refreshAllSharedUiFromLocal() {
+            refreshAnniversaryUI();
+            renderCoupleAvatars();
+            renderThoughtsAndVisibility();
+            renderNotesSection();
+            if (notesArchiveModal && notesArchiveModal.classList.contains('is-open')) {
+                renderNotesArchiveList();
+            }
+            if (fullThoughtModal && fullThoughtModal.classList.contains('is-open')) {
+                renderModalThoughtReactions(activeReactionTargetAuthor);
+            }
+            if (sparkChatModal && sparkChatModal.classList.contains('is-open')) {
+                renderSparkChatMessages();
+            }
+            renderWidgetsSection();
+            evaluateStreakIntegrity(false);
+        }
+
+        function startFirebaseRealtimeSync() {
+            if (!firebaseCloudReady || !firestoreDb) return;
+
+            const sharedRef = getCloudSharedDocRef();
+            if (sharedRef) {
+                sharedRef.onSnapshot((snap) => {
+                    if (!snap.exists) {
+                        for (let i = 0; i < localStorage.length; i++) {
+                            const k = localStorage.key(i);
+                            if (isSharedCloudKey(k)) {
+                                queueCloudKeySync(k, localStorage.getItem(k));
+                            }
+                        }
+                        return;
+                    }
+                    const data = snap.data() || {};
+                    const entries = data.entries || {};
+                    let hasRemoteChanges = false;
+
+                    isApplyingRemoteCloudUpdate = true;
+                    try {
+                        Object.keys(entries).forEach((k) => {
+                            if (!isSharedCloudKey(k)) return;
+                            const item = entries[k];
+                            if (!item || typeof item !== 'object') return;
+                            const remoteTs = Number(item.t) || 0;
+                            const localTs = Number(cloudKeyTimestamps[k]) || 0;
+                            if (remoteTs < localTs) return;
+
+                            cloudKeyTimestamps[k] = remoteTs;
+                            const currentLocalVal = localStorage.getItem(k);
+                            if (item.v === null || item.v === undefined) {
+                                if (currentLocalVal !== null) {
+                                    _origRemoveItem(k);
+                                    hasRemoteChanges = true;
+                                }
+                            } else if (currentLocalVal !== String(item.v)) {
+                                _origSetItem(k, String(item.v));
+                                hasRemoteChanges = true;
+                            }
+                        });
+                    } finally {
+                        isApplyingRemoteCloudUpdate = false;
+                    }
+
+                    if (hasRemoteChanges) {
+                        refreshAllSharedUiFromLocal();
+                    }
+                }, (err) => console.warn("Listener coupleState_v1:", err));
+            }
+
+            const presenceRef = getCloudPresenceDocRef();
+            if (presenceRef) {
+                presenceRef.onSnapshot((snap) => {
+                    const d = snap.exists ? (snap.data() || {}) : {};
+                    cloudTakenProfiles.Emma = Boolean(d.Emma && d.Emma.active);
+                    cloudTakenProfiles.Andrea = Boolean(d.Andrea && d.Andrea.active);
+                    syncWelcomeGateLocks();
+                }, (err) => console.warn("Listener activeSessions_v1:", err));
+            }
+        }
 
         const tabBtns = document.querySelectorAll('.dock-item-btn');
         const appPages = document.querySelectorAll('.app-screen-page');
@@ -6173,9 +6384,11 @@
             const savedUser = localStorage.getItem(STORAGE_KEYS.selectedUser);
             whoChoiceBtns.forEach((btn) => {
                 const u = btn.dataset.user;
-                const isTakenByOther = Boolean(savedUser && savedUser !== u);
-                btn.classList.toggle('is-taken', isTakenByOther);
-                btn.disabled = isTakenByOther;
+                const isTakenLocally = Boolean(savedUser && savedUser !== u);
+                const isTakenRemotely = Boolean(cloudTakenProfiles[u] && savedUser !== u);
+                const isTaken = isTakenLocally || isTakenRemotely;
+                btn.classList.toggle('is-taken', isTaken);
+                btn.disabled = isTaken;
             });
         }
 
@@ -6207,6 +6420,7 @@
             }
 
             localStorage.setItem(STORAGE_KEYS.selectedUser, userName);
+            updateCloudUserPresence(userName, true);
             hasLoggedUser = true;
             loadProfileForUser(userName);
 
@@ -6235,6 +6449,7 @@
         const switchUserBtn = document.getElementById('switchUserBtn');
         if (switchUserBtn) {
             switchUserBtn.addEventListener('click', () => {
+                updateCloudUserPresence(currentUser, false);
                 localStorage.removeItem(STORAGE_KEYS.selectedUser);
                 hasLoggedUser = false;
                 closeProfileDrawer();
@@ -6525,6 +6740,7 @@
             renderThoughtsAndVisibility();
             evaluateStreakIntegrity(false);
         }
+        startFirebaseRealtimeSync();
         scheduleMidnightStreakCheck();
     </script>
 </body>
