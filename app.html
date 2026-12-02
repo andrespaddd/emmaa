@@ -7516,7 +7516,25 @@ function openWidgetDoodleModal() {
                 activateDockTab(tabIndex, true);
             });
         });
+        const PWA_PAGE_LINKS = {
+            0: './app.html',
+            1: './carteapp.html',
+            2: './cuoreapp.html',
+            3: './giochiapp.html'
+        };
 
+        tabBtns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const tabIndex = Number(btn.dataset.tab);
+                activateDockTab(tabIndex, true);
+                const dest = PWA_PAGE_LINKS[tabIndex];
+                if (dest && tabIndex !== 0) {
+                    setTimeout(() => {
+                        window.location.href = dest;
+                    }, 150);
+                }
+            });
+        });
         window.addEventListener('storage', (e) => {
             if (!e.key) return;
             if (e.key === STORAGE_KEYS.selectedUser) {
