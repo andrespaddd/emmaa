@@ -1,3 +1,8 @@
+
+
+
+Icona HTML
+app
 <!DOCTYPE html>
 <html lang="it">
 <head>
@@ -4165,6 +4170,7 @@
         <div style="display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:14px;">
             <button type="button" id="switchUserBtn" class="bw-choice-btn" style="padding:0 16px;height:36px;font-size:0.78rem;">Cambia profilo (esci)</button>
             <p class="profile-swipe-caption">Trascina verso sinistra per chiudere</p>
+            <span style="font-size:0.72rem;font-weight:700;color:var(--ink-soft);opacity:0.75;letter-spacing:0.03em;">Versione 1.00.01</span>
         </div>
     </aside>
 
@@ -6510,7 +6516,7 @@
 
         if (settingToggleLocationBtn) {
             settingToggleLocationBtn.addEventListener('click', () => {
-                startLiveLocationTracking();
+                ensureLocationWatcherStarted();
                 softVibrate(12);
             });
         }
@@ -6859,7 +6865,7 @@
             renderCoupleAvatars();
             renderThoughtsAndVisibility();
             if (localStorage.getItem(STORAGE_KEYS.widgetLocationPerm) === 'granted') {
-                startLiveLocationTracking();
+                ensureLocationWatcherStarted();
             }
         }
 
