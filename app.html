@@ -5989,115 +5989,170 @@
         }
 
         function updateLiveDistanceWidgetUi() {
-            if (!widgetDistancePill) return;
-            const locAllowed = localStorage.getItem(STORAGE_KEYS.widgetLocationPerm) === 'granted';
-            if (!locAllowed) {
-                widgetDistancePill.textContent = 'Attiva posizione';
-                return;
-            }
+            const pill = document.getElementById('widgetDistancePill');
+            if (!pill) return;
             const posEmma = getSavedUserCoords('Emma');
             const posAndrea = getSavedUserCoords('Andrea');
 
             if (posEmma && posAndrea) {
                 const km = computeHaversineKm(posEmma.lat, posEmma.lng, posAndrea.lat, posAndrea.lng);
-                widgetDistancePill.textContent = formatLiveDistanceText(km);
-            } else if (posEmma || posAndrea) {
-                widgetDistancePill.textContent = 'Posizione attiva ✓';
+                pill.textContent = formatLiveDistanceText(km);
+                pill.style.display = 'inline-block';
             } else {
-                widgetDistancePill.textContent = 'Rilevamento GPS...';
+                pill.textContent = '';
+                pill.style.display = 'none';
             }
         }
 
-        function startLiveLocationTracking() {
-            if (!('geolocation' in navigator) || !hasLoggedUser) return;
-            navigator.geolocation.getCurrentPosition(
-                (pos) => {
+        function promptBrowserGeolocationNow(showBlockedHint = false) {
+            return new Promise((resolve) => {
+                if (!('geolocation' in navigator)) {
                     localStorage.setItem(STORAGE_KEYS.widgetLocationPerm, 'granted');
-                    saveUserCoords(currentUser, pos.coords.latitude, pos.coords.longitude);
-                    syncWidgetPermissionsUi();
-                    updateLiveDistanceWidgetUi();
-                },
-                () => {
-                    localStorage.setItem(STORAGE_KEYS.widgetLocationPerm, 'denied');
-                    syncWidgetPermissionsUi();
-                    updateLiveDistanceWidgetUi();
-                },
-                { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
-            );
+                    resolve('granted');
+                    return;
+                }
+                navigator.geolocation.getCurrentPosition(
+                    (pos) => {
+                        localStorage.setItem(STORAGE_KEYS.widgetLocationPerm, 'granted');
+                        const activeActor = hasLoggedUser
+                            ? currentUser
+                            : (localStorage.getItem(STORAGE_KEYS.selectedUser) || 'Emma');
+                        saveUserCoords(activeActor, pos.coords.latitude, pos.coords.longitude);
+                        updateLiveDistanceWidgetUi();
+                        resolve('granted');
+                    },
+                    (err) => {
+                        const isDenied = err && err.code === 1;
+                        localStorage.setItem(STORAGE_KEYS.widgetLocationPerm, isDenied ? 'denied' : 'prompt');
+                        if (showBlockedHint && isDenied) {
+                            const subEl = document.getElementById('widgetsPermissionSub');
+                            if (subEl) {
+                                subEl.textContent = 'Posizione bloccata dal browser: tocca l’icona in alto nella barra indirizzo per consentire la Posizione e ripremi Abilita.';
+                            }
+                        }
+                        updateLiveDistanceWidgetUi();
+                        resolve(isDenied ? 'denied' : 'prompt');
+                    },
+                    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+                );
+            });
+        }
 
-            if (locationWatchId === null) {
+        function ensureLocationWatcherStarted() {
+            if (!('geolocation' in navigator) || locationWatchId !== null) return;
+            try {
+                locationWatchId = navigator.geolocation.watchPosition(
+                    (pos) => {
+                        localStorage.setItem(STORAGE_KEYS.widgetLocationPerm, 'granted');
+                        const activeActor = hasLoggedUser
+                            ? currentUser
+                            : (localStorage.getItem(STORAGE_KEYS.selectedUser) || 'Emma');
+                        saveUserCoords(activeActor, pos.coords.latitude, pos.coords.longitude);
+                        syncWidgetPermissionsUi();
+                        updateLiveDistanceWidgetUi();
+                    },
+                    () => {},
+                    { enableHighAccuracy: true, maximumAge: 25000 }
+                );
+            } catch (e) {}
+        }
+
+        async function promptBrowserNotificationsNow(showBlockedHint = false) {
+            if (!('Notification' in window)) {
+                localStorage.setItem(STORAGE_KEYS.widgetNotifPerm, 'granted');
+                return 'granted';
+            }
+            if (Notification.permission === 'granted') {
+                localStorage.setItem(STORAGE_KEYS.widgetNotifPerm, 'granted');
+                return 'granted';
+            }
+            try {
+                const res = await Notification.requestPermission();
+                localStorage.setItem(STORAGE_KEYS.widgetNotifPerm, res);
+                if (showBlockedHint && res === 'denied') {
+                    const subEl = document.getElementById('widgetsPermissionSub');
+                    if (subEl) {
+                        subEl.textContent = 'Notifiche bloccate dal browser: abilita le Notifiche dalle impostazioni del sito nella barra indirizzo e ripremi Abilita.';
+                    }
+                }
+                return res;
+            } catch (e) {
+                return Notification.permission || 'default';
+            }
+        }
+
+        async function requestWidgetPermissionsFlow(fromSettings = false) {
+            softVibrate(14);
+            const geoRes = await promptBrowserGeolocationNow(true);
+            if (geoRes === 'granted') {
+                ensureLocationWatcherStarted();
+            }
+            await promptBrowserNotificationsNow(true);
+            await syncWidgetPermissionsUi();
+        }
+
+        async function syncWidgetPermissionsUi() {
+            if (navigator.permissions && navigator.permissions.query) {
                 try {
-                    locationWatchId = navigator.geolocation.watchPosition(
-                        (pos) => {
-                            saveUserCoords(currentUser, pos.coords.latitude, pos.coords.longitude);
-                            updateLiveDistanceWidgetUi();
-                        },
-                        () => {},
-                        { enableHighAccuracy: true, maximumAge: 25000 }
-                    );
+                    const geoPerm = await navigator.permissions.query({ name: 'geolocation' });
+                    if (geoPerm.state === 'granted') {
+                        localStorage.setItem(STORAGE_KEYS.widgetLocationPerm, 'granted');
+                    } else if (geoPerm.state === 'denied') {
+                        localStorage.setItem(STORAGE_KEYS.widgetLocationPerm, 'denied');
+                    }
                 } catch (e) {}
             }
-        }
 
-        function requestWidgetPermissionsFlow(fromSettings = false) {
-            if ('geolocation' in navigator) {
-                startLiveLocationTracking();
-            } else {
-                localStorage.setItem(STORAGE_KEYS.widgetLocationPerm, 'granted');
-            }
+            const locState = localStorage.getItem(STORAGE_KEYS.widgetLocationPerm) || 'prompt';
+            const notifBrowserState = ('Notification' in window)
+                ? Notification.permission
+                : (localStorage.getItem(STORAGE_KEYS.widgetNotifPerm) || 'prompt');
 
-            if ('Notification' in window) {
-                if (Notification.permission === 'default') {
-                    Notification.requestPermission().then((res) => {
-                        localStorage.setItem(STORAGE_KEYS.widgetNotifPerm, res);
-                        syncWidgetPermissionsUi();
-                    }).catch(() => {});
-                } else {
-                    localStorage.setItem(STORAGE_KEYS.widgetNotifPerm, Notification.permission);
-                }
-            } else {
+            if (notifBrowserState === 'granted') {
                 localStorage.setItem(STORAGE_KEYS.widgetNotifPerm, 'granted');
             }
 
-            syncWidgetPermissionsUi();
-            if (!fromSettings && typeof openProfileDrawer === 'function' && localStorage.getItem(STORAGE_KEYS.widgetLocationPerm) === 'denied') {
-                openProfileDrawer();
-            }
-            softVibrate(14);
-        }
-
-        function syncWidgetPermissionsUi() {
-            const locState = localStorage.getItem(STORAGE_KEYS.widgetLocationPerm) || 'prompt';
-            const notifBrowserState = ('Notification' in window) ? Notification.permission : (localStorage.getItem(STORAGE_KEYS.widgetNotifPerm) || 'prompt');
-            const notifGranted = notifBrowserState === 'granted' || localStorage.getItem(STORAGE_KEYS.widgetNotifPerm) === 'granted';
             const locGranted = locState === 'granted';
+            const notifGranted = notifBrowserState === 'granted' || localStorage.getItem(STORAGE_KEYS.widgetNotifPerm) === 'granted';
 
-            if (settingLocationStatus && settingToggleLocationBtn) {
-                settingLocationStatus.textContent = locGranted ? 'Attiva · Aggiornamento live' : (locState === 'denied' ? 'Bloccata dal browser' : 'Non attiva');
-                settingToggleLocationBtn.textContent = locGranted ? 'Attiva ✓' : 'Attiva';
-                settingToggleLocationBtn.classList.toggle('is-enabled', locGranted);
+            const locStatusEl = document.getElementById('settingLocationStatus');
+            const locBtnEl = document.getElementById('settingToggleLocationBtn');
+            if (locStatusEl && locBtnEl) {
+                locStatusEl.textContent = locGranted
+                    ? 'Attiva · Aggiornamento live'
+                    : (locState === 'denied' ? 'Negata (tocca per riprovare)' : 'Non attiva');
+                locBtnEl.textContent = locGranted ? 'Attiva ✓' : 'Abilita';
+                locBtnEl.classList.toggle('is-enabled', locGranted);
             }
 
-            if (settingNotifStatus && settingToggleNotifBtn) {
-                settingNotifStatus.textContent = notifGranted ? 'Attive' : (notifBrowserState === 'denied' ? 'Bloccate dal browser' : 'Non attive');
-                settingToggleNotifBtn.textContent = notifGranted ? 'Attive ✓' : 'Attiva';
-                settingToggleNotifBtn.classList.toggle('is-enabled', notifGranted);
+            const notifStatusEl = document.getElementById('settingNotifStatus');
+            const notifBtnEl = document.getElementById('settingToggleNotifBtn');
+            if (notifStatusEl && notifBtnEl) {
+                notifStatusEl.textContent = notifGranted
+                    ? 'Attive'
+                    : (notifBrowserState === 'denied' ? 'Negate (tocca per riprovare)' : 'Non attive');
+                notifBtnEl.textContent = notifGranted ? 'Attive ✓' : 'Abilita';
+                notifBtnEl.classList.toggle('is-enabled', notifGranted);
             }
 
-            if (widgetsPermissionBar) {
-                const allReady = locGranted && notifGranted;
-                widgetsPermissionBar.classList.toggle('is-hidden', allReady);
-                if (!allReady && widgetsPermissionSub) {
+            const permBar = document.getElementById('widgetsPermissionBar');
+            const permSub = document.getElementById('widgetsPermissionSub');
+            if (permBar) {
+                const bothGranted = locGranted && notifGranted;
+                permBar.classList.toggle('is-hidden', bothGranted);
+                if (!bothGranted && permSub) {
                     if (!locGranted && !notifGranted) {
-                        widgetsPermissionSub.textContent = 'Attiva Posizione e Notifiche nelle impostazioni per far funzionare i widget.';
+                        permSub.textContent = 'Attiva Posizione e Notifiche per far funzionare i widget.';
                     } else if (!locGranted) {
-                        widgetsPermissionSub.textContent = 'Attiva il permesso Posizione nelle impostazioni per Live Distance.';
+                        permSub.textContent = 'Attiva la Posizione per calcolare la distanza live.';
                     } else {
-                        widgetsPermissionSub.textContent = 'Attiva le Notifiche nelle impostazioni per aggiornamenti rapidi dei widget.';
+                        permSub.textContent = 'Attiva le Notifiche per aggiornamenti rapidi dei widget.';
                     }
                 }
             }
         }
+
+        
 
         function syncWidgetAvatars() {
             const photoEmma = localStorage.getItem(STORAGE_KEYS.profilePhotoPrefix + 'Emma');
@@ -6717,6 +6772,115 @@
             }
         });
 
+function ensureEmojiCatalogPopulated() {
+            const grid = document.getElementById('emojiCatalogGrid');
+            if (!grid) return;
+            if (!grid.innerHTML.trim() && typeof ALL_IMAGINABLE_EMOJIS !== 'undefined') {
+                grid.innerHTML = ALL_IMAGINABLE_EMOJIS.map((em) =>
+                    `<button type="button" class="emoji-grid-item" data-emoji="${em}">${em}</button>`
+                ).join('');
+            }
+        }
+
+        function handleEmojiReactionSelection(rawEmoji) {
+            const emoji = String(rawEmoji || '').trim();
+            if (!emoji) return;
+            if (!hasLoggedUser) {
+                const savedU = localStorage.getItem(STORAGE_KEYS.selectedUser);
+                if (savedU === 'Emma' || savedU === 'Andrea') {
+                    currentUser = savedU;
+                    hasLoggedUser = true;
+                } else {
+                    currentUser = 'Emma';
+                    hasLoggedUser = true;
+                }
+            }
+            const targetAuthor = activeReactionTargetAuthor || 'Emma';
+            if (typeof toggleReactionOnThought === 'function') {
+                toggleReactionOnThought(targetAuthor, emoji);
+            }
+            if (typeof renderModalThoughtReactions === 'function') {
+                renderModalThoughtReactions(targetAuthor);
+            }
+            if (typeof renderThoughtsAndVisibility === 'function') {
+                renderThoughtsAndVisibility();
+            }
+        }
+
+        document.addEventListener('click', (e) => {
+            const moreBtn = e.target.closest('#toggleAllEmojisBtn');
+            if (moreBtn) {
+                e.preventDefault();
+                e.stopPropagation();
+                ensureEmojiCatalogPopulated();
+                const drawer = document.getElementById('allEmojisDrawer');
+                if (drawer) drawer.classList.toggle('is-open');
+                softVibrate(10);
+                return;
+            }
+
+            const emojiBtn = e.target.closest('#fullThoughtModal [data-emoji], .thought-quick-emojis [data-emoji], #emojiCatalogGrid [data-emoji]');
+            if (emojiBtn) {
+                e.preventDefault();
+                e.stopPropagation();
+                const em = emojiBtn.getAttribute('data-emoji') || emojiBtn.textContent.trim();
+                handleEmojiReactionSelection(em);
+                return;
+            }
+
+            const activeReactBadge = e.target.closest('#thoughtReactActiveList [data-react-emoji]');
+            if (activeReactBadge) {
+                e.preventDefault();
+                e.stopPropagation();
+                const em = activeReactBadge.getAttribute('data-react-emoji');
+                handleEmojiReactionSelection(em);
+                return;
+            }
+
+            const customSend = e.target.closest('#sendCustomEmojiBtn');
+            if (customSend) {
+                e.preventDefault();
+                e.stopPropagation();
+                const inp = document.getElementById('customEmojiInput');
+                if (inp && inp.value.trim()) {
+                    handleEmojiReactionSelection(inp.value.trim());
+                    inp.value = '';
+                }
+            }
+        }, true);
+
+        const directEnableBtn = document.getElementById('enableWidgetsPermissionsBtn');
+        if (directEnableBtn) {
+            directEnableBtn.onclick = (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation();
+                requestWidgetPermissionsFlow(false);
+            };
+        }
+        const directLocBtn = document.getElementById('settingToggleLocationBtn');
+        if (directLocBtn) {
+            directLocBtn.onclick = async (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation();
+                softVibrate(12);
+                const r = await promptBrowserGeolocationNow(true);
+                if (r === 'granted') ensureLocationWatcherStarted();
+                await syncWidgetPermissionsUi();
+            };
+        }
+        const directNotifBtn = document.getElementById('settingToggleNotifBtn');
+        if (directNotifBtn) {
+            directNotifBtn.onclick = async (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation();
+                softVibrate(12);
+                await promptBrowserNotificationsNow(true);
+                await syncWidgetPermissionsUi();
+            };
+        }
+        ensureEmojiCatalogPopulated();
+        syncWidgetPermissionsUi();
+
         // Inizializzazione
         initAppColors();
         initEmojiCatalogGrid();
@@ -6736,23 +6900,5 @@
         startFirebaseRealtimeSync();
         scheduleMidnightStreakCheck();
     </script>
-
-        function ensureEmojiCatalogReady() {
-            if (typeof initEmojiCatalogGrid === 'function') {
-                initEmojiCatalogGrid();
-            }
-        }
-        setTimeout(ensureEmojiCatalogReady, 0);
-        if (typeof emojiCatalogGrid !== 'undefined' && emojiCatalogGrid) {
-            emojiCatalogGrid.addEventListener('click', (e) => {
-                const btn = e.target.closest('[data-emoji]');
-                if (!btn) return;
-                e.stopPropagation();
-                if (typeof toggleReactionOnThought === 'function' && typeof activeReactionTargetAuthor !== 'undefined') {
-                    toggleReactionOnThought(activeReactionTargetAuthor, btn.getAttribute('data-emoji'));
-                }
-            });
-        }
-
 </body>
 </html>
