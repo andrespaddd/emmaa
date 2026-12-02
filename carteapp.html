@@ -122,7 +122,7 @@
             height: 100%;
             overflow-y: auto;
             scrollbar-width: none;
-            padding: calc(1rem + env(safe-area-inset-top, 0px)) 1rem calc(7.1rem + env(safe-area-inset-bottom, 0px));
+            padding: calc(1.35rem + env(safe-area-inset-top, 0px)) 1.25rem calc(7.4rem + env(safe-area-inset-bottom, 0px));
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -131,6 +131,453 @@
 
         .app-screen-page::-webkit-scrollbar {
             display: none;
+        }
+
+        .carte-layout-wrap {
+            width: 100%;
+            max-width: 410px;
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        /* Header come nella foto */
+        .play-header {
+            text-align: left;
+            margin-top: 0.45rem;
+            margin-bottom: 1.35rem;
+            padding: 0 0.15rem;
+        }
+
+        .play-title {
+            font-size: 2.25rem;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            line-height: 1.08;
+            color: var(--ink-color);
+            margin-bottom: 0.42rem;
+        }
+
+        .play-subtitle {
+            font-size: 1.12rem;
+            font-weight: 500;
+            letter-spacing: -0.01em;
+            color: var(--ink-soft);
+        }
+
+        /* Segmented Control All / Answered come nella foto */
+        .segmented-bar {
+            position: relative;
+            width: 100%;
+            height: 54px;
+            padding: 5px;
+            border-radius: 9999px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            align-items: center;
+            margin-bottom: 1.45rem;
+
+            background: linear-gradient(
+                180deg,
+                rgba(255, 255, 255, 0.46) 0%,
+                color-mix(in srgb, var(--primary-color) 20%, rgba(255, 255, 255, 0.25)) 100%
+            );
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border: 1px solid color-mix(in srgb, var(--secondary-color) 28%, rgba(255, 255, 255, 0.72));
+            box-shadow:
+                0 6px 18px color-mix(in srgb, var(--secondary-color) 10%, transparent),
+                inset 0 1px 2px rgba(255, 255, 255, 0.75);
+        }
+
+        .segmented-pill {
+            position: absolute;
+            top: 5px;
+            left: 5px;
+            width: calc((100% - 10px) / 2);
+            height: 42px;
+            border-radius: 9999px;
+            z-index: 1;
+            pointer-events: none;
+            background: linear-gradient(
+                180deg,
+                rgba(255, 255, 255, 0.85) 0%,
+                color-mix(in srgb, var(--primary-color) 32%, rgba(255, 255, 255, 0.65)) 100%
+            );
+            border-top: 1px solid rgba(255, 255, 255, 0.98);
+            border-bottom: 1px solid color-mix(in srgb, var(--secondary-color) 25%, rgba(255, 255, 255, 0.4));
+            box-shadow:
+                0 4px 12px color-mix(in srgb, var(--secondary-color) 16%, transparent),
+                inset 0 1.5px 2px rgba(255, 255, 255, 1);
+            transition: transform 0.36s cubic-bezier(0.32, 1.25, 0.36, 1);
+        }
+
+        .seg-btn {
+            position: relative;
+            z-index: 2;
+            height: 42px;
+            border: none;
+            background: transparent;
+            font-family: inherit;
+            font-size: 1.02rem;
+            font-weight: 700;
+            color: var(--ink-soft);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+            transition: color 0.25s ease;
+        }
+
+        .seg-btn.is-active {
+            color: var(--ink-color);
+        }
+
+        .answered-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 20px;
+            height: 20px;
+            padding: 0 6px;
+            border-radius: 999px;
+            font-size: 0.74rem;
+            font-weight: 800;
+            background: color-mix(in srgb, var(--secondary-color) 22%, rgba(255, 255, 255, 0.75));
+            color: var(--ink-color);
+        }
+
+        /* Sezione All: Vignetta grande principale */
+        .view-panel {
+            width: 100%;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .view-panel.is-visible {
+            display: flex;
+        }
+
+        .draw-banner-card {
+            position: relative;
+            width: 100%;
+            min-height: 176px;
+            padding: 1.5rem 1.45rem;
+            border-radius: 26px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            text-align: left;
+            overflow: hidden;
+
+            background: linear-gradient(
+                145deg,
+                color-mix(in srgb, var(--primary-color) 76%, #FFFFFF) 0%,
+                color-mix(in srgb, var(--secondary-color) 72%, var(--primary-color)) 62%,
+                color-mix(in srgb, var(--secondary-color) 88%, #2A0815) 100%
+            );
+            border-top: 1.5px solid rgba(255, 255, 255, 0.92);
+            border-left: 1px solid rgba(255, 255, 255, 0.65);
+            border-right: 1px solid rgba(255, 255, 255, 0.35);
+            border-bottom: 1.5px solid color-mix(in srgb, var(--secondary-color) 55%, rgba(0, 0, 0, 0.15));
+            box-shadow:
+                0 16px 34px color-mix(in srgb, var(--secondary-color) 28%, transparent),
+                inset 0 2px 3px rgba(255, 255, 255, 0.75),
+                inset 0 -8px 20px color-mix(in srgb, var(--secondary-color) 32%, transparent);
+            transition: transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.26s ease;
+        }
+
+        .draw-banner-card::before {
+            content: "";
+            position: absolute;
+            top: -35%;
+            left: -10%;
+            width: 75%;
+            height: 95%;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.38) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .draw-banner-card:active {
+            transform: scale(0.97);
+        }
+
+        .draw-banner-text {
+            position: relative;
+            z-index: 2;
+            font-size: 1.32rem;
+            font-weight: 800;
+            line-height: 1.26;
+            letter-spacing: -0.02em;
+            color: var(--ink-color);
+            flex: 1;
+        }
+
+        .draw-banner-qmark {
+            position: relative;
+            z-index: 2;
+            flex-shrink: 0;
+            width: 74px;
+            height: 74px;
+            border-radius: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(
+                180deg,
+                rgba(255, 255, 255, 0.65) 0%,
+                rgba(255, 255, 255, 0.24) 100%
+            );
+            border: 1.5px solid rgba(255, 255, 255, 0.88);
+            box-shadow:
+                0 8px 18px color-mix(in srgb, var(--secondary-color) 22%, transparent),
+                inset 0 1.5px 2px rgba(255, 255, 255, 0.95);
+            color: var(--ink-color);
+            transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .draw-banner-card:active .draw-banner-qmark {
+            transform: rotate(-10deg) scale(0.94);
+        }
+
+        /* Vignetta della domanda estratta */
+        .question-vignette-wrap {
+            width: 100%;
+            margin-top: 1.15rem;
+            display: none;
+        }
+
+        .question-vignette-wrap.is-open {
+            display: block;
+            animation: cardPopIn 0.42s cubic-bezier(0.22, 1.25, 0.36, 1) forwards;
+        }
+
+        @keyframes cardPopIn {
+            0% {
+                opacity: 0;
+                transform: translateY(14px) scale(0.95);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .question-vignette {
+            position: relative;
+            width: 100%;
+            padding: 1.55rem 1.4rem 1.45rem;
+            border-radius: 26px;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .question-vignette::after {
+            content: "";
+            position: absolute;
+            top: -8px;
+            left: 34px;
+            width: 16px;
+            height: 16px;
+            transform: rotate(45deg);
+            background: var(--glass-bg-top);
+            border-top: 1.5px solid rgba(255, 255, 255, 0.95);
+            border-left: 1px solid rgba(255, 255, 255, 0.72);
+        }
+
+        .vignette-top-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+
+        .vignette-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.28rem 0.72rem;
+            border-radius: 999px;
+            font-size: 0.76rem;
+            font-weight: 800;
+            letter-spacing: 0.02em;
+            text-transform: uppercase;
+            background: color-mix(in srgb, var(--primary-color) 38%, rgba(255, 255, 255, 0.65));
+            color: var(--ink-color);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+        }
+
+        .vignette-hint {
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--ink-soft);
+        }
+
+        .vignette-question-text {
+            font-size: 1.24rem;
+            font-weight: 700;
+            line-height: 1.42;
+            letter-spacing: -0.015em;
+            color: var(--ink-color);
+        }
+
+        .vignette-footer-note {
+            margin-top: 0.2rem;
+            padding-top: 0.7rem;
+            border-top: 1px solid color-mix(in srgb, var(--secondary-color) 18%, rgba(255, 255, 255, 0.5));
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--ink-soft);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        /* Sezione Answered: Cronologia domande pescate */
+        .answered-list {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 0.85rem;
+        }
+
+        .answered-empty {
+            width: 100%;
+            padding: 2.2rem 1.4rem;
+            border-radius: 26px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.55rem;
+        }
+
+        .answered-empty-title {
+            font-size: 1.08rem;
+            font-weight: 800;
+            color: var(--ink-color);
+        }
+
+        .answered-empty-sub {
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--ink-soft);
+            line-height: 1.4;
+        }
+
+        .answered-item {
+            width: 100%;
+            padding: 1.15rem 1.2rem;
+            border-radius: 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 0.65rem;
+            transition: transform 0.2s ease;
+        }
+
+        .answered-item-text {
+            font-size: 1.02rem;
+            font-weight: 700;
+            line-height: 1.38;
+            color: var(--ink-color);
+            cursor: pointer;
+        }
+
+        .answered-item-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+
+        .answered-item-date {
+            font-size: 0.76rem;
+            font-weight: 600;
+            color: var(--ink-soft);
+        }
+
+        .answered-item-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+        }
+
+        .mini-pill-btn {
+            border: 1px solid rgba(255, 255, 255, 0.82);
+            background: rgba(255, 255, 255, 0.52);
+            color: var(--ink-color);
+            font-family: inherit;
+            font-size: 0.76rem;
+            font-weight: 700;
+            padding: 0.34rem 0.72rem;
+            border-radius: 999px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            transition: transform 0.18s ease, background 0.2s ease;
+        }
+
+        .mini-pill-btn:active {
+            transform: scale(0.93);
+        }
+
+        .mini-pill-btn.is-delete {
+            background: color-mix(in srgb, var(--secondary-color) 22%, rgba(255, 255, 255, 0.55));
+        }
+
+        /* Modale per riguardare una domanda da Answered */
+        .review-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 80;
+            background: rgba(25, 8, 16, 0.36);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 1.25rem;
+        }
+
+        .review-modal-backdrop.is-open {
+            display: flex;
+            animation: fadeInModal 0.22s ease forwards;
+        }
+
+        @keyframes fadeInModal {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .review-modal-card {
+            width: 100%;
+            max-width: 390px;
+            padding: 1.65rem 1.45rem 1.4rem;
+            border-radius: 28px;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            box-shadow: 0 24px 50px rgba(0, 0, 0, 0.22);
+        }
+
+        .review-modal-close {
+            align-self: flex-end;
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            background: rgba(255, 255, 255, 0.65);
+            color: var(--ink-color);
+            font-family: inherit;
+            font-size: 0.85rem;
+            font-weight: 800;
+            padding: 0.45rem 1rem;
+            border-radius: 999px;
+            cursor: pointer;
         }
 
         /* Menù in basso Liquid Glass */
@@ -280,9 +727,68 @@
 
     <main class="app-pages-stage">
         <section id="cartePage" class="app-screen-page" aria-label="Carte">
-            <p style="margin-top:4rem;font-size:1.4rem;font-weight:800;">funziona</p>
+            <div class="carte-layout-wrap">
+                <header class="play-header">
+                    <h1 class="play-title">Play together</h1>
+                    <p class="play-subtitle">Answer, compare, and discuss</p>
+                </header>
+
+                <div class="segmented-bar" role="tablist" aria-label="Filtro domande">
+                    <div id="segPill" class="segmented-pill" style="transform: translateX(0%);"></div>
+                    <button type="button" id="segBtnAll" class="seg-btn is-active" role="tab" aria-selected="true">
+                        All
+                    </button>
+                    <button type="button" id="segBtnAnswered" class="seg-btn" role="tab" aria-selected="false">
+                        Answered <span id="answeredCountBadge" class="answered-badge">0</span>
+                    </button>
+                </div>
+
+                <!-- Vista ALL -->
+                <div id="panelAll" class="view-panel is-visible">
+                    <button type="button" id="drawCardBanner" class="draw-banner-card" aria-label="Pesca una carta per una nuova domanda">
+                        <span class="draw-banner-text">Pesca una carta per una nuova domanda</span>
+                        <span class="draw-banner-qmark" aria-hidden="true">
+                            <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+                                <line x1="12" y1="17" x2="12.01" y2="17"/>
+                            </svg>
+                        </span>
+                    </button>
+
+                    <div id="questionVignetteWrap" class="question-vignette-wrap" aria-live="polite">
+                        <article class="question-vignette liquid-glass-surface">
+                            <div class="vignette-top-row">
+                                <span id="vignetteCategory" class="vignette-tag">Domanda di coppia</span>
+                                <span id="vignetteNumber" class="vignette-hint">#1</span>
+                            </div>
+                            <p id="vignetteQuestionText" class="vignette-question-text"></p>
+                            <div class="vignette-footer-note">
+                                <span>Parlatene insieme dal vivo</span>
+                                <span>Tocca sopra per cambiarla</span>
+                            </div>
+                        </article>
+                    </div>
+                </div>
+
+                <!-- Vista ANSWERED -->
+                <div id="panelAnswered" class="view-panel">
+                    <div id="answeredList" class="answered-list"></div>
+                </div>
+            </div>
         </section>
     </main>
+
+    <!-- Modale per riguardare una domanda salvata -->
+    <div id="reviewModalBackdrop" class="review-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="reviewModalQuestion">
+        <div class="review-modal-card liquid-glass-surface">
+            <div class="vignette-top-row">
+                <span id="reviewModalCategory" class="vignette-tag">Domanda salvata</span>
+                <span id="reviewModalDate" class="vignette-hint"></span>
+            </div>
+            <p id="reviewModalQuestion" class="vignette-question-text"></p>
+            <button type="button" id="reviewModalClose" class="review-modal-close">Chiudi</button>
+        </div>
+    </div>
 
     <!-- Menù in basso Liquid Glass -->
     <div class="liquid-dock-container">
@@ -322,15 +828,72 @@
             selectedUser: 'loveApp_selectedUser_v1',
             primaryColor: 'loveApp_primaryColor_v1',
             secondaryColor: 'loveApp_secondaryColor_v1',
-            inkMode: 'loveApp_inkMode_v1'
+            inkMode: 'loveApp_inkMode_v1',
+            answeredCards: 'loveApp_answeredCards_v1'
         };
 
         const PAGE_ROUTES = ['app.html', 'carteapp.html', 'cuoreapp.html', 'giochiapp.html'];
+
+        // Domande curate di coppia per momenti morti / chiacchiere dal vivo
+        const QUESTION_DECK = [
+            { cat: 'Noi due', q: 'Qual è stato il momento esatto in cui hai capito che tra noi stava nascendo qualcosa di speciale?' },
+            { cat: 'Ricordi', q: 'Se potessimo rivivere un solo giorno passato insieme dall’inizio alla fine, quale sceglieresti?' },
+            { cat: 'Curiosità', q: 'Qual è una piccola abitudine che ho io e che ti fa sorridere senza che io me ne accorga?' },
+            { cat: 'Futuro', q: 'Dove ci immagini tra cinque anni in una domenica mattina qualunque?' },
+            { cat: 'Leggerezza', q: 'Se dovessimo partire domani mattina senza valigia, quale destinazione sceglieresti al volo?' },
+            { cat: 'Profondità', q: 'In quale momento della tua giornata senti più forte la mia mancanza?' },
+            { cat: 'Complicità', q: 'Qual è la cosa più folle o spontanea che vorresti fare insieme almeno una volta nella vita?' },
+            { cat: 'Noi due', q: 'Qual è il ricordo più buffo o imbarazzante che abbiamo insieme e che ti fa ancora ridere?' },
+            { cat: 'Emozione', q: 'Qual è il gesto più semplice che faccio e che ti fa sentire davvero amato/a?' },
+            { cat: 'Sogni', q: 'Se potessimo progettare la nostra casa ideale, quale stanza o dettaglio non potrebbe mai mancare?' },
+            { cat: 'Scoperta', q: 'C’è qualcosa che non mi hai mai raccontato della tua infanzia e che vorresti farmi conoscere?' },
+            { cat: 'Coppia', q: 'Qual è la canzone, il film o il posto che ormai associ automaticamente a noi due?' },
+            { cat: 'Sincerità', q: 'Qual è la qualità mia che ammiri di più quando siamo in mezzo ad altre persone?' },
+            { cat: 'Avventura', q: 'Se avessimo 24 ore senza telefono né orologio, come passeremmo il tempo insieme?' },
+            { cat: 'Domanda lampo', q: 'Qual è stata la tua primissima impressione su di me la prima volta che ci siamo visti?' },
+            { cat: 'Intesa', q: 'In cosa pensi che ci assomigliamo di più, e in cosa invece ci completiamo?' },
+            { cat: 'Piccoli dettagli', q: 'Qual è il complimento più bello che ti ho fatto e che porti ancora nel cuore?' },
+            { cat: 'Momenti', q: 'Qual è il nostro appuntamento preferito di sempre, anche il più semplice?' },
+            { cat: 'Desideri', q: 'Quale nuova esperienza o hobby ti piacerebbe provare insieme nei prossimi mesi?' },
+            { cat: 'Cuore', q: 'Se dovessi descrivere la nostra storia con tre sole parole, quali useresti?' },
+            { cat: 'Immaginazione', q: 'Se vincessimo due biglietti aperti per qualsiasi parte del mondo, dove andremmo?' },
+            { cat: 'Quotidiano', q: 'Qual è il momento della giornata che preferisci passare insieme a me?' },
+            { cat: 'Riflessione', q: 'Qual è una cosa che hai imparato sull’amore stando insieme a me?' },
+            { cat: 'Sfida dolce', q: 'Prova a indovinare qual è in questo momento il mio pensiero fisso o il mio desiderio più grande.' },
+            { cat: 'Noi due', q: 'Qual è la foto che abbiamo insieme che preferisci in assoluto e perché?' },
+            { cat: 'Leggerezza', q: 'Se fossimo i protagonisti di un film, che genere sarebbe e chi ci interpreterebbe?' },
+            { cat: 'Futuro', q: 'Qual è una tradizione tutta nostra che vorresti mantenere per sempre?' },
+            { cat: 'Complicità', q: 'Qual è il segnale segreto o lo sguardo con cui ci capiamo al volo senza parlare?' },
+            { cat: 'Curiosità', q: 'C’è una domanda che avresti sempre voluto farmi ma non hai mai trovato il momento giusto?' },
+            { cat: 'Emozione', q: 'Cosa ti fa sentire completamente al sicuro quando sei con me?' }
+        ];
+
         let activeTab = 1;
         let pillStretchTimeout = null;
+        let lastQuestionIndex = -1;
 
         const tabBtns = document.querySelectorAll('.dock-item-btn');
         const liquidPill = document.getElementById('liquidPill');
+
+        const segPill = document.getElementById('segPill');
+        const segBtnAll = document.getElementById('segBtnAll');
+        const segBtnAnswered = document.getElementById('segBtnAnswered');
+        const panelAll = document.getElementById('panelAll');
+        const panelAnswered = document.getElementById('panelAnswered');
+        const answeredCountBadge = document.getElementById('answeredCountBadge');
+
+        const drawCardBanner = document.getElementById('drawCardBanner');
+        const questionVignetteWrap = document.getElementById('questionVignetteWrap');
+        const vignetteCategory = document.getElementById('vignetteCategory');
+        const vignetteNumber = document.getElementById('vignetteNumber');
+        const vignetteQuestionText = document.getElementById('vignetteQuestionText');
+        const answeredList = document.getElementById('answeredList');
+
+        const reviewModalBackdrop = document.getElementById('reviewModalBackdrop');
+        const reviewModalCategory = document.getElementById('reviewModalCategory');
+        const reviewModalDate = document.getElementById('reviewModalDate');
+        const reviewModalQuestion = document.getElementById('reviewModalQuestion');
+        const reviewModalClose = document.getElementById('reviewModalClose');
 
         function softVibrate(ms = 15) {
             try {
@@ -362,6 +925,182 @@
             }
         }
 
+        function getSavedQuestions() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEYS.answeredCards);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveQuestionsList(list) {
+            try {
+                localStorage.setItem(STORAGE_KEYS.answeredCards, JSON.stringify(list));
+            } catch (e) {}
+            updateAnsweredBadge(list.length);
+        }
+
+        function updateAnsweredBadge(count) {
+            answeredCountBadge.textContent = count;
+        }
+
+        function formatTimestamp(ts) {
+            try {
+                const d = new Date(ts);
+                return d.toLocaleDateString('it-IT', {
+                    day: '2-digit',
+                    month: 'short',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+            } catch (e) {
+                return '';
+            }
+        }
+
+        function drawNewQuestionCard() {
+            softVibrate(18);
+            const saved = getSavedQuestions();
+            const askedTexts = new Set(saved.map(item => item.q));
+
+            // Cerca prima tra le domande non ancora uscite
+            let candidates = QUESTION_DECK.map((item, idx) => ({ ...item, idx }))
+                .filter(item => !askedTexts.has(item.q) && item.idx !== lastQuestionIndex);
+
+            // Se sono state viste tutte, pesca da tutto il mazzo evitando solo l'ultima identica
+            if (candidates.length === 0) {
+                candidates = QUESTION_DECK.map((item, idx) => ({ ...item, idx }))
+                    .filter(item => item.idx !== lastQuestionIndex);
+            }
+
+            const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+            lastQuestionIndex = chosen.idx;
+
+            // Aggiorna la vignetta con animazione fresca ogni click
+            questionVignetteWrap.classList.remove('is-open');
+            void questionVignetteWrap.offsetWidth;
+            vignetteCategory.textContent = chosen.cat;
+            vignetteNumber.textContent = `#${saved.length + 1}`;
+            vignetteQuestionText.textContent = chosen.q;
+            questionVignetteWrap.classList.add('is-open');
+
+            // Salva automaticamente in Answered
+            const entry = {
+                id: Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+                cat: chosen.cat,
+                q: chosen.q,
+                createdAt: Date.now()
+            };
+            const updated = [entry, ...saved];
+            saveQuestionsList(updated);
+            renderAnsweredList();
+        }
+
+        function openReviewModal(item) {
+            softVibrate(12);
+            reviewModalCategory.textContent = item.cat || 'Domanda';
+            reviewModalDate.textContent = formatTimestamp(item.createdAt);
+            reviewModalQuestion.textContent = item.q;
+            reviewModalBackdrop.classList.add('is-open');
+        }
+
+        function closeReviewModal() {
+            reviewModalBackdrop.classList.remove('is-open');
+        }
+
+        function deleteSavedQuestion(id) {
+            softVibrate(14);
+            const updated = getSavedQuestions().filter(item => item.id !== id);
+            saveQuestionsList(updated);
+            renderAnsweredList();
+        }
+
+        function renderAnsweredList() {
+            const list = getSavedQuestions();
+            updateAnsweredBadge(list.length);
+            answeredList.innerHTML = '';
+
+            if (list.length === 0) {
+                const emptyBox = document.createElement('div');
+                emptyBox.className = 'answered-empty liquid-glass-surface';
+                emptyBox.innerHTML = `
+                    <p class="answered-empty-title">Nessuna domanda ancora salvata</p>
+                    <p class="answered-empty-sub">Torna su <strong>All</strong> e tocca la carta per pescare la vostra prima domanda.</p>
+                `;
+                answeredList.appendChild(emptyBox);
+                return;
+            }
+
+            list.forEach((item) => {
+                const card = document.createElement('article');
+                card.className = 'answered-item liquid-glass-surface';
+
+                const textEl = document.createElement('p');
+                textEl.className = 'answered-item-text';
+                textEl.textContent = item.q;
+                textEl.addEventListener('click', () => openReviewModal(item));
+
+                const metaRow = document.createElement('div');
+                metaRow.className = 'answered-item-meta';
+
+                const dateEl = document.createElement('span');
+                dateEl.className = 'answered-item-date';
+                dateEl.textContent = `${item.cat} · ${formatTimestamp(item.createdAt)}`;
+
+                const actionsEl = document.createElement('div');
+                actionsEl.className = 'answered-item-actions';
+
+                const viewBtn = document.createElement('button');
+                viewBtn.type = 'button';
+                viewBtn.className = 'mini-pill-btn';
+                viewBtn.textContent = 'Riguarda';
+                viewBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    openReviewModal(item);
+                });
+
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'mini-pill-btn is-delete';
+                delBtn.textContent = 'Elimina';
+                delBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    deleteSavedQuestion(item.id);
+                });
+
+                actionsEl.appendChild(viewBtn);
+                actionsEl.appendChild(delBtn);
+
+                metaRow.appendChild(dateEl);
+                metaRow.appendChild(actionsEl);
+
+                card.appendChild(textEl);
+                card.appendChild(metaRow);
+                answeredList.appendChild(card);
+            });
+        }
+
+        function switchSegment(view) {
+            softVibrate(12);
+            const isAnswered = view === 'answered';
+            segPill.style.transform = isAnswered ? 'translateX(100%)' : 'translateX(0%)';
+
+            segBtnAll.classList.toggle('is-active', !isAnswered);
+            segBtnAll.setAttribute('aria-selected', !isAnswered ? 'true' : 'false');
+
+            segBtnAnswered.classList.toggle('is-active', isAnswered);
+            segBtnAnswered.setAttribute('aria-selected', isAnswered ? 'true' : 'false');
+
+            panelAll.classList.toggle('is-visible', !isAnswered);
+            panelAnswered.classList.toggle('is-visible', isAnswered);
+
+            if (isAnswered) {
+                renderAnsweredList();
+            }
+        }
+
         function goToAppPage(index) {
             if (index === activeTab) return;
             activeTab = index;
@@ -389,6 +1128,15 @@
             }
         }
 
+        segBtnAll.addEventListener('click', () => switchSegment('all'));
+        segBtnAnswered.addEventListener('click', () => switchSegment('answered'));
+        drawCardBanner.addEventListener('click', drawNewQuestionCard);
+
+        reviewModalClose.addEventListener('click', closeReviewModal);
+        reviewModalBackdrop.addEventListener('click', (e) => {
+            if (e.target === reviewModalBackdrop) closeReviewModal();
+        });
+
         tabBtns.forEach((btn) => {
             btn.addEventListener('click', () => {
                 const idx = parseInt(btn.getAttribute('data-tab'), 10);
@@ -396,8 +1144,13 @@
             });
         });
 
-        window.addEventListener('storage', syncThemeFromStorage);
+        window.addEventListener('storage', () => {
+            syncThemeFromStorage();
+            renderAnsweredList();
+        });
+
         syncThemeFromStorage();
+        renderAnsweredList();
 
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
