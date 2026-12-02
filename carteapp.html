@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>How much do you love me? — Carte</title>
+    <title>How much do you love me? — Cuore</title>
     <link rel="manifest" href="./manifest.json">
-    <meta name="theme-color" content="#360619">
+    <meta name="theme-color" content="#FDF0F2">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -14,20 +14,18 @@
 
     <style>
         :root {
-            --bg-pink: #360619;
+            --bg-pink: #FDF0F2;
             --primary-color: #F4A8C4;
             --secondary-color: #E56B9A;
             --text-burgundy: #6E1E3B;
             --accent-crimson: #9E0B3D;
-            --ink-color: #FFFFFF;
-            --ink-soft: rgba(255, 255, 255, 0.72);
-            --orb-1: #7C153C;
-            --orb-2: #540926;
-            --card-green-light: #35BA6E;
-            --card-green-dark: #167343;
-            --glass-bg-top: rgba(255, 255, 255, 0.22);
-            --glass-bg-mid: rgba(255, 255, 255, 0.10);
-            --glass-bg-bot: rgba(255, 255, 255, 0.14);
+            --ink-color: #6E1E3B;
+            --ink-soft: rgba(110, 30, 59, 0.68);
+            --orb-1: #FFD4E2;
+            --orb-2: #F4B8CD;
+            --glass-bg-top: rgba(255, 255, 255, 0.58);
+            --glass-bg-mid: rgba(255, 255, 255, 0.28);
+            --glass-bg-bot: rgba(255, 238, 244, 0.44);
         }
 
         * {
@@ -58,67 +56,61 @@
             z-index: 0;
             pointer-events: none;
             background:
-                radial-gradient(circle at 18% 14%, rgba(138, 22, 65, 0.42) 0%, transparent 48%),
-                radial-gradient(circle at 86% 24%, color-mix(in srgb, var(--secondary-color) 20%, transparent) 0%, transparent 52%),
-                radial-gradient(circle at 24% 86%, color-mix(in srgb, var(--primary-color) 16%, transparent) 0%, transparent 55%),
-                linear-gradient(175deg, #43081F 0%, #360619 52%, #240310 100%);
+                radial-gradient(circle at 18% 15%, rgba(255, 255, 255, 0.88) 0%, transparent 45%),
+                radial-gradient(circle at 84% 22%, color-mix(in srgb, var(--secondary-color) 28%, transparent) 0%, transparent 50%),
+                radial-gradient(circle at 22% 84%, color-mix(in srgb, var(--primary-color) 42%, transparent) 0%, transparent 52%),
+                radial-gradient(circle at 80% 88%, color-mix(in srgb, var(--secondary-color) 32%, transparent) 0%, transparent 48%),
+                linear-gradient(165deg, color-mix(in srgb, var(--bg-pink) 72%, #FFFFFF) 0%, var(--bg-pink) 54%, color-mix(in srgb, var(--primary-color) 36%, var(--bg-pink)) 100%);
         }
 
         .ambient-orb {
             position: absolute;
             border-radius: 50%;
-            filter: blur(68px);
-            opacity: 0.48;
+            filter: blur(54px);
+            opacity: 0.72;
         }
 
         .orb-a {
-            width: 270px;
-            height: 270px;
+            width: 260px;
+            height: 260px;
             background: var(--orb-1);
-            top: 8%;
-            left: -6%;
-            transform: translate(16px, 0);
+            bottom: 8px;
+            left: 6%;
+            transform: translate(44px, 8px);
         }
 
         .orb-b {
-            width: 300px;
-            height: 300px;
+            width: 280px;
+            height: 280px;
             background: var(--orb-2);
-            bottom: 12%;
-            right: -8%;
-            transform: translate(-18px, 12px);
+            bottom: 12px;
+            right: 4%;
+            transform: translate(-38px, -14px);
         }
 
-        .sparkle-dots {
-            position: fixed;
-            inset: 0;
-            z-index: 1;
-            pointer-events: none;
-            overflow: hidden;
-        }
-
-        .sparkle-dot {
-            position: absolute;
-            border-radius: 50%;
-            background: rgba(255, 255, 255, 0.88);
-            box-shadow: 0 0 8px rgba(255, 255, 255, 0.45);
-            animation: dotFloat 4.6s ease-in-out infinite;
-        }
-
-        @keyframes dotFloat {
-            0%, 100% {
-                opacity: 0.28;
-                transform: translateY(0) scale(0.92);
-            }
-            50% {
-                opacity: 0.92;
-                transform: translateY(-5px) scale(1.08);
-            }
+        .liquid-glass-surface {
+            background: linear-gradient(
+                180deg,
+                var(--glass-bg-top) 0%,
+                var(--glass-bg-mid) 55%,
+                var(--glass-bg-bot) 100%
+            );
+            backdrop-filter: blur(24px) saturate(195%) contrast(105%);
+            -webkit-backdrop-filter: blur(24px) saturate(195%) contrast(105%);
+            border-top: 1.5px solid rgba(255, 255, 255, 0.95);
+            border-left: 1px solid rgba(255, 255, 255, 0.72);
+            border-right: 1px solid rgba(255, 255, 255, 0.5);
+            border-bottom: 1px solid color-mix(in srgb, var(--secondary-color) 35%, rgba(255, 255, 255, 0.4));
+            box-shadow:
+                0 12px 28px color-mix(in srgb, var(--secondary-color) 18%, transparent),
+                0 3px 10px color-mix(in srgb, var(--secondary-color) 10%, transparent),
+                inset 0 1.5px 2px rgba(255, 255, 255, 0.96),
+                inset 0 -2px 6px color-mix(in srgb, var(--secondary-color) 16%, transparent);
         }
 
         .app-pages-stage {
             position: relative;
-            z-index: 2;
+            z-index: 1;
             width: 100%;
             height: 100%;
         }
@@ -130,7 +122,7 @@
             height: 100%;
             overflow-y: auto;
             scrollbar-width: none;
-            padding: calc(1.85rem + env(safe-area-inset-top, 0px)) 1.25rem calc(7.6rem + env(safe-area-inset-bottom, 0px));
+            padding: calc(1rem + env(safe-area-inset-top, 0px)) 1rem calc(7.1rem + env(safe-area-inset-bottom, 0px));
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -139,385 +131,6 @@
 
         .app-screen-page::-webkit-scrollbar {
             display: none;
-        }
-
-        .play-header {
-            width: 100%;
-            max-width: 420px;
-            text-align: left;
-            margin-bottom: 1.35rem;
-        }
-
-        .play-title {
-            font-size: clamp(2.15rem, 8.6vw, 2.75rem);
-            font-weight: 800;
-            line-height: 1.06;
-            letter-spacing: -0.03em;
-            color: #FFFFFF;
-            margin-bottom: 0.55rem;
-        }
-
-        .play-subtitle {
-            font-size: clamp(1.18rem, 4.7vw, 1.48rem);
-            font-weight: 400;
-            line-height: 1.25;
-            letter-spacing: -0.015em;
-            color: rgba(255, 255, 255, 0.68);
-        }
-
-        /* Segmented Switcher: All / Answered */
-        .segment-wrapper {
-            width: 100%;
-            max-width: 420px;
-            margin-bottom: 1.55rem;
-        }
-
-        .segment-pill-bar {
-            position: relative;
-            width: 100%;
-            height: 58px;
-            padding: 5px;
-            border-radius: 9999px;
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            align-items: center;
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid rgba(255, 255, 255, 0.13);
-            box-shadow:
-                inset 0 1px 1px rgba(255, 255, 255, 0.14),
-                0 10px 26px rgba(0, 0, 0, 0.22);
-            backdrop-filter: blur(18px);
-            -webkit-backdrop-filter: blur(18px);
-        }
-
-        .segment-slider {
-            position: absolute;
-            top: 5px;
-            left: 5px;
-            width: calc(50% - 5px);
-            height: 48px;
-            border-radius: 9999px;
-            background: rgba(255, 255, 255, 0.18);
-            box-shadow:
-                inset 0 1px 1px rgba(255, 255, 255, 0.24),
-                0 4px 12px rgba(0, 0, 0, 0.18);
-            transition: transform 0.34s cubic-bezier(0.32, 1.24, 0.36, 1);
-            pointer-events: none;
-        }
-
-        .segment-pill-bar.is-answered .segment-slider {
-            transform: translateX(100%);
-        }
-
-        .segment-btn {
-            position: relative;
-            z-index: 2;
-            height: 48px;
-            border: none;
-            background: transparent;
-            border-radius: 9999px;
-            font-family: inherit;
-            font-size: 1.04rem;
-            font-weight: 700;
-            color: rgba(255, 255, 255, 0.56);
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.45rem;
-            transition: color 0.22s ease, transform 0.2s ease;
-        }
-
-        .segment-btn.is-selected {
-            color: #FFFFFF;
-        }
-
-        .segment-btn:active {
-            transform: scale(0.97);
-        }
-
-        .segment-count-badge {
-            font-size: 0.82rem;
-            font-weight: 700;
-            padding: 0.12rem 0.46rem;
-            border-radius: 9999px;
-            background: rgba(255, 255, 255, 0.14);
-            color: rgba(255, 255, 255, 0.88);
-        }
-
-        /* Sezione ALL: Vignetta verde */
-        .all-view-panel {
-            width: 100%;
-            max-width: 420px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-        }
-
-        .green-card-press-zone {
-            width: 100%;
-            border: none;
-            background: transparent;
-            padding: 0;
-            cursor: pointer;
-            outline: none;
-            perspective: 1100px;
-            touch-action: manipulation;
-        }
-
-        .green-card-box {
-            position: relative;
-            width: 100%;
-            min-height: 296px;
-            border-radius: 26px;
-            overflow: hidden;
-            background:
-                radial-gradient(circle at 82% 22%, #3CD07B 0%, #24A65D 48%, #167543 100%);
-            box-shadow:
-                0 22px 44px rgba(0, 0, 0, 0.42),
-                inset 0 1.5px 2px rgba(255, 255, 255, 0.28),
-                inset 0 -10px 24px rgba(10, 62, 34, 0.45);
-            transform-style: preserve-3d;
-            transition:
-                transform 0.34s cubic-bezier(0.22, 1.36, 0.36, 1),
-                box-shadow 0.28s ease,
-                filter 0.25s ease;
-        }
-
-        .green-card-box::before {
-            content: "";
-            position: absolute;
-            inset: 0;
-            background:
-                radial-gradient(ellipse at 74% 38%, rgba(118, 245, 168, 0.26) 0%, transparent 56%),
-                radial-gradient(ellipse at 24% 78%, rgba(14, 84, 46, 0.34) 0%, transparent 62%);
-            pointer-events: none;
-        }
-
-        .green-card-press-zone.is-pressing .green-card-box {
-            transform: scale(0.955) rotateX(4deg);
-            box-shadow:
-                0 10px 22px rgba(0, 0, 0, 0.36),
-                inset 0 2px 6px rgba(10, 58, 32, 0.45);
-            filter: brightness(1.04);
-        }
-
-        .green-card-box.is-popping {
-            animation: cardDrawPop 0.46s cubic-bezier(0.22, 1.38, 0.36, 1);
-        }
-
-        @keyframes cardDrawPop {
-            0% {
-                transform: scale(0.94) translateY(6px);
-            }
-            55% {
-                transform: scale(1.025) translateY(-4px);
-            }
-            100% {
-                transform: scale(1) translateY(0);
-            }
-        }
-
-        .green-card-shimmer {
-            position: absolute;
-            top: 0;
-            left: -75%;
-            width: 55%;
-            height: 100%;
-            background: linear-gradient(
-                90deg,
-                transparent 0%,
-                rgba(255, 255, 255, 0.22) 50%,
-                transparent 100%
-            );
-            transform: skewX(-18deg);
-            pointer-events: none;
-            opacity: 0;
-        }
-
-        .green-card-box.is-shimmering .green-card-shimmer {
-            opacity: 1;
-            animation: cardShimmerSweep 0.62s ease forwards;
-        }
-
-        @keyframes cardShimmerSweep {
-            0% {
-                left: -75%;
-            }
-            100% {
-                left: 135%;
-            }
-        }
-
-        /* Vignetta domanda che esce quando si schiaccia */
-        .question-speech-bubble {
-            width: 100%;
-            margin-top: 1.15rem;
-            border-radius: 22px;
-            padding: 1.2rem 1.25rem 1.25rem;
-            position: relative;
-            background: linear-gradient(
-                180deg,
-                rgba(255, 255, 255, 0.16) 0%,
-                rgba(255, 255, 255, 0.08) 100%
-            );
-            border: 1px solid rgba(255, 255, 255, 0.22);
-            box-shadow:
-                0 16px 34px rgba(0, 0, 0, 0.34),
-                inset 0 1px 1px rgba(255, 255, 255, 0.28);
-            backdrop-filter: blur(22px);
-            -webkit-backdrop-filter: blur(22px);
-            display: none;
-        }
-
-        .question-speech-bubble::before {
-            content: "";
-            position: absolute;
-            top: -9px;
-            left: 50%;
-            transform: translateX(-50%) rotate(45deg);
-            width: 16px;
-            height: 16px;
-            background: rgba(255, 255, 255, 0.16);
-            border-top: 1px solid rgba(255, 255, 255, 0.24);
-            border-left: 1px solid rgba(255, 255, 255, 0.24);
-        }
-
-        .question-speech-bubble.is-visible {
-            display: block;
-            animation: bubbleEmergence 0.38s cubic-bezier(0.22, 1.32, 0.36, 1) forwards;
-        }
-
-        @keyframes bubbleEmergence {
-            0% {
-                opacity: 0;
-                transform: translateY(14px) scale(0.95);
-            }
-            100% {
-                opacity: 1;
-                transform: translateY(0) scale(1);
-            }
-        }
-
-        .question-bubble-text {
-            font-size: 1.16rem;
-            font-weight: 600;
-            line-height: 1.44;
-            letter-spacing: -0.01em;
-            color: #FFFFFF;
-            text-align: left;
-            word-break: break-word;
-        }
-
-        .bubble-loading-dots {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 4px 0;
-        }
-
-        .bubble-loading-dots span {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: rgba(255, 255, 255, 0.85);
-            animation: bounceDot 1s infinite ease-in-out;
-        }
-
-        .bubble-loading-dots span:nth-child(2) {
-            animation-delay: 0.16s;
-        }
-
-        .bubble-loading-dots span:nth-child(3) {
-            animation-delay: 0.32s;
-        }
-
-        @keyframes bounceDot {
-            0%, 80%, 100% {
-                transform: translateY(0);
-                opacity: 0.4;
-            }
-            40% {
-                transform: translateY(-5px);
-                opacity: 1;
-            }
-        }
-
-        /* Sezione ANSWERED */
-        .answered-view-panel {
-            width: 100%;
-            max-width: 420px;
-            display: none;
-            flex-direction: column;
-            gap: 0.85rem;
-        }
-
-        .answered-view-panel.is-active {
-            display: flex;
-        }
-
-        .answered-empty-card {
-            width: 100%;
-            padding: 2rem 1.35rem;
-            border-radius: 22px;
-            text-align: center;
-            background: rgba(255, 255, 255, 0.07);
-            border: 1px solid rgba(255, 255, 255, 0.14);
-            color: rgba(255, 255, 255, 0.68);
-            font-size: 1rem;
-            line-height: 1.45;
-        }
-
-        .answered-question-item {
-            width: 100%;
-            padding: 1.05rem 1.15rem;
-            border-radius: 20px;
-            background: linear-gradient(
-                180deg,
-                rgba(255, 255, 255, 0.13) 0%,
-                rgba(255, 255, 255, 0.06) 100%
-            );
-            border: 1px solid rgba(255, 255, 255, 0.16);
-            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.24);
-            display: flex;
-            align-items: flex-start;
-            gap: 0.8rem;
-            animation: itemFadeIn 0.26s ease;
-        }
-
-        @keyframes itemFadeIn {
-            from {
-                opacity: 0;
-                transform: translateY(6px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        .answered-num-badge {
-            flex-shrink: 0;
-            width: 28px;
-            height: 28px;
-            border-radius: 9999px;
-            background: rgba(53, 186, 110, 0.24);
-            border: 1px solid rgba(118, 245, 168, 0.42);
-            color: #A8F5C7;
-            font-size: 0.82rem;
-            font-weight: 700;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            margin-top: 2px;
-        }
-
-        .answered-item-text {
-            font-size: 1.02rem;
-            font-weight: 500;
-            line-height: 1.42;
-            color: #FFFFFF;
-            word-break: break-word;
         }
 
         /* Menù in basso Liquid Glass */
@@ -547,22 +160,23 @@
 
             background: linear-gradient(
                 180deg,
-                rgba(255, 255, 255, 0.22) 0%,
-                rgba(255, 255, 255, 0.09) 55%,
-                color-mix(in srgb, var(--primary-color) 18%, rgba(255, 255, 255, 0.12)) 100%
+                rgba(255, 255, 255, 0.54) 0%,
+                rgba(255, 255, 255, 0.25) 55%,
+                color-mix(in srgb, var(--primary-color) 28%, rgba(255, 255, 255, 0.38)) 100%
             );
             backdrop-filter: blur(28px) saturate(195%) contrast(105%);
             -webkit-backdrop-filter: blur(28px) saturate(195%) contrast(105%);
 
-            border-top: 1.5px solid rgba(255, 255, 255, 0.34);
-            border-left: 1px solid rgba(255, 255, 255, 0.24);
-            border-right: 1px solid rgba(255, 255, 255, 0.18);
-            border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+            border-top: 1.5px solid rgba(255, 255, 255, 0.95);
+            border-left: 1px solid rgba(255, 255, 255, 0.68);
+            border-right: 1px solid rgba(255, 255, 255, 0.45);
+            border-bottom: 1px solid color-mix(in srgb, var(--secondary-color) 35%, rgba(255, 255, 255, 0.35));
 
             box-shadow:
-                0 18px 40px rgba(0, 0, 0, 0.42),
-                0 4px 12px rgba(0, 0, 0, 0.25),
-                inset 0 1px 1px rgba(255, 255, 255, 0.35);
+                0 18px 40px color-mix(in srgb, var(--secondary-color) 20%, transparent),
+                0 4px 12px color-mix(in srgb, var(--secondary-color) 10%, transparent),
+                inset 0 1.5px 2px rgba(255, 255, 255, 0.98),
+                inset 0 -3px 8px color-mix(in srgb, var(--secondary-color) 16%, transparent);
         }
 
         .liquid-dock-bar::before {
@@ -575,7 +189,7 @@
             border-radius: 9999px;
             background: linear-gradient(
                 180deg,
-                rgba(255, 255, 255, 0.22) 0%,
+                rgba(255, 255, 255, 0.58) 0%,
                 rgba(255, 255, 255, 0) 100%
             );
             pointer-events: none;
@@ -594,18 +208,20 @@
 
             background: linear-gradient(
                 180deg,
-                rgba(255, 255, 255, 0.34) 0%,
-                rgba(255, 255, 255, 0.16) 58%,
-                color-mix(in srgb, var(--primary-color) 24%, rgba(255, 255, 255, 0.18)) 100%
+                rgba(255, 255, 255, 0.88) 0%,
+                rgba(255, 245, 249, 0.56) 58%,
+                color-mix(in srgb, var(--primary-color) 35%, rgba(255, 255, 255, 0.72)) 100%
             );
             backdrop-filter: blur(14px) saturate(210%);
             -webkit-backdrop-filter: blur(14px) saturate(210%);
 
-            border-top: 1.5px solid rgba(255, 255, 255, 0.46);
-            border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+            border-top: 1.5px solid rgba(255, 255, 255, 1);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.45);
             box-shadow:
-                0 6px 16px rgba(0, 0, 0, 0.26),
-                inset 0 1px 2px rgba(255, 255, 255, 0.42);
+                0 6px 16px color-mix(in srgb, var(--secondary-color) 20%, transparent),
+                0 1px 4px color-mix(in srgb, var(--secondary-color) 12%, transparent),
+                inset 0 2px 3px rgba(255, 255, 255, 1),
+                inset 0 -2px 5px color-mix(in srgb, var(--secondary-color) 24%, transparent);
 
             transition:
                 transform 0.48s cubic-bezier(0.32, 1.28, 0.36, 1),
@@ -628,28 +244,26 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            color: rgba(255, 255, 255, 0.56);
+            color: var(--ink-soft);
             transition: color 0.26s ease, transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
             outline: none;
-            touch-action: manipulation;
         }
 
         .dock-item-btn svg {
             width: 26px;
             height: 26px;
-            pointer-events: none;
             transition:
                 transform 0.34s cubic-bezier(0.34, 1.56, 0.64, 1),
                 filter 0.28s ease;
         }
 
         .dock-item-btn.is-active {
-            color: #FFFFFF;
+            color: var(--ink-color);
         }
 
         .dock-item-btn.is-active svg {
             transform: scale(1.1);
-            filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.35));
+            filter: drop-shadow(0 2px 6px color-mix(in srgb, var(--secondary-color) 32%, transparent));
         }
 
         .dock-item-btn:active svg {
@@ -664,57 +278,16 @@
         <div class="ambient-orb orb-b"></div>
     </div>
 
-    <div class="sparkle-dots" aria-hidden="true">
-        <span class="sparkle-dot" style="width: 7px; height: 7px; top: 36.5%; left: 60.5%; animation-delay: 0.2s;"></span>
-        <span class="sparkle-dot" style="width: 4px; height: 4px; top: 42.5%; left: 64.5%; animation-delay: 1.1s;"></span>
-        <span class="sparkle-dot" style="width: 4px; height: 4px; top: 51.5%; left: 20.5%; animation-delay: 1.8s;"></span>
-        <span class="sparkle-dot" style="width: 5px; height: 5px; top: 55.5%; left: 6.2%; animation-delay: 0.7s;"></span>
-        <span class="sparkle-dot" style="width: 3px; height: 3px; top: 59.5%; left: 45.2%; animation-delay: 2.3s;"></span>
-        <span class="sparkle-dot" style="width: 4px; height: 4px; top: 59.5%; left: 59.5%; animation-delay: 1.5s;"></span>
-        <span class="sparkle-dot" style="width: 3px; height: 3px; top: 64.5%; left: 88.8%; animation-delay: 2.9s;"></span>
-        <span class="sparkle-dot" style="width: 5px; height: 5px; top: 91.2%; left: 93.8%; animation-delay: 0.9s;"></span>
-    </div>
-
     <main class="app-pages-stage">
-        <section id="cartePage" class="app-screen-page" aria-label="Play together">
-            <header class="play-header">
-                <h1 class="play-title">Play together</h1>
-                <p class="play-subtitle">Answer, compare, and discuss</p>
-            </header>
-
-            <div class="segment-wrapper">
-                <div id="segmentBar" class="segment-pill-bar" role="tablist" aria-label="Filtro carte">
-                    <div class="segment-slider" aria-hidden="true"></div>
-                    <button type="button" id="tabAllBtn" class="segment-btn is-selected" role="tab" aria-selected="true">
-                        All
-                    </button>
-                    <button type="button" id="tabAnsweredBtn" class="segment-btn" role="tab" aria-selected="false">
-                        <span>Answered</span>
-                        <span id="answeredCountBadge" class="segment-count-badge">0</span>
-                    </button>
-                </div>
-            </div>
-
-            <div id="allViewPanel" class="all-view-panel">
-                <button type="button" id="greenCardBtn" class="green-card-press-zone" aria-label="Pesca una domanda">
-                    <div id="greenCardBox" class="green-card-box">
-                        <div id="greenCardShimmer" class="green-card-shimmer"></div>
-                    </div>
-                </button>
-
-                <div id="questionBubble" class="question-speech-bubble" role="status" aria-live="polite">
-                    <p id="questionBubbleText" class="question-bubble-text"></p>
-                </div>
-            </div>
-
-            <div id="answeredViewPanel" class="answered-view-panel" aria-label="Domande già uscite"></div>
+        <section id="cuorePage" class="app-screen-page" aria-label="Cuore">
+            <p style="margin-top:4rem;font-size:1.4rem;font-weight:800;">funziona</p>
         </section>
     </main>
 
     <!-- Menù in basso Liquid Glass -->
     <div class="liquid-dock-container">
         <nav class="liquid-dock-bar" role="tablist" aria-label="Menù principale">
-            <div id="liquidPill" class="liquid-pill-indicator" style="transform: translateX(100%);"></div>
+            <div id="liquidPill" class="liquid-pill-indicator" style="transform: translateX(200%);"></div>
 
             <button type="button" class="dock-item-btn" data-tab="0" role="tab" aria-selected="false" aria-label="Home">
                 <svg viewBox="0 0 24 24" fill="currentColor">
@@ -723,14 +296,14 @@
                 </svg>
             </button>
 
-            <button type="button" class="dock-item-btn is-active" data-tab="1" role="tab" aria-selected="true" aria-label="Carte">
+            <button type="button" class="dock-item-btn" data-tab="1" role="tab" aria-selected="false" aria-label="Carte">
                 <svg viewBox="0 0 24 24" fill="currentColor">
                     <path d="M5.2 4.35a2.1 2.1 0 0 1 2.52-1.57l7.35 1.56c.96.2 1.63 1.04 1.66 2.01H11.4A3.1 3.1 0 0 0 8.3 9.45v7.62l-2.67-.57a2.1 2.1 0 0 1-1.57-2.52L5.2 4.35Z" opacity="0.72"/>
                     <rect x="9.6" y="7.6" width="9.8" height="12.8" rx="2.3" fill="currentColor"/>
                 </svg>
             </button>
 
-            <button type="button" class="dock-item-btn" data-tab="2" role="tab" aria-selected="false" aria-label="Cuore">
+            <button type="button" class="dock-item-btn is-active" data-tab="2" role="tab" aria-selected="true" aria-label="Cuore">
                 <svg viewBox="0 0 24 24" fill="currentColor">
                     <path d="M11.645 20.91l-.007-.003-.022-.012a15.247 15.247 0 0 1-.383-.218 25.18 25.18 0 0 1-4.244-3.17C4.688 15.36 2.25 12.174 2.25 8.25 2.25 5.322 4.714 3 7.688 3A5.5 5.5 0 0 1 12 5.052 5.5 5.5 0 0 1 16.313 3c2.973 0 5.437 2.322 5.437 5.25 0 3.925-2.438 7.111-4.739 9.256a25.175 25.175 0 0 1-4.244 3.17 15.247 15.247 0 0 1-.383.219l-.022.012-.007.004-.003.001a.752.752 0 0 1-.704 0l-.003-.001Z"/>
                 </svg>
@@ -745,516 +318,92 @@
     </div>
 
     <script>
-        (function () {
-            const STORAGE_KEYS = {
-                selectedUser: 'loveApp_selectedUser_v1',
-                primaryColor: 'loveApp_primaryColor_v1',
-                secondaryColor: 'loveApp_secondaryColor_v1',
-                inkMode: 'loveApp_inkMode_v1',
-                askedQuestions: 'loveApp_askedQuestions_v1'
-            };
-
-            const PAGE_ROUTES = ['homeapp.html', 'carteapp.html', 'cuoreapp.html', 'giochiapp.html'];
-            let activeTab = 1;
-            let pillStretchTimeout = null;
-            let isGeneratingQuestion = false;
-            let askedQuestions = [];
-            let lastCardTriggerTime = 0;
-
-            const tabBtns = document.querySelectorAll('.dock-item-btn');
-            const liquidPill = document.getElementById('liquidPill');
-            const segmentBar = document.getElementById('segmentBar');
-            const tabAllBtn = document.getElementById('tabAllBtn');
-            const tabAnsweredBtn = document.getElementById('tabAnsweredBtn');
-            const answeredCountBadge = document.getElementById('answeredCountBadge');
-            const allViewPanel = document.getElementById('allViewPanel');
-            const answeredViewPanel = document.getElementById('answeredViewPanel');
-            const greenCardBtn = document.getElementById('greenCardBtn');
-            const greenCardBox = document.getElementById('greenCardBox');
-            const questionBubble = document.getElementById('questionBubble');
-            const questionBubbleText = document.getElementById('questionBubbleText');
-
-            const LOCAL_FALLBACK_QUESTIONS = [
-                "Qual è stato il momento esatto in cui hai capito che ci saremmo piaciuti davvero?",
-                "Quale piccolo gesto quotidiano di chi ami ti fa sentire subito al sicuro?",
-                "Se potessimo partire domani per un weekend senza programmi, dove andremmo?",
-                "Qual è una cosa che non ti ho ancora chiesto ma che ti piacerebbe raccontarmi?",
-                "Qual è il nostro ricordo più divertente che ti fa ancora sorridere all'improvviso?",
-                "Che canzone o profumo ti riporta subito a un bel momento passato insieme?",
-                "Qual è un piccolo sogno che vorresti realizzare nei prossimi mesi?",
-                "Cosa ammiri di più nel modo in cui affronti le giornate difficili?",
-                "Se dovessimo inventare una nostra tradizione settimanale, quale sarebbe?",
-                "Qual è la prima cosa che hai notato di me la volta in cui ci siamo conosciuti?",
-                "Qual è il posto più tranquillo dove vorresti stare in questo momento?",
-                "Quale complimento ti piace ricevere di più quando nessuno se lo aspetta?",
-                "Qual è la cosa più spontanea che abbiamo fatto insieme finora?",
-                "Se potessimo rivivere una giornata intera già passata, quale sceglieresti?",
-                "Qual è un'abitudine che ti fa stare bene appena torni a casa?"
-            ];
-
-            function softVibrate(ms) {
-                try {
-                    if (navigator.vibrate) navigator.vibrate(ms || 15);
-                } catch (e) {}
-            }
-
-            function safeStorageGet(key) {
-                try {
-                    return window.localStorage.getItem(key);
-                } catch (e) {
-                    return null;
-                }
-            }
-
-            function safeStorageSet(key, val) {
-                try {
-                    window.localStorage.setItem(key, val);
-                } catch (e) {}
-            }
-
-            function escapeHtml(str) {
-                return String(str || '')
-                    .replace(/&/g, '&amp;')
-                    .replace(/</g, '&lt;')
-                    .replace(/>/g, '&gt;')
-                    .replace(/"/g, '&quot;');
-            }
-
-            function loadAskedQuestionsFromStorage() {
-                try {
-                    const raw = safeStorageGet(STORAGE_KEYS.askedQuestions);
-                    const parsed = raw ? JSON.parse(raw) : [];
-                    askedQuestions = Array.isArray(parsed) ? parsed : [];
-                } catch (e) {
-                    askedQuestions = [];
-                }
-                renderAnsweredList();
-            }
-
-            function saveAskedQuestionsToStorage() {
-                safeStorageSet(STORAGE_KEYS.askedQuestions, JSON.stringify(askedQuestions));
-            }
-
-            function normalizeText(str) {
-                return String(str || '')
-                    .replace(/^["'«»“”\s]+|["'«»“”\s]+$/g, '')
-                    .replace(/\s+/g, ' ')
-                    .trim();
-            }
-
-            function isDuplicateQuestion(candidate) {
-                const norm = normalizeText(candidate).toLowerCase();
-                if (!norm) return true;
-                return askedQuestions.some((item) => {
-                    const existing = normalizeText(typeof item === 'string' ? item : item && item.text).toLowerCase();
-                    return existing === norm;
-                });
-            }
-
-            function renderAnsweredList() {
-                if (!answeredCountBadge || !answeredViewPanel) return;
-                answeredCountBadge.textContent = String(askedQuestions.length);
-
-                if (!askedQuestions.length) {
-                    answeredViewPanel.innerHTML =
-                        '<div class="answered-empty-card">' +
-                        'Nessuna domanda uscita finora. Tocca la vignetta verde su <strong>All</strong> per estrarne una.' +
-                        '</div>';
-                    return;
-                }
-
-                const total = askedQuestions.length;
-                const reversed = [...askedQuestions].reverse();
-
-                answeredViewPanel.innerHTML = reversed.map((entry, idx) => {
-                    const originalNumber = total - idx;
-                    const qText = typeof entry === 'string' ? entry : (entry && entry.text) || '';
-                    return (
-                        '<article class="answered-question-item">' +
-                        '<span class="answered-num-badge">' + originalNumber + '</span>' +
-                        '<p class="answered-item-text">' + escapeHtml(qText) + '</p>' +
-                        '</article>'
-                    );
-                }).join('');
-            }
-
-            function setFilterTab(mode) {
-                const isAnswered = mode === 'answered';
-                if (segmentBar) {
-                    segmentBar.classList.toggle('is-answered', isAnswered);
-                }
-
-                if (tabAllBtn) {
-                    tabAllBtn.classList.toggle('is-selected', !isAnswered);
-                    tabAllBtn.setAttribute('aria-selected', String(!isAnswered));
-                }
-
-                if (tabAnsweredBtn) {
-                    tabAnsweredBtn.classList.toggle('is-selected', isAnswered);
-                    tabAnsweredBtn.setAttribute('aria-selected', String(isAnswered));
-                }
-
-                if (allViewPanel) {
-                    allViewPanel.style.display = isAnswered ? 'none' : 'flex';
-                }
-                if (answeredViewPanel) {
-                    answeredViewPanel.classList.toggle('is-active', isAnswered);
-                }
-
-                if (isAnswered) {
-                    renderAnsweredList();
-                }
-                softVibrate(12);
-            }
-
-            function getPreviousQuestionsTexts() {
-                return askedQuestions.map((entry) => (typeof entry === 'string' ? entry : (entry && entry.text) || ''));
-            }
-
-            async function requestAiQuestion(previousList) {
-                const recentList = previousList.slice(-45);
-                const avoidBlock = recentList.length
-                    ? 'Domande già uscite (NON ripetere nessuna di queste, né formulazioni simili):
-- ' + recentList.join('
-- ')
-                    : 'Non ci sono ancora domande precedenti.';
-
-                const prompt = [
-                    'Genera UNA sola domanda originale, coinvolgente e profonda o leggera da discutere insieme in coppia o tra amici.',
-                    'La domanda deve essere in italiano naturale, breve e diretta (massimo 18 parole).',
-                    'Rispondi SOLO con il testo della domanda, senza prefissi, numeri, virgolette o spiegazioni.',
-                    avoidBlock
-                ].join('
-
-');
-
-                const cfg = window.LOVE_AI_CONFIG || null;
-                if (cfg && cfg.endpoint && cfg.apiKey) {
-                    const controller = new AbortController();
-                    const timer = setTimeout(() => controller.abort(), 7000);
-                    try {
-                        const res = await fetch(cfg.endpoint, {
-                            method: 'POST',
-                            signal: controller.signal,
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'x-goog-api-key': cfg.apiKey
-                            },
-                            body: JSON.stringify({
-                                contents: [{ parts: [{ text: prompt }] }],
-                                generationConfig: {
-                                    temperature: 1.05,
-                                    maxOutputTokens: 90
-                                }
-                            })
-                        });
-                        clearTimeout(timer);
-                        if (!res.ok) throw new Error('AI request failed');
-                        const data = await res.json();
-                        const text =
-                            data &&
-                            data.candidates &&
-                            data.candidates[0] &&
-                            data.candidates[0].content &&
-                            data.candidates[0].content.parts &&
-                            data.candidates[0].content.parts[0] &&
-                            data.candidates[0].content.parts[0].text
-                                ? data.candidates[0].content.parts[0].text
-                                : '';
-                        const cleaned = normalizeText(text);
-                        if (cleaned) return cleaned;
-                    } catch (e) {
-                        clearTimeout(timer);
-                    }
-                }
-
-                const unusedPool = LOCAL_FALLBACK_QUESTIONS.filter((q) => !isDuplicateQuestion(q));
-                if (unusedPool.length > 0) {
-                    const randomIndex = Math.floor(Math.random() * unusedPool.length);
-                    return unusedPool[randomIndex];
-                }
-
-                return 'Qual è una nuova domanda che vorresti fare oggi? (' + (askedQuestions.length + 1) + ')';
-            }
-
-            async function generateUniqueQuestion() {
-                const history = getPreviousQuestionsTexts();
-                let candidate = await requestAiQuestion(history);
-
-                let attempts = 0;
-                while (isDuplicateQuestion(candidate) && attempts < 5) {
-                    attempts += 1;
-                    candidate = await requestAiQuestion([...history, candidate]);
-                }
-
-                return normalizeText(candidate);
-            }
-
-            function triggerCardAnimation() {
-                if (!greenCardBox) return;
-                greenCardBox.classList.remove('is-popping', 'is-shimmering');
-                void greenCardBox.offsetWidth;
-                greenCardBox.classList.add('is-popping', 'is-shimmering');
-            }
-
-            function recordQuestion(qText) {
-                askedQuestions.push({
-                    id: String(Date.now()) + '_' + Math.random().toString(36).slice(2, 7),
-                    text: qText,
-                    createdAt: new Date().toISOString()
-                });
-                saveAskedQuestionsToStorage();
-                renderAnsweredList();
-
-                if (window.loveFirebase && window.loveFirebase.db && window.loveFirebase.firestore) {
-                    try {
-                        const { db, firestore } = window.loveFirebase;
-                        const promise = firestore.addDoc(firestore.collection(db, 'answeredQuestions'), {
-                            text: qText,
-                            createdAt: firestore.serverTimestamp()
-                        });
-                        if (promise && typeof promise.catch === 'function') {
-                            promise.catch(function () {});
-                        }
-                    } catch (e) {}
-                }
-            }
-
-            async function handleGreenCardPress(ev) {
-                if (ev && typeof ev.preventDefault === 'function') {
-                    ev.preventDefault();
-                }
-                const now = Date.now();
-                if (now - lastCardTriggerTime < 220) return;
-                lastCardTriggerTime = now;
-
-                if (isGeneratingQuestion) return;
-                isGeneratingQuestion = true;
-
-                softVibrate(18);
-                triggerCardAnimation();
-
-                if (questionBubble && questionBubbleText) {
-                    questionBubble.classList.add('is-visible');
-                    questionBubbleText.innerHTML =
-                        '<span class="bubble-loading-dots" aria-label="Caricamento">' +
-                        '<span></span><span></span><span></span>' +
-                        '</span>';
-                }
-
-                try {
-                    const freshQuestion = await generateUniqueQuestion();
-
-                    if (questionBubble && questionBubbleText) {
-                        questionBubble.classList.remove('is-visible');
-                        void questionBubble.offsetWidth;
-                        questionBubbleText.textContent = freshQuestion;
-                        questionBubble.classList.add('is-visible');
-                    }
-
-                    recordQuestion(freshQuestion);
-                } catch (err) {
-                    const fallbackUsed =
-                        LOCAL_FALLBACK_QUESTIONS.find((q) => !isDuplicateQuestion(q)) ||
-                        'Qual è la cosa più bella che ti è successa questa settimana?';
-                    if (questionBubble && questionBubbleText) {
-                        questionBubble.classList.remove('is-visible');
-                        void questionBubble.offsetWidth;
-                        questionBubbleText.textContent = fallbackUsed;
-                        questionBubble.classList.add('is-visible');
-                    }
-                    recordQuestion(fallbackUsed);
-                } finally {
-                    setTimeout(function () {
-                        isGeneratingQuestion = false;
-                    }, 220);
-                }
-            }
-
-            if (greenCardBtn) {
-                greenCardBtn.addEventListener('pointerdown', function () {
-                    greenCardBtn.classList.add('is-pressing');
-                });
-                ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (evName) {
-                    greenCardBtn.addEventListener(evName, function () {
-                        greenCardBtn.classList.remove('is-pressing');
-                    });
-                });
-                greenCardBtn.addEventListener('click', handleGreenCardPress);
-            }
-
-            if (tabAllBtn) {
-                tabAllBtn.addEventListener('click', function (ev) {
-                    ev.preventDefault();
-                    setFilterTab('all');
-                });
-            }
-
-            if (tabAnsweredBtn) {
-                tabAnsweredBtn.addEventListener('click', function (ev) {
-                    ev.preventDefault();
-                    setFilterTab('answered');
-                });
-            }
-
-            function syncThemeFromStorage() {
-                const pHex = safeStorageGet(STORAGE_KEYS.primaryColor);
-                const sHex = safeStorageGet(STORAGE_KEYS.secondaryColor);
-                const mode = safeStorageGet(STORAGE_KEYS.inkMode);
-
-                const root = document.documentElement;
-                if (pHex) {
-                    root.style.setProperty('--primary-color', pHex);
-                    root.style.setProperty('--orb-1', 'color-mix(in srgb, ' + pHex + ' 45%, #360619)');
-                }
-                if (sHex) {
-                    root.style.setProperty('--secondary-color', sHex);
-                    root.style.setProperty('--orb-2', 'color-mix(in srgb, ' + sHex + ' 35%, #240310)');
-                }
-                if (mode === 'white') {
-                    root.style.setProperty('--ink-color', '#FFFFFF');
-                    root.style.setProperty('--ink-soft', 'rgba(255, 255, 255, 0.72)');
-                } else if (mode === 'black') {
-                    root.style.setProperty('--ink-color', '#141416');
-                    root.style.setProperty('--ink-soft', 'rgba(20, 20, 22, 0.68)');
-                }
-            }
-
-            function goToAppPage(index) {
-                if (index === activeTab) return;
-                activeTab = index;
-
-                if (liquidPill) {
-                    liquidPill.classList.add('is-stretching');
-                    clearTimeout(pillStretchTimeout);
-                    pillStretchTimeout = setTimeout(function () {
-                        liquidPill.classList.remove('is-stretching');
-                    }, 230);
-
-                    liquidPill.style.transform = 'translateX(' + (index * 100) + '%)';
-                }
-
-                tabBtns.forEach(function (btn, idx) {
-                    const isSel = idx === index;
-                    btn.classList.toggle('is-active', isSel);
-                    btn.setAttribute('aria-selected', isSel ? 'true' : 'false');
-                });
-
-                softVibrate(15);
-                const targetUrl = PAGE_ROUTES[index];
-                if (targetUrl) {
-                    setTimeout(function () {
-                        window.location.assign(targetUrl);
-                    }, 150);
-                }
-            }
-
-            tabBtns.forEach(function (btn) {
-                btn.addEventListener('click', function (ev) {
-                    ev.preventDefault();
-                    const idx = parseInt(btn.getAttribute('data-tab'), 10);
-                    if (!Number.isNaN(idx)) {
-                        goToAppPage(idx);
-                    }
-                });
-            });
-
-            loadAskedQuestionsFromStorage();
-            window.addEventListener('storage', function () {
-                syncThemeFromStorage();
-                loadAskedQuestionsFromStorage();
-            });
-            syncThemeFromStorage();
-
-            if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
-                window.addEventListener('load', function () {
-                    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
-                });
-            }
-        })();
-    </script>
-
-    <script type="module">
-        import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-        import {
-            getFirestore,
-            collection,
-            doc,
-            getDoc,
-            getDocs,
-            setDoc,
-            addDoc,
-            updateDoc,
-            deleteDoc,
-            onSnapshot,
-            query,
-            where,
-            orderBy,
-            serverTimestamp
-        } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
-        import {
-            getStorage,
-            ref,
-            uploadBytes,
-            getDownloadURL
-        } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js';
-        import {
-            getAuth,
-            onAuthStateChanged,
-            signInAnonymously
-        } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-
-        const firebaseConfig = {
-            apiKey: "AIzaSyDGJJmtG_1k-_0ujE37oYqSTRPF_qhkMLo",
-            authDomain: "emmaa-b13f5.firebaseapp.com",
-            projectId: "emmaa-b13f5",
-            storageBucket: "emmaa-b13f5.firebasestorage.app",
-            messagingSenderId: "382176543301",
-            appId: "1:382176543301:web:ff13e15f8e680c4016592c"
+        const STORAGE_KEYS = {
+            selectedUser: 'loveApp_selectedUser_v1',
+            primaryColor: 'loveApp_primaryColor_v1',
+            secondaryColor: 'loveApp_secondaryColor_v1',
+            inkMode: 'loveApp_inkMode_v1'
         };
 
-        try {
-            const firebaseApp = getApps().length ? getApp() : initializeApp(firebaseConfig);
-            const db = getFirestore(firebaseApp);
-            const storage = getStorage(firebaseApp);
-            const auth = getAuth(firebaseApp);
+        const PAGE_ROUTES = ['homeapp.html', 'carteapp.html', 'cuoreapp.html', 'giochiapp.html'];
+        let activeTab = 2;
+        let pillStretchTimeout = null;
 
-            window.loveFirebase = {
-                app: firebaseApp,
-                db,
-                storage,
-                auth,
-                firestore: {
-                    collection,
-                    doc,
-                    getDoc,
-                    getDocs,
-                    setDoc,
-                    addDoc,
-                    updateDoc,
-                    deleteDoc,
-                    onSnapshot,
-                    query,
-                    where,
-                    orderBy,
-                    serverTimestamp
-                },
-                storageApi: {
-                    ref,
-                    uploadBytes,
-                    getDownloadURL
-                },
-                authApi: {
-                    onAuthStateChanged,
-                    signInAnonymously
-                }
-            };
+        const tabBtns = document.querySelectorAll('.dock-item-btn');
+        const liquidPill = document.getElementById('liquidPill');
 
-            window.dispatchEvent(new CustomEvent('firebase:ready', {
-                detail: window.loveFirebase
-            }));
-        } catch (e) {
-            // Ignora errori Firebase in ambienti offline o con restrizioni di rete
+        function softVibrate(ms = 15) {
+            try {
+                if (navigator.vibrate) navigator.vibrate(ms);
+            } catch (e) {}
+        }
+
+        // Sincronizza automaticamente i colori scelti dall'utente nel profilo
+        function syncThemeFromStorage() {
+            const pHex = localStorage.getItem(STORAGE_KEYS.primaryColor) || '#F4A8C4';
+            const sHex = localStorage.getItem(STORAGE_KEYS.secondaryColor) || '#E56B9A';
+            const mode = localStorage.getItem(STORAGE_KEYS.inkMode) || 'default';
+
+            const root = document.documentElement;
+            root.style.setProperty('--primary-color', pHex);
+            root.style.setProperty('--secondary-color', sHex);
+            root.style.setProperty('--bg-pink', `color-mix(in srgb, ${pHex} 22%, #FFFFFF)`);
+            root.style.setProperty('--orb-1', `color-mix(in srgb, ${pHex} 68%, #FFFFFF)`);
+            root.style.setProperty('--orb-2', `color-mix(in srgb, ${sHex} 52%, ${pHex})`);
+
+            if (mode === 'white') {
+                root.style.setProperty('--ink-color', '#FFFFFF');
+                root.style.setProperty('--ink-soft', 'rgba(255, 255, 255, 0.78)');
+            } else if (mode === 'black') {
+                root.style.setProperty('--ink-color', '#141416');
+                root.style.setProperty('--ink-soft', 'rgba(20, 20, 22, 0.68)');
+            } else {
+                root.style.setProperty('--ink-color', '#6E1E3B');
+                root.style.setProperty('--ink-soft', 'rgba(110, 30, 59, 0.68)');
+            }
+        }
+
+        function goToAppPage(index) {
+            if (index === activeTab) return;
+            activeTab = index;
+
+            liquidPill.classList.add('is-stretching');
+            clearTimeout(pillStretchTimeout);
+            pillStretchTimeout = setTimeout(() => {
+                liquidPill.classList.remove('is-stretching');
+            }, 230);
+
+            liquidPill.style.transform = `translateX(${index * 100}%)`;
+
+            tabBtns.forEach((btn, idx) => {
+                const isSel = idx === index;
+                btn.classList.toggle('is-active', isSel);
+                btn.setAttribute('aria-selected', isSel ? 'true' : 'false');
+            });
+
+            softVibrate(15);
+            const targetUrl = PAGE_ROUTES[index];
+            if (targetUrl) {
+                setTimeout(() => {
+                    window.location.href = targetUrl;
+                }, 170);
+            }
+        }
+
+        tabBtns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const idx = parseInt(btn.getAttribute('data-tab'), 10);
+                goToAppPage(idx);
+            });
+        });
+
+        window.addEventListener('storage', syncThemeFromStorage);
+        syncThemeFromStorage();
+
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+            });
         }
     </script>
 </body>
