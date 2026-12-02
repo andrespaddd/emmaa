@@ -145,8 +145,15 @@
         .play-header {
             text-align: left;
             margin-top: 0.45rem;
-            margin-bottom: 1.35rem;
+            margin-bottom: 1.25rem;
             padding: 0 0.15rem;
+        }
+
+        .play-title-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.6rem;
         }
 
         .play-title {
@@ -165,6 +172,58 @@
             color: var(--ink-soft);
         }
 
+        /* Pulsantino piccolissimo Modalità Turno */
+        .turn-tiny-toggle {
+            flex-shrink: 0;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.34rem;
+            padding: 0.28rem 0.54rem;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            background: rgba(255, 255, 255, 0.45);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            color: var(--ink-soft);
+            font-family: inherit;
+            font-size: 0.68rem;
+            font-weight: 800;
+            letter-spacing: 0.01em;
+            cursor: pointer;
+            transition: all 0.22s ease;
+            box-shadow: 0 3px 10px color-mix(in srgb, var(--secondary-color) 10%, transparent);
+        }
+
+        .turn-tiny-toggle:active {
+            transform: scale(0.93);
+        }
+
+        .turn-tiny-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: currentColor;
+            opacity: 0.45;
+            transition: all 0.22s ease;
+        }
+
+        .turn-tiny-toggle.is-enabled {
+            background: linear-gradient(
+                180deg,
+                rgba(255, 255, 255, 0.92) 0%,
+                color-mix(in srgb, var(--primary-color) 42%, rgba(255, 255, 255, 0.72)) 100%
+            );
+            color: var(--ink-color);
+            border-color: rgba(255, 255, 255, 1);
+            box-shadow: 0 4px 12px color-mix(in srgb, var(--secondary-color) 20%, transparent);
+        }
+
+        .turn-tiny-toggle.is-enabled .turn-tiny-dot {
+            background: var(--secondary-color);
+            opacity: 1;
+            box-shadow: 0 0 6px var(--secondary-color);
+        }
+
         /* Segmented Control All / Answered come nella foto */
         .segmented-bar {
             position: relative;
@@ -175,7 +234,7 @@
             display: grid;
             grid-template-columns: 1fr 1fr;
             align-items: center;
-            margin-bottom: 1.45rem;
+            margin-bottom: 1.1rem;
 
             background: linear-gradient(
                 180deg,
@@ -248,6 +307,63 @@
             color: var(--ink-color);
         }
 
+        /* Vignettina piccola per il filtro categoria */
+        .filter-mini-vignette {
+            width: 100%;
+            padding: 0.62rem 0.75rem;
+            border-radius: 20px;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+
+        .filter-mini-vignette::-webkit-scrollbar {
+            display: none;
+        }
+
+        .filter-mini-label {
+            flex-shrink: 0;
+            font-size: 0.72rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            color: var(--ink-soft);
+            padding-left: 0.15rem;
+            padding-right: 0.2rem;
+        }
+
+        .mood-chip {
+            flex-shrink: 0;
+            border: 1px solid rgba(255, 255, 255, 0.75);
+            background: rgba(255, 255, 255, 0.42);
+            color: var(--ink-soft);
+            font-family: inherit;
+            font-size: 0.78rem;
+            font-weight: 700;
+            padding: 0.34rem 0.74rem;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .mood-chip:active {
+            transform: scale(0.94);
+        }
+
+        .mood-chip.is-active {
+            background: linear-gradient(
+                180deg,
+                rgba(255, 255, 255, 0.94) 0%,
+                color-mix(in srgb, var(--primary-color) 38%, rgba(255, 255, 255, 0.75)) 100%
+            );
+            color: var(--ink-color);
+            border-color: rgba(255, 255, 255, 1);
+            box-shadow: 0 3px 10px color-mix(in srgb, var(--secondary-color) 18%, transparent);
+        }
+
         /* Sezione All: Vignetta grande principale */
         .view-panel {
             width: 100%;
@@ -263,7 +379,7 @@
         .draw-banner-card {
             position: relative;
             width: 100%;
-            min-height: 176px;
+            min-height: 172px;
             padding: 1.5rem 1.45rem;
             border-radius: 26px;
             cursor: pointer;
@@ -348,7 +464,7 @@
         /* Vignetta della domanda estratta */
         .question-vignette-wrap {
             width: 100%;
-            margin-top: 1.15rem;
+            margin-top: 1.1rem;
             display: none;
         }
 
@@ -371,11 +487,11 @@
         .question-vignette {
             position: relative;
             width: 100%;
-            padding: 1.55rem 1.4rem 1.45rem;
+            padding: 1.45rem 1.4rem 1.35rem;
             border-radius: 26px;
             display: flex;
             flex-direction: column;
-            gap: 0.75rem;
+            gap: 0.72rem;
         }
 
         .question-vignette::after {
@@ -398,19 +514,43 @@
             gap: 0.5rem;
         }
 
+        .vignette-tags-group {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            flex-wrap: wrap;
+        }
+
         .vignette-tag {
             display: inline-flex;
             align-items: center;
             gap: 0.35rem;
-            padding: 0.28rem 0.72rem;
+            padding: 0.26rem 0.7rem;
             border-radius: 999px;
-            font-size: 0.76rem;
+            font-size: 0.74rem;
             font-weight: 800;
             letter-spacing: 0.02em;
             text-transform: uppercase;
             background: color-mix(in srgb, var(--primary-color) 38%, rgba(255, 255, 255, 0.65));
             color: var(--ink-color);
             border: 1px solid rgba(255, 255, 255, 0.8);
+        }
+
+        .vignette-turn-pill {
+            display: none;
+            align-items: center;
+            gap: 0.3rem;
+            padding: 0.26rem 0.68rem;
+            border-radius: 999px;
+            font-size: 0.74rem;
+            font-weight: 800;
+            background: color-mix(in srgb, var(--secondary-color) 28%, rgba(255, 255, 255, 0.82));
+            color: var(--ink-color);
+            border: 1px solid rgba(255, 255, 255, 0.9);
+        }
+
+        .vignette-turn-pill.is-visible {
+            display: inline-flex;
         }
 
         .vignette-hint {
@@ -420,7 +560,7 @@
         }
 
         .vignette-question-text {
-            font-size: 1.24rem;
+            font-size: 1.22rem;
             font-weight: 700;
             line-height: 1.42;
             letter-spacing: -0.015em;
@@ -428,18 +568,66 @@
         }
 
         .vignette-footer-note {
-            margin-top: 0.2rem;
-            padding-top: 0.7rem;
+            margin-top: 0.15rem;
+            padding-top: 0.68rem;
             border-top: 1px solid color-mix(in srgb, var(--secondary-color) 18%, rgba(255, 255, 255, 0.5));
-            font-size: 0.82rem;
+            font-size: 0.8rem;
             font-weight: 600;
             color: var(--ink-soft);
             display: flex;
             align-items: center;
             justify-content: space-between;
+            gap: 0.5rem;
+        }
+
+        .fav-star-btn {
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            background: rgba(255, 255, 255, 0.5);
+            color: var(--ink-soft);
+            font-family: inherit;
+            font-size: 0.76rem;
+            font-weight: 700;
+            padding: 0.28rem 0.66rem;
+            border-radius: 999px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.28rem;
+            transition: all 0.2s ease;
+        }
+
+        .fav-star-btn:active {
+            transform: scale(0.92);
+        }
+
+        .fav-star-btn.is-fav {
+            background: linear-gradient(
+                180deg,
+                rgba(255, 255, 255, 0.95) 0%,
+                color-mix(in srgb, var(--primary-color) 42%, rgba(255, 255, 255, 0.75)) 100%
+            );
+            color: var(--ink-color);
+            border-color: rgba(255, 255, 255, 1);
+            box-shadow: 0 3px 10px color-mix(in srgb, var(--secondary-color) 18%, transparent);
         }
 
         /* Sezione Answered: Cronologia domande pescate */
+        .answered-toolbar {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            margin-bottom: 0.75rem;
+            padding: 0 0.1rem;
+        }
+
+        .answered-filter-pills {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
         .answered-list {
             width: 100%;
             display: flex;
@@ -481,12 +669,49 @@
             transition: transform 0.2s ease;
         }
 
+        .answered-item-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 0.65rem;
+        }
+
         .answered-item-text {
             font-size: 1.02rem;
             font-weight: 700;
             line-height: 1.38;
             color: var(--ink-color);
             cursor: pointer;
+            flex: 1;
+        }
+
+        .star-icon-btn {
+            flex-shrink: 0;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            background: rgba(255, 255, 255, 0.48);
+            color: var(--ink-soft);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s ease;
+        }
+
+        .star-icon-btn:active {
+            transform: scale(0.86);
+        }
+
+        .star-icon-btn.is-fav {
+            background: linear-gradient(
+                180deg,
+                rgba(255, 255, 255, 0.96) 0%,
+                color-mix(in srgb, var(--primary-color) 45%, rgba(255, 255, 255, 0.78)) 100%
+            );
+            color: var(--secondary-color);
+            box-shadow: 0 3px 10px color-mix(in srgb, var(--secondary-color) 22%, transparent);
         }
 
         .answered-item-meta {
@@ -567,8 +792,14 @@
             box-shadow: 0 24px 50px rgba(0, 0, 0, 0.22);
         }
 
+        .review-modal-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.6rem;
+        }
+
         .review-modal-close {
-            align-self: flex-end;
             border: 1px solid rgba(255, 255, 255, 0.9);
             background: rgba(255, 255, 255, 0.65);
             color: var(--ink-color);
@@ -729,7 +960,13 @@
         <section id="cartePage" class="app-screen-page" aria-label="Carte">
             <div class="carte-layout-wrap">
                 <header class="play-header">
-                    <h1 class="play-title">Play together</h1>
+                    <div class="play-title-row">
+                        <h1 class="play-title">Play together</h1>
+                        <button type="button" id="turnToggleBtn" class="turn-tiny-toggle" aria-pressed="false" title="Attiva o disattiva chi inizia a parlare">
+                            <span class="turn-tiny-dot"></span>
+                            <span>Turno</span>
+                        </button>
+                    </div>
                     <p class="play-subtitle">Answer, compare, and discuss</p>
                 </header>
 
@@ -745,6 +982,16 @@
 
                 <!-- Vista ALL -->
                 <div id="panelAll" class="view-panel is-visible">
+                    <!-- Vignettina piccola filtro categoria -->
+                    <div class="filter-mini-vignette liquid-glass-surface" role="group" aria-label="Filtro categoria">
+                        <span class="filter-mini-label">Filtro:</span>
+                        <button type="button" class="mood-chip is-active" data-mood="tutte">Tutte</button>
+                        <button type="button" class="mood-chip" data-mood="dolci">Dolci</button>
+                        <button type="button" class="mood-chip" data-mood="divertenti">Divertenti</button>
+                        <button type="button" class="mood-chip" data-mood="profonde">Profonde</button>
+                        <button type="button" class="mood-chip" data-mood="piccanti">Senza filtri</button>
+                    </div>
+
                     <button type="button" id="drawCardBanner" class="draw-banner-card" aria-label="Pesca una carta per una nuova domanda">
                         <span class="draw-banner-text">Pesca una carta per una nuova domanda</span>
                         <span class="draw-banner-qmark" aria-hidden="true">
@@ -758,13 +1005,21 @@
                     <div id="questionVignetteWrap" class="question-vignette-wrap" aria-live="polite">
                         <article class="question-vignette liquid-glass-surface">
                             <div class="vignette-top-row">
-                                <span id="vignetteCategory" class="vignette-tag">Domanda di coppia</span>
+                                <div class="vignette-tags-group">
+                                    <span id="vignetteCategory" class="vignette-tag">Domanda</span>
+                                    <span id="vignetteTurnPill" class="vignette-turn-pill"></span>
+                                </div>
                                 <span id="vignetteNumber" class="vignette-hint">#1</span>
                             </div>
                             <p id="vignetteQuestionText" class="vignette-question-text"></p>
                             <div class="vignette-footer-note">
                                 <span>Parlatene insieme dal vivo</span>
-                                <span>Tocca sopra per cambiarla</span>
+                                <button type="button" id="currentFavBtn" class="fav-star-btn" aria-label="Aggiungi ai preferiti">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                                    </svg>
+                                    <span>Preferita</span>
+                                </button>
                             </div>
                         </article>
                     </div>
@@ -772,6 +1027,12 @@
 
                 <!-- Vista ANSWERED -->
                 <div id="panelAnswered" class="view-panel">
+                    <div id="answeredToolbar" class="answered-toolbar" style="display:none;">
+                        <div class="answered-filter-pills">
+                            <button type="button" id="filterAllSavedBtn" class="mood-chip is-active">Tutte</button>
+                            <button type="button" id="filterFavSavedBtn" class="mood-chip">★ Preferite</button>
+                        </div>
+                    </div>
                     <div id="answeredList" class="answered-list"></div>
                 </div>
             </div>
@@ -786,7 +1047,15 @@
                 <span id="reviewModalDate" class="vignette-hint"></span>
             </div>
             <p id="reviewModalQuestion" class="vignette-question-text"></p>
-            <button type="button" id="reviewModalClose" class="review-modal-close">Chiudi</button>
+            <div class="review-modal-footer">
+                <button type="button" id="reviewModalFavBtn" class="fav-star-btn">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                    </svg>
+                    <span>Preferita</span>
+                </button>
+                <button type="button" id="reviewModalClose" class="review-modal-close">Chiudi</button>
+            </div>
         </div>
     </div>
 
@@ -829,52 +1098,160 @@
             primaryColor: 'loveApp_primaryColor_v1',
             secondaryColor: 'loveApp_secondaryColor_v1',
             inkMode: 'loveApp_inkMode_v1',
-            answeredCards: 'loveApp_answeredCards_v1'
+            answeredCards: 'loveApp_answeredCards_v1',
+            turnMode: 'loveApp_turnMode_v1'
         };
 
         const PAGE_ROUTES = ['app.html', 'carteapp.html', 'cuoreapp.html', 'giochiapp.html'];
 
-        // Domande curate di coppia per momenti morti / chiacchiere dal vivo
-        const QUESTION_DECK = [
-            { cat: 'Noi due', q: 'Qual è stato il momento esatto in cui hai capito che tra noi stava nascendo qualcosa di speciale?' },
-            { cat: 'Ricordi', q: 'Se potessimo rivivere un solo giorno passato insieme dall’inizio alla fine, quale sceglieresti?' },
-            { cat: 'Curiosità', q: 'Qual è una piccola abitudine che ho io e che ti fa sorridere senza che io me ne accorga?' },
-            { cat: 'Futuro', q: 'Dove ci immagini tra cinque anni in una domenica mattina qualunque?' },
-            { cat: 'Leggerezza', q: 'Se dovessimo partire domani mattina senza valigia, quale destinazione sceglieresti al volo?' },
-            { cat: 'Profondità', q: 'In quale momento della tua giornata senti più forte la mia mancanza?' },
-            { cat: 'Complicità', q: 'Qual è la cosa più folle o spontanea che vorresti fare insieme almeno una volta nella vita?' },
-            { cat: 'Noi due', q: 'Qual è il ricordo più buffo o imbarazzante che abbiamo insieme e che ti fa ancora ridere?' },
-            { cat: 'Emozione', q: 'Qual è il gesto più semplice che faccio e che ti fa sentire davvero amato/a?' },
-            { cat: 'Sogni', q: 'Se potessimo progettare la nostra casa ideale, quale stanza o dettaglio non potrebbe mai mancare?' },
-            { cat: 'Scoperta', q: 'C’è qualcosa che non mi hai mai raccontato della tua infanzia e che vorresti farmi conoscere?' },
-            { cat: 'Coppia', q: 'Qual è la canzone, il film o il posto che ormai associ automaticamente a noi due?' },
-            { cat: 'Sincerità', q: 'Qual è la qualità mia che ammiri di più quando siamo in mezzo ad altre persone?' },
-            { cat: 'Avventura', q: 'Se avessimo 24 ore senza telefono né orologio, come passeremmo il tempo insieme?' },
-            { cat: 'Domanda lampo', q: 'Qual è stata la tua primissima impressione su di me la prima volta che ci siamo visti?' },
-            { cat: 'Intesa', q: 'In cosa pensi che ci assomigliamo di più, e in cosa invece ci completiamo?' },
-            { cat: 'Piccoli dettagli', q: 'Qual è il complimento più bello che ti ho fatto e che porti ancora nel cuore?' },
-            { cat: 'Momenti', q: 'Qual è il nostro appuntamento preferito di sempre, anche il più semplice?' },
-            { cat: 'Desideri', q: 'Quale nuova esperienza o hobby ti piacerebbe provare insieme nei prossimi mesi?' },
-            { cat: 'Cuore', q: 'Se dovessi descrivere la nostra storia con tre sole parole, quali useresti?' },
-            { cat: 'Immaginazione', q: 'Se vincessimo due biglietti aperti per qualsiasi parte del mondo, dove andremmo?' },
-            { cat: 'Quotidiano', q: 'Qual è il momento della giornata che preferisci passare insieme a me?' },
-            { cat: 'Riflessione', q: 'Qual è una cosa che hai imparato sull’amore stando insieme a me?' },
-            { cat: 'Sfida dolce', q: 'Prova a indovinare qual è in questo momento il mio pensiero fisso o il mio desiderio più grande.' },
-            { cat: 'Noi due', q: 'Qual è la foto che abbiamo insieme che preferisci in assoluto e perché?' },
-            { cat: 'Leggerezza', q: 'Se fossimo i protagonisti di un film, che genere sarebbe e chi ci interpreterebbe?' },
-            { cat: 'Futuro', q: 'Qual è una tradizione tutta nostra che vorresti mantenere per sempre?' },
-            { cat: 'Complicità', q: 'Qual è il segnale segreto o lo sguardo con cui ci capiamo al volo senza parlare?' },
-            { cat: 'Curiosità', q: 'C’è una domanda che avresti sempre voluto farmi ma non hai mai trovato il momento giusto?' },
-            { cat: 'Emozione', q: 'Cosa ti fa sentire completamente al sicuro quando sei con me?' }
+        // Motore generativo combinatorio + domande curate: migliaia di combinazioni sempre nuove divise per mood
+        const CURATED_QUESTIONS = [
+            { mood: 'dolci', cat: 'Dolci', q: 'Qual è stato il momento esatto in cui hai capito che tra noi stava nascendo qualcosa di speciale?' },
+            { mood: 'dolci', cat: 'Dolci', q: 'Qual è il gesto più semplice che faccio e che ti fa sentire davvero amato/a?' },
+            { mood: 'dolci', cat: 'Dolci', q: 'Qual è il complimento più bello che ti ho fatto e che porti ancora nel cuore?' },
+            { mood: 'dolci', cat: 'Dolci', q: 'Qual è la foto che abbiamo insieme che preferisci in assoluto e perché?' },
+            { mood: 'dolci', cat: 'Dolci', q: 'In quale momento della tua giornata senti più forte la mia mancanza?' },
+            { mood: 'dolci', cat: 'Dolci', q: 'Qual è la canzone, il film o il posto che ormai associ automaticamente a noi due?' },
+            { mood: 'dolci', cat: 'Dolci', q: 'Se potessimo rivivere un solo giorno passato insieme dall’inizio alla fine, quale sceglieresti?' },
+            { mood: 'dolci', cat: 'Dolci', q: 'Qual è una tradizione tutta nostra che vorresti mantenere per sempre?' },
+
+            { mood: 'divertenti', cat: 'Divertenti', q: 'Qual è il ricordo più buffo o imbarazzante che abbiamo insieme e che ti fa ancora ridere?' },
+            { mood: 'divertenti', cat: 'Divertenti', q: 'Qual è una piccola abitudine che ho io e che ti fa sorridere senza che io me ne accorga?' },
+            { mood: 'divertenti', cat: 'Divertenti', q: 'Se fossimo i protagonisti di un film, che genere sarebbe e chi ci interpreterebbe?' },
+            { mood: 'divertenti', cat: 'Divertenti', q: 'Qual è stata la tua primissima impressione su di me la prima volta che ci siamo visti?' },
+            { mood: 'divertenti', cat: 'Divertenti', q: 'Chi di noi due sopravviverebbe più a lungo in un’isola deserta e perché?' },
+            { mood: 'divertenti', cat: 'Divertenti', q: 'Qual è la scusa più assurda che useresti per farci saltare un impegno e restare insieme?' },
+            { mood: 'divertenti', cat: 'Divertenti', q: 'Qual è il mio tic o modo di dire che ormai hai iniziato a copiare anche tu?' },
+            { mood: 'divertenti', cat: 'Divertenti', q: 'Se dovessimo aprire un’attività insieme domani, che cosa sarebbe?' },
+
+            { mood: 'profonde', cat: 'Profonde', q: 'Dove ci immagini tra cinque anni in una domenica mattina qualunque?' },
+            { mood: 'profonde', cat: 'Profonde', q: 'Qual è una cosa che hai imparato sull’amore stando insieme a me?' },
+            { mood: 'profonde', cat: 'Profonde', q: 'Cosa ti fa sentire completamente al sicuro quando sei con me?' },
+            { mood: 'profonde', cat: 'Profonde', q: 'C’è qualcosa che non mi hai mai raccontato della tua infanzia e che vorresti farmi conoscere?' },
+            { mood: 'profonde', cat: 'Profonde', q: 'In cosa pensi che ci assomigliamo di più, e in cosa invece ci completiamo?' },
+            { mood: 'profonde', cat: 'Profonde', q: 'Qual è la qualità mia che ammiri di più quando siamo in mezzo ad altre persone?' },
+            { mood: 'profonde', cat: 'Profonde', q: 'Se dovessi descrivere la nostra storia con tre sole parole, quali useresti?' },
+            { mood: 'profonde', cat: 'Profonde', q: 'Qual è un sogno nel cassetto che non hai ancora realizzato ma che vorresti condividere con me?' },
+
+            { mood: 'piccanti', cat: 'Senza filtri', q: 'Qual è la cosa più folle o spontanea che vorresti fare insieme almeno una volta nella vita?' },
+            { mood: 'piccanti', cat: 'Senza filtri', q: 'Qual è il dettaglio fisico o il modo di guardarti che ti fa perdere la testa?' },
+            { mood: 'piccanti', cat: 'Senza filtri', q: 'C’è una domanda che avresti sempre voluto farmi ma non hai mai trovato il momento giusto?' },
+            { mood: 'piccanti', cat: 'Senza filtri', q: 'Qual è stato il momento in cui hai provato più attrazione per me in assoluto?' },
+            { mood: 'piccanti', cat: 'Senza filtri', q: 'Se avessimo una notte intera senza regole né orari, come vorresti che iniziasse?' },
+            { mood: 'piccanti', cat: 'Senza filtri', q: 'Qual è un segreto o una curiosità su di me che vorresti scoprire proprio adesso?' },
+            { mood: 'piccanti', cat: 'Senza filtri', q: 'Qual è il posto più insolito in cui vorresti scappare con me all’improvviso?' },
+            { mood: 'piccanti', cat: 'Senza filtri', q: 'Prova a indovinare qual è in questo momento il mio pensiero fisso su di noi.' }
         ];
+
+        // Matrici generative per creare sempre domande nuove e mai ripetitive
+        const GENERATIVE_POOLS = {
+            dolci: {
+                cat: 'Dolci',
+                templates: [
+                    'Se potessimo fermare il tempo durante {situazione}, cosa vorresti dirmi in quell’istante?',
+                    'Qual è il dettaglio di {momento} che ti fa pensare subito a me?',
+                    'Che cosa ti piacerebbe ricordare tra dieci anni di {situazione}?',
+                    'Qual è il modo più dolce in cui potremmo trascorrere {momento} insieme?'
+                ],
+                slots: {
+                    situazione: [
+                        'un tramonto in riva al mare solo noi due',
+                        'un abbraccio lungo dopo una giornata pesante',
+                        'un viaggio improvvisato senza meta',
+                        'una serata di pioggia sotto le coperte',
+                        'il nostro prossimo anniversario',
+                        'una passeggiata notturna mano nella mano'
+                    ],
+                    momento: [
+                        'una domenica mattina lenta',
+                        'il momento prima di addormentarci',
+                        'quando ci salutiamo dopo esserci visti',
+                        'una cena preparata insieme',
+                        'un pomeriggio libero senza telefoni'
+                    ]
+                }
+            },
+            divertenti: {
+                cat: 'Divertenti',
+                templates: [
+                    'Se dovessimo partecipare insieme a {sfida}, quale sarebbe il nostro punto debole?',
+                    'Chi di noi due farebbe prima a {azione} e perché?',
+                    'Immagina di dovermi descrivere a uno sconosciuto usando solo {vincolo}: cosa diresti?'
+                ],
+                slots: {
+                    sfida: [
+                        'un reality show di sopravvivenza',
+                        'una gara di cucina al buio',
+                        'un viaggio in camper di un mese',
+                        'una gara di ballo improvvisata'
+                    ],
+                    azione: [
+                        'perdersi in una città straniera senza mappa',
+                        'adottare un animale randagio per strada',
+                        'ridere in un momento in cui bisognerebbe restare seri',
+                        'cambiare completamente programma all’ultimo secondo'
+                    ],
+                    vincolo: [
+                        'tre aggettivi esagerati',
+                        'il titolo di un film famoso',
+                        'un piatto tipico o un dolce',
+                        'una canzone che conosciamo entrambi'
+                    ]
+                }
+            },
+            profonde: {
+                cat: 'Profonde',
+                templates: [
+                    'In che modo pensi che siamo cambiati da quando abbiamo iniziato a condividere {esperienza}?',
+                    'Qual è la cosa più importante che vorresti proteggere nel nostro rapporto quando affrontiamo {esperienza}?',
+                    'Cosa significa per te sentirti davvero capito/a da me durante {esperienza}?'
+                ],
+                slots: {
+                    esperienza: [
+                        'le scelte importanti del futuro',
+                        'i momenti di silenzio e di calma',
+                        'le giornate più frenetiche e piene di impegni',
+                        'i nostri progetti più ambiziosi',
+                        'le piccole sfide di ogni giorno'
+                    ]
+                }
+            },
+            piccanti: {
+                cat: 'Senza filtri',
+                templates: [
+                    'Senza pensarci troppo: qual è la prima cosa che ti viene in mente se ti dico "{spunto}"?',
+                    'Se potessi chiedermi di fare qualsiasi cosa insieme {contesto}, cosa sceglieresti?',
+                    'Qual è una cosa che non hai ancora osato propormi per {contesto}?'
+                ],
+                slots: {
+                    spunto: [
+                        'stanotte solo io e te',
+                        'nessun limite per 24 ore',
+                        'una fuga segreta questo weekend',
+                        'dimmi tutta la verità'
+                    ],
+                    contesto: [
+                        'stasera stessa',
+                        'durante la nostra prossima vacanza',
+                        'in una notte d’estate senza orari',
+                        'lontano da tutti e da tutto'
+                    ]
+                }
+            }
+        };
 
         let activeTab = 1;
         let pillStretchTimeout = null;
-        let lastQuestionIndex = -1;
+        let selectedMood = 'tutte';
+        let currentDisplayedCardId = null;
+        let savedFilterMode = 'all'; // 'all' | 'fav'
+        let turnModeEnabled = localStorage.getItem(STORAGE_KEYS.turnMode) === 'true';
+        let currentTurnIndex = 0;
 
         const tabBtns = document.querySelectorAll('.dock-item-btn');
         const liquidPill = document.getElementById('liquidPill');
 
+        const turnToggleBtn = document.getElementById('turnToggleBtn');
         const segPill = document.getElementById('segPill');
         const segBtnAll = document.getElementById('segBtnAll');
         const segBtnAnswered = document.getElementById('segBtnAnswered');
@@ -882,18 +1259,27 @@
         const panelAnswered = document.getElementById('panelAnswered');
         const answeredCountBadge = document.getElementById('answeredCountBadge');
 
+        const moodChips = document.querySelectorAll('.filter-mini-vignette .mood-chip');
         const drawCardBanner = document.getElementById('drawCardBanner');
         const questionVignetteWrap = document.getElementById('questionVignetteWrap');
         const vignetteCategory = document.getElementById('vignetteCategory');
+        const vignetteTurnPill = document.getElementById('vignetteTurnPill');
         const vignetteNumber = document.getElementById('vignetteNumber');
         const vignetteQuestionText = document.getElementById('vignetteQuestionText');
+        const currentFavBtn = document.getElementById('currentFavBtn');
+
+        const answeredToolbar = document.getElementById('answeredToolbar');
+        const filterAllSavedBtn = document.getElementById('filterAllSavedBtn');
+        const filterFavSavedBtn = document.getElementById('filterFavSavedBtn');
         const answeredList = document.getElementById('answeredList');
 
         const reviewModalBackdrop = document.getElementById('reviewModalBackdrop');
         const reviewModalCategory = document.getElementById('reviewModalCategory');
         const reviewModalDate = document.getElementById('reviewModalDate');
         const reviewModalQuestion = document.getElementById('reviewModalQuestion');
+        const reviewModalFavBtn = document.getElementById('reviewModalFavBtn');
         const reviewModalClose = document.getElementById('reviewModalClose');
+        let reviewingCardId = null;
 
         function softVibrate(ms = 15) {
             try {
@@ -922,6 +1308,29 @@
             } else {
                 root.style.setProperty('--ink-color', '#6E1E3B');
                 root.style.setProperty('--ink-soft', 'rgba(110, 30, 59, 0.68)');
+            }
+        }
+
+        function getCoupleNames() {
+            const raw = (localStorage.getItem(STORAGE_KEYS.selectedUser) || '').trim();
+            if (!raw) return ['Tu', 'Partner'];
+            // Se nella home è salvato uno dei due nomi, alterna tra i due ruoli
+            const lower = raw.toLowerCase();
+            if (lower === 'lei' || lower === 'lui') {
+                return ['Lui', 'Lei'];
+            }
+            return [raw, 'L’altro/a'];
+        }
+
+        function updateTurnToggleUI() {
+            turnToggleBtn.classList.toggle('is-enabled', turnModeEnabled);
+            turnToggleBtn.setAttribute('aria-pressed', turnModeEnabled ? 'true' : 'false');
+            if (!turnModeEnabled) {
+                vignetteTurnPill.classList.remove('is-visible');
+            } else if (currentDisplayedCardId) {
+                const names = getCoupleNames();
+                vignetteTurnPill.textContent = `Inizia: ${names[currentTurnIndex % names.length]}`;
+                vignetteTurnPill.classList.add('is-visible');
             }
         }
 
@@ -960,23 +1369,75 @@
             }
         }
 
+        function generateFreshDynamicQuestion(moodKey) {
+            const keys = moodKey === 'tutte' ? Object.keys(GENERATIVE_POOLS) : [moodKey];
+            const chosenKey = keys[Math.floor(Math.random() * keys.length)];
+            const pool = GENERATIVE_POOLS[chosenKey];
+            const tpl = pool.templates[Math.floor(Math.random() * pool.templates.length)];
+
+            const filled = tpl.replace(/\{(\w+)\}/g, (_, slotName) => {
+                const options = pool.slots[slotName] || ['questo momento'];
+                return options[Math.floor(Math.random() * options.length)];
+            });
+
+            return { mood: chosenKey, cat: pool.cat, q: filled };
+        }
+
+        function pickNeverRepeatedQuestion(moodKey, askedTexts) {
+            // 1. Filtra le domande curate del mood scelto che non sono ancora state fatte
+            const curatedPool = CURATED_QUESTIONS.filter(
+                item => (moodKey === 'tutte' || item.mood === moodKey) && !askedTexts.has(item.q)
+            );
+
+            // Alterna tra domande curate e domande generate dinamicamente per varietà infinita
+            const useCurated = curatedPool.length > 0 && (Math.random() < 0.65 || curatedPool.length > 4);
+            if (useCurated) {
+                return curatedPool[Math.floor(Math.random() * curatedPool.length)];
+            }
+
+            // 2. Genera una domanda combinatoria nuova garantendo che non sia mai uscita prima
+            for (let attempt = 0; attempt < 30; attempt++) {
+                const candidate = generateFreshDynamicQuestion(moodKey);
+                if (!askedTexts.has(candidate.q)) {
+                    return candidate;
+                }
+            }
+
+            // 3. Fallback con numero progressivo unico se proprio tutte le combinazioni sono esaurite
+            const fallback = generateFreshDynamicQuestion(moodKey);
+            return {
+                ...fallback,
+                q: `${fallback.q} (Round #${askedTexts.size + 1})`
+            };
+        }
+
+        function syncCurrentCardFavButton() {
+            if (!currentDisplayedCardId) return;
+            const item = getSavedQuestions().find(c => c.id === currentDisplayedCardId);
+            const isFav = !!(item && item.fav);
+            currentFavBtn.classList.toggle('is-fav', isFav);
+            const svg = currentFavBtn.querySelector('svg');
+            if (svg) svg.setAttribute('fill', isFav ? 'currentColor' : 'none');
+        }
+
         function drawNewQuestionCard() {
             softVibrate(18);
             const saved = getSavedQuestions();
             const askedTexts = new Set(saved.map(item => item.q));
 
-            // Cerca prima tra le domande non ancora uscite
-            let candidates = QUESTION_DECK.map((item, idx) => ({ ...item, idx }))
-                .filter(item => !askedTexts.has(item.q) && item.idx !== lastQuestionIndex);
+            const chosen = pickNeverRepeatedQuestion(selectedMood, askedTexts);
 
-            // Se sono state viste tutte, pesca da tutto il mazzo evitando solo l'ultima identica
-            if (candidates.length === 0) {
-                candidates = QUESTION_DECK.map((item, idx) => ({ ...item, idx }))
-                    .filter(item => item.idx !== lastQuestionIndex);
-            }
+            const entry = {
+                id: Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+                mood: chosen.mood,
+                cat: chosen.cat,
+                q: chosen.q,
+                fav: false,
+                createdAt: Date.now()
+            };
 
-            const chosen = candidates[Math.floor(Math.random() * candidates.length)];
-            lastQuestionIndex = chosen.idx;
+            currentDisplayedCardId = entry.id;
+            currentTurnIndex = (currentTurnIndex + 1) % 2;
 
             // Aggiorna la vignetta con animazione fresca ogni click
             questionVignetteWrap.classList.remove('is-open');
@@ -984,29 +1445,60 @@
             vignetteCategory.textContent = chosen.cat;
             vignetteNumber.textContent = `#${saved.length + 1}`;
             vignetteQuestionText.textContent = chosen.q;
+
+            if (turnModeEnabled) {
+                const names = getCoupleNames();
+                vignetteTurnPill.textContent = `Inizia: ${names[currentTurnIndex % names.length]}`;
+                vignetteTurnPill.classList.add('is-visible');
+            } else {
+                vignetteTurnPill.classList.remove('is-visible');
+            }
+
             questionVignetteWrap.classList.add('is-open');
 
-            // Salva automaticamente in Answered
-            const entry = {
-                id: Date.now() + '_' + Math.random().toString(36).slice(2, 7),
-                cat: chosen.cat,
-                q: chosen.q,
-                createdAt: Date.now()
-            };
             const updated = [entry, ...saved];
             saveQuestionsList(updated);
+            syncCurrentCardFavButton();
             renderAnsweredList();
+        }
+
+        function toggleFavoriteById(id) {
+            if (!id) return;
+            softVibrate(14);
+            const list = getSavedQuestions();
+            const updated = list.map(item => {
+                if (item.id === id) {
+                    return { ...item, fav: !item.fav };
+                }
+                return item;
+            });
+            saveQuestionsList(updated);
+            syncCurrentCardFavButton();
+            if (reviewingCardId === id) {
+                const target = updated.find(c => c.id === id);
+                if (target) updateReviewModalFavUI(!!target.fav);
+            }
+            renderAnsweredList();
+        }
+
+        function updateReviewModalFavUI(isFav) {
+            reviewModalFavBtn.classList.toggle('is-fav', isFav);
+            const svg = reviewModalFavBtn.querySelector('svg');
+            if (svg) svg.setAttribute('fill', isFav ? 'currentColor' : 'none');
         }
 
         function openReviewModal(item) {
             softVibrate(12);
+            reviewingCardId = item.id;
             reviewModalCategory.textContent = item.cat || 'Domanda';
             reviewModalDate.textContent = formatTimestamp(item.createdAt);
             reviewModalQuestion.textContent = item.q;
+            updateReviewModalFavUI(!!item.fav);
             reviewModalBackdrop.classList.add('is-open');
         }
 
         function closeReviewModal() {
+            reviewingCardId = null;
             reviewModalBackdrop.classList.remove('is-open');
         }
 
@@ -1014,15 +1506,24 @@
             softVibrate(14);
             const updated = getSavedQuestions().filter(item => item.id !== id);
             saveQuestionsList(updated);
+            if (currentDisplayedCardId === id) {
+                currentDisplayedCardId = null;
+            }
             renderAnsweredList();
         }
 
         function renderAnsweredList() {
-            const list = getSavedQuestions();
-            updateAnsweredBadge(list.length);
+            const fullList = getSavedQuestions();
+            updateAnsweredBadge(fullList.length);
+            answeredToolbar.style.display = fullList.length > 0 ? 'flex' : 'none';
+
+            const filtered = savedFilterMode === 'fav'
+                ? fullList.filter(item => !!item.fav)
+                : fullList;
+
             answeredList.innerHTML = '';
 
-            if (list.length === 0) {
+            if (fullList.length === 0) {
                 const emptyBox = document.createElement('div');
                 emptyBox.className = 'answered-empty liquid-glass-surface';
                 emptyBox.innerHTML = `
@@ -1033,14 +1534,45 @@
                 return;
             }
 
-            list.forEach((item) => {
+            if (filtered.length === 0 && savedFilterMode === 'fav') {
+                const emptyFavBox = document.createElement('div');
+                emptyFavBox.className = 'answered-empty liquid-glass-surface';
+                emptyFavBox.innerHTML = `
+                    <p class="answered-empty-title">Nessuna domanda preferita</p>
+                    <p class="answered-empty-sub">Tocca la stellina su una domanda per salvarla tra le vostre preferite.</p>
+                `;
+                answeredList.appendChild(emptyFavBox);
+                return;
+            }
+
+            filtered.forEach((item) => {
                 const card = document.createElement('article');
                 card.className = 'answered-item liquid-glass-surface';
+
+                const topRow = document.createElement('div');
+                topRow.className = 'answered-item-top';
 
                 const textEl = document.createElement('p');
                 textEl.className = 'answered-item-text';
                 textEl.textContent = item.q;
                 textEl.addEventListener('click', () => openReviewModal(item));
+
+                const starBtn = document.createElement('button');
+                starBtn.type = 'button';
+                starBtn.className = 'star-icon-btn' + (item.fav ? ' is-fav' : '');
+                starBtn.setAttribute('aria-label', item.fav ? 'Rimuovi dai preferiti' : 'Aggiungi ai preferiti');
+                starBtn.innerHTML = `
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="${item.fav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                    </svg>
+                `;
+                starBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    toggleFavoriteById(item.id);
+                });
+
+                topRow.appendChild(textEl);
+                topRow.appendChild(starBtn);
 
                 const metaRow = document.createElement('div');
                 metaRow.className = 'answered-item-meta';
@@ -1076,7 +1608,7 @@
                 metaRow.appendChild(dateEl);
                 metaRow.appendChild(actionsEl);
 
-                card.appendChild(textEl);
+                card.appendChild(topRow);
                 card.appendChild(metaRow);
                 answeredList.appendChild(card);
             });
@@ -1128,9 +1660,52 @@
             }
         }
 
+        // Event Listeners
+        turnToggleBtn.addEventListener('click', () => {
+            softVibrate(12);
+            turnModeEnabled = !turnModeEnabled;
+            try {
+                localStorage.setItem(STORAGE_KEYS.turnMode, turnModeEnabled ? 'true' : 'false');
+            } catch (e) {}
+            updateTurnToggleUI();
+        });
+
+        moodChips.forEach((chip) => {
+            chip.addEventListener('click', () => {
+                softVibrate(10);
+                moodChips.forEach(c => c.classList.remove('is-active'));
+                chip.classList.add('is-active');
+                selectedMood = chip.getAttribute('data-mood') || 'tutte';
+            });
+        });
+
         segBtnAll.addEventListener('click', () => switchSegment('all'));
         segBtnAnswered.addEventListener('click', () => switchSegment('answered'));
         drawCardBanner.addEventListener('click', drawNewQuestionCard);
+
+        currentFavBtn.addEventListener('click', () => {
+            if (currentDisplayedCardId) toggleFavoriteById(currentDisplayedCardId);
+        });
+
+        filterAllSavedBtn.addEventListener('click', () => {
+            softVibrate(10);
+            savedFilterMode = 'all';
+            filterAllSavedBtn.classList.add('is-active');
+            filterFavSavedBtn.classList.remove('is-active');
+            renderAnsweredList();
+        });
+
+        filterFavSavedBtn.addEventListener('click', () => {
+            softVibrate(10);
+            savedFilterMode = 'fav';
+            filterFavSavedBtn.classList.add('is-active');
+            filterAllSavedBtn.classList.remove('is-active');
+            renderAnsweredList();
+        });
+
+        reviewModalFavBtn.addEventListener('click', () => {
+            if (reviewingCardId) toggleFavoriteById(reviewingCardId);
+        });
 
         reviewModalClose.addEventListener('click', closeReviewModal);
         reviewModalBackdrop.addEventListener('click', (e) => {
@@ -1150,6 +1725,7 @@
         });
 
         syncThemeFromStorage();
+        updateTurnToggleUI();
         renderAnsweredList();
 
         if ('serviceWorker' in navigator) {
