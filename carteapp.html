@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+  <!DOCTYPE html>
 <html lang="it">
 <head>
     <meta charset="UTF-8">
@@ -325,7 +325,7 @@
             inkMode: 'loveApp_inkMode_v1'
         };
 
-        const PAGE_ROUTES = ['app.html', 'carteapp.html', 'cuoreapp.html', 'giochiapp.html'];
+        const PAGE_ROUTES = ['homeapp.html', 'carteapp.html', 'cuoreapp.html', 'giochiapp.html'];
         let activeTab = 1;
         let pillStretchTimeout = null;
 
@@ -407,128 +407,85 @@
         }
     </script>
 
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script>
-  const firebaseConfig = {
-    apiKey: "AIzaSyDGJJmtG_1k-_0ujE37oYqSTRPF_qhkMLo",
-    authDomain: "emmaa-b13f5.firebaseapp.com",
-    projectId: "emmaa-b13f5",
-    storageBucket: "emmaa-b13f5.firebasestorage.app",
-    messagingSenderId: "382176543301",
-    appId: "1:382176543301:web:ff13e15f8e680c4016592c"
-  };
+    <script type="module">
+        import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+        import {
+            getFirestore,
+            collection,
+            doc,
+            getDoc,
+            getDocs,
+            setDoc,
+            addDoc,
+            updateDoc,
+            deleteDoc,
+            onSnapshot,
+            query,
+            where,
+            orderBy,
+            serverTimestamp
+        } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+        import {
+            getStorage,
+            ref,
+            uploadBytes,
+            getDownloadURL
+        } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js';
+        import {
+            getAuth,
+            onAuthStateChanged,
+            signInAnonymously
+        } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 
-  if (!firebase.apps.length) {
-    firebase.initializeApp(firebaseConfig);
-  }
-  const db = firebase.firestore();
+        const firebaseConfig = {
+            apiKey: "AIzaSyDGJJmtG_1k-_0ujE37oYqSTRPF_qhkMLo",
+            authDomain: "emmaa-b13f5.firebaseapp.com",
+            projectId: "emmaa-b13f5",
+            storageBucket: "emmaa-b13f5.firebasestorage.app",
+            messagingSenderId: "382176543301",
+            appId: "1:382176543301:web:ff13e15f8e680c4016592c"
+        };
 
-  // Esempio scrittura e ascolto in tempo reale
-  async function salvaDato(docId, data) {
-    await db.collection("loveGiftShared").doc(docId).set(
-      { ...data, updatedAt: Date.now() },
-      { merge: true }
-    );
-  }
+        const firebaseApp = getApps().length ? getApp() : initializeApp(firebaseConfig);
+        const db = getFirestore(firebaseApp);
+        const storage = getStorage(firebaseApp);
+        const auth = getAuth(firebaseApp);
 
-  function ascoltaDato(docId, callback) {
-    return db.collection("loveGiftShared").doc(docId).onSnapshot((snap) => {
-      if (snap.exists) callback(snap.data());
-    });
-  }
-</script>
+        // Esposizione globale per riutilizzare facilmente le istanze in altre funzioni della pagina
+        window.loveFirebase = {
+            app: firebaseApp,
+            db,
+            storage,
+            auth,
+            firestore: {
+                collection,
+                doc,
+                getDoc,
+                getDocs,
+                setDoc,
+                addDoc,
+                updateDoc,
+                deleteDoc,
+                onSnapshot,
+                query,
+                where,
+                orderBy,
+                serverTimestamp
+            },
+            storageApi: {
+                ref,
+                uploadBytes,
+                getDownloadURL
+            },
+            authApi: {
+                onAuthStateChanged,
+                signInAnonymously
+            }
+        };
 
-<script>
-(function() {
-  if (typeof db === "undefined" || typeof salvaDato !== "function" || typeof ascoltaDato !== "function") return;
-
-  const SYNC_DOC_ID = "app_state";
-  const SYNCED_KEYS = [
-    "loveApp_selectedUser_v1",
-    "loveApp_takenUsers_v1",
-    "loveApp_anniversaryDate_v1",
-    "loveApp_streakActive_v1",
-    "loveApp_streakCount_v1",
-    "loveApp_streakLastLitDate_v2",
-    "loveApp_profilePhoto_Emma",
-    "loveApp_profilePhoto_Andrea",
-    "loveApp_primaryColor_v1",
-    "loveApp_secondaryColor_v1",
-    "loveApp_inkMode_v1"
-  ];
-
-  function isSyncedKey(k) {
-    if (!k) return false;
-    if (SYNCED_KEYS.includes(k)) return true;
-    return (
-      k.startsWith("loveApp_thoughtText_v2_") ||
-      k.startsWith("loveApp_thoughtDate_v2_") ||
-      k.startsWith("loveApp_sparkChat_v1_")
-    );
-  }
-
-  let isApplyingRemote = false;
-  const origSetItem = localStorage.setItem.bind(localStorage);
-  const origRemoveItem = localStorage.removeItem.bind(localStorage);
-
-  localStorage.setItem = function(key, value) {
-    origSetItem(key, value);
-    if (!isApplyingRemote && isSyncedKey(key)) {
-      salvaDato(SYNC_DOC_ID, { [key]: value }).catch(() => {});
-    }
-  };
-
-  localStorage.removeItem = function(key) {
-    origRemoveItem(key);
-    if (!isApplyingRemote && isSyncedKey(key)) {
-      salvaDato(SYNC_DOC_ID, { [key]: null }).catch(() => {});
-    }
-  };
-
-  ascoltaDato(SYNC_DOC_ID, (data) => {
-    if (!data) return;
-    let changed = false;
-    isApplyingRemote = true;
-    try {
-      Object.keys(data).forEach((k) => {
-        if (k === "updatedAt" || !isSyncedKey(k)) return;
-        const remoteVal = data[k];
-        const localVal = localStorage.getItem(k);
-        if (remoteVal === null || remoteVal === undefined) {
-          if (localVal !== null) {
-            origRemoveItem(k);
-            changed = true;
-          }
-        } else {
-          const strVal = String(remoteVal);
-          if (localVal !== strVal) {
-            origSetItem(k, strVal);
-            changed = true;
-          }
-        }
-      });
-    } finally {
-      isApplyingRemote = false;
-    }
-
-    if (changed) {
-      if (typeof initAppColors === "function") initAppColors();
-      if (typeof syncThemeFromStorage === "function") syncThemeFromStorage();
-      if (typeof syncWhoButtonsAvailability === "function") syncWhoButtonsAvailability();
-      if (typeof renderCoupleAvatars === "function") renderCoupleAvatars();
-      if (typeof renderThoughtsAndVisibility === "function") renderThoughtsAndVisibility();
-      if (typeof renderDailySparkCard === "function") renderDailySparkCard();
-      if (typeof refreshAnniversaryDisplay === "function") refreshAnniversaryDisplay();
-      if (typeof evaluateStreakIntegrity === "function") evaluateStreakIntegrity(false);
-      const chatModal = document.getElementById("sparkChatModal");
-      if (chatModal && chatModal.classList.contains("is-open") && typeof renderSparkChatMessages === "function") {
-        renderSparkChatMessages();
-      }
-    }
-  });
-})();
-</script>
-
+        window.dispatchEvent(new CustomEvent('firebase:ready', {
+            detail: window.loveFirebase
+        }));
+    </script>
 </body>
 </html>
