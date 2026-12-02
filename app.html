@@ -3432,6 +3432,26 @@
         .dock-item-btn:active svg {
             transform: scale(0.9);
         }
+    
+        .widgets-two-grid {
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            align-items: start;
+        }
+
+        .widgets-two-grid .widget-item-col,
+        .widgets-two-grid .widget-square-card {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            height: auto;
+        }
+
+        .widgets-two-grid .widget-item-col {
+            aspect-ratio: auto;
+        }
+
     </style>
     <!-- Firebase SDK (App + Firestore) per sincronizzazione universale istantanea -->
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -3636,52 +3656,25 @@
 
             <!-- Sezione Widgets sotto Note & Promemoria -->
             <section id="widgetsHomeSection" class="widgets-home-section" aria-labelledby="widgetsSectionTitle">
-                <div class="widgets-header-row">
-                    <h2 id="widgetsSectionTitle" class="widgets-section-title">Widgets</h2>
-                    <button type="button" id="openWidgetsCustomizeBtn" class="widgets-customize-link" aria-label="Personalizza i widget">
-                        <span>Customize</span>
-                        <span aria-hidden="true">&rsaquo;</span>
-                    </button>
+                <div class="widgets-header-row" style="justify-content:center;">
+                    <h2 id="widgetsSectionTitle" class="widgets-section-title" style="font-size:1.38rem;text-align:center;">Widgets</h2>
                 </div>
 
-                <!-- Avviso permessi nelle impostazioni per far funzionare i widget -->
+                <!-- Banner permessi: sparisce automaticamente quando Posizione e Notifiche sono entrambe attive -->
                 <div id="widgetsPermissionBar" class="widgets-permission-bar">
                     <div class="widgets-permission-copy">
                         <span class="widgets-permission-title">Attiva i permessi nelle impostazioni</span>
-                        <span id="widgetsPermissionSub" class="widgets-permission-sub">Abilita Posizione e Notifiche per Live Distance e widget attivi.</span>
+                        <span id="widgetsPermissionSub" class="widgets-permission-sub">Attiva Posizione e Notifiche nelle impostazioni per aggiornamenti rapidi dei widget.</span>
                     </div>
                     <button type="button" id="enableWidgetsPermissionsBtn" class="widgets-permission-btn">Abilita</button>
                 </div>
 
-                <!-- Carosello dei 3 widget -->
-                <div class="widgets-carousel" role="list">
-                    <!-- 1. DAYS TOGETHER -->
-                    <article id="widgetCardDaysItem" class="widget-item-col" role="listitem">
-                        <div class="widget-square-card widget-card-days">
-                            <img id="widgetDaysBgImg" class="widget-card-days-bg" alt="">
-                            <div class="widget-duo-avatars">
-                                <div class="widget-mini-circle is-left">
-                                    <img id="widgetDaysImgEmma" alt="Emma">
-                                    <span id="widgetDaysInitEmma">E</span>
-                                </div>
-                                <div class="widget-mini-circle is-right">
-                                    <img id="widgetDaysImgAndrea" alt="Andrea">
-                                    <span id="widgetDaysInitAndrea">A</span>
-                                </div>
-                            </div>
-                            <div class="widget-days-text-block">
-                                <div id="widgetDaysNumberText" class="widget-days-main-line">0 days</div>
-                                <div class="widget-days-sub-line">together</div>
-                            </div>
-                        </div>
-                        <span class="widget-meta-kicker">DAYS TOGETHER</span>
-                        <p class="widget-meta-desc">Count your days together</p>
-                    </article>
-
-                    <!-- 2. LIVE DISTANCE -->
+                <!-- Solo i 2 widget affiancati come nella foto: LIVE DISTANCE + CANVAS -->
+                <div class="widgets-two-grid" role="list">
+                    <!-- 1. LIVE DISTANCE -->
                     <article id="widgetCardDistanceItem" class="widget-item-col" role="listitem">
-                        <div class="widget-square-card widget-card-distance">
-                            <div id="widgetDistancePill" class="widget-distance-pill">Attiva posizione</div>
+                        <div class="widget-square-card widget-card-distance" style="justify-content:flex-end;">
+                            <div id="widgetDistancePill" class="widget-distance-pill" style="display:none;"></div>
                             <div class="widget-duo-avatars">
                                 <div class="widget-mini-circle is-left">
                                     <img id="widgetDistImgEmma" alt="Emma">
@@ -3697,7 +3690,7 @@
                         <p class="widget-meta-desc">Track your distance live</p>
                     </article>
 
-                    <!-- 3. CANVAS -->
+                    <!-- 2. CANVAS (sincronizzato su Firebase con l'altra persona) -->
                     <article id="widgetCardCanvasItem" class="widget-item-col" role="listitem">
                         <div class="widget-square-card widget-card-canvas">
                             <canvas id="widgetCanvasPreview" class="widget-canvas-preview" width="280" height="280"></canvas>
@@ -6743,5 +6736,23 @@
         startFirebaseRealtimeSync();
         scheduleMidnightStreakCheck();
     </script>
+
+        function ensureEmojiCatalogReady() {
+            if (typeof initEmojiCatalogGrid === 'function') {
+                initEmojiCatalogGrid();
+            }
+        }
+        setTimeout(ensureEmojiCatalogReady, 0);
+        if (typeof emojiCatalogGrid !== 'undefined' && emojiCatalogGrid) {
+            emojiCatalogGrid.addEventListener('click', (e) => {
+                const btn = e.target.closest('[data-emoji]');
+                if (!btn) return;
+                e.stopPropagation();
+                if (typeof toggleReactionOnThought === 'function' && typeof activeReactionTargetAuthor !== 'undefined') {
+                    toggleReactionOnThought(activeReactionTargetAuthor, btn.getAttribute('data-emoji'));
+                }
+            });
+        }
+
 </body>
 </html>
