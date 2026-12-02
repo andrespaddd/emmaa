@@ -141,11 +141,11 @@
             align-items: stretch;
         }
 
-        /* Header come nella foto */
+        /* Header */
         .play-header {
             text-align: left;
             margin-top: 0.45rem;
-            margin-bottom: 1.25rem;
+            margin-bottom: 1.15rem;
             padding: 0 0.15rem;
         }
 
@@ -153,11 +153,11 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 0.6rem;
+            gap: 0.45rem;
         }
 
         .play-title {
-            font-size: 2.25rem;
+            font-size: 2.15rem;
             font-weight: 800;
             letter-spacing: -0.03em;
             line-height: 1.08;
@@ -166,19 +166,26 @@
         }
 
         .play-subtitle {
-            font-size: 1.12rem;
+            font-size: 1.06rem;
             font-weight: 500;
             letter-spacing: -0.01em;
             color: var(--ink-soft);
         }
 
-        /* Pulsantino piccolissimo Modalità Turno */
+        .header-micro-toggles {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.34rem;
+            flex-shrink: 0;
+        }
+
+        /* Pulsantini piccolissimi Modalità Turno e Botta & Risposta */
         .turn-tiny-toggle {
             flex-shrink: 0;
             display: inline-flex;
             align-items: center;
-            gap: 0.34rem;
-            padding: 0.28rem 0.54rem;
+            gap: 0.32rem;
+            padding: 0.28rem 0.52rem;
             border-radius: 999px;
             border: 1px solid rgba(255, 255, 255, 0.85);
             background: rgba(255, 255, 255, 0.45);
@@ -186,7 +193,7 @@
             -webkit-backdrop-filter: blur(14px);
             color: var(--ink-soft);
             font-family: inherit;
-            font-size: 0.68rem;
+            font-size: 0.66rem;
             font-weight: 800;
             letter-spacing: 0.01em;
             cursor: pointer;
@@ -224,17 +231,97 @@
             box-shadow: 0 0 6px var(--secondary-color);
         }
 
-        /* Segmented Control All / Answered come nella foto */
+        /* Selettore Modalità di Gioco (Domande / Chi tra noi / Vero o Falso) */
+        .game-mode-switcher {
+            position: relative;
+            width: 100%;
+            height: 46px;
+            padding: 4px;
+            border-radius: 9999px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            align-items: center;
+            margin-bottom: 0.85rem;
+
+            background: linear-gradient(
+                180deg,
+                rgba(255, 255, 255, 0.48) 0%,
+                color-mix(in srgb, var(--primary-color) 22%, rgba(255, 255, 255, 0.28)) 100%
+            );
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border: 1px solid color-mix(in srgb, var(--secondary-color) 28%, rgba(255, 255, 255, 0.72));
+            box-shadow:
+                0 6px 18px color-mix(in srgb, var(--secondary-color) 10%, transparent),
+                inset 0 1px 2px rgba(255, 255, 255, 0.75);
+        }
+
+        .game-mode-pill {
+            position: absolute;
+            top: 4px;
+            left: 4px;
+            width: calc((100% - 8px) / 3);
+            height: 36px;
+            border-radius: 9999px;
+            z-index: 1;
+            pointer-events: none;
+            background: linear-gradient(
+                180deg,
+                rgba(255, 255, 255, 0.9) 0%,
+                color-mix(in srgb, var(--primary-color) 36%, rgba(255, 255, 255, 0.68)) 100%
+            );
+            border-top: 1px solid rgba(255, 255, 255, 0.98);
+            border-bottom: 1px solid color-mix(in srgb, var(--secondary-color) 25%, rgba(255, 255, 255, 0.4));
+            box-shadow:
+                0 4px 12px color-mix(in srgb, var(--secondary-color) 16%, transparent),
+                inset 0 1.5px 2px rgba(255, 255, 255, 1);
+            transition: transform 0.36s cubic-bezier(0.32, 1.25, 0.36, 1);
+        }
+
+        .game-mode-btn {
+            position: relative;
+            z-index: 2;
+            height: 36px;
+            border: none;
+            background: transparent;
+            font-family: inherit;
+            font-size: 0.82rem;
+            font-weight: 800;
+            color: var(--ink-soft);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            white-space: nowrap;
+            transition: color 0.22s ease;
+        }
+
+        .game-mode-btn.is-active {
+            color: var(--ink-color);
+        }
+
+        .game-section {
+            width: 100%;
+            display: none;
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .game-section.is-visible {
+            display: flex;
+        }
+
+        /* Segmented Control All / Answered */
         .segmented-bar {
             position: relative;
             width: 100%;
-            height: 54px;
+            height: 52px;
             padding: 5px;
             border-radius: 9999px;
             display: grid;
             grid-template-columns: 1fr 1fr;
             align-items: center;
-            margin-bottom: 1.1rem;
+            margin-bottom: 0.95rem;
 
             background: linear-gradient(
                 180deg,
@@ -254,7 +341,7 @@
             top: 5px;
             left: 5px;
             width: calc((100% - 10px) / 2);
-            height: 42px;
+            height: 40px;
             border-radius: 9999px;
             z-index: 1;
             pointer-events: none;
@@ -274,11 +361,11 @@
         .seg-btn {
             position: relative;
             z-index: 2;
-            height: 42px;
+            height: 40px;
             border: none;
             background: transparent;
             font-family: inherit;
-            font-size: 1.02rem;
+            font-size: 0.98rem;
             font-weight: 700;
             color: var(--ink-soft);
             cursor: pointer;
@@ -312,7 +399,7 @@
             width: 100%;
             padding: 0.62rem 0.75rem;
             border-radius: 20px;
-            margin-bottom: 1rem;
+            margin-bottom: 0.95rem;
             display: flex;
             align-items: center;
             gap: 0.45rem;
@@ -379,8 +466,8 @@
         .draw-banner-card {
             position: relative;
             width: 100%;
-            min-height: 172px;
-            padding: 1.5rem 1.45rem;
+            min-height: 162px;
+            padding: 1.4rem 1.4rem;
             border-radius: 26px;
             cursor: pointer;
             display: flex;
@@ -426,7 +513,7 @@
         .draw-banner-text {
             position: relative;
             z-index: 2;
-            font-size: 1.32rem;
+            font-size: 1.28rem;
             font-weight: 800;
             line-height: 1.26;
             letter-spacing: -0.02em;
@@ -438,8 +525,8 @@
             position: relative;
             z-index: 2;
             flex-shrink: 0;
-            width: 74px;
-            height: 74px;
+            width: 70px;
+            height: 70px;
             border-radius: 22px;
             display: flex;
             align-items: center;
@@ -464,7 +551,7 @@
         /* Vignetta della domanda estratta */
         .question-vignette-wrap {
             width: 100%;
-            margin-top: 1.1rem;
+            margin-top: 1.05rem;
             display: none;
         }
 
@@ -487,7 +574,7 @@
         .question-vignette {
             position: relative;
             width: 100%;
-            padding: 1.45rem 1.4rem 1.35rem;
+            padding: 1.4rem 1.35rem 1.3rem;
             border-radius: 26px;
             display: flex;
             flex-direction: column;
@@ -560,11 +647,82 @@
         }
 
         .vignette-question-text {
-            font-size: 1.22rem;
+            font-size: 1.2rem;
             font-weight: 700;
             line-height: 1.42;
             letter-spacing: -0.015em;
             color: var(--ink-color);
+        }
+
+        /* Barra Botta & Risposta (Timer 15s) */
+        .rapid-timer-box {
+            display: none;
+            flex-direction: column;
+            gap: 0.42rem;
+            padding: 0.62rem 0.75rem;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.46);
+            border: 1px solid rgba(255, 255, 255, 0.82);
+        }
+
+        .rapid-timer-box.is-visible {
+            display: flex;
+        }
+
+        .rapid-timer-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            font-size: 0.76rem;
+            font-weight: 800;
+            color: var(--ink-color);
+        }
+
+        .rapid-timer-controls {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.38rem;
+        }
+
+        .rapid-mini-btn {
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            background: rgba(255, 255, 255, 0.7);
+            color: var(--ink-color);
+            font-family: inherit;
+            font-size: 0.68rem;
+            font-weight: 800;
+            padding: 0.2rem 0.52rem;
+            border-radius: 999px;
+            cursor: pointer;
+        }
+
+        .rapid-mini-btn:active {
+            transform: scale(0.92);
+        }
+
+        .rapid-progress-track {
+            width: 100%;
+            height: 7px;
+            border-radius: 999px;
+            background: color-mix(in srgb, var(--secondary-color) 16%, rgba(255, 255, 255, 0.6));
+            overflow: hidden;
+        }
+
+        .rapid-progress-fill {
+            height: 100%;
+            width: 100%;
+            border-radius: 999px;
+            background: linear-gradient(
+                90deg,
+                var(--primary-color) 0%,
+                var(--secondary-color) 100%
+            );
+            transition: width 0.1s linear;
+        }
+
+        .rapid-progress-fill.is-urgent {
+            background: var(--accent-crimson);
         }
 
         .vignette-footer-note {
@@ -611,6 +769,163 @@
             box-shadow: 0 3px 10px color-mix(in srgb, var(--secondary-color) 18%, transparent);
         }
 
+        /* =========================================================
+           SEZIONE 2: CHI TRA NOI DUE? (Most Likely To)
+           ========================================================= */
+        .mlt-score-bar {
+            width: 100%;
+            padding: 0.75rem 0.95rem;
+            border-radius: 22px;
+            margin-bottom: 0.95rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+
+        .mlt-player-score {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            font-size: 0.84rem;
+            font-weight: 800;
+            color: var(--ink-color);
+        }
+
+        .mlt-score-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 26px;
+            height: 24px;
+            padding: 0 7px;
+            border-radius: 999px;
+            font-size: 0.82rem;
+            font-weight: 800;
+            background: linear-gradient(
+                180deg,
+                rgba(255, 255, 255, 0.95) 0%,
+                color-mix(in srgb, var(--primary-color) 42%, rgba(255, 255, 255, 0.75)) 100%
+            );
+            border: 1px solid rgba(255, 255, 255, 0.95);
+        }
+
+        .mlt-reset-btn {
+            border: 1px solid rgba(255, 255, 255, 0.82);
+            background: rgba(255, 255, 255, 0.5);
+            color: var(--ink-soft);
+            font-family: inherit;
+            font-size: 0.72rem;
+            font-weight: 800;
+            padding: 0.28rem 0.62rem;
+            border-radius: 999px;
+            cursor: pointer;
+        }
+
+        .mlt-reset-btn:active {
+            transform: scale(0.93);
+        }
+
+        .mlt-vote-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.6rem;
+            margin-top: 0.25rem;
+        }
+
+        .mlt-vote-btn {
+            border: 1.5px solid rgba(255, 255, 255, 0.92);
+            background: linear-gradient(
+                180deg,
+                rgba(255, 255, 255, 0.85) 0%,
+                color-mix(in srgb, var(--primary-color) 34%, rgba(255, 255, 255, 0.65)) 100%
+            );
+            color: var(--ink-color);
+            font-family: inherit;
+            font-size: 0.92rem;
+            font-weight: 800;
+            padding: 0.75rem 0.8rem;
+            border-radius: 18px;
+            cursor: pointer;
+            box-shadow: 0 6px 16px color-mix(in srgb, var(--secondary-color) 15%, transparent);
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s ease;
+        }
+
+        .mlt-vote-btn:active {
+            transform: scale(0.94);
+        }
+
+        .mlt-vote-btn.is-voted {
+            background: linear-gradient(
+                145deg,
+                color-mix(in srgb, var(--primary-color) 75%, #FFFFFF) 0%,
+                var(--secondary-color) 100%
+            );
+            color: #FFFFFF;
+        }
+
+        /* =========================================================
+           SEZIONE 3: VERO O FALSO? (Domande dirette Vero / Falso)
+           ========================================================= */
+        .tf-options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.65rem;
+            margin-top: 0.25rem;
+        }
+
+        .tf-choice-btn {
+            border: 1.5px solid rgba(255, 255, 255, 0.92);
+            background: linear-gradient(
+                180deg,
+                rgba(255, 255, 255, 0.86) 0%,
+                color-mix(in srgb, var(--primary-color) 32%, rgba(255, 255, 255, 0.68)) 100%
+            );
+            color: var(--ink-color);
+            font-family: inherit;
+            font-size: 0.98rem;
+            font-weight: 800;
+            padding: 0.78rem 0.9rem;
+            border-radius: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+            box-shadow: 0 6px 16px color-mix(in srgb, var(--secondary-color) 15%, transparent);
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s ease;
+        }
+
+        .tf-choice-btn:active {
+            transform: scale(0.94);
+        }
+
+        .tf-choice-btn.is-selected {
+            background: linear-gradient(
+                145deg,
+                color-mix(in srgb, var(--primary-color) 72%, #FFFFFF) 0%,
+                var(--secondary-color) 100%
+            );
+            color: #FFFFFF;
+        }
+
+        .tf-verdict-banner {
+            display: none;
+            padding: 0.65rem 0.85rem;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.56);
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            font-size: 0.84rem;
+            font-weight: 700;
+            line-height: 1.38;
+            color: var(--ink-color);
+        }
+
+        .tf-verdict-banner.is-visible {
+            display: block;
+            animation: cardPopIn 0.3s ease forwards;
+        }
+
         /* Sezione Answered: Cronologia domande pescate */
         .answered-toolbar {
             width: 100%;
@@ -626,6 +941,32 @@
             display: flex;
             align-items: center;
             gap: 0.4rem;
+        }
+
+        .clear-history-btn {
+            border: 1px solid rgba(255, 255, 255, 0.82);
+            background: color-mix(in srgb, var(--secondary-color) 20%, rgba(255, 255, 255, 0.55));
+            color: var(--ink-color);
+            font-family: inherit;
+            font-size: 0.74rem;
+            font-weight: 800;
+            padding: 0.34rem 0.72rem;
+            border-radius: 999px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            transition: transform 0.18s ease, background 0.2s ease;
+        }
+
+        .clear-history-btn:active {
+            transform: scale(0.93);
+        }
+
+        .clear-history-btn.is-confirming {
+            background: var(--secondary-color);
+            color: #FFFFFF;
+            border-color: rgba(255, 255, 255, 0.95);
         }
 
         .answered-list {
@@ -962,78 +1303,200 @@
                 <header class="play-header">
                     <div class="play-title-row">
                         <h1 class="play-title">Play together</h1>
-                        <button type="button" id="turnToggleBtn" class="turn-tiny-toggle" aria-pressed="false" title="Attiva o disattiva chi inizia a parlare">
-                            <span class="turn-tiny-dot"></span>
-                            <span>Turno</span>
-                        </button>
+                        <div class="header-micro-toggles">
+                            <button type="button" id="turnToggleBtn" class="turn-tiny-toggle" aria-pressed="false" title="Attiva o disattiva chi inizia a parlare">
+                                <span class="turn-tiny-dot"></span>
+                                <span>Turno</span>
+                            </button>
+                            <button type="button" id="rapidToggleBtn" class="turn-tiny-toggle" aria-pressed="false" title="Modalità Botta e Risposta: 15 secondi per rispondere">
+                                <span class="turn-tiny-dot"></span>
+                                <span>15s</span>
+                            </button>
+                        </div>
                     </div>
-                    <p class="play-subtitle">Answer, compare, and discuss</p>
+                    <p id="playSubtitle" class="play-subtitle">Answer, compare, and discuss</p>
                 </header>
 
-                <div class="segmented-bar" role="tablist" aria-label="Filtro domande">
-                    <div id="segPill" class="segmented-pill" style="transform: translateX(0%);"></div>
-                    <button type="button" id="segBtnAll" class="seg-btn is-active" role="tab" aria-selected="true">
-                        All
+                <!-- Selettore dei 3 giochi di carte -->
+                <div class="game-mode-switcher" role="tablist" aria-label="Scegli il gioco di carte">
+                    <div id="gameModePill" class="game-mode-pill" style="transform: translateX(0%);"></div>
+                    <button type="button" class="game-mode-btn is-active" data-game="domande" role="tab" aria-selected="true">
+                        Domande
                     </button>
-                    <button type="button" id="segBtnAnswered" class="seg-btn" role="tab" aria-selected="false">
-                        Answered <span id="answeredCountBadge" class="answered-badge">0</span>
+                    <button type="button" class="game-mode-btn" data-game="chitranoi" role="tab" aria-selected="false">
+                        Chi tra noi?
+                    </button>
+                    <button type="button" class="game-mode-btn" data-game="verofalso" role="tab" aria-selected="false">
+                        Vero o Falso
                     </button>
                 </div>
 
-                <!-- Vista ALL -->
-                <div id="panelAll" class="view-panel is-visible">
-                    <!-- Vignettina piccola filtro categoria -->
-                    <div class="filter-mini-vignette liquid-glass-surface" role="group" aria-label="Filtro categoria">
-                        <span class="filter-mini-label">Filtro:</span>
-                        <button type="button" class="mood-chip is-active" data-mood="tutte">Tutte</button>
-                        <button type="button" class="mood-chip" data-mood="dolci">Dolci</button>
-                        <button type="button" class="mood-chip" data-mood="divertenti">Divertenti</button>
-                        <button type="button" class="mood-chip" data-mood="profonde">Profonde</button>
-                        <button type="button" class="mood-chip" data-mood="piccanti">Senza filtri</button>
+                <!-- =========================================================
+                     1. SEZIONE DOMANDE
+                     ========================================================= -->
+                <div id="sectionDomande" class="game-section is-visible">
+                    <div class="segmented-bar" role="tablist" aria-label="Filtro domande">
+                        <div id="segPill" class="segmented-pill" style="transform: translateX(0%);"></div>
+                        <button type="button" id="segBtnAll" class="seg-btn is-active" role="tab" aria-selected="true">
+                            All
+                        </button>
+                        <button type="button" id="segBtnAnswered" class="seg-btn" role="tab" aria-selected="false">
+                            Answered <span id="answeredCountBadge" class="answered-badge">0</span>
+                        </button>
                     </div>
 
-                    <button type="button" id="drawCardBanner" class="draw-banner-card" aria-label="Pesca una carta per una nuova domanda">
-                        <span class="draw-banner-text">Pesca una carta per una nuova domanda</span>
+                    <!-- Vista ALL -->
+                    <div id="panelAll" class="view-panel is-visible">
+                        <div class="filter-mini-vignette liquid-glass-surface" role="group" aria-label="Filtro categoria">
+                            <span class="filter-mini-label">Filtro:</span>
+                            <button type="button" class="mood-chip is-active" data-mood="tutte">Tutte</button>
+                            <button type="button" class="mood-chip" data-mood="dolci">Dolci</button>
+                            <button type="button" class="mood-chip" data-mood="divertenti">Divertenti</button>
+                            <button type="button" class="mood-chip" data-mood="profonde">Profonde</button>
+                            <button type="button" class="mood-chip" data-mood="piccanti">Senza filtri</button>
+                        </div>
+
+                        <button type="button" id="drawCardBanner" class="draw-banner-card" aria-label="Pesca una carta per una nuova domanda">
+                            <span class="draw-banner-text">Pesca una carta per una nuova domanda</span>
+                            <span class="draw-banner-qmark" aria-hidden="true">
+                                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+                                    <line x1="12" y1="17" x2="12.01" y2="17"/>
+                                </svg>
+                            </span>
+                        </button>
+
+                        <div id="questionVignetteWrap" class="question-vignette-wrap" aria-live="polite">
+                            <article class="question-vignette liquid-glass-surface">
+                                <div class="vignette-top-row">
+                                    <div class="vignette-tags-group">
+                                        <span id="vignetteCategory" class="vignette-tag">Domanda</span>
+                                        <span id="vignetteTurnPill" class="vignette-turn-pill"></span>
+                                    </div>
+                                    <span id="vignetteNumber" class="vignette-hint">#1</span>
+                                </div>
+                                <p id="vignetteQuestionText" class="vignette-question-text"></p>
+
+                                <!-- Barra Botta & Risposta 15s -->
+                                <div id="rapidTimerBox" class="rapid-timer-box">
+                                    <div class="rapid-timer-top">
+                                        <span id="rapidTimerLabel">Botta & Risposta · 15.0s</span>
+                                        <div class="rapid-timer-controls">
+                                            <button type="button" id="rapidNextTurnBtn" class="rapid-mini-btn">Passa turno ↻</button>
+                                        </div>
+                                    </div>
+                                    <div class="rapid-progress-track">
+                                        <div id="rapidProgressFill" class="rapid-progress-fill"></div>
+                                    </div>
+                                </div>
+
+                                <div class="vignette-footer-note">
+                                    <span>Parlatene insieme dal vivo</span>
+                                    <button type="button" id="currentFavBtn" class="fav-star-btn" aria-label="Aggiungi ai preferiti">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                                            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                                        </svg>
+                                        <span>Preferita</span>
+                                    </button>
+                                </div>
+                            </article>
+                        </div>
+                    </div>
+
+                    <!-- Vista ANSWERED -->
+                    <div id="panelAnswered" class="view-panel">
+                        <div id="answeredToolbar" class="answered-toolbar" style="display:none;">
+                            <div class="answered-filter-pills">
+                                <button type="button" id="filterAllSavedBtn" class="mood-chip is-active">Tutte</button>
+                                <button type="button" id="filterFavSavedBtn" class="mood-chip">★ Preferite</button>
+                            </div>
+                            <button type="button" id="clearHistoryBtn" class="clear-history-btn" aria-label="Svuota cronologia">
+                                Svuota
+                            </button>
+                        </div>
+                        <div id="answeredList" class="answered-list"></div>
+                    </div>
+                </div>
+
+                <!-- =========================================================
+                     2. SEZIONE CHI TRA NOI DUE? (Most Likely To)
+                     ========================================================= -->
+                <div id="sectionChiTraNoi" class="game-section">
+                    <div class="mlt-score-bar liquid-glass-surface">
+                        <div class="mlt-player-score">
+                            <span id="mltName1">Lui</span>
+                            <span id="mltScore1" class="mlt-score-pill">0</span>
+                        </div>
+                        <button type="button" id="mltResetBtn" class="mlt-reset-btn">Azzera</button>
+                        <div class="mlt-player-score">
+                            <span id="mltScore2" class="mlt-score-pill">0</span>
+                            <span id="mltName2">Lei</span>
+                        </div>
+                    </div>
+
+                    <button type="button" id="drawMltBanner" class="draw-banner-card" aria-label="Pesca una carta Chi tra noi due">
+                        <span class="draw-banner-text">Pesca una carta: chi tra noi due?</span>
                         <span class="draw-banner-qmark" aria-hidden="true">
-                            <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
-                                <line x1="12" y1="17" x2="12.01" y2="17"/>
+                            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                                <circle cx="9" cy="7" r="4"/>
+                                <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
                             </svg>
                         </span>
                     </button>
 
-                    <div id="questionVignetteWrap" class="question-vignette-wrap" aria-live="polite">
+                    <div id="mltVignetteWrap" class="question-vignette-wrap" aria-live="polite">
                         <article class="question-vignette liquid-glass-surface">
                             <div class="vignette-top-row">
-                                <div class="vignette-tags-group">
-                                    <span id="vignetteCategory" class="vignette-tag">Domanda</span>
-                                    <span id="vignetteTurnPill" class="vignette-turn-pill"></span>
-                                </div>
-                                <span id="vignetteNumber" class="vignette-hint">#1</span>
+                                <span class="vignette-tag">Chi tra noi due?</span>
+                                <span id="mltCardCount" class="vignette-hint">#1</span>
                             </div>
-                            <p id="vignetteQuestionText" class="vignette-question-text"></p>
+                            <p id="mltQuestionText" class="vignette-question-text"></p>
+                            <div class="mlt-vote-grid">
+                                <button type="button" id="mltVoteBtn1" class="mlt-vote-btn">È Lui</button>
+                                <button type="button" id="mltVoteBtn2" class="mlt-vote-btn">È Lei</button>
+                            </div>
                             <div class="vignette-footer-note">
-                                <span>Parlatene insieme dal vivo</span>
-                                <button type="button" id="currentFavBtn" class="fav-star-btn" aria-label="Aggiungi ai preferiti">
-                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-                                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
-                                    </svg>
-                                    <span>Preferita</span>
-                                </button>
+                                <span>Al 3 puntate il dito e assegnate il punto</span>
                             </div>
                         </article>
                     </div>
                 </div>
 
-                <!-- Vista ANSWERED -->
-                <div id="panelAnswered" class="view-panel">
-                    <div id="answeredToolbar" class="answered-toolbar" style="display:none;">
-                        <div class="answered-filter-pills">
-                            <button type="button" id="filterAllSavedBtn" class="mood-chip is-active">Tutte</button>
-                            <button type="button" id="filterFavSavedBtn" class="mood-chip">★ Preferite</button>
-                        </div>
+                <!-- =========================================================
+                     3. SEZIONE VERO O FALSO? (Domande dirette Vero / Falso)
+                     ========================================================= -->
+                <div id="sectionVeroFalso" class="game-section">
+                    <button type="button" id="drawTfBanner" class="draw-banner-card" aria-label="Pesca una carta Vero o Falso">
+                        <span class="draw-banner-text">Pesca una carta: Vero o Falso?</span>
+                        <span class="draw-banner-qmark" aria-hidden="true">
+                            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="20 6 9 17 4 12"/>
+                            </svg>
+                        </span>
+                    </button>
+
+                    <div id="tfVignetteWrap" class="question-vignette-wrap" aria-live="polite">
+                        <article class="question-vignette liquid-glass-surface">
+                            <div class="vignette-top-row">
+                                <div class="vignette-tags-group">
+                                    <span class="vignette-tag">Vero o Falso</span>
+                                    <span id="tfTurnPill" class="vignette-turn-pill"></span>
+                                </div>
+                                <span id="tfCardCount" class="vignette-hint">#1</span>
+                            </div>
+                            <p id="tfQuestionText" class="vignette-question-text"></p>
+                            <div class="tf-options-grid">
+                                <button type="button" id="tfBtnVero" class="tf-choice-btn">✓ Vero</button>
+                                <button type="button" id="tfBtnFalso" class="tf-choice-btn">✕ Falso</button>
+                            </div>
+                            <div id="tfVerdictBanner" class="tf-verdict-banner"></div>
+                            <div class="vignette-footer-note">
+                                <span>Rispondi con Vero o Falso e spiegate il perché</span>
+                            </div>
+                        </article>
                     </div>
-                    <div id="answeredList" class="answered-list"></div>
                 </div>
             </div>
         </section>
@@ -1099,12 +1562,17 @@
             secondaryColor: 'loveApp_secondaryColor_v1',
             inkMode: 'loveApp_inkMode_v1',
             answeredCards: 'loveApp_answeredCards_v1',
-            turnMode: 'loveApp_turnMode_v1'
+            turnMode: 'loveApp_turnMode_v1',
+            rapidMode: 'loveApp_rapidMode_v1',
+            mltScores: 'loveApp_mltScores_v1'
         };
 
         const PAGE_ROUTES = ['app.html', 'carteapp.html', 'cuoreapp.html', 'giochiapp.html'];
+        const RAPID_DURATION_MS = 15000;
 
-        // Motore generativo combinatorio + domande curate: migliaia di combinazioni sempre nuove divise per mood
+        // =========================================================
+        // MAZZO 1: DOMANDE (Curate + Generative)
+        // =========================================================
         const CURATED_QUESTIONS = [
             { mood: 'dolci', cat: 'Dolci', q: 'Qual è stato il momento esatto in cui hai capito che tra noi stava nascendo qualcosa di speciale?' },
             { mood: 'dolci', cat: 'Dolci', q: 'Qual è il gesto più semplice che faccio e che ti fa sentire davvero amato/a?' },
@@ -1143,7 +1611,6 @@
             { mood: 'piccanti', cat: 'Senza filtri', q: 'Prova a indovinare qual è in questo momento il mio pensiero fisso su di noi.' }
         ];
 
-        // Matrici generative per creare sempre domande nuove e mai ripetitive
         const GENERATIVE_POOLS = {
             dolci: {
                 cat: 'Dolci',
@@ -1240,18 +1707,131 @@
             }
         };
 
+        // =========================================================
+        // MAZZO 2: CHI TRA NOI DUE? (Most Likely To)
+        // =========================================================
+        const MLT_CARDS = [
+            'Chi tra noi due piange per primo guardando un film commovente?',
+            'Chi tra noi due ci mette più tempo a prepararsi prima di uscire?',
+            'Chi tra noi due farebbe prima a perdersi anche con il navigatore acceso?',
+            'Chi tra noi due si addormenta per primo durante un film la sera?',
+            'Chi tra noi due è più geloso/a anche se cerca di non darlo a vedere?',
+            'Chi tra noi due chiederebbe subito scusa dopo una piccola discussione?',
+            'Chi tra noi due spenderebbe tutto lo stipendio in viaggi improvvisati?',
+            'Chi tra noi due riderebbe in una situazione in cui bisogna restare serissimi?',
+            'Chi tra noi due è più romantico/a nei piccoli gesti quotidiani?',
+            'Chi tra noi due sopravviverebbe meno giorni su un’isola deserta?',
+            'Chi tra noi due lascia sempre il telefono scarico all’1%?',
+            'Chi tra noi due ha avuto per primo un debole per l’altro?',
+            'Chi tra noi due cucina meglio quando bisogna improvvisare con quello che c’è in frigo?',
+            'Chi tra noi due è più testardo/a quando è convinto/a di avere ragione?',
+            'Chi tra noi due farebbe amicizia con tutti in una festa in cui non conosce nessuno?',
+            'Chi tra noi due guarda più volte le nostre foto insieme durante la giornata?',
+            'Chi tra noi due è più disordinato/a in camera o in macchina?',
+            'Chi tra noi due pianifica tutto nei minimi dettagli prima di partire?',
+            'Chi tra noi due si emoziona di più per una sorpresa inaspettata?',
+            'Chi tra noi due vince più spesso quando discutiamo su cosa mangiare?'
+        ];
+
+        const MLT_GENERATIVE_TEMPLATES = [
+            'Chi tra noi due farebbe prima a {azione}?',
+            'Chi tra noi due è più probabile che {situazione}?'
+        ];
+        const MLT_GENERATIVE_SLOTS = {
+            azione: [
+                'adottare un cagnolino o un gattino senza avvisare',
+                'organizzare una fuga romantica all’ultimo minuto',
+                'dimenticare dove ha parcheggiato la macchina',
+                'mangiare l’ultimo pezzo di dolce rimasto in frigo',
+                'addormentarsi sul divano alle dieci di sera'
+            ],
+            situazione: [
+                'si commuova rivedendo i nostri primi messaggi',
+                'cambi programma cinque minuti prima di uscire',
+                'faccia una figuraccia epica davanti a degli sconosciuti',
+                'mandi un messaggio dolce nel bel mezzo della notte'
+            ]
+        };
+
+        // =========================================================
+        // MAZZO 3: VERO O FALSO? (Domande dirette Vero / Falso)
+        // =========================================================
+        const TRUE_FALSE_CARDS = [
+            'Vero o Falso: ti sei innamorato/a di me molto prima di dirmelo ad alta voce?',
+            'Vero o Falso: c’è una mia piccola abitudine che all’inizio ti straniva e adesso invece adori?',
+            'Vero o Falso: hai mai riletto le nostre prime chat sorridendo da solo/a?',
+            'Vero o Falso: partiresti con me domani mattina senza sapere dove stiamo andando?',
+            'Vero o Falso: ti ricordi esattamente com’ero vestito/a la prima volta che siamo usciti insieme?',
+            'Vero o Falso: c’è una canzone che ascolti spesso solo perché ti ricorda me?',
+            'Vero o Falso: hai mai finto di essere d’accordo con me solo per farmi contento/a?',
+            'Vero o Falso: tra cinque anni ci vedi già a vivere nella nostra casa ideale?',
+            'Vero o Falso: hai almeno una mia foto preferita nel telefono che guardi quando ti manco?',
+            'Vero o Falso: sei mai stato/a un po’ geloso/a senza mai farmelo capire?',
+            'Vero o Falso: rifaresti esattamente tutto quello che ci ha portato fino a qui oggi?',
+            'Vero o Falso: c’è qualcosa che non hai ancora avuto il coraggio di chiedermi?',
+            'Vero o Falso: ti accorgi subito dal mio tono di voce se ho avuto una giornata storta?',
+            'Vero o Falso: secondo te siamo molto più simili di quanto pensassimo all’inizio?',
+            'Vero o Falso: hai già immaginato almeno una volta come sarà un nostro viaggio futuro insieme?',
+            'Vero o Falso: ti basta un mio abbraccio per farti passare il nervoso?',
+            'Vero o Falso: c’è un momento nostro che vorresti poter mettere in pausa per sempre?',
+            'Vero o Falso: hai mai raccontato di noi a qualcuno con gli occhi che brillavano?'
+        ];
+
+        const TF_GENERATIVE_TEMPLATES = [
+            'Vero o Falso: {affermazione}?'
+        ];
+        const TF_GENERATIVE_SLOTS = {
+            affermazione: [
+                'quando siamo lontani controlli spesso se ti ho scritto',
+                'hai un ricordo preciso di un nostro bacio che non dimenticherai mai',
+                'ti piace più ascoltarmi parlare che parlare tu',
+                'hai già pensato a un posto speciale dove portarmi presto',
+                'ti senti completamente te stesso/a quando sei con me',
+                'hai salvato almeno un mio messaggio speciale tra i preferiti'
+            ]
+        };
+
         let activeTab = 1;
         let pillStretchTimeout = null;
+        let currentGameMode = 'domande'; // 'domande' | 'chitranoi' | 'verofalso'
         let selectedMood = 'tutte';
         let currentDisplayedCardId = null;
-        let savedFilterMode = 'all'; // 'all' | 'fav'
+        let savedFilterMode = 'all';
         let turnModeEnabled = localStorage.getItem(STORAGE_KEYS.turnMode) === 'true';
+        let rapidModeEnabled = localStorage.getItem(STORAGE_KEYS.rapidMode) === 'true';
         let currentTurnIndex = 0;
+
+        // Stato timer Botta & Risposta
+        let rapidInterval = null;
+        let rapidDeadline = 0;
+        let rapidRound = 1;
+
+        // Stato doppia conferma svuota cronologia
+        let clearConfirmArmed = false;
+        let clearConfirmResetTimer = null;
+
+        // Stato Chi tra noi due
+        let mltScores = loadMltScores();
+        let mltUsedSet = new Set();
+        let mltDrawnCount = 0;
+        let mltVotedCurrent = false;
+
+        // Stato Vero o Falso
+        let tfUsedSet = new Set();
+        let tfDrawnCount = 0;
 
         const tabBtns = document.querySelectorAll('.dock-item-btn');
         const liquidPill = document.getElementById('liquidPill');
 
+        const playSubtitle = document.getElementById('playSubtitle');
+        const gameModePill = document.getElementById('gameModePill');
+        const gameModeBtns = document.querySelectorAll('.game-mode-btn');
+        const sectionDomande = document.getElementById('sectionDomande');
+        const sectionChiTraNoi = document.getElementById('sectionChiTraNoi');
+        const sectionVeroFalso = document.getElementById('sectionVeroFalso');
+
         const turnToggleBtn = document.getElementById('turnToggleBtn');
+        const rapidToggleBtn = document.getElementById('rapidToggleBtn');
         const segPill = document.getElementById('segPill');
         const segBtnAll = document.getElementById('segBtnAll');
         const segBtnAnswered = document.getElementById('segBtnAnswered');
@@ -1268,10 +1848,39 @@
         const vignetteQuestionText = document.getElementById('vignetteQuestionText');
         const currentFavBtn = document.getElementById('currentFavBtn');
 
+        const rapidTimerBox = document.getElementById('rapidTimerBox');
+        const rapidTimerLabel = document.getElementById('rapidTimerLabel');
+        const rapidNextTurnBtn = document.getElementById('rapidNextTurnBtn');
+        const rapidProgressFill = document.getElementById('rapidProgressFill');
+
         const answeredToolbar = document.getElementById('answeredToolbar');
         const filterAllSavedBtn = document.getElementById('filterAllSavedBtn');
         const filterFavSavedBtn = document.getElementById('filterFavSavedBtn');
+        const clearHistoryBtn = document.getElementById('clearHistoryBtn');
         const answeredList = document.getElementById('answeredList');
+
+        // Elementi Chi tra noi due
+        const mltName1 = document.getElementById('mltName1');
+        const mltName2 = document.getElementById('mltName2');
+        const mltScore1 = document.getElementById('mltScore1');
+        const mltScore2 = document.getElementById('mltScore2');
+        const mltResetBtn = document.getElementById('mltResetBtn');
+        const drawMltBanner = document.getElementById('drawMltBanner');
+        const mltVignetteWrap = document.getElementById('mltVignetteWrap');
+        const mltCardCount = document.getElementById('mltCardCount');
+        const mltQuestionText = document.getElementById('mltQuestionText');
+        const mltVoteBtn1 = document.getElementById('mltVoteBtn1');
+        const mltVoteBtn2 = document.getElementById('mltVoteBtn2');
+
+        // Elementi Vero o Falso
+        const drawTfBanner = document.getElementById('drawTfBanner');
+        const tfVignetteWrap = document.getElementById('tfVignetteWrap');
+        const tfTurnPill = document.getElementById('tfTurnPill');
+        const tfCardCount = document.getElementById('tfCardCount');
+        const tfQuestionText = document.getElementById('tfQuestionText');
+        const tfBtnVero = document.getElementById('tfBtnVero');
+        const tfBtnFalso = document.getElementById('tfBtnFalso');
+        const tfVerdictBanner = document.getElementById('tfVerdictBanner');
 
         const reviewModalBackdrop = document.getElementById('reviewModalBackdrop');
         const reviewModalCategory = document.getElementById('reviewModalCategory');
@@ -1313,8 +1922,7 @@
 
         function getCoupleNames() {
             const raw = (localStorage.getItem(STORAGE_KEYS.selectedUser) || '').trim();
-            if (!raw) return ['Tu', 'Partner'];
-            // Se nella home è salvato uno dei due nomi, alterna tra i due ruoli
+            if (!raw) return ['Lui', 'Lei'];
             const lower = raw.toLowerCase();
             if (lower === 'lei' || lower === 'lui') {
                 return ['Lui', 'Lei'];
@@ -1322,18 +1930,120 @@
             return [raw, 'L’altro/a'];
         }
 
+        function syncCoupleNamesUI() {
+            const names = getCoupleNames();
+            mltName1.textContent = names[0];
+            mltName2.textContent = names[1];
+            mltVoteBtn1.textContent = `È ${names[0]}`;
+            mltVoteBtn2.textContent = `È ${names[1]}`;
+        }
+
         function updateTurnToggleUI() {
             turnToggleBtn.classList.toggle('is-enabled', turnModeEnabled);
             turnToggleBtn.setAttribute('aria-pressed', turnModeEnabled ? 'true' : 'false');
+            const names = getCoupleNames();
             if (!turnModeEnabled) {
                 vignetteTurnPill.classList.remove('is-visible');
-            } else if (currentDisplayedCardId) {
-                const names = getCoupleNames();
-                vignetteTurnPill.textContent = `Inizia: ${names[currentTurnIndex % names.length]}`;
-                vignetteTurnPill.classList.add('is-visible');
+                tfTurnPill.classList.remove('is-visible');
+            } else {
+                if (currentDisplayedCardId) {
+                    vignetteTurnPill.textContent = `Inizia: ${names[currentTurnIndex % names.length]}`;
+                    vignetteTurnPill.classList.add('is-visible');
+                }
+                if (tfDrawnCount > 0) {
+                    tfTurnPill.textContent = `Tocca a: ${names[currentTurnIndex % names.length]}`;
+                    tfTurnPill.classList.add('is-visible');
+                }
             }
         }
 
+        function stopRapidTimer() {
+            if (rapidInterval) {
+                clearInterval(rapidInterval);
+                rapidInterval = null;
+            }
+        }
+
+        function startRapidTimer(roundNumber = 1) {
+            stopRapidTimer();
+            if (!rapidModeEnabled || !currentDisplayedCardId) {
+                rapidTimerBox.classList.remove('is-visible');
+                return;
+            }
+
+            rapidRound = roundNumber;
+            rapidTimerBox.classList.add('is-visible');
+            rapidProgressFill.classList.remove('is-urgent');
+            rapidProgressFill.style.width = '100%';
+            rapidDeadline = Date.now() + RAPID_DURATION_MS;
+
+            const names = getCoupleNames();
+            const speakerIdx = (currentTurnIndex + (roundNumber - 1)) % names.length;
+            const speakerName = turnModeEnabled ? names[speakerIdx] : `Risposta ${roundNumber}/2`;
+
+            rapidInterval = setInterval(() => {
+                const remaining = Math.max(0, rapidDeadline - Date.now());
+                const pct = (remaining / RAPID_DURATION_MS) * 100;
+                const secs = (remaining / 1000).toFixed(1);
+
+                rapidProgressFill.style.width = `${pct}%`;
+                rapidProgressFill.classList.toggle('is-urgent', remaining <= 4000);
+
+                if (remaining > 0) {
+                    rapidTimerLabel.textContent = `${speakerName} · ${secs}s`;
+                } else {
+                    stopRapidTimer();
+                    softVibrate(35);
+                    if (rapidRound === 1) {
+                        rapidTimerLabel.textContent = `Tempo scaduto! Tocca all’altro`;
+                    } else {
+                        rapidTimerLabel.textContent = `Botta & Risposta completato!`;
+                    }
+                }
+            }, 80);
+        }
+
+        function updateRapidToggleUI() {
+            rapidToggleBtn.classList.toggle('is-enabled', rapidModeEnabled);
+            rapidToggleBtn.setAttribute('aria-pressed', rapidModeEnabled ? 'true' : 'false');
+            if (!rapidModeEnabled) {
+                stopRapidTimer();
+                rapidTimerBox.classList.remove('is-visible');
+            } else if (currentDisplayedCardId) {
+                startRapidTimer(1);
+            }
+        }
+
+        function switchGameMode(mode) {
+            if (mode === currentGameMode) return;
+            softVibrate(14);
+            currentGameMode = mode;
+
+            const modeIndex = mode === 'domande' ? 0 : (mode === 'chitranoi' ? 1 : 2);
+            gameModePill.style.transform = `translateX(${modeIndex * 100}%)`;
+
+            gameModeBtns.forEach((btn) => {
+                const isSel = btn.getAttribute('data-game') === mode;
+                btn.classList.toggle('is-active', isSel);
+                btn.setAttribute('aria-selected', isSel ? 'true' : 'false');
+            });
+
+            sectionDomande.classList.toggle('is-visible', mode === 'domande');
+            sectionChiTraNoi.classList.toggle('is-visible', mode === 'chitranoi');
+            sectionVeroFalso.classList.toggle('is-visible', mode === 'verofalso');
+
+            if (mode === 'domande') {
+                playSubtitle.textContent = 'Answer, compare, and discuss';
+            } else if (mode === 'chitranoi') {
+                playSubtitle.textContent = 'Point together at the count of three';
+            } else {
+                playSubtitle.textContent = 'Honest answers: True or False?';
+            }
+        }
+
+        // =========================================================
+        // LOGICA GIOCO 1: DOMANDE
+        // =========================================================
         function getSavedQuestions() {
             try {
                 const raw = localStorage.getItem(STORAGE_KEYS.answeredCards);
@@ -1384,18 +2094,15 @@
         }
 
         function pickNeverRepeatedQuestion(moodKey, askedTexts) {
-            // 1. Filtra le domande curate del mood scelto che non sono ancora state fatte
             const curatedPool = CURATED_QUESTIONS.filter(
                 item => (moodKey === 'tutte' || item.mood === moodKey) && !askedTexts.has(item.q)
             );
 
-            // Alterna tra domande curate e domande generate dinamicamente per varietà infinita
             const useCurated = curatedPool.length > 0 && (Math.random() < 0.65 || curatedPool.length > 4);
             if (useCurated) {
                 return curatedPool[Math.floor(Math.random() * curatedPool.length)];
             }
 
-            // 2. Genera una domanda combinatoria nuova garantendo che non sia mai uscita prima
             for (let attempt = 0; attempt < 30; attempt++) {
                 const candidate = generateFreshDynamicQuestion(moodKey);
                 if (!askedTexts.has(candidate.q)) {
@@ -1403,7 +2110,6 @@
                 }
             }
 
-            // 3. Fallback con numero progressivo unico se proprio tutte le combinazioni sono esaurite
             const fallback = generateFreshDynamicQuestion(moodKey);
             return {
                 ...fallback,
@@ -1439,7 +2145,6 @@
             currentDisplayedCardId = entry.id;
             currentTurnIndex = (currentTurnIndex + 1) % 2;
 
-            // Aggiorna la vignetta con animazione fresca ogni click
             questionVignetteWrap.classList.remove('is-open');
             void questionVignetteWrap.offsetWidth;
             vignetteCategory.textContent = chosen.cat;
@@ -1455,6 +2160,13 @@
             }
 
             questionVignetteWrap.classList.add('is-open');
+
+            if (rapidModeEnabled) {
+                startRapidTimer(1);
+            } else {
+                stopRapidTimer();
+                rapidTimerBox.classList.remove('is-visible');
+            }
 
             const updated = [entry, ...saved];
             saveQuestionsList(updated);
@@ -1508,7 +2220,36 @@
             saveQuestionsList(updated);
             if (currentDisplayedCardId === id) {
                 currentDisplayedCardId = null;
+                stopRapidTimer();
             }
+            renderAnsweredList();
+        }
+
+        function resetClearHistoryButton() {
+            clearConfirmArmed = false;
+            clearTimeout(clearConfirmResetTimer);
+            clearHistoryBtn.classList.remove('is-confirming');
+            clearHistoryBtn.textContent = 'Svuota';
+        }
+
+        function handleClearHistoryClick() {
+            softVibrate(16);
+            if (!clearConfirmArmed) {
+                clearConfirmArmed = true;
+                clearHistoryBtn.classList.add('is-confirming');
+                clearHistoryBtn.textContent = 'Sicuri? Tocca ora';
+                clearTimeout(clearConfirmResetTimer);
+                clearConfirmResetTimer = setTimeout(() => {
+                    resetClearHistoryButton();
+                }, 3200);
+                return;
+            }
+
+            resetClearHistoryButton();
+            saveQuestionsList([]);
+            currentDisplayedCardId = null;
+            stopRapidTimer();
+            questionVignetteWrap.classList.remove('is-open');
             renderAnsweredList();
         }
 
@@ -1516,6 +2257,9 @@
             const fullList = getSavedQuestions();
             updateAnsweredBadge(fullList.length);
             answeredToolbar.style.display = fullList.length > 0 ? 'flex' : 'none';
+            if (fullList.length === 0) {
+                resetClearHistoryButton();
+            }
 
             const filtered = savedFilterMode === 'fav'
                 ? fullList.filter(item => !!item.fav)
@@ -1629,8 +2373,144 @@
             panelAnswered.classList.toggle('is-visible', isAnswered);
 
             if (isAnswered) {
+                resetClearHistoryButton();
                 renderAnsweredList();
             }
+        }
+
+        // =========================================================
+        // LOGICA GIOCO 2: CHI TRA NOI DUE?
+        // =========================================================
+        function loadMltScores() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEYS.mltScores);
+                const parsed = raw ? JSON.parse(raw) : null;
+                if (parsed && typeof parsed.p1 === 'number' && typeof parsed.p2 === 'number') {
+                    return parsed;
+                }
+            } catch (e) {}
+            return { p1: 0, p2: 0 };
+        }
+
+        function saveMltScores() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.mltScores, JSON.stringify(mltScores));
+            } catch (e) {}
+            mltScore1.textContent = mltScores.p1;
+            mltScore2.textContent = mltScores.p2;
+        }
+
+        function pickFreshMltCard() {
+            const avail = MLT_CARDS.filter(q => !mltUsedSet.has(q));
+            if (avail.length > 0 && Math.random() < 0.72) {
+                const chosen = avail[Math.floor(Math.random() * avail.length)];
+                mltUsedSet.add(chosen);
+                return chosen;
+            }
+            for (let i = 0; i < 20; i++) {
+                const tpl = MLT_GENERATIVE_TEMPLATES[Math.floor(Math.random() * MLT_GENERATIVE_TEMPLATES.length)];
+                const text = tpl.replace(/\{(\w+)\}/g, (_, key) => {
+                    const arr = MLT_GENERATIVE_SLOTS[key] || [''];
+                    return arr[Math.floor(Math.random() * arr.length)];
+                });
+                if (!mltUsedSet.has(text)) {
+                    mltUsedSet.add(text);
+                    return text;
+                }
+            }
+            mltUsedSet.clear();
+            return MLT_CARDS[Math.floor(Math.random() * MLT_CARDS.length)];
+        }
+
+        function drawNewMltCard() {
+            softVibrate(18);
+            mltDrawnCount++;
+            mltVotedCurrent = false;
+            mltVoteBtn1.classList.remove('is-voted');
+            mltVoteBtn2.classList.remove('is-voted');
+
+            const text = pickFreshMltCard();
+            mltVignetteWrap.classList.remove('is-open');
+            void mltVignetteWrap.offsetWidth;
+            mltCardCount.textContent = `#${mltDrawnCount}`;
+            mltQuestionText.textContent = text;
+            mltVignetteWrap.classList.add('is-open');
+        }
+
+        function voteMltPlayer(playerNum) {
+            if (mltVotedCurrent) return;
+            softVibrate(22);
+            mltVotedCurrent = true;
+            if (playerNum === 1) {
+                mltScores.p1++;
+                mltVoteBtn1.classList.add('is-voted');
+            } else {
+                mltScores.p2++;
+                mltVoteBtn2.classList.add('is-voted');
+            }
+            saveMltScores();
+        }
+
+        // =========================================================
+        // LOGICA GIOCO 3: VERO O FALSO? (Domande dirette Vero/Falso)
+        // =========================================================
+        function pickFreshTfCard() {
+            const avail = TRUE_FALSE_CARDS.filter(q => !tfUsedSet.has(q));
+            if (avail.length > 0 && Math.random() < 0.72) {
+                const chosen = avail[Math.floor(Math.random() * avail.length)];
+                tfUsedSet.add(chosen);
+                return chosen;
+            }
+            for (let i = 0; i < 20; i++) {
+                const tpl = TF_GENERATIVE_TEMPLATES[Math.floor(Math.random() * TF_GENERATIVE_TEMPLATES.length)];
+                const text = tpl.replace(/\{(\w+)\}/g, (_, key) => {
+                    const arr = TF_GENERATIVE_SLOTS[key] || [''];
+                    return arr[Math.floor(Math.random() * arr.length)];
+                });
+                if (!tfUsedSet.has(text)) {
+                    tfUsedSet.add(text);
+                    return text;
+                }
+            }
+            tfUsedSet.clear();
+            return TRUE_FALSE_CARDS[Math.floor(Math.random() * TRUE_FALSE_CARDS.length)];
+        }
+
+        function drawNewTfCard() {
+            softVibrate(18);
+            tfDrawnCount++;
+            currentTurnIndex = (currentTurnIndex + 1) % 2;
+
+            tfBtnVero.classList.remove('is-selected');
+            tfBtnFalso.classList.remove('is-selected');
+            tfVerdictBanner.classList.remove('is-visible');
+            tfVerdictBanner.textContent = '';
+
+            const text = pickFreshTfCard();
+            tfVignetteWrap.classList.remove('is-open');
+            void tfVignetteWrap.offsetWidth;
+            tfCardCount.textContent = `#${tfDrawnCount}`;
+            tfQuestionText.textContent = text;
+
+            if (turnModeEnabled) {
+                const names = getCoupleNames();
+                tfTurnPill.textContent = `Tocca a: ${names[currentTurnIndex % names.length]}`;
+                tfTurnPill.classList.add('is-visible');
+            } else {
+                tfTurnPill.classList.remove('is-visible');
+            }
+
+            tfVignetteWrap.classList.add('is-open');
+        }
+
+        function answerTrueFalse(choice) {
+            softVibrate(16);
+            tfBtnVero.classList.toggle('is-selected', choice === 'vero');
+            tfBtnFalso.classList.toggle('is-selected', choice === 'falso');
+            tfVerdictBanner.textContent = choice === 'vero'
+                ? 'Hai scelto VERO! Adesso racconta il dettaglio o il ricordo legato a questa risposta.'
+                : 'Hai scelto FALSO! Spiega all’altro perché hai risposto così (o se stai bluffando!).';
+            tfVerdictBanner.classList.add('is-visible');
         }
 
         function goToAppPage(index) {
@@ -1661,6 +2541,13 @@
         }
 
         // Event Listeners
+        gameModeBtns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const mode = btn.getAttribute('data-game');
+                if (mode) switchGameMode(mode);
+            });
+        });
+
         turnToggleBtn.addEventListener('click', () => {
             softVibrate(12);
             turnModeEnabled = !turnModeEnabled;
@@ -1668,6 +2555,21 @@
                 localStorage.setItem(STORAGE_KEYS.turnMode, turnModeEnabled ? 'true' : 'false');
             } catch (e) {}
             updateTurnToggleUI();
+        });
+
+        rapidToggleBtn.addEventListener('click', () => {
+            softVibrate(12);
+            rapidModeEnabled = !rapidModeEnabled;
+            try {
+                localStorage.setItem(STORAGE_KEYS.rapidMode, rapidModeEnabled ? 'true' : 'false');
+            } catch (e) {}
+            updateRapidToggleUI();
+        });
+
+        rapidNextTurnBtn.addEventListener('click', () => {
+            softVibrate(14);
+            const nextRound = rapidRound === 1 ? 2 : 1;
+            startRapidTimer(nextRound);
         });
 
         moodChips.forEach((chip) => {
@@ -1703,6 +2605,23 @@
             renderAnsweredList();
         });
 
+        clearHistoryBtn.addEventListener('click', handleClearHistoryClick);
+
+        // Listeners Chi tra noi due
+        drawMltBanner.addEventListener('click', drawNewMltCard);
+        mltVoteBtn1.addEventListener('click', () => voteMltPlayer(1));
+        mltVoteBtn2.addEventListener('click', () => voteMltPlayer(2));
+        mltResetBtn.addEventListener('click', () => {
+            softVibrate(12);
+            mltScores = { p1: 0, p2: 0 };
+            saveMltScores();
+        });
+
+        // Listeners Vero o Falso
+        drawTfBanner.addEventListener('click', drawNewTfCard);
+        tfBtnVero.addEventListener('click', () => answerTrueFalse('vero'));
+        tfBtnFalso.addEventListener('click', () => answerTrueFalse('falso'));
+
         reviewModalFavBtn.addEventListener('click', () => {
             if (reviewingCardId) toggleFavoriteById(reviewingCardId);
         });
@@ -1721,11 +2640,15 @@
 
         window.addEventListener('storage', () => {
             syncThemeFromStorage();
+            syncCoupleNamesUI();
             renderAnsweredList();
         });
 
         syncThemeFromStorage();
+        syncCoupleNamesUI();
+        saveMltScores();
         updateTurnToggleUI();
+        updateRapidToggleUI();
         renderAnsweredList();
 
         if ('serviceWorker' in navigator) {
