@@ -245,7 +245,7 @@
             color: rgba(255, 255, 255, 0.88);
         }
 
-        /* Sezione ALL: Vignetta verde senza neve */
+        /* Sezione ALL: Vignetta verde */
         .all-view-panel {
             width: 100%;
             max-width: 420px;
@@ -262,6 +262,7 @@
             cursor: pointer;
             outline: none;
             perspective: 1100px;
+            touch-action: manipulation;
         }
 
         .green-card-box {
@@ -630,11 +631,13 @@
             color: rgba(255, 255, 255, 0.56);
             transition: color 0.26s ease, transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
             outline: none;
+            touch-action: manipulation;
         }
 
         .dock-item-btn svg {
             width: 26px;
             height: 26px;
+            pointer-events: none;
             transition:
                 transform 0.34s cubic-bezier(0.34, 1.56, 0.64, 1),
                 filter 0.28s ease;
@@ -742,356 +745,433 @@
     </div>
 
     <script>
-        const STORAGE_KEYS = {
-            selectedUser: 'loveApp_selectedUser_v1',
-            primaryColor: 'loveApp_primaryColor_v1',
-            secondaryColor: 'loveApp_secondaryColor_v1',
-            inkMode: 'loveApp_inkMode_v1',
-            askedQuestions: 'loveApp_askedQuestions_v1'
-        };
+        (function () {
+            const STORAGE_KEYS = {
+                selectedUser: 'loveApp_selectedUser_v1',
+                primaryColor: 'loveApp_primaryColor_v1',
+                secondaryColor: 'loveApp_secondaryColor_v1',
+                inkMode: 'loveApp_inkMode_v1',
+                askedQuestions: 'loveApp_askedQuestions_v1'
+            };
 
-        const PAGE_ROUTES = ['./app.html', './carteapp.html', './cuoreapp.html', './giochiapp.html'];
-        let activeTab = 1;
-        let pillStretchTimeout = null;
-        let isGeneratingQuestion = false;
-        let askedQuestions = [];
+            const PAGE_ROUTES = ['homeapp.html', 'carteapp.html', 'cuoreapp.html', 'giochiapp.html'];
+            let activeTab = 1;
+            let pillStretchTimeout = null;
+            let isGeneratingQuestion = false;
+            let askedQuestions = [];
+            let lastCardTriggerTime = 0;
 
-        const tabBtns = document.querySelectorAll('.dock-item-btn');
-        const liquidPill = document.getElementById('liquidPill');
-        const segmentBar = document.getElementById('segmentBar');
-        const tabAllBtn = document.getElementById('tabAllBtn');
-        const tabAnsweredBtn = document.getElementById('tabAnsweredBtn');
-        const answeredCountBadge = document.getElementById('answeredCountBadge');
-        const allViewPanel = document.getElementById('allViewPanel');
-        const answeredViewPanel = document.getElementById('answeredViewPanel');
-        const greenCardBtn = document.getElementById('greenCardBtn');
-        const greenCardBox = document.getElementById('greenCardBox');
-        const questionBubble = document.getElementById('questionBubble');
-        const questionBubbleText = document.getElementById('questionBubbleText');
+            const tabBtns = document.querySelectorAll('.dock-item-btn');
+            const liquidPill = document.getElementById('liquidPill');
+            const segmentBar = document.getElementById('segmentBar');
+            const tabAllBtn = document.getElementById('tabAllBtn');
+            const tabAnsweredBtn = document.getElementById('tabAnsweredBtn');
+            const answeredCountBadge = document.getElementById('answeredCountBadge');
+            const allViewPanel = document.getElementById('allViewPanel');
+            const answeredViewPanel = document.getElementById('answeredViewPanel');
+            const greenCardBtn = document.getElementById('greenCardBtn');
+            const greenCardBox = document.getElementById('greenCardBox');
+            const questionBubble = document.getElementById('questionBubble');
+            const questionBubbleText = document.getElementById('questionBubbleText');
 
-        // Fallback locale ampia nel caso la rete o la chiave esterna non rispondano
-        const LOCAL_FALLBACK_QUESTIONS = [
-            "Qual è stato il momento esatto in cui hai capito che ci saremmo piaciuti davvero?",
-            "Quale piccolo gesto quotidiano di chi ami ti fa sentire subito al sicuro?",
-            "Se potessimo partire domani per un weekend senza programmi, dove andremmo?",
-            "Qual è una cosa che non ti ho ancora chiesto ma che ti piacerebbe raccontarmi?",
-            "Qual è il nostro ricordo più divertente che ti fa ancora sorridere all'improvviso?",
-            "Che canzone o profumo ti riporta subito a un bel momento passato insieme?",
-            "Qual è un piccolo sogno che vorresti realizzare nei prossimi mesi?",
-            "Cosa ammiri di più nel modo in cui affronti le giornate difficili?",
-            "Se dovessimo inventare una nostra tradizione settimanale, quale sarebbe?",
-            "Qual è la prima cosa che hai notato di me la volta in cui ci siamo conosciuti?",
-            "Qual è il posto più tranquillo dove vorresti stare in questo momento?",
-            "Quale complimento ti piace ricevere di più quando nessuno se lo aspetta?"
-        ];
+            const LOCAL_FALLBACK_QUESTIONS = [
+                "Qual è stato il momento esatto in cui hai capito che ci saremmo piaciuti davvero?",
+                "Quale piccolo gesto quotidiano di chi ami ti fa sentire subito al sicuro?",
+                "Se potessimo partire domani per un weekend senza programmi, dove andremmo?",
+                "Qual è una cosa che non ti ho ancora chiesto ma che ti piacerebbe raccontarmi?",
+                "Qual è il nostro ricordo più divertente che ti fa ancora sorridere all'improvviso?",
+                "Che canzone o profumo ti riporta subito a un bel momento passato insieme?",
+                "Qual è un piccolo sogno che vorresti realizzare nei prossimi mesi?",
+                "Cosa ammiri di più nel modo in cui affronti le giornate difficili?",
+                "Se dovessimo inventare una nostra tradizione settimanale, quale sarebbe?",
+                "Qual è la prima cosa che hai notato di me la volta in cui ci siamo conosciuti?",
+                "Qual è il posto più tranquillo dove vorresti stare in questo momento?",
+                "Quale complimento ti piace ricevere di più quando nessuno se lo aspetta?",
+                "Qual è la cosa più spontanea che abbiamo fatto insieme finora?",
+                "Se potessimo rivivere una giornata intera già passata, quale sceglieresti?",
+                "Qual è un'abitudine che ti fa stare bene appena torni a casa?"
+            ];
 
-        function softVibrate(ms = 15) {
-            try {
-                if (navigator.vibrate) navigator.vibrate(ms);
-            } catch (e) {}
-        }
-
-        function loadAskedQuestionsFromStorage() {
-            try {
-                const raw = localStorage.getItem(STORAGE_KEYS.askedQuestions);
-                const parsed = raw ? JSON.parse(raw) : [];
-                askedQuestions = Array.isArray(parsed) ? parsed : [];
-            } catch (e) {
-                askedQuestions = [];
-            }
-            renderAnsweredList();
-        }
-
-        function saveAskedQuestionsToStorage() {
-            try {
-                localStorage.setItem(STORAGE_KEYS.askedQuestions, JSON.stringify(askedQuestions));
-            } catch (e) {}
-        }
-
-        function normalizeText(str) {
-            return String(str || '')
-                .replace(/^["'«»“”\s]+|["'«»“”\s]+$/g, '')
-                .replace(/\s+/g, ' ')
-                .trim();
-        }
-
-        function isDuplicateQuestion(candidate) {
-            const norm = normalizeText(candidate).toLowerCase();
-            if (!norm) return true;
-            return askedQuestions.some((item) => {
-                const existing = normalizeText(item.text || item).toLowerCase();
-                return existing === norm;
-            });
-        }
-
-        function renderAnsweredList() {
-            answeredCountBadge.textContent = String(askedQuestions.length);
-
-            if (!askedQuestions.length) {
-                answeredViewPanel.innerHTML = `
-                    <div class="answered-empty-card">
-                        Nessuna domanda uscita finora. Tocca la vignetta verde su <strong>All</strong> per estrarne una.
-                    </div>
-                `;
-                return;
+            function softVibrate(ms) {
+                try {
+                    if (navigator.vibrate) navigator.vibrate(ms || 15);
+                } catch (e) {}
             }
 
-            // Mostra le più recenti in alto con numero progressivo originale
-            const total = askedQuestions.length;
-            const reversed = [...askedQuestions].reverse();
+            function safeStorageGet(key) {
+                try {
+                    return window.localStorage.getItem(key);
+                } catch (e) {
+                    return null;
+                }
+            }
 
-            answeredViewPanel.innerHTML = reversed.map((entry, idx) => {
-                const originalNumber = total - idx;
-                const qText = typeof entry === 'string' ? entry : entry.text;
-                const safeText = qText
+            function safeStorageSet(key, val) {
+                try {
+                    window.localStorage.setItem(key, val);
+                } catch (e) {}
+            }
+
+            function escapeHtml(str) {
+                return String(str || '')
                     .replace(/&/g, '&amp;')
                     .replace(/</g, '&lt;')
                     .replace(/>/g, '&gt;')
                     .replace(/"/g, '&quot;');
+            }
 
-                return `
-                    <article class="answered-question-item">
-                        <span class="answered-num-badge">${originalNumber}</span>
-                        <p class="answered-item-text">${safeText}</p>
-                    </article>
-                `;
-            }).join('');
-        }
-
-        function setFilterTab(mode) {
-            const isAnswered = mode === 'answered';
-            segmentBar.classList.toggle('is-answered', isAnswered);
-
-            tabAllBtn.classList.toggle('is-selected', !isAnswered);
-            tabAllBtn.setAttribute('aria-selected', String(!isAnswered));
-
-            tabAnsweredBtn.classList.toggle('is-selected', isAnswered);
-            tabAnsweredBtn.setAttribute('aria-selected', String(isAnswered));
-
-            allViewPanel.style.display = isAnswered ? 'none' : 'flex';
-            answeredViewPanel.classList.toggle('is-active', isAnswered);
-
-            if (isAnswered) {
+            function loadAskedQuestionsFromStorage() {
+                try {
+                    const raw = safeStorageGet(STORAGE_KEYS.askedQuestions);
+                    const parsed = raw ? JSON.parse(raw) : [];
+                    askedQuestions = Array.isArray(parsed) ? parsed : [];
+                } catch (e) {
+                    askedQuestions = [];
+                }
                 renderAnsweredList();
             }
-            softVibrate(12);
-        }
 
-        function getPreviousQuestionsTexts() {
-            return askedQuestions.map((entry) => (typeof entry === 'string' ? entry : entry.text));
-        }
+            function saveAskedQuestionsToStorage() {
+                safeStorageSet(STORAGE_KEYS.askedQuestions, JSON.stringify(askedQuestions));
+            }
 
-        async function requestAiQuestion(previousList) {
-            const recentList = previousList.slice(-45);
-            const avoidBlock = recentList.length
-                ? `Domande già uscite (NON ripetere nessuna di queste, né formulazioni simili):
-- ${recentList.join('
-- ')}`
-                : 'Non ci sono ancora domande precedenti.';
+            function normalizeText(str) {
+                return String(str || '')
+                    .replace(/^["'«»“”\s]+|["'«»“”\s]+$/g, '')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+            }
 
-            const prompt = [
-                'Genera UNA sola domanda originale, coinvolgente e profonda o leggera da discutere insieme in coppia o tra amici.',
-                'La domanda deve essere in italiano naturale, breve e diretta (massimo 18 parole).',
-                'Rispondi SOLO con il testo della domanda, senza prefissi, numeri, virgolette o spiegazioni.',
-                avoidBlock
-            ].join('
+            function isDuplicateQuestion(candidate) {
+                const norm = normalizeText(candidate).toLowerCase();
+                if (!norm) return true;
+                return askedQuestions.some((item) => {
+                    const existing = normalizeText(typeof item === 'string' ? item : item && item.text).toLowerCase();
+                    return existing === norm;
+                });
+            }
+
+            function renderAnsweredList() {
+                if (!answeredCountBadge || !answeredViewPanel) return;
+                answeredCountBadge.textContent = String(askedQuestions.length);
+
+                if (!askedQuestions.length) {
+                    answeredViewPanel.innerHTML =
+                        '<div class="answered-empty-card">' +
+                        'Nessuna domanda uscita finora. Tocca la vignetta verde su <strong>All</strong> per estrarne una.' +
+                        '</div>';
+                    return;
+                }
+
+                const total = askedQuestions.length;
+                const reversed = [...askedQuestions].reverse();
+
+                answeredViewPanel.innerHTML = reversed.map((entry, idx) => {
+                    const originalNumber = total - idx;
+                    const qText = typeof entry === 'string' ? entry : (entry && entry.text) || '';
+                    return (
+                        '<article class="answered-question-item">' +
+                        '<span class="answered-num-badge">' + originalNumber + '</span>' +
+                        '<p class="answered-item-text">' + escapeHtml(qText) + '</p>' +
+                        '</article>'
+                    );
+                }).join('');
+            }
+
+            function setFilterTab(mode) {
+                const isAnswered = mode === 'answered';
+                if (segmentBar) {
+                    segmentBar.classList.toggle('is-answered', isAnswered);
+                }
+
+                if (tabAllBtn) {
+                    tabAllBtn.classList.toggle('is-selected', !isAnswered);
+                    tabAllBtn.setAttribute('aria-selected', String(!isAnswered));
+                }
+
+                if (tabAnsweredBtn) {
+                    tabAnsweredBtn.classList.toggle('is-selected', isAnswered);
+                    tabAnsweredBtn.setAttribute('aria-selected', String(isAnswered));
+                }
+
+                if (allViewPanel) {
+                    allViewPanel.style.display = isAnswered ? 'none' : 'flex';
+                }
+                if (answeredViewPanel) {
+                    answeredViewPanel.classList.toggle('is-active', isAnswered);
+                }
+
+                if (isAnswered) {
+                    renderAnsweredList();
+                }
+                softVibrate(12);
+            }
+
+            function getPreviousQuestionsTexts() {
+                return askedQuestions.map((entry) => (typeof entry === 'string' ? entry : (entry && entry.text) || ''));
+            }
+
+            async function requestAiQuestion(previousList) {
+                const recentList = previousList.slice(-45);
+                const avoidBlock = recentList.length
+                    ? 'Domande già uscite (NON ripetere nessuna di queste, né formulazioni simili):
+- ' + recentList.join('
+- ')
+                    : 'Non ci sono ancora domande precedenti.';
+
+                const prompt = [
+                    'Genera UNA sola domanda originale, coinvolgente e profonda o leggera da discutere insieme in coppia o tra amici.',
+                    'La domanda deve essere in italiano naturale, breve e diretta (massimo 18 parole).',
+                    'Rispondi SOLO con il testo della domanda, senza prefissi, numeri, virgolette o spiegazioni.',
+                    avoidBlock
+                ].join('
 
 ');
 
-            // Prova con endpoint configurato se presente in window.LOVE_AI_CONFIG
-            const cfg = window.LOVE_AI_CONFIG || null;
-            if (cfg && cfg.endpoint && cfg.apiKey) {
-                const res = await fetch(cfg.endpoint, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'x-goog-api-key': cfg.apiKey
-                    },
-                    body: JSON.stringify({
-                        contents: [{ parts: [{ text: prompt }] }],
-                        generationConfig: {
-                            temperature: 1.05,
-                            maxOutputTokens: 90
-                        }
-                    })
-                });
-                if (!res.ok) throw new Error('AI request failed');
-                const data = await res.json();
-                const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-                const cleaned = normalizeText(text);
-                if (cleaned) return cleaned;
-            }
-
-            // Fallback locale mai ripetuto fino all'esaurimento del pool
-            const unusedPool = LOCAL_FALLBACK_QUESTIONS.filter((q) => !isDuplicateQuestion(q));
-            if (unusedPool.length > 0) {
-                const randomIndex = Math.floor(Math.random() * unusedPool.length);
-                return unusedPool[randomIndex];
-            }
-
-            return `Qual è una nuova domanda che vorresti fare oggi? (${askedQuestions.length + 1})`;
-        }
-
-        async function generateUniqueQuestion() {
-            const history = getPreviousQuestionsTexts();
-            let candidate = await requestAiQuestion(history);
-
-            let attempts = 0;
-            while (isDuplicateQuestion(candidate) && attempts < 4) {
-                attempts += 1;
-                candidate = await requestAiQuestion([...history, candidate]);
-            }
-
-            return normalizeText(candidate);
-        }
-
-        function triggerCardAnimation() {
-            greenCardBox.classList.remove('is-popping', 'is-shimmering');
-            void greenCardBox.offsetWidth;
-            greenCardBox.classList.add('is-popping', 'is-shimmering');
-        }
-
-        async function handleGreenCardPress() {
-            if (isGeneratingQuestion) return;
-            isGeneratingQuestion = true;
-
-            softVibrate(18);
-            triggerCardAnimation();
-
-            questionBubble.classList.add('is-visible');
-            questionBubbleText.innerHTML = `
-                <span class="bubble-loading-dots" aria-label="Caricamento">
-                    <span></span><span></span><span></span>
-                </span>
-            `;
-
-            try {
-                const freshQuestion = await generateUniqueQuestion();
-
-                questionBubble.classList.remove('is-visible');
-                void questionBubble.offsetWidth;
-                questionBubbleText.textContent = freshQuestion;
-                questionBubble.classList.add('is-visible');
-
-                askedQuestions.push({
-                    id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-                    text: freshQuestion,
-                    createdAt: new Date().toISOString()
-                });
-
-                saveAskedQuestionsToStorage();
-                renderAnsweredList();
-
-                // Salva anche su Firestore se disponibile
-                if (window.loveFirebase && window.loveFirebase.db && window.loveFirebase.firestore) {
-                    const { db, firestore } = window.loveFirebase;
-                    firestore.addDoc(firestore.collection(db, 'answeredQuestions'), {
-                        text: freshQuestion,
-                        createdAt: firestore.serverTimestamp()
-                    }).catch(() => {});
+                const cfg = window.LOVE_AI_CONFIG || null;
+                if (cfg && cfg.endpoint && cfg.apiKey) {
+                    const controller = new AbortController();
+                    const timer = setTimeout(() => controller.abort(), 7000);
+                    try {
+                        const res = await fetch(cfg.endpoint, {
+                            method: 'POST',
+                            signal: controller.signal,
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'x-goog-api-key': cfg.apiKey
+                            },
+                            body: JSON.stringify({
+                                contents: [{ parts: [{ text: prompt }] }],
+                                generationConfig: {
+                                    temperature: 1.05,
+                                    maxOutputTokens: 90
+                                }
+                            })
+                        });
+                        clearTimeout(timer);
+                        if (!res.ok) throw new Error('AI request failed');
+                        const data = await res.json();
+                        const text =
+                            data &&
+                            data.candidates &&
+                            data.candidates[0] &&
+                            data.candidates[0].content &&
+                            data.candidates[0].content.parts &&
+                            data.candidates[0].content.parts[0] &&
+                            data.candidates[0].content.parts[0].text
+                                ? data.candidates[0].content.parts[0].text
+                                : '';
+                        const cleaned = normalizeText(text);
+                        if (cleaned) return cleaned;
+                    } catch (e) {
+                        clearTimeout(timer);
+                    }
                 }
-            } catch (err) {
-                const fallbackUsed = LOCAL_FALLBACK_QUESTIONS.find((q) => !isDuplicateQuestion(q))
-                    || "Qual è la cosa più bella che ti è successa questa settimana?";
-                questionBubbleText.textContent = fallbackUsed;
+
+                const unusedPool = LOCAL_FALLBACK_QUESTIONS.filter((q) => !isDuplicateQuestion(q));
+                if (unusedPool.length > 0) {
+                    const randomIndex = Math.floor(Math.random() * unusedPool.length);
+                    return unusedPool[randomIndex];
+                }
+
+                return 'Qual è una nuova domanda che vorresti fare oggi? (' + (askedQuestions.length + 1) + ')';
+            }
+
+            async function generateUniqueQuestion() {
+                const history = getPreviousQuestionsTexts();
+                let candidate = await requestAiQuestion(history);
+
+                let attempts = 0;
+                while (isDuplicateQuestion(candidate) && attempts < 5) {
+                    attempts += 1;
+                    candidate = await requestAiQuestion([...history, candidate]);
+                }
+
+                return normalizeText(candidate);
+            }
+
+            function triggerCardAnimation() {
+                if (!greenCardBox) return;
+                greenCardBox.classList.remove('is-popping', 'is-shimmering');
+                void greenCardBox.offsetWidth;
+                greenCardBox.classList.add('is-popping', 'is-shimmering');
+            }
+
+            function recordQuestion(qText) {
                 askedQuestions.push({
-                    id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-                    text: fallbackUsed,
+                    id: String(Date.now()) + '_' + Math.random().toString(36).slice(2, 7),
+                    text: qText,
                     createdAt: new Date().toISOString()
                 });
                 saveAskedQuestionsToStorage();
                 renderAnsweredList();
-            } finally {
-                setTimeout(() => {
-                    isGeneratingQuestion = false;
-                }, 260);
-            }
-        }
 
-        // Gestione pressione tattile / mouse con animazione realistica
-        greenCardBtn.addEventListener('pointerdown', () => {
-            greenCardBtn.classList.add('is-pressing');
-        });
-        ['pointerup', 'pointerleave', 'pointercancel'].forEach((evName) => {
-            greenCardBtn.addEventListener(evName, () => {
-                greenCardBtn.classList.remove('is-pressing');
+                if (window.loveFirebase && window.loveFirebase.db && window.loveFirebase.firestore) {
+                    try {
+                        const { db, firestore } = window.loveFirebase;
+                        const promise = firestore.addDoc(firestore.collection(db, 'answeredQuestions'), {
+                            text: qText,
+                            createdAt: firestore.serverTimestamp()
+                        });
+                        if (promise && typeof promise.catch === 'function') {
+                            promise.catch(function () {});
+                        }
+                    } catch (e) {}
+                }
+            }
+
+            async function handleGreenCardPress(ev) {
+                if (ev && typeof ev.preventDefault === 'function') {
+                    ev.preventDefault();
+                }
+                const now = Date.now();
+                if (now - lastCardTriggerTime < 220) return;
+                lastCardTriggerTime = now;
+
+                if (isGeneratingQuestion) return;
+                isGeneratingQuestion = true;
+
+                softVibrate(18);
+                triggerCardAnimation();
+
+                if (questionBubble && questionBubbleText) {
+                    questionBubble.classList.add('is-visible');
+                    questionBubbleText.innerHTML =
+                        '<span class="bubble-loading-dots" aria-label="Caricamento">' +
+                        '<span></span><span></span><span></span>' +
+                        '</span>';
+                }
+
+                try {
+                    const freshQuestion = await generateUniqueQuestion();
+
+                    if (questionBubble && questionBubbleText) {
+                        questionBubble.classList.remove('is-visible');
+                        void questionBubble.offsetWidth;
+                        questionBubbleText.textContent = freshQuestion;
+                        questionBubble.classList.add('is-visible');
+                    }
+
+                    recordQuestion(freshQuestion);
+                } catch (err) {
+                    const fallbackUsed =
+                        LOCAL_FALLBACK_QUESTIONS.find((q) => !isDuplicateQuestion(q)) ||
+                        'Qual è la cosa più bella che ti è successa questa settimana?';
+                    if (questionBubble && questionBubbleText) {
+                        questionBubble.classList.remove('is-visible');
+                        void questionBubble.offsetWidth;
+                        questionBubbleText.textContent = fallbackUsed;
+                        questionBubble.classList.add('is-visible');
+                    }
+                    recordQuestion(fallbackUsed);
+                } finally {
+                    setTimeout(function () {
+                        isGeneratingQuestion = false;
+                    }, 220);
+                }
+            }
+
+            if (greenCardBtn) {
+                greenCardBtn.addEventListener('pointerdown', function () {
+                    greenCardBtn.classList.add('is-pressing');
+                });
+                ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (evName) {
+                    greenCardBtn.addEventListener(evName, function () {
+                        greenCardBtn.classList.remove('is-pressing');
+                    });
+                });
+                greenCardBtn.addEventListener('click', handleGreenCardPress);
+            }
+
+            if (tabAllBtn) {
+                tabAllBtn.addEventListener('click', function (ev) {
+                    ev.preventDefault();
+                    setFilterTab('all');
+                });
+            }
+
+            if (tabAnsweredBtn) {
+                tabAnsweredBtn.addEventListener('click', function (ev) {
+                    ev.preventDefault();
+                    setFilterTab('answered');
+                });
+            }
+
+            function syncThemeFromStorage() {
+                const pHex = safeStorageGet(STORAGE_KEYS.primaryColor);
+                const sHex = safeStorageGet(STORAGE_KEYS.secondaryColor);
+                const mode = safeStorageGet(STORAGE_KEYS.inkMode);
+
+                const root = document.documentElement;
+                if (pHex) {
+                    root.style.setProperty('--primary-color', pHex);
+                    root.style.setProperty('--orb-1', 'color-mix(in srgb, ' + pHex + ' 45%, #360619)');
+                }
+                if (sHex) {
+                    root.style.setProperty('--secondary-color', sHex);
+                    root.style.setProperty('--orb-2', 'color-mix(in srgb, ' + sHex + ' 35%, #240310)');
+                }
+                if (mode === 'white') {
+                    root.style.setProperty('--ink-color', '#FFFFFF');
+                    root.style.setProperty('--ink-soft', 'rgba(255, 255, 255, 0.72)');
+                } else if (mode === 'black') {
+                    root.style.setProperty('--ink-color', '#141416');
+                    root.style.setProperty('--ink-soft', 'rgba(20, 20, 22, 0.68)');
+                }
+            }
+
+            function goToAppPage(index) {
+                if (index === activeTab) return;
+                activeTab = index;
+
+                if (liquidPill) {
+                    liquidPill.classList.add('is-stretching');
+                    clearTimeout(pillStretchTimeout);
+                    pillStretchTimeout = setTimeout(function () {
+                        liquidPill.classList.remove('is-stretching');
+                    }, 230);
+
+                    liquidPill.style.transform = 'translateX(' + (index * 100) + '%)';
+                }
+
+                tabBtns.forEach(function (btn, idx) {
+                    const isSel = idx === index;
+                    btn.classList.toggle('is-active', isSel);
+                    btn.setAttribute('aria-selected', isSel ? 'true' : 'false');
+                });
+
+                softVibrate(15);
+                const targetUrl = PAGE_ROUTES[index];
+                if (targetUrl) {
+                    setTimeout(function () {
+                        window.location.assign(targetUrl);
+                    }, 150);
+                }
+            }
+
+            tabBtns.forEach(function (btn) {
+                btn.addEventListener('click', function (ev) {
+                    ev.preventDefault();
+                    const idx = parseInt(btn.getAttribute('data-tab'), 10);
+                    if (!Number.isNaN(idx)) {
+                        goToAppPage(idx);
+                    }
+                });
             });
-        });
-        greenCardBtn.addEventListener('click', handleGreenCardPress);
 
-        tabAllBtn.addEventListener('click', () => setFilterTab('all'));
-        tabAnsweredBtn.addEventListener('click', () => setFilterTab('answered'));
-
-        // Sincronizza automaticamente i colori scelti dall'utente nel profilo
-        function syncThemeFromStorage() {
-            const pHex = localStorage.getItem(STORAGE_KEYS.primaryColor);
-            const sHex = localStorage.getItem(STORAGE_KEYS.secondaryColor);
-            const mode = localStorage.getItem(STORAGE_KEYS.inkMode);
-
-            const root = document.documentElement;
-            if (pHex) {
-                root.style.setProperty('--primary-color', pHex);
-                root.style.setProperty('--orb-1', `color-mix(in srgb, ${pHex} 45%, #360619)`);
-            }
-            if (sHex) {
-                root.style.setProperty('--secondary-color', sHex);
-                root.style.setProperty('--orb-2', `color-mix(in srgb, ${sHex} 35%, #240310)`);
-            }
-            if (mode === 'white') {
-                root.style.setProperty('--ink-color', '#FFFFFF');
-                root.style.setProperty('--ink-soft', 'rgba(255, 255, 255, 0.72)');
-            } else if (mode === 'black') {
-                root.style.setProperty('--ink-color', '#141416');
-                root.style.setProperty('--ink-soft', 'rgba(20, 20, 22, 0.68)');
-            }
-        }
-
-        function goToAppPage(index) {
-            if (index === activeTab) return;
-            activeTab = index;
-
-            liquidPill.classList.add('is-stretching');
-            clearTimeout(pillStretchTimeout);
-            pillStretchTimeout = setTimeout(() => {
-                liquidPill.classList.remove('is-stretching');
-            }, 230);
-
-            liquidPill.style.transform = `translateX(${index * 100}%)`;
-
-            tabBtns.forEach((btn, idx) => {
-                const isSel = idx === index;
-                btn.classList.toggle('is-active', isSel);
-                btn.setAttribute('aria-selected', isSel ? 'true' : 'false');
-            });
-
-            softVibrate(15);
-            const targetUrl = PAGE_ROUTES[index];
-            if (targetUrl) {
-                setTimeout(() => {
-                    window.location.href = targetUrl;
-                }, 170);
-            }
-        }
-
-        tabBtns.forEach((btn) => {
-            btn.addEventListener('click', () => {
-                const idx = parseInt(btn.getAttribute('data-tab'), 10);
-                goToAppPage(idx);
-            });
-        });
-
-        loadAskedQuestionsFromStorage();
-        window.addEventListener('storage', () => {
-            syncThemeFromStorage();
             loadAskedQuestionsFromStorage();
-        });
-        syncThemeFromStorage();
-
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+            window.addEventListener('storage', function () {
+                syncThemeFromStorage();
+                loadAskedQuestionsFromStorage();
             });
-        }
+            syncThemeFromStorage();
+
+            if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
+                window.addEventListener('load', function () {
+                    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
+                });
+            }
+        })();
     </script>
 
     <script type="module">
@@ -1133,45 +1213,49 @@
             appId: "1:382176543301:web:ff13e15f8e680c4016592c"
         };
 
-        const firebaseApp = getApps().length ? getApp() : initializeApp(firebaseConfig);
-        const db = getFirestore(firebaseApp);
-        const storage = getStorage(firebaseApp);
-        const auth = getAuth(firebaseApp);
+        try {
+            const firebaseApp = getApps().length ? getApp() : initializeApp(firebaseConfig);
+            const db = getFirestore(firebaseApp);
+            const storage = getStorage(firebaseApp);
+            const auth = getAuth(firebaseApp);
 
-        window.loveFirebase = {
-            app: firebaseApp,
-            db,
-            storage,
-            auth,
-            firestore: {
-                collection,
-                doc,
-                getDoc,
-                getDocs,
-                setDoc,
-                addDoc,
-                updateDoc,
-                deleteDoc,
-                onSnapshot,
-                query,
-                where,
-                orderBy,
-                serverTimestamp
-            },
-            storageApi: {
-                ref,
-                uploadBytes,
-                getDownloadURL
-            },
-            authApi: {
-                onAuthStateChanged,
-                signInAnonymously
-            }
-        };
+            window.loveFirebase = {
+                app: firebaseApp,
+                db,
+                storage,
+                auth,
+                firestore: {
+                    collection,
+                    doc,
+                    getDoc,
+                    getDocs,
+                    setDoc,
+                    addDoc,
+                    updateDoc,
+                    deleteDoc,
+                    onSnapshot,
+                    query,
+                    where,
+                    orderBy,
+                    serverTimestamp
+                },
+                storageApi: {
+                    ref,
+                    uploadBytes,
+                    getDownloadURL
+                },
+                authApi: {
+                    onAuthStateChanged,
+                    signInAnonymously
+                }
+            };
 
-        window.dispatchEvent(new CustomEvent('firebase:ready', {
-            detail: window.loveFirebase
-        }));
+            window.dispatchEvent(new CustomEvent('firebase:ready', {
+                detail: window.loveFirebase
+            }));
+        } catch (e) {
+            // Ignora errori Firebase in ambienti offline o con restrizioni di rete
+        }
     </script>
 </body>
 </html>
