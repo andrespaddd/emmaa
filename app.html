@@ -1923,14 +1923,26 @@
         }
 
 .doodle-brush-bar {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
             gap: 8px;
-            padding: 8px;
+            padding: 8px 12px;
             border-radius: 18px;
             background: rgba(255, 255, 255, 0.85);
             border: 1px solid rgba(255, 255, 255, 0.98);
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        .doodle-brush-group-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .doodle-brush-group-right {
+            display: flex;
+            align-items: center;
         }
 
         .doodle-brush-slot {
@@ -4101,39 +4113,44 @@
 
             <canvas id="widgetDoodleBoard" class="widget-doodle-board" width="320" height="260" style="aspect-ratio:auto;height:215px;"></canvas>
 
-            <!-- 1. Tipo di pennello -->
-            <div class="doodle-brush-bar" role="group" aria-label="Tipo di pennello">
-                <div class="doodle-brush-slot is-active" data-brush-slot="pen">
-                    <button type="button" class="doodle-brush-btn is-active" data-brush="pen" aria-label="Penna">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487z"/>
-                        </svg>
-                    </button>
-                    <span class="doodle-brush-dot"></span>
+            <!-- 1. Tipo di pennello (3 a sinistra) + Gomma (a destra) -->
+            <div class="doodle-brush-bar" role="group" aria-label="Strumenti di disegno">
+                <div class="doodle-brush-group-left">
+                    <div class="doodle-brush-slot is-active" data-brush-slot="pen">
+                        <button type="button" class="doodle-brush-btn is-active" data-brush="pen" aria-label="Penna">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487z"/>
+                            </svg>
+                        </button>
+                        <span class="doodle-brush-dot"></span>
+                    </div>
+                    <div class="doodle-brush-slot" data-brush-slot="marker">
+                        <button type="button" class="doodle-brush-btn" data-brush="marker" aria-label="Pennarello pieno">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M15.2 3.8l5 5-9.8 9.8-5.6 1.2 1.2-5.6 9.2-10.4z"/>
+                            </svg>
+                        </button>
+                        <span class="doodle-brush-dot"></span>
+                    </div>
+                    <div class="doodle-brush-slot" data-brush-slot="highlighter">
+                        <button type="button" class="doodle-brush-btn" data-brush="highlighter" aria-label="Evidenziatore">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 19h14M8.5 15.5l7-7 2.5 2.5-7 7H8.5v-2.5z"/>
+                            </svg>
+                        </button>
+                        <span class="doodle-brush-dot"></span>
+                    </div>
                 </div>
-                <div class="doodle-brush-slot" data-brush-slot="marker">
-                    <button type="button" class="doodle-brush-btn" data-brush="marker" aria-label="Pennarello pieno">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M15.2 3.8l5 5-9.8 9.8-5.6 1.2 1.2-5.6 9.2-10.4z"/>
-                        </svg>
-                    </button>
-                    <span class="doodle-brush-dot"></span>
-                </div>
-                <div class="doodle-brush-slot" data-brush-slot="airbrush">
-                    <button type="button" class="doodle-brush-btn" data-brush="airbrush" aria-label="Aerografo sfumato">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-dasharray="3 2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.2 3.8l5 5-10.5 10.5H4.7v-5L15.2 3.8z"/>
-                        </svg>
-                    </button>
-                    <span class="doodle-brush-dot"></span>
-                </div>
-                <div class="doodle-brush-slot" data-brush-slot="highlighter">
-                    <button type="button" class="doodle-brush-btn" data-brush="highlighter" aria-label="Evidenziatore">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 19h14M8.5 15.5l7-7 2.5 2.5-7 7H8.5v-2.5z"/>
-                        </svg>
-                    </button>
-                    <span class="doodle-brush-dot"></span>
+                <div class="doodle-brush-group-right">
+                    <div class="doodle-brush-slot" data-brush-slot="eraser">
+                        <button type="button" class="doodle-brush-btn" data-brush="eraser" aria-label="Gomma">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.24 3.56l4.2 4.2a2 2 0 010 2.83l-8.49 8.49a2 2 0 01-1.41.58H6.59a2 2 0 01-1.42-.58l-1.61-1.61a2 2 0 010-2.83l9.85-9.85a2 2 0 012.83 0z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8.5 11.5l4.5 4.5"/>
+                            </svg>
+                        </button>
+                        <span class="doodle-brush-dot"></span>
+                    </div>
                 </div>
             </div>
 
@@ -6632,7 +6649,7 @@
             '#111827', '#FFE4E6', '#FDE68A'
         ];
 
-        let doodleBrushType = 'pen'; // 'pen' | 'marker' | 'airbrush' | 'highlighter'
+        let doodleBrushType = 'pen'; // 'pen' | 'marker' | 'highlighter' | 'eraser'
         let doodleActiveColor = '#FF5C77';
         let doodleHsv = hexToHsv(doodleActiveColor);
         let isDoodleDrawing = false;
@@ -6751,6 +6768,9 @@
                     const chosen = tile.getAttribute('data-doodle-color');
                     doodleActiveColor = chosen;
                     doodleHsv = hexToHsv(chosen);
+                    if (doodleBrushType === 'eraser') {
+                        setDoodleBrush('pen');
+                    }
                     setDoodleGradientMode(false);
                     syncDoodleGradientPickerUi();
                     softVibrate(10);
@@ -6876,6 +6896,14 @@
             } else if (doodleBrushType === 'highlighter') {
                 highlighterStrokePoints.push(toPt);
                 renderHighlighterStrokeSnapshot(ctx);
+            } else if (doodleBrushType === 'eraser') {
+                ctx.globalCompositeOperation = 'destination-out';
+                ctx.globalAlpha = 1;
+                ctx.lineWidth = 18;
+                ctx.beginPath();
+                ctx.moveTo(fromPt.x, fromPt.y);
+                ctx.lineTo(toPt.x, toPt.y);
+                ctx.stroke();
             }
             ctx.restore();
         }
