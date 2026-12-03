@@ -659,88 +659,6 @@
             animation: floatUpHeart 1.8s ease-out forwards;
         }
 
-
-        /* ===================================================================== */
-        /* PAGINA 4: RICORDO SPECIALE + CARD INSTALLA / APRI APP                 */
-        /* ===================================================================== */
-        .final-page-bg {
-            background-color: #FBE9EE;
-            background-image:
-                radial-gradient(circle at 15% 14%, rgba(255, 255, 255, 0.88) 0%, transparent 45%),
-                radial-gradient(circle at 86% 18%, rgba(248, 187, 208, 0.52) 0%, transparent 48%),
-                radial-gradient(circle at 20% 85%, rgba(248, 187, 208, 0.48) 0%, transparent 50%),
-                linear-gradient(170deg, #FDF2F5 0%, #FBE7ED 55%, #F8DCE5 100%);
-        }
-
-        .glossy-install-pill {
-            position: relative;
-            background: linear-gradient(180deg, #FDE2EA 0%, #F7C2D2 38%, #EFA7BD 72%, #F8CAD8 100%);
-            border: 2px solid rgba(255, 255, 255, 0.92);
-            box-shadow:
-                0 14px 28px rgba(178, 56, 92, 0.22),
-                0 4px 10px rgba(178, 56, 92, 0.12),
-                inset 0 3px 6px rgba(255, 255, 255, 0.85),
-                inset 0 -3px 7px rgba(196, 68, 106, 0.25);
-        }
-        .glossy-install-pill::before {
-            content: "";
-            position: absolute;
-            top: 4px;
-            left: 16px;
-            right: 16px;
-            height: 40%;
-            border-radius: 999px;
-            background: linear-gradient(180deg, rgba(255, 255, 255, 0.65) 0%, rgba(255, 255, 255, 0.05) 100%);
-            pointer-events: none;
-        }
-
-        .app-squircle-icon {
-            background: linear-gradient(180deg, #FFFFFF 0%, #F4EFF1 100%);
-            box-shadow:
-                0 6px 14px rgba(130, 32, 62, 0.18),
-                inset 0 2px 3px rgba(255, 255, 255, 0.95),
-                inset 0 -2px 4px rgba(160, 110, 125, 0.2);
-            border: 1.5px solid rgba(255, 255, 255, 0.9);
-        }
-
-        .glossy-action-btn {
-            background: linear-gradient(180deg, #E32B5C 0%, #C81343 55%, #A60B34 100%);
-            box-shadow:
-                0 6px 14px rgba(166, 11, 52, 0.32),
-                inset 0 1.5px 2px rgba(255, 255, 255, 0.45);
-            border: 1px solid rgba(255, 255, 255, 0.35);
-            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, filter 0.2s ease;
-        }
-        .glossy-action-btn:hover {
-            transform: translateY(-1px) scale(1.03);
-            filter: brightness(1.06);
-        }
-        .glossy-action-btn:active {
-            transform: scale(0.95);
-        }
-
-        .open-app-mini-pill {
-            background: rgba(255, 255, 255, 0.86);
-            border: 1.5px solid rgba(212, 47, 88, 0.25);
-            box-shadow: 0 4px 12px rgba(158, 11, 61, 0.12);
-            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease;
-        }
-        .open-app-mini-pill:hover {
-            transform: translateY(-1px) scale(1.03);
-            background: #FFFFFF;
-        }
-        .open-app-mini-pill:active {
-            transform: scale(0.95);
-        }
-
-        @keyframes gentleSparkleFloat {
-            0%, 100% { transform: translateY(0px) rotate(0deg) scale(1); opacity: 0.75; }
-            50% { transform: translateY(-5px) rotate(12deg) scale(1.12); opacity: 1; }
-        }
-        .anim-sparkle-soft {
-            animation: gentleSparkleFloat 3.4s ease-in-out infinite;
-        }
-
         .cat-media-box img {
             max-width: 100%;
             max-height: 100%;
@@ -890,6 +808,23 @@
             transition: transform 0.22s ease-out;
         }
 
+
+        @keyframes returnArrowPulse {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            50% { transform: var(--arrow-shift, translateY(3px)) scale(1.06); }
+        }
+        .return-hub-arrow-btn {
+            animation: returnArrowPulse 2s ease-in-out infinite;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+        .return-hub-arrow-btn:hover {
+            animation: none;
+            transform: scale(1.08);
+        }
+        .return-hub-arrow-btn:active {
+            transform: scale(0.94);
+        }
     </style>
     <!-- Firebase SDK (App + Firestore) per sincronizzazione universale istantanea -->
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -1141,6 +1076,14 @@
                         </div>
                     </div>
 
+                    <!-- Freccia di ritorno verso l'hub dei pacchi (il quaderno è sopra, quindi si torna giù) -->
+                    <button type="button" data-return-hub aria-label="Torna ai pacchi regalo"
+                        style="--arrow-shift: translateY(4px);"
+                        class="return-hub-arrow-btn relative z-30 mt-2.5 flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-white/90 hover:bg-white text-[#9E0B3D] text-xs font-extrabold shadow-md border border-[#F3C5D5] transition cursor-pointer">
+                        <i class="fa-solid fa-arrow-down text-xs"></i>
+                        <span>Torna ai pacchi</span>
+                    </button>
+
                     <!-- Controlli sfogliamento pagine quaderno -->
                     <div class="relative z-20 w-full max-w-[375px] sm:max-w-[435px] flex items-center justify-between mt-2.5 px-2">
                         <button type="button" id="albumPrevPageBtn"
@@ -1339,6 +1282,14 @@
                 <!-- =============================================================== -->
                 <div id="giftPanelRight" class="spatial-panel panel-right song-collage-bg overflow-hidden">
                     
+                    <!-- Freccia di ritorno verso l'hub dei pacchi (la canzone è a destra, quindi si torna a sinistra) -->
+                    <button type="button" data-return-hub aria-label="Torna ai pacchi regalo"
+                        style="--arrow-shift: translateX(-4px);"
+                        class="return-hub-arrow-btn absolute top-3.5 left-3.5 z-40 flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/85 hover:bg-white text-[#9E0B3D] text-xs font-extrabold shadow-md border border-white/90 transition cursor-pointer">
+                        <i class="fa-solid fa-arrow-left text-xs"></i>
+                        <span>Pacchi</span>
+                    </button>
+
                     <button id="openSongEditBtn" type="button" title="Personalizza canzone, copertina e foto"
                         class="absolute top-3.5 right-3.5 z-40 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/80 hover:bg-white text-[#7A203E] text-[11px] font-extrabold shadow-sm border border-white/80 backdrop-blur-sm transition active:scale-95">
                         <i class="fa-solid fa-sliders text-[#C24B6E]"></i>
@@ -1567,6 +1518,14 @@
                         </g>
                     </svg>
 
+                    <!-- Freccia di ritorno verso l'hub dei pacchi (la lettera è sotto, quindi si torna su) -->
+                    <button type="button" data-return-hub aria-label="Torna ai pacchi regalo"
+                        style="--arrow-shift: translateY(-4px);"
+                        class="return-hub-arrow-btn absolute top-3.5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-white/90 hover:bg-white text-[#9E0B3D] text-xs font-extrabold shadow-md border border-[#F3C5D5] transition cursor-pointer">
+                        <i class="fa-solid fa-arrow-up text-xs"></i>
+                        <span>Torna ai pacchi</span>
+                    </button>
+
                     <!-- FASE 1: FOGLIO PIEGATO A PALLA AL CENTRO -->
                     <div id="paperBallStage" class="paper-ball-stage absolute inset-0 z-40 flex flex-col items-center justify-center px-6 text-center">
                         <button type="button" id="openCrumpledPaperBtn" aria-label="Apri il foglio piegato"
@@ -1709,75 +1668,11 @@
         <!-- ===================================================================== -->
         <!-- PAGINA 4: RICORDO SPECIALE DOPO AVER APERTO TUTTI I REGALI           -->
         <!-- ===================================================================== -->
-        <section id="screen4" class="book-page page-hidden final-page-bg flex flex-col items-center justify-center px-5 py-8 text-center overflow-hidden">
-            <!-- Decorazioni delicate sullo sfondo (stelline, cuoricini e sfumature) -->
-            <svg viewBox="0 0 400 760" preserveAspectRatio="xMidYMid slice" class="absolute inset-0 w-full h-full pointer-events-none z-0">
-                <circle cx="55" cy="110" r="78" fill="#F8BBD0" opacity="0.22"/>
-                <circle cx="345" cy="630" r="95" fill="#F48FB1" opacity="0.18"/>
-                <!-- Stelline e cuoricini decorativi -->
-                <g fill="#E26D93" opacity="0.55">
-                    <path d="M58 175 L60.5 181.5 L67 184 L60.5 186.5 L58 193 L55.5 186.5 L49 184 L55.5 181.5 Z"/>
-                    <path d="M338 215 L340 220 L345 222 L340 224 L338 229 L336 224 L331 222 L336 220 Z"/>
-                    <path d="M76 625 L78 630 L83 632 L78 634 L76 639 L74 634 L69 632 L74 630 Z"/>
-                    <path d="M322 575 C322 575 313 568 313 563 C313 560 315.5 558 318 558 C320 558 321.5 559.5 322 561 C322.5 559.5 324 558 326 558 C328.5 558 331 560 331 563 C331 568 322 575 322 575 Z"/>
-                    <path d="M88 265 C88 265 82 260 82 256.5 C82 254.5 83.8 253 85.5 253 C86.8 253 87.7 254 88 255 C88.3 254 89.2 253 90.5 253 C92.2 253 94 254.5 94 256.5 C94 260 88 265 88 265 Z"/>
-                </g>
-            </svg>
-
-            <div class="relative z-10 w-full max-w-[360px] sm:max-w-[395px] flex flex-col items-center justify-center">
-                <!-- Testo centrale ispirato alla foto -->
-                <h2 class="text-[1.35rem] sm:text-[1.58rem] font-extrabold text-[#2E2427] leading-[1.32] tracking-tight mb-7 px-1">
-                    siccome non voglio che questo sito vada nel dimenticatoio qua c'è una cosa che ci farà ricordare meglio.
-                </h2>
-
-                <!-- Pillola lucida rosa con icona cuore e pulsante Installa / Apri -->
-                <div class="glossy-install-pill w-full rounded-[28px] px-3.5 py-3 flex items-center justify-between gap-3">
-                    <!-- Icona app con cuore rosso -->
-                    <div class="app-squircle-icon w-14 h-14 sm:w-16 sm:h-16 rounded-[18px] flex items-center justify-center shrink-0">
-                        <svg viewBox="0 0 64 64" class="w-10 h-10 sm:w-11 sm:h-11 overflow-visible anim-heart">
-                            <defs>
-                                <radialGradient id="pillHeartGrad" cx="35%" cy="28%" r="70%">
-                                    <stop offset="0%" stop-color="#FF5C82"/>
-                                    <stop offset="55%" stop-color="#E11446"/>
-                                    <stop offset="100%" stop-color="#9E062B"/>
-                                </radialGradient>
-                            </defs>
-                            <path d="M32 54 C32 54 9 38.5 9 22.5 C9 14.5 15 9.5 21.5 9.5 C26.2 9.5 30 12.2 32 15.8 C34 12.2 37.8 9.5 42.5 9.5 C49 9.5 55 14.5 55 22.5 C55 38.5 32 54 32 54 Z"
-                                  fill="url(#pillHeartGrad)"/>
-                            <ellipse cx="21" cy="18" rx="4.5" ry="2.5" transform="rotate(-28 21 18)" fill="#FFFFFF" opacity="0.45"/>
-                        </svg>
-                    </div>
-
-                    <!-- Stato / etichetta sintetica -->
-                    <div class="flex-1 min-w-0 text-left">
-                        <div id="pwaStatusBadge" class="text-[11px] font-extrabold text-[#8E2446] leading-tight truncate">
-                            Salva sulla home
-                        </div>
-                        <div id="pwaStatusSub" class="text-[10px] font-bold text-[#7A3B50] leading-tight truncate mt-0.5">
-                            Un tocco e ce l'hai sempre qui
-                        </div>
-                    </div>
-
-                    <!-- Pulsante principale Installa (o Apri se già installata) -->
-                    <button type="button" id="pwaMainActionBtn"
-                        class="glossy-action-btn px-5 py-2.5 rounded-full text-white text-sm sm:text-[0.95rem] font-extrabold tracking-tight shrink-0 cursor-pointer">
-                        Installa
-                    </button>
-                </div>
-
-                <!-- Tastino dedicato per aprire l'app se è già installata -->
-                <div id="pwaAlreadyInstalledRow" class="mt-3.5 flex flex-col items-center gap-1.5">
-                    <button type="button" id="pwaOpenAppMiniBtn"
-                        class="open-app-mini-pill inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-extrabold text-[#9E0B3D] cursor-pointer">
-                        <i class="fa-solid fa-arrow-up-right-from-square text-[11px]"></i>
-                        <span id="pwaOpenAppMiniLabel">Già installata? Apri l'app</span>
-                    </button>
-                </div>
-
-                <!-- Guida rapida visiva per iOS / Android se il browser non apre il prompt automatico -->
-                <div id="pwaManualGuideBox" class="hidden mt-3.5 w-full rounded-2xl bg-white/85 border border-[#F3C5D5] px-3.5 py-2.5 text-[11px] font-bold text-[#6E1E3B] shadow-sm">
-                    <span id="pwaManualGuideText"></span>
-                </div>
+        <section id="screen4" class="book-page page-hidden flex flex-col items-center justify-center px-6 py-8 text-center">
+            <div class="w-full max-w-[380px] sm:max-w-[430px] flex flex-col items-center justify-center">
+                <p class="text-[1.2rem] sm:text-[1.45rem] font-extrabold text-[#6E1E3B] leading-snug tracking-tight">
+                    siccome non voglio che questo sito vada nel dimenticatoio qua cè una cosa che ci farà ridordare meglio. dopo ti dico cosa voglio mettere la
+                </p>
             </div>
         </section>
 
@@ -2425,7 +2320,10 @@
         }
 
         document.querySelectorAll('[data-return-hub]').forEach(btn => {
-            btn.addEventListener('click', () => {
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                triggerHapticFeedback('light');
                 panSpatialCamera('hub');
             });
         });
@@ -5036,167 +4934,6 @@
             bindParallax(panelRight);
             bindParallax(panelBottom);
         })();
-
-        // =====================================================================
-        // PWA INSTALLER & INSTALLED-APP DETECTOR (PAGINA 4)
-        // =====================================================================
-        (function initPwaSmartInstaller() {
-            const mainBtn = document.getElementById('pwaMainActionBtn');
-            const openMiniBtn = document.getElementById('pwaOpenAppMiniBtn');
-            const openMiniLabel = document.getElementById('pwaOpenAppMiniLabel');
-            const statusBadge = document.getElementById('pwaStatusBadge');
-            const statusSub = document.getElementById('pwaStatusSub');
-            const guideBox = document.getElementById('pwaManualGuideBox');
-            const guideText = document.getElementById('pwaManualGuideText');
-
-            if (!mainBtn || !openMiniBtn) return;
-
-            let deferredInstallPrompt = null;
-            const INSTALLED_FLAG_KEY = 'loveGiftPwaInstalledFlag_v1';
-
-            const ua = navigator.userAgent || '';
-            const isIOS = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
-            const isAndroid = /Android/i.test(ua);
-
-            function isRunningAsStandalone() {
-                return (
-                    window.matchMedia('(display-mode: standalone)').matches ||
-                    window.matchMedia('(display-mode: fullscreen)').matches ||
-                    window.matchMedia('(display-mode: minimal-ui)').matches ||
-                    window.navigator.standalone === true
-                );
-            }
-
-            function markInstalledLocally() {
-                try { localStorage.setItem(INSTALLED_FLAG_KEY, '1'); } catch (e) {}
-            }
-
-            async function detectIfAlreadyInstalled() {
-                if (isRunningAsStandalone()) return true;
-                try {
-                    if (typeof navigator.getInstalledRelatedApps === 'function') {
-                        const apps = await navigator.getInstalledRelatedApps();
-                        if (Array.isArray(apps) && apps.length > 0) return true;
-                    }
-                } catch (e) {}
-                try {
-                    if (localStorage.getItem(INSTALLED_FLAG_KEY) === '1') return true;
-                } catch (e) {}
-                return false;
-            }
-
-            function getAppLaunchUrl() {
-                const base = window.location.href.split('#')[0];
-                const sep = base.includes('?') ? '&' : '?';
-                return `${base}${sep}app=1#open-app`;
-            }
-
-            function launchInstalledApp() {
-                triggerHapticFeedback('gift');
-                if (isRunningAsStandalone()) {
-                    showBookPageImmediately(1);
-                    showToast("Sei già nell'app!");
-                    return;
-                }
-                const targetUrl = getAppLaunchUrl();
-                if (isAndroid) {
-                    const cleanUrl = targetUrl.replace(/^https?:\/\//i, '');
-                    window.location.href = `intent://${cleanUrl}#Intent;scheme=https;action=android.intent.action.VIEW;end`;
-                    setTimeout(() => {
-                        window.location.href = targetUrl;
-                    }, 350);
-                } else {
-                    window.location.href = targetUrl;
-                }
-            }
-
-            async function refreshPwaUi() {
-                const standalone = isRunningAsStandalone();
-                const alreadyInstalled = await detectIfAlreadyInstalled();
-
-                if (standalone) {
-                    statusBadge.textContent = "App aperta ✓";
-                    statusSub.textContent = "È già installata sul telefono";
-                    mainBtn.textContent = "Apri";
-                    openMiniLabel.textContent = "Torna all'inizio";
-                    if (guideBox) guideBox.classList.add('hidden');
-                    return;
-                }
-
-                if (alreadyInstalled) {
-                    statusBadge.textContent = "App già installata ✓";
-                    statusSub.textContent = "Puoi aprirla subito da qui";
-                    mainBtn.textContent = "Apri";
-                    openMiniLabel.textContent = "Apri l'app installata";
-                } else {
-                    statusBadge.textContent = "Installa l'app";
-                    statusSub.textContent = "Senza cercare nei tre puntini";
-                    mainBtn.textContent = "Installa";
-                    openMiniLabel.textContent = "Già installata? Apri l'app";
-                }
-            }
-
-            window.addEventListener('beforeinstallprompt', (e) => {
-                e.preventDefault();
-                deferredInstallPrompt = e;
-                refreshPwaUi();
-            });
-
-            window.addEventListener('appinstalled', () => {
-                deferredInstallPrompt = null;
-                markInstalledLocally();
-                refreshPwaUi();
-                spawnHeartBurst(16);
-                showToast("App installata sulla home!");
-            });
-
-            mainBtn.addEventListener('click', async () => {
-                triggerHapticFeedback('gift');
-                const alreadyInstalled = await detectIfAlreadyInstalled();
-
-                if (isRunningAsStandalone() || alreadyInstalled) {
-                    launchInstalledApp();
-                    return;
-                }
-
-                if (deferredInstallPrompt) {
-                    deferredInstallPrompt.prompt();
-                    const choiceResult = await deferredInstallPrompt.userChoice;
-                    if (choiceResult && choiceResult.outcome === 'accepted') {
-                        markInstalledLocally();
-                        deferredInstallPrompt = null;
-                        refreshPwaUi();
-                        showToast("Installazione avviata!");
-                    } else {
-                        showToast("Puoi installarla quando vuoi!");
-                    }
-                    return;
-                }
-
-                if (guideBox && guideText) {
-                    guideBox.classList.remove('hidden');
-                    if (isIOS) {
-                        guideText.innerHTML = 'Su iPhone/Safari tocca <i class="fa-solid fa-arrow-up-from-bracket text-[#9E0B3D]"></i> <strong>Condividi</strong> → <strong>Aggiungi a Home</strong>.';
-                    } else if (isAndroid) {
-                        guideText.innerHTML = 'Tocca il menu in alto → <strong>Installa app</strong> oppure <strong>Aggiungi a schermata Home</strong>.';
-                    } else {
-                        guideText.innerHTML = 'Usa l\'icona di installazione nella barra del browser per aggiungerla al dispositivo.';
-                    }
-                }
-            });
-
-            openMiniBtn.addEventListener('click', () => {
-                launchInstalledApp();
-            });
-
-            if (window.location.hash === '#open-app' || new URLSearchParams(window.location.search).get('app') === '1') {
-                markInstalledLocally();
-                setTimeout(() => showBookPageImmediately(1), 80);
-            }
-
-            refreshPwaUi();
-        })();
-
     </script>
 </body>
 </html>
