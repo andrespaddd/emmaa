@@ -12,6 +12,10 @@
     <meta name="apple-mobile-web-app-title" content="Love Me">
     <link rel="apple-touch-icon" href="./icon-192.png">
 
+    <!-- Firebase compat SDK per sincronizzazione Party in tempo reale -->
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
     <style>
         :root {
             --bg-pink: #FDF0F2;
@@ -122,7 +126,6 @@
             height: 100%;
             overflow-y: auto;
             scrollbar-width: none;
-            /* Spazio extra in fondo per evitare che la sezione Sì o No venga coperta dalla dock */
             padding: calc(1.35rem + env(safe-area-inset-top, 0px)) 1.25rem calc(11.5rem + env(safe-area-inset-bottom, 0px));
             display: flex;
             flex-direction: column;
@@ -154,7 +157,7 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 0.45rem;
+            gap: 0.5rem;
         }
 
         .play-title {
@@ -173,62 +176,378 @@
             color: var(--ink-soft);
         }
 
-        .header-micro-toggles {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.34rem;
-            flex-shrink: 0;
-        }
-
-        .turn-tiny-toggle {
+        /* Tasto Party principale nell'header */
+        .party-header-btn {
             flex-shrink: 0;
             display: inline-flex;
             align-items: center;
-            gap: 0.32rem;
-            padding: 0.28rem 0.52rem;
+            gap: 0.38rem;
+            padding: 0.44rem 0.86rem;
             border-radius: 999px;
-            border: 1px solid rgba(255, 255, 255, 0.85);
-            background: rgba(255, 255, 255, 0.45);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
-            color: var(--ink-soft);
+            border: 1.5px solid rgba(255, 255, 255, 0.92);
+            background: linear-gradient(
+                180deg,
+                rgba(255, 255, 255, 0.88) 0%,
+                color-mix(in srgb, var(--primary-color) 36%, rgba(255, 255, 255, 0.65)) 100%
+            );
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            color: var(--ink-color);
             font-family: inherit;
-            font-size: 0.66rem;
+            font-size: 0.78rem;
             font-weight: 800;
             letter-spacing: 0.01em;
             cursor: pointer;
-            transition: all 0.22s ease;
-            box-shadow: 0 3px 10px color-mix(in srgb, var(--secondary-color) 10%, transparent);
+            box-shadow:
+                0 6px 16px color-mix(in srgb, var(--secondary-color) 18%, transparent),
+                inset 0 1.5px 2px rgba(255, 255, 255, 0.98);
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.22s ease;
         }
 
-        .turn-tiny-toggle:active {
+        .party-header-btn:active {
             transform: scale(0.93);
         }
 
-        .turn-tiny-dot {
-            width: 7px;
-            height: 7px;
-            border-radius: 50%;
-            background: currentColor;
-            opacity: 0.45;
-            transition: all 0.22s ease;
-        }
-
-        .turn-tiny-toggle.is-enabled {
+        .party-header-btn.is-join {
             background: linear-gradient(
-                180deg,
-                rgba(255, 255, 255, 0.92) 0%,
-                color-mix(in srgb, var(--primary-color) 42%, rgba(255, 255, 255, 0.72)) 100%
+                145deg,
+                color-mix(in srgb, var(--primary-color) 75%, #FFFFFF) 0%,
+                var(--secondary-color) 100%
             );
-            color: var(--ink-color);
-            border-color: rgba(255, 255, 255, 1);
-            box-shadow: 0 4px 12px color-mix(in srgb, var(--secondary-color) 20%, transparent);
+            color: #FFFFFF;
+            animation: partyPulse 2.1s infinite ease-in-out;
         }
 
-        .turn-tiny-toggle.is-enabled .turn-tiny-dot {
+        .party-header-btn.is-live {
+            background: linear-gradient(
+                145deg,
+                color-mix(in srgb, var(--primary-color) 75%, #FFFFFF) 0%,
+                var(--secondary-color) 100%
+            );
+            color: #FFFFFF;
+        }
+
+        @keyframes partyPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.04); }
+        }
+
+        .party-live-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
             background: var(--secondary-color);
-            opacity: 1;
-            box-shadow: 0 0 6px var(--secondary-color);
+            box-shadow: 0 0 8px var(--secondary-color);
+        }
+
+        .party-header-btn.is-join .party-live-dot,
+        .party-header-btn.is-live .party-live-dot {
+            background: #FFFFFF;
+            box-shadow: 0 0 8px rgba(255, 255, 255, 0.95);
+        }
+
+        /* =========================================================
+           VIGNETTA PARTY (Attesa, Gioco Simultaneo, Confronto Risposte)
+           ========================================================= */
+        .party-vignette-wrap {
+            width: 100%;
+            margin-bottom: 1.15rem;
+            display: none;
+        }
+
+        .party-vignette-wrap.is-open {
+            display: block;
+            animation: cardPopIn 0.38s cubic-bezier(0.22, 1.25, 0.36, 1) forwards;
+        }
+
+        .party-vignette-card {
+            position: relative;
+            width: 100%;
+            padding: 1.3rem 1.25rem 1.2rem;
+            border-radius: 26px;
+            display: flex;
+            flex-direction: column;
+            gap: 0.82rem;
+            border: 1.5px solid rgba(255, 255, 255, 0.96);
+        }
+
+        .party-top-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+
+        .party-badge-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.36rem;
+            padding: 0.28rem 0.72rem;
+            border-radius: 999px;
+            font-size: 0.74rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.02em;
+            background: linear-gradient(
+                145deg,
+                color-mix(in srgb, var(--primary-color) 72%, #FFFFFF) 0%,
+                var(--secondary-color) 100%
+            );
+            color: #FFFFFF;
+            box-shadow: 0 4px 12px color-mix(in srgb, var(--secondary-color) 24%, transparent);
+        }
+
+        .party-stop-btn {
+            border: 1px solid rgba(255, 255, 255, 0.88);
+            background: color-mix(in srgb, var(--secondary-color) 22%, rgba(255, 255, 255, 0.62));
+            color: var(--ink-color);
+            font-family: inherit;
+            font-size: 0.72rem;
+            font-weight: 800;
+            padding: 0.3rem 0.68rem;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: transform 0.18s ease, background 0.2s ease;
+        }
+
+        .party-stop-btn:active {
+            transform: scale(0.92);
+        }
+
+        .party-waiting-box {
+            padding: 1.15rem 0.95rem;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.48);
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .party-spinner-dots {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 0.2rem;
+        }
+
+        .party-spinner-dots span {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: var(--secondary-color);
+            animation: dotBounce 1.2s infinite ease-in-out;
+        }
+
+        .party-spinner-dots span:nth-child(2) { animation-delay: 0.2s; }
+        .party-spinner-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes dotBounce {
+            0%, 80%, 100% { transform: scale(0.65); opacity: 0.45; }
+            40% { transform: scale(1.15); opacity: 1; }
+        }
+
+        .party-waiting-title {
+            font-size: 1.05rem;
+            font-weight: 800;
+            color: var(--ink-color);
+        }
+
+        .party-waiting-sub {
+            font-size: 0.84rem;
+            font-weight: 600;
+            line-height: 1.38;
+            color: var(--ink-soft);
+        }
+
+        .party-mode-chip-label {
+            display: inline-flex;
+            align-self: flex-start;
+            padding: 0.22rem 0.62rem;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.02em;
+            background: rgba(255, 255, 255, 0.65);
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            color: var(--ink-color);
+        }
+
+        .party-question-text {
+            font-size: 1.18rem;
+            font-weight: 800;
+            line-height: 1.38;
+            letter-spacing: -0.015em;
+            color: var(--ink-color);
+        }
+
+        .party-secret-hint {
+            font-size: 0.76rem;
+            font-weight: 700;
+            color: var(--ink-soft);
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+
+        .party-open-answer-box {
+            display: flex;
+            flex-direction: column;
+            gap: 0.45rem;
+        }
+
+        .party-textarea {
+            width: 100%;
+            min-height: 76px;
+            resize: none;
+            padding: 0.72rem 0.85rem;
+            border-radius: 16px;
+            border: 1.5px solid rgba(255, 255, 255, 0.92);
+            background: rgba(255, 255, 255, 0.68);
+            color: var(--ink-color);
+            font-family: inherit;
+            font-size: 0.92rem;
+            font-weight: 600;
+            line-height: 1.38;
+            outline: none;
+            user-select: text;
+            -webkit-user-select: text;
+            transition: border-color 0.2s ease, background 0.2s ease;
+        }
+
+        .party-textarea::placeholder {
+            color: var(--ink-soft);
+            opacity: 0.75;
+        }
+
+        .party-textarea:focus {
+            background: rgba(255, 255, 255, 0.92);
+            border-color: var(--secondary-color);
+        }
+
+        .party-textarea:disabled {
+            opacity: 0.75;
+            background: rgba(255, 255, 255, 0.42);
+        }
+
+        .party-confirm-text-btn {
+            align-self: flex-end;
+            border: 1px solid rgba(255, 255, 255, 0.92);
+            background: rgba(255, 255, 255, 0.75);
+            color: var(--ink-color);
+            font-family: inherit;
+            font-size: 0.78rem;
+            font-weight: 800;
+            padding: 0.38rem 0.82rem;
+            border-radius: 999px;
+            cursor: pointer;
+        }
+
+        .party-confirm-text-btn:active {
+            transform: scale(0.94);
+        }
+
+        /* Box confronto risposte quando entrambi hanno risposto */
+        .party-reveal-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.55rem;
+            margin-top: 0.15rem;
+        }
+
+        .party-reveal-card {
+            padding: 0.72rem 0.78rem;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.62);
+            border: 1.5px solid rgba(255, 255, 255, 0.92);
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
+        }
+
+        .party-reveal-player {
+            font-size: 0.72rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.02em;
+            color: var(--ink-soft);
+        }
+
+        .party-reveal-value {
+            font-size: 0.92rem;
+            font-weight: 800;
+            line-height: 1.32;
+            color: var(--ink-color);
+            word-break: break-word;
+        }
+
+        .party-status-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.45rem;
+            padding: 0.48rem 0.72rem;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.45);
+            border: 1px solid rgba(255, 255, 255, 0.82);
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--ink-soft);
+        }
+
+        .party-next-controls {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.55rem;
+            margin-top: 0.1rem;
+        }
+
+        .party-next-btn {
+            flex: 1;
+            border: 1.5px solid rgba(255, 255, 255, 0.95);
+            background: linear-gradient(
+                145deg,
+                color-mix(in srgb, var(--primary-color) 75%, #FFFFFF) 0%,
+                var(--secondary-color) 100%
+            );
+            color: #FFFFFF;
+            font-family: inherit;
+            font-size: 0.92rem;
+            font-weight: 800;
+            padding: 0.72rem 1rem;
+            border-radius: 18px;
+            cursor: pointer;
+            box-shadow: 0 8px 20px color-mix(in srgb, var(--secondary-color) 24%, transparent);
+            transition: transform 0.2s ease, opacity 0.2s ease;
+        }
+
+        .party-next-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .party-next-btn:not(:disabled):active {
+            transform: scale(0.95);
+        }
+
+        .party-undo-next-btn {
+            border: 1.5px solid rgba(255, 255, 255, 0.92);
+            background: rgba(255, 255, 255, 0.78);
+            color: var(--ink-color);
+            font-family: inherit;
+            font-size: 0.82rem;
+            font-weight: 800;
+            padding: 0.72rem 0.88rem;
+            border-radius: 18px;
+            cursor: pointer;
+        }
+
+        .party-undo-next-btn:active {
+            transform: scale(0.94);
         }
 
         /* Segmented Control All / Answered */
@@ -566,13 +885,6 @@
             gap: 0.5rem;
         }
 
-        .vignette-tags-group {
-            display: flex;
-            align-items: center;
-            gap: 0.4rem;
-            flex-wrap: wrap;
-        }
-
         .vignette-tag {
             display: inline-flex;
             align-items: center;
@@ -588,23 +900,6 @@
             border: 1px solid rgba(255, 255, 255, 0.8);
         }
 
-        .vignette-turn-pill {
-            display: none;
-            align-items: center;
-            gap: 0.3rem;
-            padding: 0.26rem 0.68rem;
-            border-radius: 999px;
-            font-size: 0.74rem;
-            font-weight: 800;
-            background: color-mix(in srgb, var(--secondary-color) 28%, rgba(255, 255, 255, 0.82));
-            color: var(--ink-color);
-            border: 1px solid rgba(255, 255, 255, 0.9);
-        }
-
-        .vignette-turn-pill.is-visible {
-            display: inline-flex;
-        }
-
         .vignette-hint {
             font-size: 0.78rem;
             font-weight: 600;
@@ -617,77 +912,6 @@
             line-height: 1.42;
             letter-spacing: -0.015em;
             color: var(--ink-color);
-        }
-
-        /* Barra Botta & Risposta (Timer 15s) */
-        .rapid-timer-box {
-            display: none;
-            flex-direction: column;
-            gap: 0.42rem;
-            padding: 0.62rem 0.75rem;
-            border-radius: 16px;
-            background: rgba(255, 255, 255, 0.46);
-            border: 1px solid rgba(255, 255, 255, 0.82);
-        }
-
-        .rapid-timer-box.is-visible {
-            display: flex;
-        }
-
-        .rapid-timer-top {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 0.5rem;
-            font-size: 0.76rem;
-            font-weight: 800;
-            color: var(--ink-color);
-        }
-
-        .rapid-timer-controls {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.38rem;
-        }
-
-        .rapid-mini-btn {
-            border: 1px solid rgba(255, 255, 255, 0.9);
-            background: rgba(255, 255, 255, 0.7);
-            color: var(--ink-color);
-            font-family: inherit;
-            font-size: 0.68rem;
-            font-weight: 800;
-            padding: 0.2rem 0.52rem;
-            border-radius: 999px;
-            cursor: pointer;
-        }
-
-        .rapid-mini-btn:active {
-            transform: scale(0.92);
-        }
-
-        .rapid-progress-track {
-            width: 100%;
-            height: 7px;
-            border-radius: 999px;
-            background: color-mix(in srgb, var(--secondary-color) 16%, rgba(255, 255, 255, 0.6));
-            overflow: hidden;
-        }
-
-        .rapid-progress-fill {
-            height: 100%;
-            width: 100%;
-            border-radius: 999px;
-            background: linear-gradient(
-                90deg,
-                var(--primary-color) 0%,
-                var(--secondary-color) 100%
-            );
-            transition: width 0.1s linear;
-        }
-
-        .rapid-progress-fill.is-urgent {
-            background: var(--accent-crimson);
         }
 
         .vignette-footer-note {
@@ -1172,7 +1396,7 @@
             background: color-mix(in srgb, var(--secondary-color) 22%, rgba(255, 255, 255, 0.55));
         }
 
-        /* Modale per riguardare una carta e aggiungere nota personale */
+        /* Modale Generica (Riguarda carta + Conferma chiusura Party) */
         .review-modal-backdrop {
             position: fixed;
             inset: 0;
@@ -1453,19 +1677,87 @@
                 <header class="play-header">
                     <div class="play-title-row">
                         <h1 class="play-title">Play together</h1>
-                        <div class="header-micro-toggles">
-                            <button type="button" id="turnToggleBtn" class="turn-tiny-toggle" aria-pressed="false" title="Attiva o disattiva chi inizia a parlare">
-                                <span class="turn-tiny-dot"></span>
-                                <span>Turno</span>
-                            </button>
-                            <button type="button" id="rapidToggleBtn" class="turn-tiny-toggle" aria-pressed="false" title="Modalità Botta e Risposta: 15 secondi per rispondere">
-                                <span class="turn-tiny-dot"></span>
-                                <span>15s</span>
-                            </button>
-                        </div>
+                        <button type="button" id="partyHeaderBtn" class="party-header-btn" aria-label="Gestisci Party">
+                            <span class="party-live-dot"></span>
+                            <span id="partyHeaderBtnLabel">Crea Party</span>
+                        </button>
                     </div>
                     <p id="playSubtitle" class="play-subtitle">Andrea &amp; Emma · Answer, compare, and discuss</p>
                 </header>
+
+                <!-- =========================================================
+                     VIGNETTA PARTY LIVE (Sincronizzata tra Andrea ed Emma)
+                     ========================================================= -->
+                <div id="partyVignetteWrap" class="party-vignette-wrap" aria-live="polite">
+                    <article class="party-vignette-card liquid-glass-surface">
+                        <div class="party-top-bar">
+                            <span id="partyTopBadge" class="party-badge-pill">Party Live</span>
+                            <button type="button" id="partyStopBtn" class="party-stop-btn" style="display:none;">Ferma Party</button>
+                        </div>
+
+                        <!-- STATO 1: ATTESA CHE L'ALTRO SI AGGIUNGA -->
+                        <div id="partyWaitingState" class="party-waiting-box" style="display:none;">
+                            <div class="party-spinner-dots" aria-hidden="true">
+                                <span></span><span></span><span></span>
+                            </div>
+                            <p id="partyWaitingTitle" class="party-waiting-title">In attesa dell'altra persona...</p>
+                            <p id="partyWaitingSub" class="party-waiting-sub">Appena apre la sezione Carte vedrà il tasto “Aggiungiti al Party” e partirete insieme nello stesso istante.</p>
+                        </div>
+
+                        <!-- STATO 2: PARTITA IN CORSO SIMULTANEA -->
+                        <div id="partyActiveGameState" style="display:none; flex-direction:column; gap:0.78rem;">
+                            <div class="vignette-top-row">
+                                <span id="partyCardModeLabel" class="party-mode-chip-label">Domanda</span>
+                                <span id="partyCardIndexLabel" class="vignette-hint">Carta #1</span>
+                            </div>
+
+                            <p id="partyCardQuestionText" class="party-question-text"></p>
+                            <p id="partySecretHint" class="party-secret-hint">🔒 Risposta segreta finché non rispondete entrambi</p>
+
+                            <!-- Scelta 1: Chi tra noi due? (Andrea / Emma) -->
+                            <div id="partyMltChoices" class="mlt-vote-grid" style="display:none;">
+                                <button type="button" id="partyChoiceAndrea" class="mlt-vote-btn">È Andrea</button>
+                                <button type="button" id="partyChoiceEmma" class="mlt-vote-btn">È Emma</button>
+                            </div>
+
+                            <!-- Scelta 2: Sì o No? -->
+                            <div id="partyYnChoices" class="tf-options-grid" style="display:none;">
+                                <button type="button" id="partyChoiceSi" class="tf-choice-btn">✓ Sì</button>
+                                <button type="button" id="partyChoiceNo" class="tf-choice-btn">✕ No</button>
+                            </div>
+
+                            <!-- Scelta 3: Domanda aperta (scrivi risposta personale) -->
+                            <div id="partyOpenChoiceBox" class="party-open-answer-box" style="display:none;">
+                                <textarea id="partyOpenInput" class="party-textarea" placeholder="Scrivi qui la tua risposta segreta..."></textarea>
+                                <button type="button" id="partyConfirmOpenBtn" class="party-confirm-text-btn">Conferma risposta ✓</button>
+                            </div>
+
+                            <!-- Confronto finale quando entrambi hanno risposto -->
+                            <div id="partyRevealGrid" class="party-reveal-grid" style="display:none;">
+                                <div class="party-reveal-card">
+                                    <span class="party-reveal-player">Andrea</span>
+                                    <span id="partyRevealAndrea" class="party-reveal-value">—</span>
+                                </div>
+                                <div class="party-reveal-card">
+                                    <span class="party-reveal-player">Emma</span>
+                                    <span id="partyRevealEmma" class="party-reveal-value">—</span>
+                                </div>
+                            </div>
+
+                            <!-- Stato avanzamento Next -->
+                            <div class="party-status-row">
+                                <span id="partyPartnerStatusText">Rispondi per sbloccare il confronto</span>
+                                <span id="partyNextCounterText">Next: 0/2</span>
+                            </div>
+
+                            <!-- Pulsanti Next e Torna indietro se premuto per sbaglio -->
+                            <div class="party-next-controls">
+                                <button type="button" id="partyNextBtn" class="party-next-btn" disabled>Next ➔</button>
+                                <button type="button" id="partyUndoNextBtn" class="party-undo-next-btn" style="display:none;">Indietro ↺</button>
+                            </div>
+                        </div>
+                    </article>
+                </div>
 
                 <!-- Segmented Control principale: All / Answered -->
                 <div class="segmented-bar" role="tablist" aria-label="Vista carte">
@@ -1512,26 +1804,10 @@
                         <div id="questionVignetteWrap" class="question-vignette-wrap" aria-live="polite">
                             <article class="question-vignette liquid-glass-surface">
                                 <div class="vignette-top-row">
-                                    <div class="vignette-tags-group">
-                                        <span id="vignetteCategory" class="vignette-tag">Domanda</span>
-                                        <span id="vignetteTurnPill" class="vignette-turn-pill"></span>
-                                    </div>
+                                    <span id="vignetteCategory" class="vignette-tag">Domanda</span>
                                     <span id="vignetteNumber" class="vignette-hint">#1</span>
                                 </div>
                                 <p id="vignetteQuestionText" class="vignette-question-text"></p>
-
-                                <!-- Barra Botta & Risposta 15s -->
-                                <div id="rapidTimerBox" class="rapid-timer-box">
-                                    <div class="rapid-timer-top">
-                                        <span id="rapidTimerLabel">Botta &amp; Risposta · 15.0s</span>
-                                        <div class="rapid-timer-controls">
-                                            <button type="button" id="rapidNextTurnBtn" class="rapid-mini-btn">Passa turno ↻</button>
-                                        </div>
-                                    </div>
-                                    <div class="rapid-progress-track">
-                                        <div id="rapidProgressFill" class="rapid-progress-fill"></div>
-                                    </div>
-                                </div>
 
                                 <div class="vignette-footer-note">
                                     <span>Parlatene insieme dal vivo</span>
@@ -1628,10 +1904,7 @@
                         <div id="tfVignetteWrap" class="question-vignette-wrap" aria-live="polite">
                             <article class="question-vignette liquid-glass-surface">
                                 <div class="vignette-top-row">
-                                    <div class="vignette-tags-group">
-                                        <span class="vignette-tag">Sì o No</span>
-                                        <span id="tfTurnPill" class="vignette-turn-pill"></span>
-                                    </div>
+                                    <span class="vignette-tag">Sì o No</span>
                                     <span id="tfCardCount" class="vignette-hint">#1</span>
                                 </div>
                                 <p id="tfQuestionText" class="vignette-question-text"></p>
@@ -1707,6 +1980,21 @@
         </div>
     </div>
 
+    <!-- Modale Avviso Conferma Chiusura Party (solo creatore) -->
+    <div id="stopPartyModalBackdrop" class="review-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="stopPartyTitle">
+        <div class="review-modal-card liquid-glass-surface">
+            <div class="vignette-top-row">
+                <span class="vignette-tag">Attenzione</span>
+            </div>
+            <p id="stopPartyTitle" class="vignette-question-text">Vuoi davvero fermare il Party?</p>
+            <p class="play-subtitle" style="font-size:0.9rem;">La sessione in corso verrà chiusa per entrambi e tornerete alla modalità normale.</p>
+            <div class="review-modal-footer" style="justify-content:flex-end;">
+                <button type="button" id="cancelStopPartyBtn" class="review-modal-close">Continua a giocare</button>
+                <button type="button" id="confirmStopPartyBtn" class="review-modal-save">Sì, ferma Party</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Menù in basso Liquid Glass -->
     <div class="liquid-dock-container">
         <nav class="liquid-dock-bar" role="tablist" aria-label="Menù principale">
@@ -1747,14 +2035,22 @@
             secondaryColor: 'loveApp_secondaryColor_v1',
             inkMode: 'loveApp_inkMode_v1',
             answeredCards: 'loveApp_answeredCards_v1',
-            turnMode: 'loveApp_turnMode_v1',
-            rapidMode: 'loveApp_rapidMode_v1',
-            mltScores: 'loveApp_mltScores_v1'
+            mltScores: 'loveApp_mltScores_v1',
+            partyState: 'loveApp_carteParty_v1'
         };
 
         const PAGE_ROUTES = ['app.html', 'carteapp.html', 'cuoreapp.html', 'giochiapp.html'];
-        const RAPID_DURATION_MS = 15000;
-        const PLAYERS = ['Andrea', 'Emma'];
+
+        // Identifica chi sta usando questo telefono (Andrea o Emma)
+        function getCurrentPlayerKey() {
+            const raw = (localStorage.getItem(STORAGE_KEYS.selectedUser) || '').toLowerCase();
+            if (raw.includes('emma') || raw === '2' || raw === 'p2') return 'emma';
+            return 'andrea';
+        }
+
+        function getPlayerDisplayName(key) {
+            return key === 'emma' ? 'Emma' : 'Andrea';
+        }
 
         // =========================================================
         // MAZZO 1: DOMANDE (Curate + Generative)
@@ -1940,7 +2236,7 @@
         };
 
         // =========================================================
-        // MAZZO 3: SÌ O NO? (Domande dirette a risposta chiusa Sì / No)
+        // MAZZO 3: SÌ O NO?
         // =========================================================
         const YES_NO_CARDS = [
             'Ti sei innamorato/a di me molto prima di dirmelo ad alta voce?',
@@ -1983,28 +2279,141 @@
         let currentMltCardId = null;
         let currentTfCardId = null;
         let savedFilterMode = 'all';
-        let turnModeEnabled = localStorage.getItem(STORAGE_KEYS.turnMode) === 'true';
-        let rapidModeEnabled = localStorage.getItem(STORAGE_KEYS.rapidMode) === 'true';
-        let currentTurnIndex = 0;
 
-        // Stato timer Botta & Risposta
-        let rapidInterval = null;
-        let rapidDeadline = 0;
-        let rapidRound = 1;
-
-        // Stato doppia conferma svuota cronologia
         let clearConfirmArmed = false;
         let clearConfirmResetTimer = null;
 
-        // Stato Chi tra noi due (supporta cambio voto e annullamento)
         let mltScores = loadMltScores();
-        let mltCurrentVote = 0; // 0 = nessun voto, 1 = Andrea, 2 = Emma
+        let mltCurrentVote = 0;
 
+        // =========================================================
+        // STATO PARTY REAL-TIME (Sincronizzato con Firestore + Fallback Locale)
+        // =========================================================
+        let partyDocRef = null;
+        let currentPartyState = null;
+
+        function initFirebasePartySync() {
+            try {
+                const firebaseConfig = {
+                    apiKey: "AIzaSyLoveAppPlaceholderKey",
+                    authDomain: "loveme-couple-app.firebaseapp.com",
+                    projectId: "loveme-couple-app"
+                };
+                if (!firebase.apps.length) {
+                    firebase.initializeApp(firebaseConfig);
+                }
+                const db = firebase.firestore();
+                partyDocRef = db.collection('couple_rooms').doc('andrea_emma_carte_party');
+                partyDocRef.onSnapshot((snap) => {
+                    if (snap.exists) {
+                        const remoteData = snap.data();
+                        currentPartyState = remoteData;
+                        try {
+                            localStorage.setItem(STORAGE_KEYS.partyState, JSON.stringify(remoteData));
+                        } catch (e) {}
+                        renderPartyUI();
+                    }
+                }, () => {
+                    partyDocRef = null;
+                });
+            } catch (e) {
+                partyDocRef = null;
+            }
+
+            try {
+                const localRaw = localStorage.getItem(STORAGE_KEYS.partyState);
+                if (localRaw) {
+                    currentPartyState = JSON.parse(localRaw);
+                }
+            } catch (e) {}
+        }
+
+        function savePartyState(newState) {
+            currentPartyState = newState;
+            try {
+                localStorage.setItem(STORAGE_KEYS.partyState, JSON.stringify(newState));
+            } catch (e) {}
+            renderPartyUI();
+            if (partyDocRef) {
+                partyDocRef.set(newState, { merge: false }).catch(() => {});
+            }
+        }
+
+        function buildRandomPartyCard(indexNumber, usedTexts = []) {
+            const usedSet = new Set(usedTexts);
+            const modes = ['domande', 'chitranoi', 'siono'];
+            const chosenMode = modes[(indexNumber - 1) % modes.length];
+
+            if (chosenMode === 'chitranoi') {
+                const text = pickFreshMltCard(usedSet);
+                return {
+                    index: indexNumber,
+                    mode: 'chitranoi',
+                    modeLabel: 'Chi tra noi due?',
+                    question: text
+                };
+            } else if (chosenMode === 'siono') {
+                const text = pickFreshYnCard(usedSet);
+                return {
+                    index: indexNumber,
+                    mode: 'siono',
+                    modeLabel: 'Sì o No?',
+                    question: text
+                };
+            } else {
+                const picked = pickNeverRepeatedQuestion('tutte', usedSet);
+                return {
+                    index: indexNumber,
+                    mode: 'domande',
+                    modeLabel: `Domanda · ${picked.cat}`,
+                    question: picked.q
+                };
+            }
+        }
+
+        // Elementi DOM
         const tabBtns = document.querySelectorAll('.dock-item-btn');
         const liquidPill = document.getElementById('liquidPill');
 
-        const turnToggleBtn = document.getElementById('turnToggleBtn');
-        const rapidToggleBtn = document.getElementById('rapidToggleBtn');
+        const partyHeaderBtn = document.getElementById('partyHeaderBtn');
+        const partyHeaderBtnLabel = document.getElementById('partyHeaderBtnLabel');
+        const partyVignetteWrap = document.getElementById('partyVignetteWrap');
+        const partyTopBadge = document.getElementById('partyTopBadge');
+        const partyStopBtn = document.getElementById('partyStopBtn');
+        const partyWaitingState = document.getElementById('partyWaitingState');
+        const partyWaitingTitle = document.getElementById('partyWaitingTitle');
+        const partyWaitingSub = document.getElementById('partyWaitingSub');
+        const partyActiveGameState = document.getElementById('partyActiveGameState');
+        const partyCardModeLabel = document.getElementById('partyCardModeLabel');
+        const partyCardIndexLabel = document.getElementById('partyCardIndexLabel');
+        const partyCardQuestionText = document.getElementById('partyCardQuestionText');
+        const partySecretHint = document.getElementById('partySecretHint');
+
+        const partyMltChoices = document.getElementById('partyMltChoices');
+        const partyChoiceAndrea = document.getElementById('partyChoiceAndrea');
+        const partyChoiceEmma = document.getElementById('partyChoiceEmma');
+
+        const partyYnChoices = document.getElementById('partyYnChoices');
+        const partyChoiceSi = document.getElementById('partyChoiceSi');
+        const partyChoiceNo = document.getElementById('partyChoiceNo');
+
+        const partyOpenChoiceBox = document.getElementById('partyOpenChoiceBox');
+        const partyOpenInput = document.getElementById('partyOpenInput');
+        const partyConfirmOpenBtn = document.getElementById('partyConfirmOpenBtn');
+
+        const partyRevealGrid = document.getElementById('partyRevealGrid');
+        const partyRevealAndrea = document.getElementById('partyRevealAndrea');
+        const partyRevealEmma = document.getElementById('partyRevealEmma');
+
+        const partyPartnerStatusText = document.getElementById('partyPartnerStatusText');
+        const partyNextCounterText = document.getElementById('partyNextCounterText');
+        const partyNextBtn = document.getElementById('partyNextBtn');
+        const partyUndoNextBtn = document.getElementById('partyUndoNextBtn');
+
+        const stopPartyModalBackdrop = document.getElementById('stopPartyModalBackdrop');
+        const cancelStopPartyBtn = document.getElementById('cancelStopPartyBtn');
+        const confirmStopPartyBtn = document.getElementById('confirmStopPartyBtn');
+
         const segPill = document.getElementById('segPill');
         const segBtnAll = document.getElementById('segBtnAll');
         const segBtnAnswered = document.getElementById('segBtnAnswered');
@@ -2017,15 +2426,9 @@
         const drawCardBanner = document.getElementById('drawCardBanner');
         const questionVignetteWrap = document.getElementById('questionVignetteWrap');
         const vignetteCategory = document.getElementById('vignetteCategory');
-        const vignetteTurnPill = document.getElementById('vignetteTurnPill');
         const vignetteNumber = document.getElementById('vignetteNumber');
         const vignetteQuestionText = document.getElementById('vignetteQuestionText');
         const currentFavBtn = document.getElementById('currentFavBtn');
-
-        const rapidTimerBox = document.getElementById('rapidTimerBox');
-        const rapidTimerLabel = document.getElementById('rapidTimerLabel');
-        const rapidNextTurnBtn = document.getElementById('rapidNextTurnBtn');
-        const rapidProgressFill = document.getElementById('rapidProgressFill');
 
         // Elementi Chi tra noi due
         const mltScore1 = document.getElementById('mltScore1');
@@ -2045,7 +2448,6 @@
         // Elementi Sì o No
         const drawTfBanner = document.getElementById('drawTfBanner');
         const tfVignetteWrap = document.getElementById('tfVignetteWrap');
-        const tfTurnPill = document.getElementById('tfTurnPill');
         const tfCardCount = document.getElementById('tfCardCount');
         const tfQuestionText = document.getElementById('tfQuestionText');
         const tfBtnSi = document.getElementById('tfBtnSi');
@@ -2060,7 +2462,7 @@
         const clearHistoryBtn = document.getElementById('clearHistoryBtn');
         const answeredGroupsContainer = document.getElementById('answeredGroupsContainer');
 
-        // Elementi Modale + Nota personale
+        // Elementi Modale Nota
         const reviewModalBackdrop = document.getElementById('reviewModalBackdrop');
         const reviewModalCategory = document.getElementById('reviewModalCategory');
         const reviewModalDate = document.getElementById('reviewModalDate');
@@ -2103,79 +2505,247 @@
             }
         }
 
-        function updateTurnToggleUI() {
-            turnToggleBtn.classList.toggle('is-enabled', turnModeEnabled);
-            turnToggleBtn.setAttribute('aria-pressed', turnModeEnabled ? 'true' : 'false');
-            if (!turnModeEnabled) {
-                vignetteTurnPill.classList.remove('is-visible');
-                tfTurnPill.classList.remove('is-visible');
-            } else {
-                const currentSpeaker = PLAYERS[currentTurnIndex % PLAYERS.length];
-                if (currentDisplayedCardId) {
-                    vignetteTurnPill.textContent = `Inizia: ${currentSpeaker}`;
-                    vignetteTurnPill.classList.add('is-visible');
-                }
-                if (currentTfCardId) {
-                    tfTurnPill.textContent = `Tocca a: ${currentSpeaker}`;
-                    tfTurnPill.classList.add('is-visible');
-                }
-            }
-        }
+        // =========================================================
+        // LOGICA INTERATTIVA PARTY
+        // =========================================================
+        function handlePartyHeaderAction() {
+            softVibrate(16);
+            const me = getCurrentPlayerKey();
+            const partner = me === 'andrea' ? 'emma' : 'andrea';
 
-        function stopRapidTimer() {
-            if (rapidInterval) {
-                clearInterval(rapidInterval);
-                rapidInterval = null;
-            }
-        }
-
-        function startRapidTimer(roundNumber = 1) {
-            stopRapidTimer();
-            if (!rapidModeEnabled || !currentDisplayedCardId) {
-                rapidTimerBox.classList.remove('is-visible');
+            // Nessun party attivo -> Crea un nuovo Party
+            if (!currentPartyState || currentPartyState.status === 'closed') {
+                const firstCard = buildRandomPartyCard(1, []);
+                const newParty = {
+                    status: 'waiting',
+                    creator: me,
+                    joined: { andrea: me === 'andrea', emma: me === 'emma' },
+                    cardIndex: 1,
+                    card: firstCard,
+                    usedQuestions: [firstCard.question],
+                    answers: { andrea: '', emma: '' },
+                    nextReady: { andrea: false, emma: false },
+                    updatedAt: Date.now()
+                };
+                savePartyState(newParty);
                 return;
             }
 
-            rapidRound = roundNumber;
-            rapidTimerBox.classList.add('is-visible');
-            rapidProgressFill.classList.remove('is-urgent');
-            rapidProgressFill.style.width = '100%';
-            rapidDeadline = Date.now() + RAPID_DURATION_MS;
-
-            const speakerIdx = (currentTurnIndex + (roundNumber - 1)) % PLAYERS.length;
-            const speakerName = PLAYERS[speakerIdx];
-            const otherSpeakerName = PLAYERS[(speakerIdx + 1) % PLAYERS.length];
-
-            rapidInterval = setInterval(() => {
-                const remaining = Math.max(0, rapidDeadline - Date.now());
-                const pct = (remaining / RAPID_DURATION_MS) * 100;
-                const secs = (remaining / 1000).toFixed(1);
-
-                rapidProgressFill.style.width = `${pct}%`;
-                rapidProgressFill.classList.toggle('is-urgent', remaining <= 4000);
-
-                if (remaining > 0) {
-                    rapidTimerLabel.textContent = `${speakerName} · ${secs}s`;
-                } else {
-                    stopRapidTimer();
-                    softVibrate(35);
-                    if (rapidRound === 1) {
-                        rapidTimerLabel.textContent = `Tempo scaduto! Tocca a ${otherSpeakerName}`;
-                    } else {
-                        rapidTimerLabel.textContent = `Botta & Risposta completato!`;
-                    }
-                }
-            }, 80);
+            // Party aperto in attesa dell'altro -> Aggiungiti al Party!
+            if (currentPartyState.status === 'waiting' && currentPartyState.creator !== me) {
+                const updatedParty = {
+                    ...currentPartyState,
+                    status: 'playing',
+                    joined: {
+                        ...currentPartyState.joined,
+                        [me]: true
+                    },
+                    updatedAt: Date.now()
+                };
+                savePartyState(updatedParty);
+                return;
+            }
         }
 
-        function updateRapidToggleUI() {
-            rapidToggleBtn.classList.toggle('is-enabled', rapidModeEnabled);
-            rapidToggleBtn.setAttribute('aria-pressed', rapidModeEnabled ? 'true' : 'false');
-            if (!rapidModeEnabled) {
-                stopRapidTimer();
-                rapidTimerBox.classList.remove('is-visible');
-            } else if (currentDisplayedCardId) {
-                startRapidTimer(1);
+        function submitPartyAnswer(answerValue) {
+            if (!currentPartyState || currentPartyState.status !== 'playing') return;
+            const cleanVal = (answerValue || '').trim();
+            if (!cleanVal) return;
+
+            softVibrate(16);
+            const me = getCurrentPlayerKey();
+            const nextAnswers = {
+                ...(currentPartyState.answers || {}),
+                [me]: cleanVal
+            };
+
+            const updatedParty = {
+                ...currentPartyState,
+                answers: nextAnswers,
+                updatedAt: Date.now()
+            };
+            savePartyState(updatedParty);
+        }
+
+        function togglePartyNextReady(readyValue) {
+            if (!currentPartyState || currentPartyState.status !== 'playing') return;
+            softVibrate(16);
+            const me = getCurrentPlayerKey();
+            const partner = me === 'andrea' ? 'emma' : 'andrea';
+            const updatedNext = {
+                ...(currentPartyState.nextReady || {}),
+                [me]: readyValue
+            };
+
+            // Se entrambi hanno premuto Next -> avanza subito alla carta successiva e salva in Answered
+            if (updatedNext.andrea && updatedNext.emma) {
+                archiveCompletedPartyCard(currentPartyState);
+
+                const nextIdx = (currentPartyState.cardIndex || 1) + 1;
+                const used = Array.isArray(currentPartyState.usedQuestions) ? currentPartyState.usedQuestions : [];
+                const nextCard = buildRandomPartyCard(nextIdx, used);
+
+                const advancedParty = {
+                    ...currentPartyState,
+                    cardIndex: nextIdx,
+                    card: nextCard,
+                    usedQuestions: [...used, nextCard.question],
+                    answers: { andrea: '', emma: '' },
+                    nextReady: { andrea: false, emma: false },
+                    updatedAt: Date.now()
+                };
+                savePartyState(advancedParty);
+            } else {
+                savePartyState({
+                    ...currentPartyState,
+                    nextReady: updatedNext,
+                    updatedAt: Date.now()
+                });
+            }
+        }
+
+        function archiveCompletedPartyCard(partyObj) {
+            if (!partyObj || !partyObj.card) return;
+            const c = partyObj.card;
+            const ansA = (partyObj.answers && partyObj.answers.andrea) || '—';
+            const ansE = (partyObj.answers && partyObj.answers.emma) || '—';
+            const mappedGameType = c.mode === 'chitranoi' ? 'chitranoi' : (c.mode === 'siono' ? 'verofalso' : 'domande');
+
+            const entry = {
+                id: 'party_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                gameType: mappedGameType,
+                cat: `Party · ${c.modeLabel}`,
+                q: c.question,
+                outcome: `Andrea: ${ansA} · Emma: ${ansE}`,
+                note: '',
+                fav: false,
+                createdAt: Date.now()
+            };
+
+            const saved = getSavedCards();
+            saveCardsList([entry, ...saved]);
+            renderAnsweredList();
+        }
+
+        function renderPartyUI() {
+            const me = getCurrentPlayerKey();
+            const partner = me === 'andrea' ? 'emma' : 'andrea';
+            const partnerName = getPlayerDisplayName(partner);
+
+            partyHeaderBtn.classList.remove('is-join', 'is-live');
+
+            // 1. Nessun party aperto
+            if (!currentPartyState || currentPartyState.status === 'closed') {
+                partyHeaderBtnLabel.textContent = 'Crea Party';
+                partyVignetteWrap.classList.remove('is-open');
+                return;
+            }
+
+            const isCreator = currentPartyState.creator === me;
+
+            // 2. Party aperto in attesa dell'altro giocatore
+            if (currentPartyState.status === 'waiting') {
+                if (isCreator) {
+                    partyHeaderBtn.classList.add('is-live');
+                    partyHeaderBtnLabel.textContent = 'Party in attesa';
+                    partyVignetteWrap.classList.add('is-open');
+                    partyTopBadge.textContent = 'Party creato';
+                    partyStopBtn.style.display = 'inline-block';
+                    partyWaitingState.style.display = 'flex';
+                    partyActiveGameState.style.display = 'none';
+                    partyWaitingTitle.textContent = `Aspettando ${partnerName}...`;
+                    partyWaitingSub.textContent = `Appena ${partnerName} apre Carte e preme “Aggiungiti al Party”, la carta apparirà a entrambi nello stesso momento.`;
+                } else {
+                    // All'altro utente compare "Aggiungiti al Party" al posto di "Crea Party"
+                    partyHeaderBtn.classList.add('is-join');
+                    partyHeaderBtnLabel.textContent = 'Aggiungiti al Party';
+                    partyVignetteWrap.classList.add('is-open');
+                    partyTopBadge.textContent = `Invito da ${getPlayerDisplayName(currentPartyState.creator)}`;
+                    partyStopBtn.style.display = 'none';
+                    partyWaitingState.style.display = 'flex';
+                    partyActiveGameState.style.display = 'none';
+                    partyWaitingTitle.textContent = `${getPlayerDisplayName(currentPartyState.creator)} ha aperto un Party!`;
+                    partyWaitingSub.textContent = 'Tocca il tasto “Aggiungiti al Party” qui in alto per iniziare subito insieme.';
+                }
+                return;
+            }
+
+            // 3. Party attivo: entrambi uniti, carta simultanea
+            if (currentPartyState.status === 'playing' && currentPartyState.card) {
+                partyHeaderBtn.classList.add('is-live');
+                partyHeaderBtnLabel.textContent = 'Party Live';
+                partyVignetteWrap.classList.add('is-open');
+                partyTopBadge.textContent = 'Party Live · Andrea & Emma';
+
+                // Il gioco lo può fermare solo il creatore del party
+                partyStopBtn.style.display = isCreator ? 'inline-block' : 'none';
+
+                partyWaitingState.style.display = 'none';
+                partyActiveGameState.style.display = 'flex';
+
+                const card = currentPartyState.card;
+                const myAnswer = (currentPartyState.answers && currentPartyState.answers[me]) || '';
+                const partnerAnswer = (currentPartyState.answers && currentPartyState.answers[partner]) || '';
+                const bothAnswered = myAnswer.length > 0 && partnerAnswer.length > 0;
+
+                partyCardModeLabel.textContent = card.modeLabel;
+                partyCardIndexLabel.textContent = `Carta #${card.index}`;
+                partyCardQuestionText.textContent = card.question;
+
+                // Mostra il controllo di risposta giusto in base al tipo di carta
+                partyMltChoices.style.display = card.mode === 'chitranoi' ? 'grid' : 'none';
+                partyYnChoices.style.display = card.mode === 'siono' ? 'grid' : 'none';
+                partyOpenChoiceBox.style.display = card.mode === 'domande' ? 'flex' : 'none';
+
+                if (card.mode === 'chitranoi') {
+                    partyChoiceAndrea.classList.toggle('is-voted', myAnswer === 'Andrea');
+                    partyChoiceEmma.classList.toggle('is-voted', myAnswer === 'Emma');
+                } else if (card.mode === 'siono') {
+                    partyChoiceSi.classList.toggle('is-selected', myAnswer === 'Sì');
+                    partyChoiceNo.classList.toggle('is-selected', myAnswer === 'No');
+                } else if (card.mode === 'domande') {
+                    if (document.activeElement !== partyOpenInput) {
+                        partyOpenInput.value = myAnswer;
+                    }
+                    partyConfirmOpenBtn.textContent = myAnswer ? 'Risposta salvata ✓ (Aggiorna)' : 'Conferma risposta ✓';
+                }
+
+                // Segretezza finché entrambi non rispondono
+                if (bothAnswered) {
+                    partySecretHint.textContent = '✨ Entrambi avete risposto! Ecco il confronto:';
+                    partyRevealGrid.style.display = 'grid';
+                    partyRevealAndrea.textContent = currentPartyState.answers.andrea;
+                    partyRevealEmma.textContent = currentPartyState.answers.emma;
+                } else {
+                    partyRevealGrid.style.display = 'none';
+                    if (!myAnswer && !partnerAnswer) {
+                        partySecretHint.textContent = '🔒 Rispondete entrambi: le risposte restano segrete fino alla fine';
+                    } else if (myAnswer && !partnerAnswer) {
+                        partySecretHint.textContent = `🔒 Hai risposto! In attesa della risposta segreta di ${partnerName}...`;
+                    } else {
+                        partySecretHint.textContent = `🔒 ${partnerName} ha già risposto! Tocca a te svelare il confronto`;
+                    }
+                }
+
+                // Gestione stato Next (si va avanti solo quando tutti e due lo schiacciano, con possibilità di tornare indietro)
+                const myNext = !!(currentPartyState.nextReady && currentPartyState.nextReady[me]);
+                const partnerNext = !!(currentPartyState.nextReady && currentPartyState.nextReady[partner]);
+                const nextCount = (myNext ? 1 : 0) + (partnerNext ? 1 : 0);
+
+                partyNextCounterText.textContent = `Next: ${nextCount}/2`;
+                partyNextBtn.disabled = !bothAnswered || myNext;
+                partyNextBtn.textContent = myNext ? `In attesa di ${partnerName}...` : 'Next ➔';
+                partyUndoNextBtn.style.display = myNext ? 'inline-block' : 'none';
+
+                if (!bothAnswered) {
+                    partyPartnerStatusText.textContent = 'Rispondete entrambi per abilitare Next';
+                } else if (myNext && !partnerNext) {
+                    partyPartnerStatusText.textContent = `Hai premuto Next · Aspettando ${partnerName}`;
+                } else if (!myNext && partnerNext) {
+                    partyPartnerStatusText.textContent = `${partnerName} è pronto/a · Premi Next`;
+                } else {
+                    partyPartnerStatusText.textContent = 'Pronti per la prossima carta!';
+                }
             }
         }
 
@@ -2345,29 +2915,13 @@
             };
 
             currentDisplayedCardId = entry.id;
-            currentTurnIndex = (currentTurnIndex + 1) % PLAYERS.length;
 
             questionVignetteWrap.classList.remove('is-open');
             void questionVignetteWrap.offsetWidth;
             vignetteCategory.textContent = chosen.cat;
             vignetteNumber.textContent = `#${domandeSaved.length + 1}`;
             vignetteQuestionText.textContent = chosen.q;
-
-            if (turnModeEnabled) {
-                vignetteTurnPill.textContent = `Inizia: ${PLAYERS[currentTurnIndex % PLAYERS.length]}`;
-                vignetteTurnPill.classList.add('is-visible');
-            } else {
-                vignetteTurnPill.classList.remove('is-visible');
-            }
-
             questionVignetteWrap.classList.add('is-open');
-
-            if (rapidModeEnabled) {
-                startRapidTimer(1);
-            } else {
-                stopRapidTimer();
-                rapidTimerBox.classList.remove('is-visible');
-            }
 
             const updated = [entry, ...saved];
             saveCardsList(updated);
@@ -2465,20 +3019,17 @@
 
         function voteMltPlayer(playerNum) {
             softVibrate(20);
-            // Se clicca di nuovo sullo stesso giocatore già selezionato, annulla il voto
             if (mltCurrentVote === playerNum) {
                 undoMltVote();
                 return;
             }
 
-            // Se aveva votato l'altro giocatore, scala prima il punto precedente
             if (mltCurrentVote === 1) {
                 mltScores.p1 = Math.max(0, mltScores.p1 - 1);
             } else if (mltCurrentVote === 2) {
                 mltScores.p2 = Math.max(0, mltScores.p2 - 1);
             }
 
-            // Assegna il nuovo punto
             mltCurrentVote = playerNum;
             const chosenName = playerNum === 1 ? 'Andrea' : 'Emma';
             if (playerNum === 1) {
@@ -2513,7 +3064,7 @@
         }
 
         // =========================================================
-        // 3. LOGICA SÌ O NO? (Solo domande a risposta chiusa Sì / No)
+        // 3. LOGICA SÌ O NO?
         // =========================================================
         function pickFreshYnCard(askedTexts) {
             const avail = YES_NO_CARDS.filter(q => !askedTexts.has(q));
@@ -2534,7 +3085,6 @@
             const askedTexts = new Set(tfSaved.map(item => item.q));
 
             const text = pickFreshYnCard(askedTexts);
-            currentTurnIndex = (currentTurnIndex + 1) % PLAYERS.length;
 
             tfBtnSi.classList.remove('is-selected');
             tfBtnNo.classList.remove('is-selected');
@@ -2558,14 +3108,6 @@
             void tfVignetteWrap.offsetWidth;
             tfCardCount.textContent = `#${tfSaved.length + 1}`;
             tfQuestionText.textContent = text;
-
-            if (turnModeEnabled) {
-                tfTurnPill.textContent = `Tocca a: ${PLAYERS[currentTurnIndex % PLAYERS.length]}`;
-                tfTurnPill.classList.add('is-visible');
-            } else {
-                tfTurnPill.classList.remove('is-visible');
-            }
-
             tfVignetteWrap.classList.add('is-open');
 
             const updated = [entry, ...saved];
@@ -2630,7 +3172,6 @@
             saveCardsList(updated);
             if (currentDisplayedCardId === id) {
                 currentDisplayedCardId = null;
-                stopRapidTimer();
             }
             if (currentMltCardId === id) {
                 currentMltCardId = null;
@@ -2668,7 +3209,6 @@
             currentTfCardId = null;
             mltCurrentVote = 0;
             updateMltVoteUI();
-            stopRapidTimer();
             questionVignetteWrap.classList.remove('is-open');
             mltVignetteWrap.classList.remove('is-open');
             tfVignetteWrap.classList.remove('is-open');
@@ -2884,31 +3424,46 @@
             }
         }
 
-        // Event Listeners
-        turnToggleBtn.addEventListener('click', () => {
-            softVibrate(12);
-            turnModeEnabled = !turnModeEnabled;
-            try {
-                localStorage.setItem(STORAGE_KEYS.turnMode, turnModeEnabled ? 'true' : 'false');
-            } catch (e) {}
-            updateTurnToggleUI();
+        // Event Listeners Party
+        partyHeaderBtn.addEventListener('click', handlePartyHeaderAction);
+
+        partyChoiceAndrea.addEventListener('click', () => submitPartyAnswer('Andrea'));
+        partyChoiceEmma.addEventListener('click', () => submitPartyAnswer('Emma'));
+        partyChoiceSi.addEventListener('click', () => submitPartyAnswer('Sì'));
+        partyChoiceNo.addEventListener('click', () => submitPartyAnswer('No'));
+
+        partyConfirmOpenBtn.addEventListener('click', () => {
+            submitPartyAnswer(partyOpenInput.value);
         });
 
-        rapidToggleBtn.addEventListener('click', () => {
-            softVibrate(12);
-            rapidModeEnabled = !rapidModeEnabled;
-            try {
-                localStorage.setItem(STORAGE_KEYS.rapidMode, rapidModeEnabled ? 'true' : 'false');
-            } catch (e) {}
-            updateRapidToggleUI();
-        });
+        partyNextBtn.addEventListener('click', () => togglePartyNextReady(true));
+        partyUndoNextBtn.addEventListener('click', () => togglePartyNextReady(false));
 
-        rapidNextTurnBtn.addEventListener('click', () => {
+        partyStopBtn.addEventListener('click', () => {
             softVibrate(14);
-            const nextRound = rapidRound === 1 ? 2 : 1;
-            startRapidTimer(nextRound);
+            stopPartyModalBackdrop.classList.add('is-open');
         });
 
+        cancelStopPartyBtn.addEventListener('click', () => {
+            stopPartyModalBackdrop.classList.remove('is-open');
+        });
+
+        confirmStopPartyBtn.addEventListener('click', () => {
+            softVibrate(18);
+            stopPartyModalBackdrop.classList.remove('is-open');
+            savePartyState({
+                status: 'closed',
+                updatedAt: Date.now()
+            });
+        });
+
+        stopPartyModalBackdrop.addEventListener('click', (e) => {
+            if (e.target === stopPartyModalBackdrop) {
+                stopPartyModalBackdrop.classList.remove('is-open');
+            }
+        });
+
+        // Event Listeners Domande & Modalità Singole
         moodChips.forEach((chip) => {
             chip.addEventListener('click', () => {
                 softVibrate(10);
@@ -2921,12 +3476,10 @@
         segBtnAll.addEventListener('click', () => switchSegment('all'));
         segBtnAnswered.addEventListener('click', () => switchSegment('answered'));
 
-        // Draw cards nelle 3 sezioni di All
         drawCardBanner.addEventListener('click', drawNewQuestionCard);
         drawMltBanner.addEventListener('click', drawNewMltCard);
         drawTfBanner.addEventListener('click', drawNewTfCard);
 
-        // Preferiti delle 3 carte correnti
         currentFavBtn.addEventListener('click', () => {
             if (currentDisplayedCardId) toggleFavoriteById(currentDisplayedCardId);
         });
@@ -2937,7 +3490,6 @@
             if (currentTfCardId) toggleFavoriteById(currentTfCardId);
         });
 
-        // Voti Chi tra noi due (Andrea vs Emma) + Annulla voto
         mltVoteBtn1.addEventListener('click', () => voteMltPlayer(1));
         mltVoteBtn2.addEventListener('click', () => voteMltPlayer(2));
         mltUndoVoteBtn.addEventListener('click', undoMltVote);
@@ -2952,11 +3504,9 @@
             }
         });
 
-        // Risposte Sì o No
         tfBtnSi.addEventListener('click', () => answerYesNo('si'));
         tfBtnNo.addEventListener('click', () => answerYesNo('no'));
 
-        // Toolbar Answered
         filterAllSavedBtn.addEventListener('click', () => {
             softVibrate(10);
             savedFilterMode = 'all';
@@ -2975,7 +3525,6 @@
 
         clearHistoryBtn.addEventListener('click', handleClearHistoryClick);
 
-        // Modale Riguarda & Nota personale
         reviewModalFavBtn.addEventListener('click', () => {
             if (reviewingCardId) toggleFavoriteById(reviewingCardId);
         });
@@ -2992,7 +3541,6 @@
             if (e.target === reviewModalBackdrop) closeReviewModal();
         });
 
-        // Dock in basso
         tabBtns.forEach((btn) => {
             btn.addEventListener('click', () => {
                 const idx = parseInt(btn.getAttribute('data-tab'), 10);
@@ -3000,16 +3548,22 @@
             });
         });
 
-        window.addEventListener('storage', () => {
+        window.addEventListener('storage', (e) => {
             syncThemeFromStorage();
+            if (e.key === STORAGE_KEYS.partyState) {
+                try {
+                    currentPartyState = e.newValue ? JSON.parse(e.newValue) : null;
+                } catch (err) {}
+                renderPartyUI();
+            }
             renderAnsweredList();
         });
 
         syncThemeFromStorage();
+        initFirebasePartySync();
+        renderPartyUI();
         saveMltScores();
         updateMltVoteUI();
-        updateTurnToggleUI();
-        updateRapidToggleUI();
         renderAnsweredList();
 
         if ('serviceWorker' in navigator) {
