@@ -11,27 +11,27 @@ service cloud.firestore {
       let emmaPath = /databases/$(database)/documents/profileLocks_v1/Emma;
       return (exists(andreaPath) &&
           get(andreaPath).data.uid == request.auth.uid &&
-          get(andreaPath).data.leaseUntil > request.time.toMillis()) ||
+          get(andreaPath).data.leaseUntil > request.time) ||
         (exists(emmaPath) &&
           get(emmaPath).data.uid == request.auth.uid &&
-          get(emmaPath).data.leaseUntil > request.time.toMillis());
+          get(emmaPath).data.leaseUntil > request.time);
     }
     match /profileLocks_v1/{profile} {
       allow read: if signedIn() && validProfileUid(profile);
       allow create: if signedIn() && validProfileUid(profile) &&
         request.resource.data.uid == request.auth.uid &&
         request.resource.data.sessionId is string &&
-        request.resource.data.leaseUntil is int &&
-        request.resource.data.leaseUntil > request.time.toMillis() &&
-        request.resource.data.leaseUntil <= request.time.toMillis() + 120000;
+        request.resource.data.leaseUntil is timestamp &&
+        request.resource.data.leaseUntil > request.time &&
+        request.resource.data.leaseUntil <= request.time + duration.value(120, 's');
       allow update: if signedIn() && validProfileUid(profile) &&
         request.resource.data.uid == request.auth.uid &&
         resource.data.uid == request.auth.uid &&
         (request.resource.data.sessionId == resource.data.sessionId ||
-         resource.data.leaseUntil <= request.time.toMillis()) &&
-        request.resource.data.leaseUntil is int &&
-        request.resource.data.leaseUntil > request.time.toMillis() &&
-        request.resource.data.leaseUntil <= request.time.toMillis() + 120000;
+         resource.data.leaseUntil <= request.time) &&
+        request.resource.data.leaseUntil is timestamp &&
+        request.resource.data.leaseUntil > request.time &&
+        request.resource.data.leaseUntil <= request.time + duration.value(120, 's');
       allow delete: if signedIn() && validProfileUid(profile) &&
         resource.data.uid == request.auth.uid;
     }
