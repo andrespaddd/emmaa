@@ -4577,6 +4577,8 @@
             cloudPushTimer = setTimeout(flushPendingCloudEntries, 180);
         }
 
+        let cloudRetryAttempt = 0;
+
         async function flushPendingCloudEntries() {
             const ref = getCloudSharedDocRef();
             if (!ref) return;
@@ -4589,8 +4591,20 @@
                     entries: batch,
                     updatedAt: Date.now()
                 }, { merge: true });
+                cloudRetryAttempt = 0;
             } catch (err) {
-                console.warn("Errore salvataggio Firestore:", err);
+                // Re-queue failed entries without overwriting newer local edits.
+                Object.entries(batch).forEach(([key, entry]) => {
+                    const newerEntry = pendingCloudEntries[key];
+                    if (!newerEntry || newerEntry.t < entry.t) {
+                        pendingCloudEntries[key] = entry;
+                    }
+                });
+                cloudRetryAttempt = Math.min(cloudRetryAttempt + 1, 5);
+                console.warn("Errore salvataggio Firestore; nuovo tentativo pianificato:", err);
+                clearTimeout(cloudPushTimer);
+                const retryDelay = Math.min(30000, 1000 * (2 ** cloudRetryAttempt));
+                cloudPushTimer = setTimeout(flushPendingCloudEntries, retryDelay);
             }
         }
 
