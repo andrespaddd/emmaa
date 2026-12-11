@@ -4624,10 +4624,6 @@
             return firestoreDb.collection('loveAppShared').doc('coupleState_v1');
         }
 
-        function getCloudPresenceDocRef() {
-            if (!firestoreDb) return null;
-            return firestoreDb.collection('loveAppShared').doc('activeSessions_v1');
-        }
 
         let cloudPushTimer = null;
         let pendingCloudEntries = {};
