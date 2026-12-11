@@ -3778,6 +3778,8 @@
     <!-- Firebase SDK (App + Firestore) per sincronizzazione universale istantanea -->
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+    <script src="./auth.js"></script>
 </head>
 <body>
 
@@ -7263,9 +7265,9 @@ function openWidgetDoodleModal() {
         }
 
         function enterAppAsUser(userName, animateButton = true) {
-
-            localStorage.setItem(STORAGE_KEYS.selectedUser, userName);
-            updateCloudUserPresence(userName, true);
+            if (!window.LoveAuth || window.LoveAuth.role !== userName) {
+                throw new Error("Accesso non autenticato per il profilo selezionato.");
+            }
             hasLoggedUser = true;
             loadProfileForUser(userName);
 
@@ -7285,24 +7287,39 @@ function openWidgetDoodleModal() {
         }
 
         whoChoiceBtns.forEach((btn) => {
-            btn.addEventListener('click', () => {
+            btn.addEventListener('click', async () => {
                 if (btn.classList.contains('is-taken')) return;
-                enterAppAsUser(btn.dataset.user, true);
+                const role = btn.dataset.user;
+                const password = window.prompt("Inserisci la password dell'account " + role + ":");
+                if (password === null || !password) return;
+                btn.disabled = true;
+                try {
+                    await window.LoveAuth.signIn(role, password);
+                    enterAppAsUser(role, true);
+                } catch (e) {
+                    alert(e && e.message ? e.message : "Accesso non riuscito. Controlla email, password e connessione.");
+                } finally {
+                    btn.disabled = false;
+                    syncWelcomeGateLocks();
+                }
             });
         });
 
         const switchUserBtn = document.getElementById('switchUserBtn');
         if (switchUserBtn) {
-            switchUserBtn.addEventListener('click', () => {
-                updateCloudUserPresence(currentUser, false);
-                localStorage.removeItem(STORAGE_KEYS.selectedUser);
-                hasLoggedUser = false;
-                closeProfileDrawer();
-                syncWelcomeGateLocks();
-                renderThoughtsAndVisibility();
-                whoChoiceBtns.forEach((btn) => btn.classList.remove('is-picked'));
-                welcomeGate.classList.remove('is-dismissed');
-                softVibrate(14);
+            switchUserBtn.addEventListener('click', async () => {
+                try {
+                    await window.LoveAuth.release();
+                    hasLoggedUser = false;
+                    closeProfileDrawer();
+                    syncWelcomeGateLocks();
+                    renderThoughtsAndVisibility();
+                    whoChoiceBtns.forEach((btn) => btn.classList.remove('is-picked'));
+                    welcomeGate.classList.remove('is-dismissed');
+                    softVibrate(14);
+                } catch (e) {
+                    alert("Non sono riuscito a chiudere la sessione: " + (e.message || e));
+                }
             });
         }
 
@@ -7704,14 +7721,11 @@ function ensureEmojiCatalogPopulated() {
         updateSparkCountdown();
         setInterval(updateSparkCountdown, 1000);
 
-        const previouslySelectedUser = localStorage.getItem(STORAGE_KEYS.selectedUser);
-        if (previouslySelectedUser === 'Emma' || previouslySelectedUser === 'Andrea') {
-            enterAppAsUser(previouslySelectedUser, false);
-        } else {
-            syncWelcomeGateLocks();
-            renderThoughtsAndVisibility();
-            evaluateStreakIntegrity(false);
-        }
+        // Reset della vecchia selezione locale: serve un nuovo accesso Firebase.
+        localStorage.removeItem(STORAGE_KEYS.selectedUser);
+        syncWelcomeGateLocks();
+        renderThoughtsAndVisibility();
+        evaluateStreakIntegrity(false);
         startFirebaseRealtimeSync();
         scheduleMidnightStreakCheck();
     </script>
