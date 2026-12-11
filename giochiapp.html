@@ -443,7 +443,8 @@
 </script>
 
 <script>
-(function() {
+(async function() {
+  if (!window.LoveAuth || !(await window.LoveAuth.ensurePageAccess())) return;
   if (typeof db === "undefined" || typeof salvaDato !== "function" || typeof ascoltaDato !== "function") return;
 
   const SYNC_DOC_ID = "app_state";
