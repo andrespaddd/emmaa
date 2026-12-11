@@ -7744,7 +7744,8 @@ function ensureEmojiCatalogPopulated() {
                 console.warn("Sessione precedente non ripristinata:", e);
             }
         })();
-        startFirebaseRealtimeSync();
+        // La sincronizzazione cloud viene avviata solo da enterAppAsUser(),
+        // dopo che il profilo e il relativo lock sono stati verificati.
         scheduleMidnightStreakCheck();
     </script>
 </body>
