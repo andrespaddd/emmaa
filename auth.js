@@ -18,6 +18,7 @@
   const SESSION_KEY = "loveApp_deviceSession_v2";
   const ROLE_KEY = "loveApp_authenticatedRole_v2";
   const dbKey = "loveApp_selectedUser_v1";
+  localStorage.removeItem(dbKey);
   const sessionId = (function () {
     let value = localStorage.getItem(SESSION_KEY);
     if (!value) {
@@ -160,7 +161,11 @@
         location.pathname.endsWith("/")) return true;
     try {
       const ok = await validateCurrentSession();
-      if (!ok) location.replace("./app.html");
+      if (!ok) {
+        location.replace("./app.html");
+      } else {
+        document.documentElement.style.visibility = "visible";
+      }
       return ok;
     } catch (e) {
       console.error("Verifica sessione fallita:", e);
@@ -175,6 +180,7 @@
     // deve mantenere la sessione. Il lease scade automaticamente in caso di crash.
   });
   if (!location.pathname.endsWith("/app.html") && !location.pathname.endsWith("/")) {
+    document.documentElement.style.visibility = "hidden";
     document.addEventListener("DOMContentLoaded", guardPage, { once: true });
   }
 })();
