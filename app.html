@@ -4655,8 +4655,10 @@
             evaluateStreakIntegrity(false);
         }
 
+        let firebaseRealtimeSyncStarted = false;
         function startFirebaseRealtimeSync() {
-            if (!firebaseCloudReady || !firestoreDb) return;
+            if (!firebaseCloudReady || !firestoreDb || !firebase.auth().currentUser || firebaseRealtimeSyncStarted) return;
+            firebaseRealtimeSyncStarted = true;
 
             const sharedRef = getCloudSharedDocRef();
             if (sharedRef) {
@@ -7269,6 +7271,7 @@ function openWidgetDoodleModal() {
                 throw new Error("Accesso non autenticato per il profilo selezionato.");
             }
             hasLoggedUser = true;
+            startFirebaseRealtimeSync();
             loadProfileForUser(userName);
 
             if (animateButton) {
