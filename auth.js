@@ -34,6 +34,9 @@
   let activeRole = null;
   let heartbeat = null;
   let releasing = false;
+  const authReady = new Promise(resolve => {
+    const off = auth.onAuthStateChanged(user => { off(); resolve(user); });
+  });
 
   async function acquire(role, uid) {
     const ref = db.collection(LOCKS).doc(role);
@@ -139,7 +142,7 @@
   }
 
   async function validateCurrentSession() {
-    await auth.authStateReady?.();
+    await authReady;
     const user = auth.currentUser;
     const role = localStorage.getItem(ROLE_KEY);
     const account = USERS[role];
@@ -171,8 +174,7 @@
     // Non cancellare il lock su pagehide: la navigazione tra pagine della PWA
     // deve mantenere la sessione. Il lease scade automaticamente in caso di crash.
   });
-  if (!location.pathname.endsWith("/app.html") && !location.pathname.endsWith("/") &&
-      !location.pathname.endsWith("/index.html")) {
+  if (!location.pathname.endsWith("/app.html") && !location.pathname.endsWith("/")) {
     document.addEventListener("DOMContentLoaded", guardPage, { once: true });
   }
 })();
