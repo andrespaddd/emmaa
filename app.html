@@ -218,6 +218,58 @@
             gap: 14px;
         }
 
+        .password-dialog {
+            width: min(90vw, 370px);
+            border: 1px solid color-mix(in srgb, var(--secondary-color) 38%, white);
+            border-radius: 24px;
+            padding: 24px;
+            color: var(--ink-color);
+            background: rgba(255, 250, 252, 0.97);
+            box-shadow: 0 24px 70px rgba(60, 10, 30, 0.24);
+        }
+        .password-dialog::backdrop {
+            background: rgba(45, 12, 27, 0.48);
+            backdrop-filter: blur(5px);
+        }
+        .password-dialog h2 {
+            margin: 0 0 8px;
+            font-size: 1.2rem;
+            font-weight: 800;
+        }
+        .password-dialog p {
+            margin: 0 0 16px;
+            color: var(--ink-soft);
+            font-size: 0.9rem;
+        }
+        .password-dialog input {
+            width: 100%;
+            border: 1px solid rgba(110, 30, 59, 0.2);
+            border-radius: 13px;
+            padding: 12px 14px;
+            background: white;
+            color: #381323;
+            outline: none;
+        }
+        .password-dialog input:focus {
+            border-color: var(--secondary-color);
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--secondary-color) 18%, transparent);
+        }
+        .password-dialog-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 18px;
+        }
+        .password-dialog-actions button {
+            border: 0;
+            border-radius: 999px;
+            padding: 10px 16px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .password-dialog-cancel { background: #f3e8ec; color: #6e1e3b; }
+        .password-dialog-submit { background: var(--secondary-color); color: white; }
+
         .who-choice-btn {
             position: relative;
             display: flex;
@@ -3808,6 +3860,19 @@
         </div>
     </div>
 
+    <dialog id="passwordDialog" class="password-dialog" aria-labelledby="passwordDialogTitle">
+        <form id="passwordForm">
+            <h2 id="passwordDialogTitle">Accedi</h2>
+            <p>Inserisci la password del tuo account Firebase.</p>
+            <input id="passwordInput" name="password" type="password" autocomplete="current-password"
+                required placeholder="Password" aria-label="Password account">
+            <div class="password-dialog-actions">
+                <button type="button" id="passwordCancelBtn" class="password-dialog-cancel">Annulla</button>
+                <button type="submit" class="password-dialog-submit">Entra</button>
+            </div>
+        </form>
+    </dialog>
+
     <!-- Sfondo morbido per rifrazione vetro -->
     <div class="ambient-bg" aria-hidden="true">
         <div id="orbA" class="ambient-orb orb-a"></div>
@@ -7297,12 +7362,51 @@ function openWidgetDoodleModal() {
             }
         }
 
+        const passwordDialog = document.getElementById('passwordDialog');
+        const passwordForm = document.getElementById('passwordForm');
+        const passwordInput = document.getElementById('passwordInput');
+        const passwordDialogTitle = document.getElementById('passwordDialogTitle');
+        const passwordCancelBtn = document.getElementById('passwordCancelBtn');
+        let resolvePasswordDialog = null;
+
+        function askForProfilePassword(role) {
+            return new Promise((resolve) => {
+                resolvePasswordDialog = resolve;
+                passwordDialogTitle.textContent = 'Accedi come ' + role;
+                passwordInput.value = '';
+                passwordDialog.showModal();
+                setTimeout(() => passwordInput.focus(), 0);
+            });
+        }
+
+        function closePasswordDialog(value) {
+            if (passwordDialog.open) passwordDialog.close();
+            passwordInput.value = '';
+            const resolve = resolvePasswordDialog;
+            resolvePasswordDialog = null;
+            if (resolve) resolve(value);
+        }
+
+        passwordForm.addEventListener('submit', (event) => {
+            event.preventDefault();
+            const value = passwordInput.value;
+            if (!value) return;
+            closePasswordDialog(value);
+        });
+        passwordCancelBtn.addEventListener('click', () => closePasswordDialog(null));
+        passwordDialog.addEventListener('cancel', () => {
+            passwordInput.value = '';
+            const resolve = resolvePasswordDialog;
+            resolvePasswordDialog = null;
+            if (resolve) resolve(null);
+        });
+
         whoChoiceBtns.forEach((btn) => {
             btn.addEventListener('click', async () => {
                 if (btn.classList.contains('is-taken')) return;
                 const role = btn.dataset.user;
-                const password = window.prompt("Inserisci la password dell'account " + role + ":");
-                if (password === null || !password) return;
+                const password = await askForProfilePassword(role);
+                if (!password) return;
                 btn.disabled = true;
                 try {
                     await window.LoveAuth.signIn(role, password);
