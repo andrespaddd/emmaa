@@ -1,0 +1,46 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function validProfileUid(profile) {
+      return (profile == 'Andrea' && request.auth.uid == 'JZkSmx59xcVEUJPfupiOnZt577l2') ||
+             (profile == 'Emma' && request.auth.uid == 'NyahwFc5KlYothMZw0w020SAvlC2');
+    }
+    match /profileLocks_v1/{profile} {
+      allow read: if signedIn() && validProfileUid(profile);
+      allow create: if signedIn() && validProfileUid(profile) &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.sessionId is string &&
+        request.resource.data.leaseUntil is int &&
+        request.resource.data.leaseUntil > request.time.toMillis() &&
+        request.resource.data.leaseUntil <= request.time.toMillis() + 120000;
+      allow update: if signedIn() && validProfileUid(profile) &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.sessionId == resource.data.sessionId &&
+        resource.data.uid == request.auth.uid &&
+        request.resource.data.leaseUntil is int &&
+        request.resource.data.leaseUntil > request.time.toMillis() &&
+        request.resource.data.leaseUntil <= request.time.toMillis() + 120000;
+      allow delete: if signedIn() && validProfileUid(profile) &&
+        resource.data.uid == request.auth.uid;
+    }
+
+    match /loveAppShared/{docId} {
+      allow read, write: if signedIn() &&
+        request.auth.uid in [
+          'JZkSmx59xcVEUJPfupiOnZt577l2',
+          'NyahwFc5KlYothMZw0w020SAvlC2'
+        ];
+    }
+    match /loveGiftShared/{docId} {
+      allow read, write: if signedIn() &&
+        request.auth.uid in [
+          'JZkSmx59xcVEUJPfupiOnZt577l2',
+          'NyahwFc5KlYothMZw0w020SAvlC2'
+        ];
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
