@@ -7419,20 +7419,19 @@ function openWidgetDoodleModal() {
         const switchUserBtn = document.getElementById('switchUserBtn');
         if (switchUserBtn) {
             switchUserBtn.addEventListener('click', async () => {
+                hasLoggedUser = false;
                 stopFirebaseRealtimeSync();
                 try {
                     await window.LoveAuth.release();
                     hasLoggedUser = false;
                     closeProfileDrawer();
                     syncWelcomeGateLocks();
-                    renderThoughtsAndVisibility();
                     whoChoiceBtns.forEach((btn) => btn.classList.remove('is-picked'));
                     welcomeGate.classList.remove('is-dismissed');
                     softVibrate(14);
                 } catch (e) {
                     // Anche senza rete l'uscita locale avviene; il blocco remoto
                     // scadrà automaticamente entro 90 secondi.
-                    hasLoggedUser = false;
                     closeProfileDrawer();
                     whoChoiceBtns.forEach((btn) => btn.classList.remove('is-picked'));
                     welcomeGate.classList.remove('is-dismissed');
