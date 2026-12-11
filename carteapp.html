@@ -2306,6 +2306,15 @@
         }
 
         function initFirebasePartySync() {
+            // Local fallback is shown immediately; Firestore replaces it as soon
+            // as the first remote snapshot arrives.
+            try {
+                const localRaw = localStorage.getItem(STORAGE_KEYS.partyState);
+                if (localRaw) {
+                    currentPartyState = JSON.parse(localRaw);
+                }
+            } catch (e) {}
+
             try {
                 const firebaseConfig = {
                     apiKey: "AIzaSyDGJJmtG_1k-_0ujE37oYqSTRPF_qhkMLo",
@@ -2341,15 +2350,6 @@
                 partyDocRef = null;
                 partyFirestore = null;
             }
-
-            // Local fallback is shown immediately; Firestore replaces it as soon
-            // as the first remote snapshot arrives.
-            try {
-                const localRaw = localStorage.getItem(STORAGE_KEYS.partyState);
-                if (localRaw) {
-                    currentPartyState = JSON.parse(localRaw);
-                }
-            } catch (e) {}
         }
 
         function savePartyState(newState) {
