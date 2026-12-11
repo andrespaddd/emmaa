@@ -15,6 +15,8 @@
     <!-- Firebase compat SDK per sincronizzazione Party in tempo reale -->
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="./auth.js"></script>
 
     <style>
         :root {
@@ -2043,9 +2045,8 @@
 
         // Identifica chi sta usando questo telefono (Andrea o Emma)
         function getCurrentPlayerKey() {
-            const raw = (localStorage.getItem(STORAGE_KEYS.selectedUser) || '').toLowerCase();
-            if (raw.includes('emma') || raw === '2' || raw === 'p2') return 'emma';
-            return 'andrea';
+            const raw = (localStorage.getItem('loveApp_authenticatedRole_v2') || '').toLowerCase();
+            return raw === 'emma' ? 'emma' : 'andrea';
         }
 
         function getPlayerDisplayName(key) {
