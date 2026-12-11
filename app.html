@@ -4568,7 +4568,9 @@
         let pendingCloudEntries = {};
 
         function queueCloudKeySync(key, value) {
-            if (!firebaseCloudReady || isApplyingRemoteCloudUpdate || !isSharedCloudKey(key)) return;
+            if (!firebaseCloudReady || !hasLoggedUser || !firebase.auth().currentUser ||
+                !window.LoveAuth || !window.LoveAuth.role ||
+                isApplyingRemoteCloudUpdate || !isSharedCloudKey(key)) return;
             const nowTs = Date.now();
             cloudKeyTimestamps[key] = nowTs;
             pendingCloudEntries[key] = {
@@ -4583,7 +4585,8 @@
 
         async function flushPendingCloudEntries() {
             const ref = getCloudSharedDocRef();
-            if (!ref) return;
+            if (!ref || !hasLoggedUser || !firebase.auth().currentUser ||
+                !window.LoveAuth || !window.LoveAuth.role) return;
             const batch = pendingCloudEntries;
             pendingCloudEntries = {};
             const keys = Object.keys(batch);
