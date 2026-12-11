@@ -7721,11 +7721,20 @@ function ensureEmojiCatalogPopulated() {
         updateSparkCountdown();
         setInterval(updateSparkCountdown, 1000);
 
-        // Reset della vecchia selezione locale: serve un nuovo accesso Firebase.
+        // La sessione Firebase resta valida tra le pagine e tra i riavvii del browser.
+        // La vecchia selezione locale non viene più usata come prova di identità.
         localStorage.removeItem(STORAGE_KEYS.selectedUser);
         syncWelcomeGateLocks();
         renderThoughtsAndVisibility();
         evaluateStreakIntegrity(false);
+        (async () => {
+            try {
+                const valid = await window.LoveAuth.validateCurrentSession();
+                if (valid) enterAppAsUser(window.LoveAuth.role, false);
+            } catch (e) {
+                console.warn("Sessione precedente non ripristinata:", e);
+            }
+        })();
         startFirebaseRealtimeSync();
         scheduleMidnightStreakCheck();
     </script>
