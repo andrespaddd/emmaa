@@ -16,8 +16,9 @@ service cloud.firestore {
         request.resource.data.leaseUntil <= request.time.toMillis() + 120000;
       allow update: if signedIn() && validProfileUid(profile) &&
         request.resource.data.uid == request.auth.uid &&
-        request.resource.data.sessionId == resource.data.sessionId &&
         resource.data.uid == request.auth.uid &&
+        (request.resource.data.sessionId == resource.data.sessionId ||
+         resource.data.leaseUntil <= request.time.toMillis()) &&
         request.resource.data.leaseUntil is int &&
         request.resource.data.leaseUntil > request.time.toMillis() &&
         request.resource.data.leaseUntil <= request.time.toMillis() + 120000;
