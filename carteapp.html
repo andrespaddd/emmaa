@@ -3589,7 +3589,9 @@
         });
 
         syncThemeFromStorage();
-        initFirebasePartySync();
+        window.LoveAuth.ensurePageAccess().then((allowed) => {
+            if (allowed) initFirebasePartySync();
+        });
         renderPartyUI();
         saveMltScores();
         updateMltVoteUI();
