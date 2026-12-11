@@ -4659,6 +4659,17 @@
         }
 
         let firebaseRealtimeSyncStarted = false;
+        let firebaseRealtimeSyncUnsubs = [];
+        function stopFirebaseRealtimeSync() {
+            firebaseRealtimeSyncUnsubs.forEach((unsubscribe) => {
+                try { if (typeof unsubscribe === 'function') unsubscribe(); } catch (e) {}
+            });
+            firebaseRealtimeSyncUnsubs = [];
+            firebaseRealtimeSyncStarted = false;
+            clearTimeout(cloudPushTimer);
+            cloudPushTimer = null;
+        }
+
         function startFirebaseRealtimeSync() {
             if (!firebaseCloudReady || !firestoreDb || !firebase.auth().currentUser ||
                 !window.LoveAuth || !window.LoveAuth.role || !hasLoggedUser || firebaseRealtimeSyncStarted) return;
@@ -4666,7 +4677,7 @@
 
             const sharedRef = getCloudSharedDocRef();
             if (sharedRef) {
-                sharedRef.onSnapshot((snap) => {
+                const unsubscribe = sharedRef.onSnapshot((snap) => {
                     if (!snap.exists) {
                         for (let i = 0; i < localStorage.length; i++) {
                             const k = localStorage.key(i);
@@ -4712,14 +4723,13 @@
                 }, (err) => console.warn("Listener coupleState_v1:", err));
             }
 
-            const presenceRef = getCloudPresenceDocRef();
-            if (presenceRef) {
-                presenceRef.onSnapshot((snap) => {
-                    const d = snap.exists ? (snap.data() || {}) : {};
-                    cloudTakenProfiles.Emma = false;
-                    cloudTakenProfiles.Andrea = false;
-                    syncWelcomeGateLocks();
-                }, (err) => console.warn("Listener activeSessions_v1:", err));
+                firebaseRealtimeSyncUnsubs.push(unsubscribe);
+            }
+
+            // Il lock del profilo viene gestito da profileLocks_v1 in auth.js.
+            if (Object.keys(pendingCloudEntries).length) {
+                clearTimeout(cloudPushTimer);
+                cloudPushTimer = setTimeout(flushPendingCloudEntries, 150);
             }
         }
 
@@ -7311,6 +7321,7 @@ function openWidgetDoodleModal() {
         const switchUserBtn = document.getElementById('switchUserBtn');
         if (switchUserBtn) {
             switchUserBtn.addEventListener('click', async () => {
+                stopFirebaseRealtimeSync();
                 try {
                     await window.LoveAuth.release();
                     hasLoggedUser = false;
