@@ -270,6 +270,10 @@
             transform: scale(0.9);
         }
     </style>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="./auth.js"></script>
 </head>
 <body>
 
@@ -407,8 +411,7 @@
         }
     </script>
 
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
 <script>
   const firebaseConfig = {
     apiKey: "AIzaSyDGJJmtG_1k-_0ujE37oYqSTRPF_qhkMLo",
@@ -420,7 +423,7 @@
   };
 
   if (!firebase.apps.length) {
-    firebase.initializeApp(firebaseConfig);
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
   }
   const db = firebase.firestore();
 
@@ -440,13 +443,12 @@
 </script>
 
 <script>
-(function() {
+(async function() {
+  if (!window.LoveAuth || !(await window.LoveAuth.ensurePageAccess())) return;
   if (typeof db === "undefined" || typeof salvaDato !== "function" || typeof ascoltaDato !== "function") return;
 
   const SYNC_DOC_ID = "app_state";
   const SYNCED_KEYS = [
-    "loveApp_selectedUser_v1",
-    "loveApp_takenUsers_v1",
     "loveApp_anniversaryDate_v1",
     "loveApp_streakActive_v1",
     "loveApp_streakCount_v1",

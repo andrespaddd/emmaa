@@ -1,11 +1,12 @@
-const CACHE_NAME = 'love-app-v2';
+const CACHE_NAME = 'love-app-v3';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './app.html',
-  './carte.html',
-  './cuore.html',
-  './giochi.html',
+  './carteapp.html',
+  './cuoreapp.html',
+  './giochiapp.html',
+  './auth.js',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'

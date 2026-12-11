@@ -218,6 +218,58 @@
             gap: 14px;
         }
 
+        .password-dialog {
+            width: min(90vw, 370px);
+            border: 1px solid color-mix(in srgb, var(--secondary-color) 38%, white);
+            border-radius: 24px;
+            padding: 24px;
+            color: var(--ink-color);
+            background: rgba(255, 250, 252, 0.97);
+            box-shadow: 0 24px 70px rgba(60, 10, 30, 0.24);
+        }
+        .password-dialog::backdrop {
+            background: rgba(45, 12, 27, 0.48);
+            backdrop-filter: blur(5px);
+        }
+        .password-dialog h2 {
+            margin: 0 0 8px;
+            font-size: 1.2rem;
+            font-weight: 800;
+        }
+        .password-dialog p {
+            margin: 0 0 16px;
+            color: var(--ink-soft);
+            font-size: 0.9rem;
+        }
+        .password-dialog input {
+            width: 100%;
+            border: 1px solid rgba(110, 30, 59, 0.2);
+            border-radius: 13px;
+            padding: 12px 14px;
+            background: white;
+            color: #381323;
+            outline: none;
+        }
+        .password-dialog input:focus {
+            border-color: var(--secondary-color);
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--secondary-color) 18%, transparent);
+        }
+        .password-dialog-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 18px;
+        }
+        .password-dialog-actions button {
+            border: 0;
+            border-radius: 999px;
+            padding: 10px 16px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .password-dialog-cancel { background: #f3e8ec; color: #6e1e3b; }
+        .password-dialog-submit { background: var(--secondary-color); color: white; }
+
         .who-choice-btn {
             position: relative;
             display: flex;
@@ -3778,6 +3830,8 @@
     <!-- Firebase SDK (App + Firestore) per sincronizzazione universale istantanea -->
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+    <script src="./auth.js"></script>
 </head>
 <body>
 
@@ -3789,7 +3843,7 @@
                 <span>Benvenuti</span>
             </div>
             <h1 id="welcomeTitle" class="welcome-title">Sei Emma o Andrea?</h1>
-            <p class="welcome-subtitle">Scegli il tuo profilo per entrare nell'app.</p>
+            <p class="welcome-subtitle">Scegli il profilo e inserisci la password per entrare.</p>
 
             <div class="who-grid">
                 <button type="button" class="who-choice-btn" data-user="Emma" aria-label="Sono Emma">
@@ -3805,6 +3859,19 @@
             </div>
         </div>
     </div>
+
+    <dialog id="passwordDialog" class="password-dialog" aria-labelledby="passwordDialogTitle">
+        <form id="passwordForm">
+            <h2 id="passwordDialogTitle">Accedi</h2>
+            <p>Inserisci la password del tuo account Firebase.</p>
+            <input id="passwordInput" name="password" type="password" autocomplete="current-password"
+                required placeholder="Password" aria-label="Password account">
+            <div class="password-dialog-actions">
+                <button type="button" id="passwordCancelBtn" class="password-dialog-cancel">Annulla</button>
+                <button type="submit" class="password-dialog-submit">Entra</button>
+            </div>
+        </form>
+    </dialog>
 
     <!-- Sfondo morbido per rifrazione vetro -->
     <div class="ambient-bg" aria-hidden="true">
@@ -4513,7 +4580,7 @@
         try {
             if (window.firebase) {
                 if (!firebase.apps || firebase.apps.length === 0) {
-                    firebase.initializeApp(FIREBASE_CONFIG);
+                    if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
                 }
                 firestoreDb = firebase.firestore();
                 firebaseCloudReady = true;
@@ -4557,16 +4624,14 @@
             return firestoreDb.collection('loveAppShared').doc('coupleState_v1');
         }
 
-        function getCloudPresenceDocRef() {
-            if (!firestoreDb) return null;
-            return firestoreDb.collection('loveAppShared').doc('activeSessions_v1');
-        }
 
         let cloudPushTimer = null;
         let pendingCloudEntries = {};
 
         function queueCloudKeySync(key, value) {
-            if (!firebaseCloudReady || isApplyingRemoteCloudUpdate || !isSharedCloudKey(key)) return;
+            if (!firebaseCloudReady || !hasLoggedUser || !firebase.auth().currentUser ||
+                !window.LoveAuth || !window.LoveAuth.role ||
+                isApplyingRemoteCloudUpdate || !isSharedCloudKey(key)) return;
             const nowTs = Date.now();
             cloudKeyTimestamps[key] = nowTs;
             pendingCloudEntries[key] = {
@@ -4577,9 +4642,12 @@
             cloudPushTimer = setTimeout(flushPendingCloudEntries, 180);
         }
 
+        let cloudRetryAttempt = 0;
+
         async function flushPendingCloudEntries() {
             const ref = getCloudSharedDocRef();
-            if (!ref) return;
+            if (!ref || !hasLoggedUser || !firebase.auth().currentUser ||
+                !window.LoveAuth || !window.LoveAuth.role) return;
             const batch = pendingCloudEntries;
             pendingCloudEntries = {};
             const keys = Object.keys(batch);
@@ -4589,8 +4657,20 @@
                     entries: batch,
                     updatedAt: Date.now()
                 }, { merge: true });
+                cloudRetryAttempt = 0;
             } catch (err) {
-                console.warn("Errore salvataggio Firestore:", err);
+                // Re-queue failed entries without overwriting newer local edits.
+                Object.entries(batch).forEach(([key, entry]) => {
+                    const newerEntry = pendingCloudEntries[key];
+                    if (!newerEntry || newerEntry.t < entry.t) {
+                        pendingCloudEntries[key] = entry;
+                    }
+                });
+                cloudRetryAttempt = Math.min(cloudRetryAttempt + 1, 5);
+                console.warn("Errore salvataggio Firestore; nuovo tentativo pianificato:", err);
+                clearTimeout(cloudPushTimer);
+                const retryDelay = Math.min(30000, 1000 * (2 ** cloudRetryAttempt));
+                cloudPushTimer = setTimeout(flushPendingCloudEntries, retryDelay);
             }
         }
 
@@ -4607,19 +4687,7 @@
             queueCloudKeySync(key, null);
         };
 
-        let cloudTakenProfiles = { Emma: false, Andrea: false };
-
-        async function updateCloudUserPresence(userName, isOccupied) {
-            const ref = getCloudPresenceDocRef();
-            if (!ref || (userName !== 'Emma' && userName !== 'Andrea')) return;
-            try {
-                await ref.set({
-                    [userName]: isOccupied ? { active: true, updatedAt: Date.now() } : null
-                }, { merge: true });
-            } catch (e) {
-                console.warn("Errore presenza profilo:", e);
-            }
-        }
+        // Il vecchio sistema activeSessions_v1 è dismesso: il lock è gestito da auth.js.
 
         function refreshAllSharedUiFromLocal() {
             refreshAnniversaryUI();
@@ -4639,12 +4707,26 @@
             evaluateStreakIntegrity(false);
         }
 
+        let firebaseRealtimeSyncStarted = false;
+        let firebaseRealtimeSyncUnsubs = [];
+        function stopFirebaseRealtimeSync() {
+            firebaseRealtimeSyncUnsubs.forEach((unsubscribe) => {
+                try { if (typeof unsubscribe === 'function') unsubscribe(); } catch (e) {}
+            });
+            firebaseRealtimeSyncUnsubs = [];
+            firebaseRealtimeSyncStarted = false;
+            clearTimeout(cloudPushTimer);
+            cloudPushTimer = null;
+        }
+
         function startFirebaseRealtimeSync() {
-            if (!firebaseCloudReady || !firestoreDb) return;
+            if (!firebaseCloudReady || !firestoreDb || !firebase.auth().currentUser ||
+                !window.LoveAuth || !window.LoveAuth.role || !hasLoggedUser || firebaseRealtimeSyncStarted) return;
+            firebaseRealtimeSyncStarted = true;
 
             const sharedRef = getCloudSharedDocRef();
             if (sharedRef) {
-                sharedRef.onSnapshot((snap) => {
+                const unsubscribe = sharedRef.onSnapshot((snap) => {
                     if (!snap.exists) {
                         for (let i = 0; i < localStorage.length; i++) {
                             const k = localStorage.key(i);
@@ -4688,16 +4770,13 @@
                         refreshAllSharedUiFromLocal();
                     }
                 }, (err) => console.warn("Listener coupleState_v1:", err));
+                firebaseRealtimeSyncUnsubs.push(unsubscribe);
             }
 
-            const presenceRef = getCloudPresenceDocRef();
-            if (presenceRef) {
-                presenceRef.onSnapshot((snap) => {
-                    const d = snap.exists ? (snap.data() || {}) : {};
-                    cloudTakenProfiles.Emma = false;
-                    cloudTakenProfiles.Andrea = false;
-                    syncWelcomeGateLocks();
-                }, (err) => console.warn("Listener activeSessions_v1:", err));
+            // Il lock del profilo viene gestito da profileLocks_v1 in auth.js.
+            if (Object.keys(pendingCloudEntries).length) {
+                clearTimeout(cloudPushTimer);
+                cloudPushTimer = setTimeout(flushPendingCloudEntries, 150);
             }
         }
 
@@ -4778,7 +4857,7 @@
         let activeTab = 0;
         let pillStretchTimeout = null;
         let hasLoggedUser = false;
-        let currentUser = 'Emma';
+        let currentUser = null;
 
         function softVibrate(ms = 15) {
             try {
@@ -6426,10 +6505,8 @@
                 navigator.geolocation.getCurrentPosition(
                     (pos) => {
                         localStorage.setItem(STORAGE_KEYS.widgetLocationPerm, 'granted');
-                        const activeActor = hasLoggedUser
-                            ? currentUser
-                            : (localStorage.getItem(STORAGE_KEYS.selectedUser) || 'Emma');
-                        saveUserCoords(activeActor, pos.coords.latitude, pos.coords.longitude);
+                        if (!hasLoggedUser || !currentUser) return;
+                        saveUserCoords(currentUser, pos.coords.latitude, pos.coords.longitude);
                         updateLiveDistanceWidgetUi();
                         resolve('granted');
                     },
@@ -6456,10 +6533,8 @@
                 locationWatchId = navigator.geolocation.watchPosition(
                     (pos) => {
                         localStorage.setItem(STORAGE_KEYS.widgetLocationPerm, 'granted');
-                        const activeActor = hasLoggedUser
-                            ? currentUser
-                            : (localStorage.getItem(STORAGE_KEYS.selectedUser) || 'Emma');
-                        saveUserCoords(activeActor, pos.coords.latitude, pos.coords.longitude);
+                        if (!hasLoggedUser || !currentUser) return;
+                        saveUserCoords(currentUser, pos.coords.latitude, pos.coords.longitude);
                         syncWidgetPermissionsUi();
                         updateLiveDistanceWidgetUi();
                     },
@@ -7249,10 +7324,11 @@ function openWidgetDoodleModal() {
         }
 
         function enterAppAsUser(userName, animateButton = true) {
-
-            localStorage.setItem(STORAGE_KEYS.selectedUser, userName);
-            updateCloudUserPresence(userName, true);
+            if (!window.LoveAuth || window.LoveAuth.role !== userName) {
+                throw new Error("Accesso non autenticato per il profilo selezionato.");
+            }
             hasLoggedUser = true;
+            startFirebaseRealtimeSync();
             loadProfileForUser(userName);
 
             if (animateButton) {
@@ -7270,25 +7346,85 @@ function openWidgetDoodleModal() {
             }
         }
 
+        const passwordDialog = document.getElementById('passwordDialog');
+        const passwordForm = document.getElementById('passwordForm');
+        const passwordInput = document.getElementById('passwordInput');
+        const passwordDialogTitle = document.getElementById('passwordDialogTitle');
+        const passwordCancelBtn = document.getElementById('passwordCancelBtn');
+        let resolvePasswordDialog = null;
+
+        function askForProfilePassword(role) {
+            return new Promise((resolve) => {
+                resolvePasswordDialog = resolve;
+                passwordDialogTitle.textContent = 'Accedi come ' + role;
+                passwordInput.value = '';
+                passwordDialog.showModal();
+                setTimeout(() => passwordInput.focus(), 0);
+            });
+        }
+
+        function closePasswordDialog(value) {
+            if (passwordDialog.open) passwordDialog.close();
+            passwordInput.value = '';
+            const resolve = resolvePasswordDialog;
+            resolvePasswordDialog = null;
+            if (resolve) resolve(value);
+        }
+
+        passwordForm.addEventListener('submit', (event) => {
+            event.preventDefault();
+            const value = passwordInput.value;
+            if (!value) return;
+            closePasswordDialog(value);
+        });
+        passwordCancelBtn.addEventListener('click', () => closePasswordDialog(null));
+        passwordDialog.addEventListener('cancel', () => {
+            passwordInput.value = '';
+            const resolve = resolvePasswordDialog;
+            resolvePasswordDialog = null;
+            if (resolve) resolve(null);
+        });
+
         whoChoiceBtns.forEach((btn) => {
-            btn.addEventListener('click', () => {
-                if (btn.classList.contains('is-taken')) return;
-                enterAppAsUser(btn.dataset.user, true);
+            btn.addEventListener('click', async () => {
+                if (btn.classList.contains('is-taken') || btn.disabled) return;
+                const role = btn.dataset.user;
+                btn.disabled = true;
+                try {
+                    const password = await askForProfilePassword(role);
+                    if (!password) return;
+                    await window.LoveAuth.signIn(role, password);
+                    enterAppAsUser(role, true);
+                } catch (e) {
+                    alert(e && e.message ? e.message : "Accesso non riuscito. Controlla email, password e connessione.");
+                } finally {
+                    btn.disabled = false;
+                    syncWelcomeGateLocks();
+                }
             });
         });
 
         const switchUserBtn = document.getElementById('switchUserBtn');
         if (switchUserBtn) {
-            switchUserBtn.addEventListener('click', () => {
-                updateCloudUserPresence(currentUser, false);
-                localStorage.removeItem(STORAGE_KEYS.selectedUser);
+            switchUserBtn.addEventListener('click', async () => {
                 hasLoggedUser = false;
-                closeProfileDrawer();
-                syncWelcomeGateLocks();
-                renderThoughtsAndVisibility();
-                whoChoiceBtns.forEach((btn) => btn.classList.remove('is-picked'));
-                welcomeGate.classList.remove('is-dismissed');
-                softVibrate(14);
+                stopFirebaseRealtimeSync();
+                try {
+                    await window.LoveAuth.release();
+                    hasLoggedUser = false;
+                    closeProfileDrawer();
+                    syncWelcomeGateLocks();
+                    whoChoiceBtns.forEach((btn) => btn.classList.remove('is-picked'));
+                    welcomeGate.classList.remove('is-dismissed');
+                    softVibrate(14);
+                } catch (e) {
+                    // Anche senza rete l'uscita locale avviene; il blocco remoto
+                    // scadrà automaticamente entro 90 secondi.
+                    closeProfileDrawer();
+                    whoChoiceBtns.forEach((btn) => btn.classList.remove('is-picked'));
+                    welcomeGate.classList.remove('is-dismissed');
+                    alert("Sessione locale chiusa. Se il dispositivo era offline, il profilo potrebbe restare occupato fino a 90 secondi. " + (e.message || ""));
+                }
             });
         }
 
@@ -7586,16 +7722,7 @@ function ensureEmojiCatalogPopulated() {
         function handleEmojiReactionSelection(rawEmoji) {
             const emoji = String(rawEmoji || '').trim();
             if (!emoji) return;
-            if (!hasLoggedUser) {
-                const savedU = localStorage.getItem(STORAGE_KEYS.selectedUser);
-                if (savedU === 'Emma' || savedU === 'Andrea') {
-                    currentUser = savedU;
-                    hasLoggedUser = true;
-                } else {
-                    currentUser = 'Emma';
-                    hasLoggedUser = true;
-                }
-            }
+            if (!hasLoggedUser || !currentUser) return;
             const targetAuthor = activeReactionTargetAuthor || 'Emma';
             if (typeof toggleReactionOnThought === 'function') {
                 toggleReactionOnThought(targetAuthor, emoji);
@@ -7690,15 +7817,22 @@ function ensureEmojiCatalogPopulated() {
         updateSparkCountdown();
         setInterval(updateSparkCountdown, 1000);
 
-        const previouslySelectedUser = localStorage.getItem(STORAGE_KEYS.selectedUser);
-        if (previouslySelectedUser === 'Emma' || previouslySelectedUser === 'Andrea') {
-            enterAppAsUser(previouslySelectedUser, false);
-        } else {
-            syncWelcomeGateLocks();
-            renderThoughtsAndVisibility();
-            evaluateStreakIntegrity(false);
-        }
-        startFirebaseRealtimeSync();
+        // La sessione Firebase resta valida tra le pagine e tra i riavvii del browser.
+        // La vecchia selezione locale non viene più usata come prova di identità.
+        localStorage.removeItem(STORAGE_KEYS.selectedUser);
+        syncWelcomeGateLocks();
+        // Nessun contenuto personale viene renderizzato finché l'identità
+        // non è stata verificata da Firebase.
+        (async () => {
+            try {
+                const valid = await window.LoveAuth.validateCurrentSession();
+                if (valid) enterAppAsUser(window.LoveAuth.role, false);
+            } catch (e) {
+                console.warn("Sessione precedente non ripristinata:", e);
+            }
+        })();
+        // La sincronizzazione cloud viene avviata solo da enterAppAsUser(),
+        // dopo che il profilo e il relativo lock sono stati verificati.
         scheduleMidnightStreakCheck();
     </script>
 </body>

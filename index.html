@@ -931,6 +931,8 @@
     <!-- Firebase SDK (App + Firestore) per sincronizzazione universale istantanea -->
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="./auth.js"></script>
 </head>
 <body>
 
@@ -2221,10 +2223,10 @@
         try {
             if (window.firebase) {
                 if (!firebase.apps || firebase.apps.length === 0) {
-                    firebase.initializeApp(FIREBASE_CONFIG);
+                    if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
                 }
                 firestoreDb = firebase.firestore();
-                firebaseCloudReady = true;
+                // Il cloud viene abilitato soltanto dopo la verifica della sessione.
             }
         } catch (fbErr) {
             console.warn("Firebase init warning:", fbErr);
@@ -4971,12 +4973,17 @@
             refreshAlbumStatusBadge();
         }
 
-        // Inizializzazione all'avvio
-        showBookPageImmediately(1);
-        updateLoveMeter(0);
-        syncSpatialPanelGeometry(false);
-        loadLetterFromGitHubOrStorage();
-        initAlbumData();
+        // Inizializzazione dopo il controllo della sessione: nessuna lettura
+        // Firestore parte prima che il profilo autenticato sia stato verificato.
+        window.LoveAuth.ensurePageAccess().then((allowed) => {
+            if (!allowed) return;
+            firebaseCloudReady = !!firestoreDb;
+            showBookPageImmediately(1);
+            updateLoveMeter(0);
+            syncSpatialPanelGeometry(false);
+            loadLetterFromGitHubOrStorage();
+            initAlbumData();
+        });
     
         // =====================================================================
         // EFFETTI TATTILI 3D: APERTURA PACCHI, ROTAZIONE POLAROID, CARTA LETTERA

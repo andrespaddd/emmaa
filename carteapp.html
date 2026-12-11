@@ -15,6 +15,8 @@
     <!-- Firebase compat SDK per sincronizzazione Party in tempo reale -->
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="./auth.js"></script>
 
     <style>
         :root {
@@ -2043,9 +2045,8 @@
 
         // Identifica chi sta usando questo telefono (Andrea o Emma)
         function getCurrentPlayerKey() {
-            const raw = (localStorage.getItem(STORAGE_KEYS.selectedUser) || '').toLowerCase();
-            if (raw.includes('emma') || raw === '2' || raw === 'p2') return 'emma';
-            return 'andrea';
+            const raw = (localStorage.getItem('loveApp_authenticatedRole_v2') || '').toLowerCase();
+            return raw === 'emma' ? 'emma' : 'andrea';
         }
 
         function getPlayerDisplayName(key) {
@@ -2291,52 +2292,80 @@
         // =========================================================
         let partyDocRef = null;
         let currentPartyState = null;
+        let partyFirestore = null;
+
+        function applyLocalPartyState(state) {
+            currentPartyState = state || null;
+            try {
+                if (currentPartyState) {
+                    localStorage.setItem(STORAGE_KEYS.partyState, JSON.stringify(currentPartyState));
+                } else {
+                    localStorage.removeItem(STORAGE_KEYS.partyState);
+                }
+            } catch (e) {}
+            renderPartyUI();
+        }
 
         function initFirebasePartySync() {
-            try {
-                const firebaseConfig = {
-                    apiKey: "AIzaSyLoveAppPlaceholderKey",
-                    authDomain: "loveme-couple-app.firebaseapp.com",
-                    projectId: "loveme-couple-app"
-                };
-                if (!firebase.apps.length) {
-                    firebase.initializeApp(firebaseConfig);
-                }
-                const db = firebase.firestore();
-                partyDocRef = db.collection('couple_rooms').doc('andrea_emma_carte_party');
-                partyDocRef.onSnapshot((snap) => {
-                    if (snap.exists) {
-                        const remoteData = snap.data();
-                        currentPartyState = remoteData;
-                        try {
-                            localStorage.setItem(STORAGE_KEYS.partyState, JSON.stringify(remoteData));
-                        } catch (e) {}
-                        renderPartyUI();
-                    }
-                }, () => {
-                    partyDocRef = null;
-                });
-            } catch (e) {
-                partyDocRef = null;
-            }
-
+            // Local fallback is shown immediately; Firestore replaces it as soon
+            // as the first remote snapshot arrives.
             try {
                 const localRaw = localStorage.getItem(STORAGE_KEYS.partyState);
                 if (localRaw) {
                     currentPartyState = JSON.parse(localRaw);
                 }
             } catch (e) {}
+
+            try {
+                const firebaseConfig = {
+                    apiKey: "AIzaSyDGJJmtG_1k-_0ujE37oYqSTRPF_qhkMLo",
+                    authDomain: "emmaa-b13f5.firebaseapp.com",
+                    projectId: "emmaa-b13f5",
+                    storageBucket: "emmaa-b13f5.firebasestorage.app",
+                    messagingSenderId: "382176543301",
+                    appId: "1:382176543301:web:ff13e15f8e680c4016592c"
+                };
+                if (!firebase.apps.length) {
+                    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+                }
+                partyFirestore = firebase.firestore();
+
+                // Use the same shared document already used by the main app.
+                // Keeping Party state in its own field avoids depending on a
+                // separate collection that may not be covered by Firestore rules.
+                partyDocRef = partyFirestore
+                    .collection('loveAppShared')
+                    .doc('coupleState_v1');
+
+                partyDocRef.onSnapshot((snap) => {
+                    const sharedData = snap.exists ? (snap.data() || {}) : {};
+                    const remoteParty = sharedData.carteParty || null;
+                    applyLocalPartyState(remoteParty);
+                }, (error) => {
+                    console.error("Errore sincronizzazione Party Firestore:", error);
+                    partyDocRef = null;
+                    partyFirestore = null;
+                });
+            } catch (error) {
+                console.error("Impossibile inizializzare la sincronizzazione Party:", error);
+                partyDocRef = null;
+                partyFirestore = null;
+            }
         }
 
         function savePartyState(newState) {
-            currentPartyState = newState;
-            try {
-                localStorage.setItem(STORAGE_KEYS.partyState, JSON.stringify(newState));
-            } catch (e) {}
-            renderPartyUI();
-            if (partyDocRef) {
-                partyDocRef.set(newState, { merge: false }).catch(() => {});
+            applyLocalPartyState(newState);
+            if (!partyDocRef) {
+                console.warn("Party salvato solo su questo dispositivo: Firestore non disponibile.");
+                return;
             }
+
+            partyDocRef.set({
+                carteParty: newState || null,
+                cartePartyUpdatedAt: Date.now()
+            }, { merge: true }).catch((error) => {
+                console.error("Errore salvataggio Party su Firestore:", error);
+            });
         }
 
         function buildRandomPartyCard(indexNumber, usedTexts = []) {
@@ -3560,7 +3589,9 @@
         });
 
         syncThemeFromStorage();
-        initFirebasePartySync();
+        window.LoveAuth.ensurePageAccess().then((allowed) => {
+            if (allowed) initFirebasePartySync();
+        });
         renderPartyUI();
         saveMltScores();
         updateMltVoteUI();
