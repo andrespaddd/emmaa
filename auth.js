@@ -190,6 +190,10 @@
   });
   if (!location.pathname.endsWith("/app.html")) {
     document.documentElement.style.visibility = "hidden";
-    document.addEventListener("DOMContentLoaded", guardPage, { once: true });
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", guardPage, { once: true });
+    } else {
+      guardPage();
+    }
   }
 })();
