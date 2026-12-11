@@ -2326,7 +2326,7 @@
                     appId: "1:382176543301:web:ff13e15f8e680c4016592c"
                 };
                 if (!firebase.apps.length) {
-                    firebase.initializeApp(firebaseConfig);
+                    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
                 }
                 partyFirestore = firebase.firestore();
 
