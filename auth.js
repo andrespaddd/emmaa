@@ -183,7 +183,14 @@
     }
   }
 
-  window.LoveAuth = { auth, db, users: USERS, signIn, release, validateCurrentSession, guardPage, get role() { return activeRole || localStorage.getItem(ROLE_KEY); } };
+  let pageAccessPromise = null;
+  function ensurePageAccess() {
+    if (location.pathname.endsWith("/app.html")) return Promise.resolve(true);
+    if (!pageAccessPromise) pageAccessPromise = guardPage();
+    return pageAccessPromise;
+  }
+
+  window.LoveAuth = { auth, db, users: USERS, signIn, release, validateCurrentSession, guardPage, ensurePageAccess, get role() { return activeRole || localStorage.getItem(ROLE_KEY); } };
   window.addEventListener("pagehide", () => {
     // Non cancellare il lock su pagehide: la navigazione tra pagine della PWA
     // deve mantenere la sessione. Il lease scade automaticamente in caso di crash.
@@ -191,9 +198,9 @@
   if (!location.pathname.endsWith("/app.html")) {
     document.documentElement.style.visibility = "hidden";
     if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", guardPage, { once: true });
+      document.addEventListener("DOMContentLoaded", ensurePageAccess, { once: true });
     } else {
-      guardPage();
+      ensurePageAccess();
     }
   }
 })();
