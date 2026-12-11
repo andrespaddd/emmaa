@@ -94,7 +94,9 @@
     localStorage.removeItem(ROLE_KEY);
     localStorage.removeItem(dbKey);
     try { await auth.signOut(); } catch (_) {}
-    if (!location.pathname.endsWith("/app.html") && !location.pathname.endsWith("/")) {
+    if (location.pathname.endsWith("/app.html") || location.pathname === "/") {
+      location.reload();
+    } else {
       location.replace("./app.html");
     }
   }
