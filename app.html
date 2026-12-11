@@ -4796,7 +4796,7 @@
         let activeTab = 0;
         let pillStretchTimeout = null;
         let hasLoggedUser = false;
-        let currentUser = 'Emma';
+        let currentUser = null;
 
         function softVibrate(ms = 15) {
             try {
@@ -6444,10 +6444,8 @@
                 navigator.geolocation.getCurrentPosition(
                     (pos) => {
                         localStorage.setItem(STORAGE_KEYS.widgetLocationPerm, 'granted');
-                        const activeActor = hasLoggedUser
-                            ? currentUser
-                            : (localStorage.getItem(STORAGE_KEYS.selectedUser) || 'Emma');
-                        saveUserCoords(activeActor, pos.coords.latitude, pos.coords.longitude);
+                        if (!hasLoggedUser || !currentUser) return;
+                        saveUserCoords(currentUser, pos.coords.latitude, pos.coords.longitude);
                         updateLiveDistanceWidgetUi();
                         resolve('granted');
                     },
@@ -6474,10 +6472,8 @@
                 locationWatchId = navigator.geolocation.watchPosition(
                     (pos) => {
                         localStorage.setItem(STORAGE_KEYS.widgetLocationPerm, 'granted');
-                        const activeActor = hasLoggedUser
-                            ? currentUser
-                            : (localStorage.getItem(STORAGE_KEYS.selectedUser) || 'Emma');
-                        saveUserCoords(activeActor, pos.coords.latitude, pos.coords.longitude);
+                        if (!hasLoggedUser || !currentUser) return;
+                        saveUserCoords(currentUser, pos.coords.latitude, pos.coords.longitude);
                         syncWidgetPermissionsUi();
                         updateLiveDistanceWidgetUi();
                     },
@@ -7626,16 +7622,7 @@ function ensureEmojiCatalogPopulated() {
         function handleEmojiReactionSelection(rawEmoji) {
             const emoji = String(rawEmoji || '').trim();
             if (!emoji) return;
-            if (!hasLoggedUser) {
-                const savedU = localStorage.getItem(STORAGE_KEYS.selectedUser);
-                if (savedU === 'Emma' || savedU === 'Andrea') {
-                    currentUser = savedU;
-                    hasLoggedUser = true;
-                } else {
-                    currentUser = 'Emma';
-                    hasLoggedUser = true;
-                }
-            }
+            if (!hasLoggedUser || !currentUser) return;
             const targetAuthor = activeReactionTargetAuthor || 'Emma';
             if (typeof toggleReactionOnThought === 'function') {
                 toggleReactionOnThought(targetAuthor, emoji);
