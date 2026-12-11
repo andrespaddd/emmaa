@@ -36,7 +36,11 @@
   let heartbeat = null;
   let releasing = false;
   const authReady = new Promise(resolve => {
-    const off = auth.onAuthStateChanged(user => { off(); resolve(user); });
+    let unsubscribe = null;
+    unsubscribe = auth.onAuthStateChanged(user => {
+      if (unsubscribe) unsubscribe();
+      resolve(user);
+    });
   });
 
   async function acquire(role, uid) {
@@ -45,12 +49,14 @@
       const snap = await tx.get(ref);
       const old = snap.exists ? snap.data() : null;
       const now = Date.now();
-      if (old && old.leaseUntil > now &&
+      const oldLeaseUntil = old && old.leaseUntil && typeof old.leaseUntil.toMillis === "function"
+        ? old.leaseUntil.toMillis() : (old ? Number(old.leaseUntil) || 0 : 0);
+      if (old && oldLeaseUntil > now &&
           !(old.uid === uid && old.sessionId === sessionId)) {
         throw new Error(role + " è già in uso su un altro dispositivo. Esci da quel dispositivo oppure attendi la scadenza della sessione.");
       }
       tx.set(ref, {
-        uid, sessionId, leaseUntil: now + LEASE_MS,
+        uid, sessionId, leaseUntil: firebase.firestore.Timestamp.fromMillis(now + LEASE_MS),
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       });
     });
@@ -76,7 +82,7 @@
             throw new Error("Sessione non più valida");
           }
           tx.update(ref, {
-            leaseUntil: Date.now() + LEASE_MS,
+            leaseUntil: firebase.firestore.Timestamp.fromMillis(Date.now() + LEASE_MS),
             updatedAt: firebase.firestore.FieldValue.serverTimestamp()
           });
         });
@@ -152,15 +158,16 @@
     if (!user || !account || user.uid !== account.uid) return false;
     const snap = await db.collection(LOCKS).doc(role).get();
     const data = snap.exists ? snap.data() : null;
-    if (!data || data.uid !== user.uid || data.sessionId !== sessionId || data.leaseUntil <= Date.now()) return false;
+    const leaseUntil = data && data.leaseUntil && typeof data.leaseUntil.toMillis === "function"
+      ? data.leaseUntil.toMillis() : 0;
+    if (!data || data.uid !== user.uid || data.sessionId !== sessionId || leaseUntil <= Date.now()) return false;
     activeRole = role;
     startHeartbeat();
     return true;
   }
 
   async function guardPage() {
-    if (location.pathname.endsWith("/app.html") || location.pathname === "/" ||
-        location.pathname.endsWith("/")) return true;
+    if (location.pathname.endsWith("/app.html")) return true;
     try {
       const ok = await validateCurrentSession();
       if (!ok) {
@@ -181,7 +188,7 @@
     // Non cancellare il lock su pagehide: la navigazione tra pagine della PWA
     // deve mantenere la sessione. Il lease scade automaticamente in caso di crash.
   });
-  if (!location.pathname.endsWith("/app.html") && !location.pathname.endsWith("/")) {
+  if (!location.pathname.endsWith("/app.html")) {
     document.documentElement.style.visibility = "hidden";
     document.addEventListener("DOMContentLoaded", guardPage, { once: true });
   }
