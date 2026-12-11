@@ -3,9 +3,9 @@ const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './app.html',
-  './carte.html',
-  './cuore.html',
-  './giochi.html',
+  './carteapp.html',
+  './cuoreapp.html',
+  './giochiapp.html',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'
