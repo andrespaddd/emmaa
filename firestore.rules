@@ -6,6 +6,16 @@ service cloud.firestore {
       return (profile == 'Andrea' && request.auth.uid == 'JZkSmx59xcVEUJPfupiOnZt577l2') ||
              (profile == 'Emma' && request.auth.uid == 'NyahwFc5KlYothMZw0w020SAvlC2');
     }
+    function hasActiveProfileLock() {
+      let andreaPath = /databases/$(database)/documents/profileLocks_v1/Andrea;
+      let emmaPath = /databases/$(database)/documents/profileLocks_v1/Emma;
+      return (exists(andreaPath) &&
+          get(andreaPath).data.uid == request.auth.uid &&
+          get(andreaPath).data.leaseUntil > request.time.toMillis()) ||
+        (exists(emmaPath) &&
+          get(emmaPath).data.uid == request.auth.uid &&
+          get(emmaPath).data.leaseUntil > request.time.toMillis());
+    }
     match /profileLocks_v1/{profile} {
       allow read: if signedIn() && validProfileUid(profile);
       allow create: if signedIn() && validProfileUid(profile) &&
@@ -27,14 +37,14 @@ service cloud.firestore {
     }
 
     match /loveAppShared/{docId} {
-      allow read, write: if signedIn() &&
+      allow read, write: if signedIn() && hasActiveProfileLock() &&
         request.auth.uid in [
           'JZkSmx59xcVEUJPfupiOnZt577l2',
           'NyahwFc5KlYothMZw0w020SAvlC2'
         ];
     }
     match /loveGiftShared/{docId} {
-      allow read, write: if signedIn() &&
+      allow read, write: if signedIn() && hasActiveProfileLock() &&
         request.auth.uid in [
           'JZkSmx59xcVEUJPfupiOnZt577l2',
           'NyahwFc5KlYothMZw0w020SAvlC2'
