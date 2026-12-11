@@ -4660,7 +4660,8 @@
 
         let firebaseRealtimeSyncStarted = false;
         function startFirebaseRealtimeSync() {
-            if (!firebaseCloudReady || !firestoreDb || !firebase.auth().currentUser || firebaseRealtimeSyncStarted) return;
+            if (!firebaseCloudReady || !firestoreDb || !firebase.auth().currentUser ||
+                !window.LoveAuth || !window.LoveAuth.role || !hasLoggedUser || firebaseRealtimeSyncStarted) return;
             firebaseRealtimeSyncStarted = true;
 
             const sharedRef = getCloudSharedDocRef();
@@ -7724,8 +7725,8 @@ function ensureEmojiCatalogPopulated() {
         // La vecchia selezione locale non viene più usata come prova di identità.
         localStorage.removeItem(STORAGE_KEYS.selectedUser);
         syncWelcomeGateLocks();
-        renderThoughtsAndVisibility();
-        evaluateStreakIntegrity(false);
+        // Nessun contenuto personale viene renderizzato finché l'identità
+        // non è stata verificata da Firebase.
         (async () => {
             try {
                 const valid = await window.LoveAuth.validateCurrentSession();
