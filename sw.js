@@ -6,6 +6,7 @@ const ASSETS_TO_CACHE = [
   './carteapp.html',
   './cuoreapp.html',
   './giochiapp.html',
+  './auth.js',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'
