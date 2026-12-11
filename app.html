@@ -4687,19 +4687,7 @@
             queueCloudKeySync(key, null);
         };
 
-        let cloudTakenProfiles = { Emma: false, Andrea: false };
-
-        async function updateCloudUserPresence(userName, isOccupied) {
-            const ref = getCloudPresenceDocRef();
-            if (!ref || (userName !== 'Emma' && userName !== 'Andrea')) return;
-            try {
-                await ref.set({
-                    [userName]: isOccupied ? { active: true, updatedAt: Date.now() } : null
-                }, { merge: true });
-            } catch (e) {
-                console.warn("Errore presenza profilo:", e);
-            }
-        }
+        // Il vecchio sistema activeSessions_v1 è dismesso: il lock è gestito da auth.js.
 
         function refreshAllSharedUiFromLocal() {
             refreshAnniversaryUI();
