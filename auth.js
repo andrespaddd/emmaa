@@ -156,7 +156,9 @@
     const role = localStorage.getItem(ROLE_KEY);
     const account = USERS[role];
     if (!user || !account || user.uid !== account.uid) return false;
-    const snap = await db.collection(LOCKS).doc(role).get();
+    // La validità del lock deve essere verificata online: la cache offline
+    // non può autorizzare l'apertura di una sessione protetta.
+    const snap = await db.collection(LOCKS).doc(role).get({ source: "server" });
     const data = snap.exists ? snap.data() : null;
     const leaseUntil = data && data.leaseUntil && typeof data.leaseUntil.toMillis === "function"
       ? data.leaseUntil.toMillis() : 0;
