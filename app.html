@@ -7321,7 +7321,13 @@ function openWidgetDoodleModal() {
                     welcomeGate.classList.remove('is-dismissed');
                     softVibrate(14);
                 } catch (e) {
-                    alert("Non sono riuscito a chiudere la sessione: " + (e.message || e));
+                    // Anche senza rete l'uscita locale avviene; il blocco remoto
+                    // scadrà automaticamente entro 90 secondi.
+                    hasLoggedUser = false;
+                    closeProfileDrawer();
+                    whoChoiceBtns.forEach((btn) => btn.classList.remove('is-picked'));
+                    welcomeGate.classList.remove('is-dismissed');
+                    alert("Sessione locale chiusa. Se il dispositivo era offline, il profilo potrebbe restare occupato fino a 90 secondi. " + (e.message || ""));
                 }
             });
         }
