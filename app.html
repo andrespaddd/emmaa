@@ -7387,12 +7387,12 @@ function openWidgetDoodleModal() {
 
         whoChoiceBtns.forEach((btn) => {
             btn.addEventListener('click', async () => {
-                if (btn.classList.contains('is-taken')) return;
+                if (btn.classList.contains('is-taken') || btn.disabled) return;
                 const role = btn.dataset.user;
-                const password = await askForProfilePassword(role);
-                if (!password) return;
                 btn.disabled = true;
                 try {
+                    const password = await askForProfilePassword(role);
+                    if (!password) return;
                     await window.LoveAuth.signIn(role, password);
                     enterAppAsUser(role, true);
                 } catch (e) {
