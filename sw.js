@@ -21,7 +21,10 @@ const APP_SHELL = [
   './js/shared-cuore-giochi-part-3.js',
   './manifest.json',
   './icon-192.png',
-  './icon-512.png'
+  './icon-512.png',
+  'https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js',
+  'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js',
+  'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js'
 ];
 
 self.addEventListener('install', (event) => {
@@ -47,8 +50,26 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  // Non intercettare Firebase, API esterne o richieste cross-origin.
-  if (url.origin !== self.location.origin) return;
+  const isFirebaseSdk = url.origin === 'https://www.gstatic.com' &&
+    /\/firebasejs\/10\.14\.1\/firebase-(app|firestore|auth)-compat\.js$/.test(url.pathname);
+
+  // Le sole richieste cross-origin gestite sono gli SDK Firebase necessari
+  // all'autenticazione e alla lettura locale offline. Le API restano escluse.
+  if (url.origin !== self.location.origin && !isFirebaseSdk) return;
+
+  if (isFirebaseSdk) {
+    event.respondWith((async () => {
+      const cached = await caches.match(request);
+      if (cached) return cached;
+      const response = await fetch(request);
+      if (response && response.ok) {
+        const cache = await caches.open(CACHE_NAME);
+        await cache.put(request, response.clone());
+      }
+      return response;
+    })());
+    return;
+  }
 
   if (request.mode === 'navigate') {
     event.respondWith((async () => {
