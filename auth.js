@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   const CONFIG = {
-    apiKey: "AIzaSyDGJJmtg_1k-_0ujE37oYqSTRPf_qhkmLo",
+    apiKey: "AIzaSyDGJJmtG_1k-_0ujE37oYqSTRPF_qhkMLo",
     authDomain: "emmaa-b13f5.firebaseapp.com",
     projectId: "emmaa-b13f5",
     storageBucket: "emmaa-b13f5.firebasestorage.app",
