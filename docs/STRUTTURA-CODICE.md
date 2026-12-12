@@ -6,7 +6,7 @@ Questa fase introduce una separazione conservativa degli stili e degli script da
 
 - `index.html`, `app.html`, `carteapp.html`, `cuoreapp.html`, `giochiapp.html`: struttura e contenuto delle pagine.
 - `css/`: fogli di stile estratti, uno per pagina.
-- `js/`: script estratti, suddivisi in parti per conservare l'ordine originale di esecuzione.
+- `js/`: script estratti, suddivisi in parti per conservare l'ordine originale di esecuzione; le parti identiche condivise da Cuore e Giochi sono state consolidate in file comuni.
 - `auth.js`: autenticazione e controllo sessione condivisi.
 - `sw.js`: service worker; include in precache i nuovi CSS e JavaScript.
 - `assets` esistenti: immagini, icone, audio e contenuti statici restano ai percorsi originali.
