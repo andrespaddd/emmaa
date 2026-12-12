@@ -3299,3 +3299,13 @@ function ensureEmojiCatalogPopulated() {
         // La sincronizzazione cloud viene avviata solo da enterAppAsUser(),
         // dopo che il profilo e il relativo lock sono stati verificati.
         scheduleMidnightStreakCheck();
+
+
+// Registra il service worker anche sulla pagina iniziale.
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch((error) => {
+      console.warn('Service worker non disponibile:', error);
+    });
+  });
+}
