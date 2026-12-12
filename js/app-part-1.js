@@ -258,8 +258,18 @@ const STORAGE_KEYS = {
                 const photoRef = firestoreDb.collection('loveAppShared').doc('profilePhoto_' + profile);
                 const unsubscribePhoto = photoRef.onSnapshot((snap) => {
                     const key = STORAGE_KEYS.profilePhotoPrefix + profile;
-                    const remoteValue = snap.exists ? (snap.data() || {}).value : null;
-                    if (remoteValue === localStorage.getItem(key)) return;
+                    const localValue = localStorage.getItem(key);
+                    if (!snap.exists) {
+                        // Migra automaticamente le foto già presenti in localStorage
+                        // al nuovo documento dedicato, senza cancellarle.
+                        if (localValue) {
+                            photoRef.set({ value: localValue, updatedAt: Date.now() }, { merge: true })
+                                .catch((err) => console.warn('Migrazione foto profilo ' + profile + ':', err));
+                        }
+                        return;
+                    }
+                    const remoteValue = (snap.data() || {}).value;
+                    if (remoteValue === localValue) return;
                     isApplyingRemoteCloudUpdate = true;
                     try {
                         if (remoteValue === null || remoteValue === undefined) _origRemoveItem(key);
