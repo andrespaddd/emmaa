@@ -1,0 +1,256 @@
+:root {
+            --bg-pink: #FDF0F2;
+            --primary-color: #F4A8C4;
+            --secondary-color: #E56B9A;
+            --text-burgundy: #6E1E3B;
+            --accent-crimson: #9E0B3D;
+            --ink-color: #6E1E3B;
+            --ink-soft: rgba(110, 30, 59, 0.68);
+            --orb-1: #FFD4E2;
+            --orb-2: #F4B8CD;
+            --glass-bg-top: rgba(255, 255, 255, 0.58);
+            --glass-bg-mid: rgba(255, 255, 255, 0.28);
+            --glass-bg-bot: rgba(255, 238, 244, 0.44);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+            position: fixed;
+            inset: 0;
+            background-color: var(--bg-pink);
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+            color: var(--ink-color);
+        }
+
+        .ambient-bg {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background:
+                radial-gradient(circle at 18% 15%, rgba(255, 255, 255, 0.88) 0%, transparent 45%),
+                radial-gradient(circle at 84% 22%, color-mix(in srgb, var(--secondary-color) 28%, transparent) 0%, transparent 50%),
+                radial-gradient(circle at 22% 84%, color-mix(in srgb, var(--primary-color) 42%, transparent) 0%, transparent 52%),
+                radial-gradient(circle at 80% 88%, color-mix(in srgb, var(--secondary-color) 32%, transparent) 0%, transparent 48%),
+                linear-gradient(165deg, color-mix(in srgb, var(--bg-pink) 72%, #FFFFFF) 0%, var(--bg-pink) 54%, color-mix(in srgb, var(--primary-color) 36%, var(--bg-pink)) 100%);
+        }
+
+        .ambient-orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(54px);
+            opacity: 0.72;
+        }
+
+        .orb-a {
+            width: 260px;
+            height: 260px;
+            background: var(--orb-1);
+            bottom: 8px;
+            left: 6%;
+            transform: translate(16px, -16px);
+        }
+
+        .orb-b {
+            width: 280px;
+            height: 280px;
+            background: var(--orb-2);
+            bottom: 12px;
+            right: 4%;
+            transform: translate(-28px, 18px);
+        }
+
+        .liquid-glass-surface {
+            background: linear-gradient(
+                180deg,
+                var(--glass-bg-top) 0%,
+                var(--glass-bg-mid) 55%,
+                var(--glass-bg-bot) 100%
+            );
+            backdrop-filter: blur(24px) saturate(195%) contrast(105%);
+            -webkit-backdrop-filter: blur(24px) saturate(195%) contrast(105%);
+            border-top: 1.5px solid rgba(255, 255, 255, 0.95);
+            border-left: 1px solid rgba(255, 255, 255, 0.72);
+            border-right: 1px solid rgba(255, 255, 255, 0.5);
+            border-bottom: 1px solid color-mix(in srgb, var(--secondary-color) 35%, rgba(255, 255, 255, 0.4));
+            box-shadow:
+                0 12px 28px color-mix(in srgb, var(--secondary-color) 18%, transparent),
+                0 3px 10px color-mix(in srgb, var(--secondary-color) 10%, transparent),
+                inset 0 1.5px 2px rgba(255, 255, 255, 0.96),
+                inset 0 -2px 6px color-mix(in srgb, var(--secondary-color) 16%, transparent);
+        }
+
+        .app-pages-stage {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            height: 100%;
+        }
+
+        .app-screen-page {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            overflow-y: auto;
+            scrollbar-width: none;
+            padding: calc(1rem + env(safe-area-inset-top, 0px)) 1rem calc(7.1rem + env(safe-area-inset-bottom, 0px));
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+        }
+
+        .app-screen-page::-webkit-scrollbar {
+            display: none;
+        }
+
+        /* Menù in basso Liquid Glass */
+        .liquid-dock-container {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+            z-index: 50;
+            display: flex;
+            justify-content: center;
+            padding: 0 18px;
+            pointer-events: none;
+        }
+
+        .liquid-dock-bar {
+            pointer-events: auto;
+            position: relative;
+            width: 100%;
+            max-width: 396px;
+            height: 76px;
+            padding: 7px;
+            border-radius: 9999px;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            align-items: center;
+
+            background: linear-gradient(
+                180deg,
+                rgba(255, 255, 255, 0.54) 0%,
+                rgba(255, 255, 255, 0.25) 55%,
+                color-mix(in srgb, var(--primary-color) 28%, rgba(255, 255, 255, 0.38)) 100%
+            );
+            backdrop-filter: blur(28px) saturate(195%) contrast(105%);
+            -webkit-backdrop-filter: blur(28px) saturate(195%) contrast(105%);
+
+            border-top: 1.5px solid rgba(255, 255, 255, 0.95);
+            border-left: 1px solid rgba(255, 255, 255, 0.68);
+            border-right: 1px solid rgba(255, 255, 255, 0.45);
+            border-bottom: 1px solid color-mix(in srgb, var(--secondary-color) 35%, rgba(255, 255, 255, 0.35));
+
+            box-shadow:
+                0 18px 40px color-mix(in srgb, var(--secondary-color) 20%, transparent),
+                0 4px 12px color-mix(in srgb, var(--secondary-color) 10%, transparent),
+                inset 0 1.5px 2px rgba(255, 255, 255, 0.98),
+                inset 0 -3px 8px color-mix(in srgb, var(--secondary-color) 16%, transparent);
+        }
+
+        .liquid-dock-bar::before {
+            content: "";
+            position: absolute;
+            top: 2px;
+            left: 20px;
+            right: 20px;
+            height: 22px;
+            border-radius: 9999px;
+            background: linear-gradient(
+                180deg,
+                rgba(255, 255, 255, 0.58) 0%,
+                rgba(255, 255, 255, 0) 100%
+            );
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .liquid-pill-indicator {
+            position: absolute;
+            top: 7px;
+            left: 7px;
+            width: calc((100% - 14px) / 4);
+            height: 62px;
+            border-radius: 9999px;
+            z-index: 2;
+            pointer-events: none;
+
+            background: linear-gradient(
+                180deg,
+                rgba(255, 255, 255, 0.88) 0%,
+                rgba(255, 245, 249, 0.56) 58%,
+                color-mix(in srgb, var(--primary-color) 35%, rgba(255, 255, 255, 0.72)) 100%
+            );
+            backdrop-filter: blur(14px) saturate(210%);
+            -webkit-backdrop-filter: blur(14px) saturate(210%);
+
+            border-top: 1.5px solid rgba(255, 255, 255, 1);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.45);
+            box-shadow:
+                0 6px 16px color-mix(in srgb, var(--secondary-color) 20%, transparent),
+                0 1px 4px color-mix(in srgb, var(--secondary-color) 12%, transparent),
+                inset 0 2px 3px rgba(255, 255, 255, 1),
+                inset 0 -2px 5px color-mix(in srgb, var(--secondary-color) 24%, transparent);
+
+            transition:
+                transform 0.48s cubic-bezier(0.32, 1.28, 0.36, 1),
+                scale 0.24s ease;
+            will-change: transform;
+        }
+
+        .liquid-pill-indicator.is-stretching {
+            scale: 1.08 0.93;
+        }
+
+        .dock-item-btn {
+            position: relative;
+            z-index: 3;
+            width: 100%;
+            height: 62px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--ink-soft);
+            transition: color 0.26s ease, transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+            outline: none;
+        }
+
+        .dock-item-btn svg {
+            width: 26px;
+            height: 26px;
+            transition:
+                transform 0.34s cubic-bezier(0.34, 1.56, 0.64, 1),
+                filter 0.28s ease;
+        }
+
+        .dock-item-btn.is-active {
+            color: var(--ink-color);
+        }
+
+        .dock-item-btn.is-active svg {
+            transform: scale(1.1);
+            filter: drop-shadow(0 2px 6px color-mix(in srgb, var(--secondary-color) 32%, transparent));
+        }
+
+        .dock-item-btn:active svg {
+            transform: scale(0.9);
+        }
