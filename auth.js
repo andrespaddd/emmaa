@@ -9,7 +9,7 @@
     appId: "1:382176543301:web:ff13e15f8e680c4016592c"
   };
   const USERS = {
-    Andrea: { email: "andre.spad.2007x@gmail.com", uid: "JZkSmx59xcVEUJPfupiOnZt577l2" },
+    Andrea: { email: "andre.spad.2007x@gmail.com", uid: "fB9YZ3R9JWeOBGJVLDsKenztLlC3" },
     Emma: { email: "qyrorivolution@gmail.com", uid: "NyahwFc5KlYothMZw0w020SAvlC2" }
   };
   const LOCKS = "profileLocks_v1";
