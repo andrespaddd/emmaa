@@ -97,6 +97,21 @@ const STORAGE_KEYS = {
             if (!firebaseCloudReady || !hasLoggedUser || !firebase.auth().currentUser ||
                 !window.LoveAuth || !window.LoveAuth.role ||
                 isApplyingRemoteCloudUpdate || !isSharedCloudKey(key)) return;
+
+            // Le foto profilo hanno un documento dedicato, separato dallo stato
+            // condiviso generale, per evitare di superare il limite Firestore.
+            if (key.startsWith(STORAGE_KEYS.profilePhotoPrefix)) {
+                const profile = key.slice(STORAGE_KEYS.profilePhotoPrefix.length);
+                if (profile !== 'Andrea' && profile !== 'Emma') return;
+                firestoreDb.collection('loveAppShared').doc('profilePhoto_' + profile).set({
+                    value: value === undefined ? null : value,
+                    updatedAt: Date.now()
+                }, { merge: true }).catch((err) => {
+                    console.warn('Errore sincronizzazione foto profilo ' + profile + ':', err);
+                });
+                return;
+            }
+
             const nowTs = Date.now();
             cloudKeyTimestamps[key] = nowTs;
             pendingCloudEntries[key] = {
@@ -237,6 +252,25 @@ const STORAGE_KEYS = {
                 }, (err) => console.warn("Listener coupleState_v1:", err));
                 firebaseRealtimeSyncUnsubs.push(unsubscribe);
             }
+
+            // Foto profilo ascoltate in documenti dedicati.
+            ['Andrea', 'Emma'].forEach((profile) => {
+                const photoRef = firestoreDb.collection('loveAppShared').doc('profilePhoto_' + profile);
+                const unsubscribePhoto = photoRef.onSnapshot((snap) => {
+                    const key = STORAGE_KEYS.profilePhotoPrefix + profile;
+                    const remoteValue = snap.exists ? (snap.data() || {}).value : null;
+                    if (remoteValue === localStorage.getItem(key)) return;
+                    isApplyingRemoteCloudUpdate = true;
+                    try {
+                        if (remoteValue === null || remoteValue === undefined) _origRemoveItem(key);
+                        else _origSetItem(key, String(remoteValue));
+                    } finally {
+                        isApplyingRemoteCloudUpdate = false;
+                    }
+                    refreshAllSharedUiFromLocal();
+                }, (err) => console.warn('Listener foto profilo ' + profile + ':', err));
+                firebaseRealtimeSyncUnsubs.push(unsubscribePhoto);
+            });
 
             // Il lock del profilo viene gestito da profileLocks_v1 in auth.js.
             if (Object.keys(pendingCloudEntries).length) {
@@ -2987,14 +3021,14 @@ function openWidgetDoodleModal() {
             reader.onload = () => {
                 const img = new Image();
                 img.onload = () => {
-                    const maxSide = 440;
+                    const maxSide = 320;
                     const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
                     const canvas = document.createElement('canvas');
                     canvas.width = Math.round(img.width * scale);
                     canvas.height = Math.round(img.height * scale);
                     const ctx = canvas.getContext('2d');
                     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-                    const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.84);
+                    const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.72);
 
                     localStorage.setItem(STORAGE_KEYS.profilePhotoPrefix + currentUser, compressedDataUrl);
                     profileAvatarImg.src = compressedDataUrl;
