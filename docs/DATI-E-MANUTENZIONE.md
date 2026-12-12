@@ -1,0 +1,44 @@
+# Emma — manutenzione, test e dati
+
+## Controlli automatici
+
+Il progetto usa Node.js 20 e le API native di Node, senza dipendenze npm di runtime.
+
+- `npm run check:syntax`: verifica la sintassi degli script JavaScript principali.
+- `npm test`: controlla l'esistenza delle pagine, la sintassi di tutti gli script, i riferimenti locali HTML, le risorse locali precaricate dal service worker e la presenza dei contratti dati documentati.
+- GitHub Actions esegue entrambi i controlli a ogni push su `main), sulle pull request e manualmente.
+
+Questi controlli sono statici: non sostituiscono prove reali nel browser, l'autenticazione Firebase, la sincronizzazione tra dispositivi o il test offline.
+
+## Contratti dati attualmente in uso
+
+I nomi seguenti sono identificatori persistenti: non rinominarli senza una migrazione pianificata.
+
+| Area | Identificatore | Uso noto |
+|---|---|---|
+| Blocco profili | Firestore `profileLocks_v1/{Andrea,Emma}` | Lock temporaneo per impedire l'uso simultaneo dello stesso profilo |
+| Stato condiviso principale | Firestore `loveAppShared/coupleState_v1` | Stato condiviso e sincronizzazione delle chiavi ammesse |
+| Foto profili | Firestore `loveAppShared/profilePhoto_Andrea` e `profilePhoto_Emma` | Foto profilo condivise |
+| Contenuti condivisi | Collezione Firestore `loveGiftShared` | Documenti usati dalle sezioni e dai contenuti condivisi |
+| Cache PWA | Cache Storage con prefisso `love-app-` | Risorse statiche e pagine disponibili offline |
+| Sessione locale | localStorage `loveApp_deviceSession_v2` e `loveApp_authenticatedRole_v2` | Identità locale del dispositivo e profilo ripristinabile |
+
+## Regole per modificare i dati
+
+1. Non rinominare collezioni, documenti o chiavi localStorage già in uso.
+2. Non cancellare o sovrascrivere documenti Firestore per "ripulire" dati senza una copia di sicurezza e una verifica del contenuto.
+3. Prima di introdurre un formato incompatibile, definire una versione esplicita, una migrazione idempotente e una strategia di ritorno alla versione precedente.
+4. Una migrazione deve preservare i dati originali fino alla verifica del risultato; non eseguire migrazioni automatiche solo in base alla versione del codice.
+5. Le modifiche alle regole Firestore vanno pubblicate e verificate nella console Firebase: il commit nel repository, da solo, non le distribuisce.
+6. Non memorizzare password, token o credenziali nei documenti condivisi o nel repository.
+
+## Diagnosi e ripristino
+
+- Errori di sintassi o riferimenti a file mancanti: eseguire i controlli npm in locale o consultare il job GitHub Actions.
+- Problemi di autenticazione, lock o sincronizzazione: verificare prima la connessione, l'utente Firebase, il documento di lock e le regole Firestore; non cancellare i dati locali come primo tentativo.
+- Problemi offline: verificare che la pagina e le risorse statiche siano presenti nella cache PWA e che gli SDK Firebase siano già stati caricati almeno una volta online.
+- Prima di una modifica ai dati condivisi: esportare o copiare i documenti interessati e annotare i nomi delle chiavi coinvolte.
+
+## Limiti noti
+
+I test automatici non simulano Firebase, non verificano le regole nel simulatore Firestore e non eseguono un browser headless. Il comportamento di login, blocco multi-dispositivo, sincronizzazione, foto e modalità offline continua a richiedere test manuali sui dispositivi reali.
