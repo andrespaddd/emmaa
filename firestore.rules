@@ -3,7 +3,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
     function validProfileUid(profile) {
-      return (profile == 'Andrea' && request.auth.uid == 'JZkSmx59xcVEUJPfupiOnZt577l2') ||
+      return (profile == 'Andrea' && request.auth.uid == 'fB9YZ3R9JWeOBGJVLDsKenztLlC3') ||
              (profile == 'Emma' && request.auth.uid == 'NyahwFc5KlYothMZw0w020SAvlC2');
     }
     function hasActiveProfileLock() {
@@ -44,14 +44,14 @@ service cloud.firestore {
     match /loveAppShared/{docId} {
       allow read, write: if signedIn() && hasActiveProfileLock() &&
         request.auth.uid in [
-          'JZkSmx59xcVEUJPfupiOnZt577l2',
+          'fB9YZ3R9JWeOBGJVLDsKenztLlC3',
           'NyahwFc5KlYothMZw0w020SAvlC2'
         ];
     }
     match /loveGiftShared/{docId} {
       allow read, write: if signedIn() && hasActiveProfileLock() &&
         request.auth.uid in [
-          'JZkSmx59xcVEUJPfupiOnZt577l2',
+          'fB9YZ3R9JWeOBGJVLDsKenztLlC3',
           'NyahwFc5KlYothMZw0w020SAvlC2'
         ];
     }
