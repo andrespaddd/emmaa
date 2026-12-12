@@ -21,6 +21,8 @@ const ASSETS_TO_CACHE = [
   './js/giochiapp-part-1.js',
   './js/giochiapp-part-2.js',
   './js/giochiapp-part-3.js',
+  './js/shared-cuore-giochi-part-2.js',
+  './js/shared-cuore-giochi-part-3.js',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'
