@@ -1644,16 +1644,27 @@
             transform: scale(0.9);
         }
 
-/* Transizioni tra pagine principali */
+/* Transizioni fluide tra le quattro sezioni principali */
 @view-transition { navigation: auto; }
 :root { view-transition-name: root; }
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: 280ms; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+::view-transition-group(root) { animation-duration: 380ms; }
+::view-transition-old(root),
+::view-transition-new(root) {
+  height: 100%;
+  animation-duration: 380ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  backface-visibility: hidden;
+}
 :root[data-page-direction="forward"]::view-transition-old(root) { animation-name: emma-page-exit-left; }
 :root[data-page-direction="forward"]::view-transition-new(root) { animation-name: emma-page-enter-right; }
 :root[data-page-direction="backward"]::view-transition-old(root) { animation-name: emma-page-exit-right; }
 :root[data-page-direction="backward"]::view-transition-new(root) { animation-name: emma-page-enter-left; }
-@keyframes emma-page-exit-left { to { transform: translateX(-8%); opacity: .72; } }
-@keyframes emma-page-enter-right { from { transform: translateX(8%); opacity: .72; } to { transform: translateX(0); opacity: 1; } }
-@keyframes emma-page-exit-right { to { transform: translateX(8%); opacity: .72; } }
-@keyframes emma-page-enter-left { from { transform: translateX(-8%); opacity: .72; } to { transform: translateX(0); opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 1ms !important; } }
+@keyframes emma-page-exit-left { to { transform: translateX(-100%); } }
+@keyframes emma-page-enter-right { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@keyframes emma-page-exit-right { to { transform: translateX(100%); } }
+@keyframes emma-page-enter-left { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root) {
+    animation-duration: 1ms !important;
+  }
+}
