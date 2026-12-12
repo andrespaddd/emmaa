@@ -87,6 +87,16 @@
           });
         });
       } catch (e) {
+        // Una perdita di rete non invalida la sessione locale: ritenteremo
+        // al prossimo heartbeat senza espellere l'utente dall'app.
+        const transient = !navigator.onLine ||
+          e.code === "unavailable" ||
+          e.code === "deadline-exceeded" ||
+          e.code === "network-request-failed";
+        if (transient) {
+          console.warn("Heartbeat in attesa della connessione:", e);
+          return;
+        }
         console.error("Heartbeat sessione fallito:", e);
         await forceLocalSignOut();
       }
@@ -156,15 +166,27 @@
     const role = localStorage.getItem(ROLE_KEY);
     const account = USERS[role];
     if (!user || !account || user.uid !== account.uid) return false;
-    // La validità del lock deve essere verificata online: la cache offline
-    // non può autorizzare l'apertura di una sessione protetta.
-    const snap = await db.collection(LOCKS).doc(role).get({ source: "server" });
-    const data = snap.exists ? snap.data() : null;
-    const leaseUntil = data && data.leaseUntil && typeof data.leaseUntil.toMillis === "function"
-      ? data.leaseUntil.toMillis() : 0;
-    if (!data || data.uid !== user.uid || data.sessionId !== sessionId || leaseUntil <= Date.now()) return false;
+    // Prima verifica online del lock; in assenza di rete riutilizza solo
+    // l'identità Firebase già autenticata e persistita su questo dispositivo.
+    try {
+      const snap = await db.collection(LOCKS).doc(role).get({ source: "server" });
+      const data = snap.exists ? snap.data() : null;
+      const leaseUntil = data && data.leaseUntil && typeof data.leaseUntil.toMillis === "function"
+        ? data.leaseUntil.toMillis() : 0;
+      if (!data || data.uid !== user.uid || data.sessionId !== sessionId || leaseUntil <= Date.now()) return false;
+    } catch (e) {
+      const transient = !navigator.onLine ||
+        e.code === "unavailable" ||
+        e.code === "deadline-exceeded" ||
+        e.code === "network-request-failed";
+      if (!transient) throw e;
+      // L'accesso offline è consentito solo se Firebase Auth conserva
+      // un utente valido il cui UID coincide con il profilo salvato.
+      if (user.uid !== account.uid || localStorage.getItem(ROLE_KEY) !== role) return false;
+      console.warn("Sessione locale ripristinata offline:", role);
+    }
     activeRole = role;
-    startHeartbeat();
+    if (navigator.onLine) startHeartbeat();
     return true;
   }
 
