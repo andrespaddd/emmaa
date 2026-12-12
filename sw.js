@@ -7,6 +7,7 @@ const APP_SHELL = [
   './cuoreapp.html',
   './giochiapp.html',
   './auth.js',
+  './js/page-transitions.js',
   './css/index.css',
   './css/app.css',
   './css/carteapp.css',
