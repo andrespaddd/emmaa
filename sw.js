@@ -74,16 +74,25 @@ self.addEventListener('fetch', (event) => {
 
   if (request.mode === 'navigate') {
     event.respondWith((async () => {
-      try {
-        const response = await fetch(request);
-        if (response && response.ok) {
-          const cache = await caches.open(CACHE_NAME);
-          await cache.put(request, response.clone());
-        }
+      const cache = await caches.open(CACHE_NAME);
+      const cachedPage = await cache.match(request);
+
+      // Se la pagina è già in cache, mostriamola subito: l'aggiornamento
+      // dal server avviene in background e non blocca più il cambio scheda.
+      const refresh = fetch(request).then(async (response) => {
+        if (response && response.ok) await cache.put(request, response.clone());
         return response;
+      });
+
+      if (cachedPage) {
+        event.waitUntil(refresh.catch(() => {}));
+        return cachedPage;
+      }
+
+      try {
+        return await refresh;
       } catch (error) {
-        return (await caches.match(request)) ||
-          (await caches.match(new URL('./app.html', self.location.href).toString())) ||
+        return (await cache.match(new URL('./app.html', self.location.href).toString())) ||
           new Response('Sei offline e questa pagina non è ancora disponibile in cache.', {
             status: 503,
             headers: { 'Content-Type': 'text/plain; charset=utf-8' }
