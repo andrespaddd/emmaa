@@ -1,0 +1,3301 @@
+const STORAGE_KEYS = {
+            selectedUser: 'loveApp_selectedUser_v1',
+            anniversaryDate: 'loveApp_anniversaryDate_v1',
+            streakActive: 'loveApp_streakActive_v1',
+            streakCount: 'loveApp_streakCount_v1',
+            streakLastLitDate: 'loveApp_streakLastLitDate_v2',
+            profilePhotoPrefix: 'loveApp_profilePhoto_',
+            thoughtTextPrefix: 'loveApp_thoughtText_v2_',
+            thoughtDatePrefix: 'loveApp_thoughtDate_v2_',
+            thoughtReactionsPrefix: 'loveApp_thoughtReactions_v1_',
+            sparkMessagesPrefix: 'loveApp_sparkChat_v1_',
+            savedNotesList: 'loveApp_savedNotes_v1',
+            freezeCount: 'loveApp_freezeCount_v1',
+            freezeProgressDays: 'loveApp_freezeProgressDays_v1',
+            freezeLastProcessedDate: 'loveApp_freezeLastProcessedDate_v1',
+            streakHistoryMap: 'loveApp_streakHistoryMap_v1',
+            primaryColor: 'loveApp_primaryColor_v1',
+            secondaryColor: 'loveApp_secondaryColor_v1',
+            inkMode: 'loveApp_inkMode_v1',
+            widgetLocationPrefix: 'loveApp_widgetLocation_v1_',
+            widgetLocationPerm: 'loveApp_widgetLocationPerm_v1',
+            widgetNotifPerm: 'loveApp_widgetNotifPerm_v1',
+            widgetCanvasData: 'loveApp_widgetCanvasDoodle_v1'
+        };
+
+        const THOUGHT_PREVIEW_MAX_CHARS = 24;
+
+        // =====================================================================
+        // FIREBASE FIRESTORE CLOUD SYNC (SINCRONIZZAZIONE ISTANTANEA EMMA & ANDREA)
+        // =====================================================================
+        const FIREBASE_CONFIG = {
+            apiKey: "AIzaSyDGJJmtg_1k-_0ujE37oYqSTRPf_qhkmLo",
+            authDomain: "emmaa-b13f5.firebaseapp.com",
+            projectId: "emmaa-b13f5",
+            storageBucket: "emmaa-b13f5.firebasestorage.app",
+            messagingSenderId: "382176543301",
+            appId: "1:382176543301:web:ff13e15f8e680c4016592c"
+        };
+
+        let firestoreDb = null;
+        let firebaseCloudReady = false;
+        let isApplyingRemoteCloudUpdate = false;
+        const cloudKeyTimestamps = {};
+
+        try {
+            if (window.firebase) {
+                if (!firebase.apps || firebase.apps.length === 0) {
+                    if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+                }
+                firestoreDb = firebase.firestore();
+                firebaseCloudReady = true;
+            }
+        } catch (fbErr) {
+            console.warn("Firebase init warning:", fbErr);
+        }
+
+        function isSharedCloudKey(key) {
+            if (!key) return false;
+            if (key === STORAGE_KEYS.primaryColor ||
+                key === STORAGE_KEYS.secondaryColor ||
+                key === STORAGE_KEYS.inkMode ||
+                key === STORAGE_KEYS.selectedUser ||
+                key === STORAGE_KEYS.widgetLocationPerm ||
+                key === STORAGE_KEYS.widgetNotifPerm) {
+                return false;
+            }
+            return (
+                key === STORAGE_KEYS.anniversaryDate ||
+                key === STORAGE_KEYS.streakActive ||
+                key === STORAGE_KEYS.streakCount ||
+                key === STORAGE_KEYS.streakLastLitDate ||
+                key === STORAGE_KEYS.savedNotesList ||
+                key === STORAGE_KEYS.freezeCount ||
+                key === STORAGE_KEYS.freezeProgressDays ||
+                key === STORAGE_KEYS.freezeLastProcessedDate ||
+                key === STORAGE_KEYS.streakHistoryMap ||
+                key === STORAGE_KEYS.widgetCanvasData ||
+                key.startsWith(STORAGE_KEYS.profilePhotoPrefix) ||
+                key.startsWith(STORAGE_KEYS.thoughtTextPrefix) ||
+                key.startsWith(STORAGE_KEYS.thoughtDatePrefix) ||
+                key.startsWith(STORAGE_KEYS.thoughtReactionsPrefix) ||
+                key.startsWith(STORAGE_KEYS.sparkMessagesPrefix) ||
+                key.startsWith(STORAGE_KEYS.widgetLocationPrefix)
+            );
+        }
+
+        function getCloudSharedDocRef() {
+            if (!firestoreDb) return null;
+            return firestoreDb.collection('loveAppShared').doc('coupleState_v1');
+        }
+
+
+        let cloudPushTimer = null;
+        let pendingCloudEntries = {};
+
+        function queueCloudKeySync(key, value) {
+            if (!firebaseCloudReady || !hasLoggedUser || !firebase.auth().currentUser ||
+                !window.LoveAuth || !window.LoveAuth.role ||
+                isApplyingRemoteCloudUpdate || !isSharedCloudKey(key)) return;
+            const nowTs = Date.now();
+            cloudKeyTimestamps[key] = nowTs;
+            pendingCloudEntries[key] = {
+                v: value === undefined ? null : value,
+                t: nowTs
+            };
+            clearTimeout(cloudPushTimer);
+            cloudPushTimer = setTimeout(flushPendingCloudEntries, 180);
+        }
+
+        let cloudRetryAttempt = 0;
+
+        async function flushPendingCloudEntries() {
+            const ref = getCloudSharedDocRef();
+            if (!ref || !hasLoggedUser || !firebase.auth().currentUser ||
+                !window.LoveAuth || !window.LoveAuth.role) return;
+            const batch = pendingCloudEntries;
+            pendingCloudEntries = {};
+            const keys = Object.keys(batch);
+            if (keys.length === 0) return;
+            try {
+                await ref.set({
+                    entries: batch,
+                    updatedAt: Date.now()
+                }, { merge: true });
+                cloudRetryAttempt = 0;
+            } catch (err) {
+                // Re-queue failed entries without overwriting newer local edits.
+                Object.entries(batch).forEach(([key, entry]) => {
+                    const newerEntry = pendingCloudEntries[key];
+                    if (!newerEntry || newerEntry.t < entry.t) {
+                        pendingCloudEntries[key] = entry;
+                    }
+                });
+                cloudRetryAttempt = Math.min(cloudRetryAttempt + 1, 5);
+                console.warn("Errore salvataggio Firestore; nuovo tentativo pianificato:", err);
+                clearTimeout(cloudPushTimer);
+                const retryDelay = Math.min(30000, 1000 * (2 ** cloudRetryAttempt));
+                cloudPushTimer = setTimeout(flushPendingCloudEntries, retryDelay);
+            }
+        }
+
+        const _origSetItem = localStorage.setItem.bind(localStorage);
+        const _origRemoveItem = localStorage.removeItem.bind(localStorage);
+
+        localStorage.setItem = function(key, value) {
+            _origSetItem(key, value);
+            queueCloudKeySync(key, String(value));
+        };
+
+        localStorage.removeItem = function(key) {
+            _origRemoveItem(key);
+            queueCloudKeySync(key, null);
+        };
+
+        // Il vecchio sistema activeSessions_v1 è dismesso: il lock è gestito da auth.js.
+
+        function refreshAllSharedUiFromLocal() {
+            refreshAnniversaryUI();
+            renderCoupleAvatars();
+            renderThoughtsAndVisibility();
+            renderNotesSection();
+            if (notesArchiveModal && notesArchiveModal.classList.contains('is-open')) {
+                renderNotesArchiveList();
+            }
+            if (fullThoughtModal && fullThoughtModal.classList.contains('is-open')) {
+                renderModalThoughtReactions(activeReactionTargetAuthor);
+            }
+            if (sparkChatModal && sparkChatModal.classList.contains('is-open')) {
+                renderSparkChatMessages();
+            }
+            renderWidgetsSection();
+            evaluateStreakIntegrity(false);
+        }
+
+        let firebaseRealtimeSyncStarted = false;
+        let firebaseRealtimeSyncUnsubs = [];
+        function stopFirebaseRealtimeSync() {
+            firebaseRealtimeSyncUnsubs.forEach((unsubscribe) => {
+                try { if (typeof unsubscribe === 'function') unsubscribe(); } catch (e) {}
+            });
+            firebaseRealtimeSyncUnsubs = [];
+            firebaseRealtimeSyncStarted = false;
+            clearTimeout(cloudPushTimer);
+            cloudPushTimer = null;
+        }
+
+        function startFirebaseRealtimeSync() {
+            if (!firebaseCloudReady || !firestoreDb || !firebase.auth().currentUser ||
+                !window.LoveAuth || !window.LoveAuth.role || !hasLoggedUser || firebaseRealtimeSyncStarted) return;
+            firebaseRealtimeSyncStarted = true;
+
+            const sharedRef = getCloudSharedDocRef();
+            if (sharedRef) {
+                const unsubscribe = sharedRef.onSnapshot((snap) => {
+                    if (!snap.exists) {
+                        for (let i = 0; i < localStorage.length; i++) {
+                            const k = localStorage.key(i);
+                            if (isSharedCloudKey(k)) {
+                                queueCloudKeySync(k, localStorage.getItem(k));
+                            }
+                        }
+                        return;
+                    }
+                    const data = snap.data() || {};
+                    const entries = data.entries || {};
+                    let hasRemoteChanges = false;
+
+                    isApplyingRemoteCloudUpdate = true;
+                    try {
+                        Object.keys(entries).forEach((k) => {
+                            if (!isSharedCloudKey(k)) return;
+                            const item = entries[k];
+                            if (!item || typeof item !== 'object') return;
+                            const remoteTs = Number(item.t) || 0;
+                            const localTs = Number(cloudKeyTimestamps[k]) || 0;
+                            if (remoteTs < localTs) return;
+
+                            cloudKeyTimestamps[k] = remoteTs;
+                            const currentLocalVal = localStorage.getItem(k);
+                            if (item.v === null || item.v === undefined) {
+                                if (currentLocalVal !== null) {
+                                    _origRemoveItem(k);
+                                    hasRemoteChanges = true;
+                                }
+                            } else if (currentLocalVal !== String(item.v)) {
+                                _origSetItem(k, String(item.v));
+                                hasRemoteChanges = true;
+                            }
+                        });
+                    } finally {
+                        isApplyingRemoteCloudUpdate = false;
+                    }
+
+                    if (hasRemoteChanges) {
+                        refreshAllSharedUiFromLocal();
+                    }
+                }, (err) => console.warn("Listener coupleState_v1:", err));
+                firebaseRealtimeSyncUnsubs.push(unsubscribe);
+            }
+
+            // Il lock del profilo viene gestito da profileLocks_v1 in auth.js.
+            if (Object.keys(pendingCloudEntries).length) {
+                clearTimeout(cloudPushTimer);
+                cloudPushTimer = setTimeout(flushPendingCloudEntries, 150);
+            }
+        }
+
+        const tabBtns = document.querySelectorAll('.dock-item-btn');
+        const appPages = document.querySelectorAll('.app-screen-page');
+        const liquidPill = document.getElementById('liquidPill');
+        const orbA = document.getElementById('orbA');
+        const orbB = document.getElementById('orbB');
+
+        const welcomeGate = document.getElementById('welcomeGate');
+        const whoChoiceBtns = document.querySelectorAll('.who-choice-btn');
+
+        const openProfileBtn = document.getElementById('openProfileBtn');
+        const closeProfileBtn = document.getElementById('closeProfileBtn');
+        const profileDrawerBackdrop = document.getElementById('profileDrawerBackdrop');
+        const profileDrawerPanel = document.getElementById('profileDrawerPanel');
+        const profilePhotoInput = document.getElementById('profilePhotoInput');
+        const profileAvatarImg = document.getElementById('profileAvatarImg');
+        const profileAvatarPlaceholder = document.getElementById('profileAvatarPlaceholder');
+        const profileDisplayName = document.getElementById('profileDisplayName');
+
+        const openAppColorBtn = document.getElementById('openAppColorBtn');
+        const appColorVignette = document.getElementById('appColorVignette');
+        const closeAppColorBtn = document.getElementById('closeAppColorBtn');
+        const doneAppColorBtn = document.getElementById('doneAppColorBtn');
+        const tabPrimaryColor = document.getElementById('tabPrimaryColor');
+        const tabSecondaryColor = document.getElementById('tabSecondaryColor');
+        const tabPrimaryDot = document.getElementById('tabPrimaryDot');
+        const tabSecondaryDot = document.getElementById('tabSecondaryDot');
+        const pickerTargetDesc = document.getElementById('pickerTargetDesc');
+        const svColorArea = document.getElementById('svColorArea');
+        const svPickerThumb = document.getElementById('svPickerThumb');
+        const hueSliderTrack = document.getElementById('hueSliderTrack');
+        const hueSliderThumb = document.getElementById('hueSliderThumb');
+        const pickerPreviewCircle = document.getElementById('pickerPreviewCircle');
+        const pickerHexCode = document.getElementById('pickerHexCode');
+        const textColorWhiteBtn = document.getElementById('textColorWhiteBtn');
+        const textColorBlackBtn = document.getElementById('textColorBlackBtn');
+
+        const anniversaryBtn = document.getElementById('anniversaryBtn');
+        const anniversaryPopover = document.getElementById('anniversaryPopover');
+        const anniversaryDateInput = document.getElementById('anniversaryDateInput');
+        const saveAnniversaryBtn = document.getElementById('saveAnniversaryBtn');
+        const anniversaryDaysCount = document.getElementById('anniversaryDaysCount');
+
+        const streakBtn = document.getElementById('streakBtn');
+        const streakCountValue = document.getElementById('streakCountValue');
+
+        const coupleHeroGrid = document.getElementById('coupleHeroGrid');
+        const coupleImgEmma = document.getElementById('coupleImgEmma');
+        const coupleImgAndrea = document.getElementById('coupleImgAndrea');
+        const coupleInitialEmma = document.getElementById('coupleInitialEmma');
+        const coupleInitialAndrea = document.getElementById('coupleInitialAndrea');
+
+        const thoughtBubbleEmma = document.getElementById('thoughtBubbleEmma');
+        const thoughtBubbleAndrea = document.getElementById('thoughtBubbleAndrea');
+        const thoughtTextEmma = document.getElementById('thoughtTextEmma');
+        const thoughtTextAndrea = document.getElementById('thoughtTextAndrea');
+        const thoughtReactionsEmma = document.getElementById('thoughtReactionsEmma');
+        const thoughtReactionsAndrea = document.getElementById('thoughtReactionsAndrea');
+        const thoughtMoreEmma = document.getElementById('thoughtMoreEmma');
+        const thoughtMoreAndrea = document.getElementById('thoughtMoreAndrea');
+        const thoughtEditorPopover = document.getElementById('thoughtEditorPopover');
+        const thoughtTextInput = document.getElementById('thoughtTextInput');
+        const saveThoughtBtn = document.getElementById('saveThoughtBtn');
+
+        const fullThoughtModal = document.getElementById('fullThoughtModal');
+        const fullThoughtAuthor = document.getElementById('fullThoughtAuthor');
+        const fullThoughtBody = document.getElementById('fullThoughtBody');
+        const closeFullThoughtBtn = document.getElementById('closeFullThoughtBtn');
+        const thoughtReactActiveList = document.getElementById('thoughtReactActiveList');
+        const toggleAllEmojisBtn = document.getElementById('toggleAllEmojisBtn');
+        const allEmojisDrawer = document.getElementById('allEmojisDrawer');
+        const customEmojiInput = document.getElementById('customEmojiInput');
+        const sendCustomEmojiBtn = document.getElementById('sendCustomEmojiBtn');
+        const emojiCatalogGrid = document.getElementById('emojiCatalogGrid');
+
+        let activeTab = 0;
+        let pillStretchTimeout = null;
+        let hasLoggedUser = false;
+        let currentUser = null;
+
+        function softVibrate(ms = 15) {
+            try {
+                if (navigator.vibrate) navigator.vibrate(ms);
+            } catch (e) {}
+        }
+
+        function getDateKeyOffset(daysOffset = 0) {
+            const now = new Date();
+            now.setDate(now.getDate() + daysOffset);
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        // =====================================================================
+        // SELETTORE COLORI IN-APP DAVVERO FLUIDO (ZERO REPAINT PESANTI IN DRAG)
+        // =====================================================================
+        let activeColorTarget = 'primary'; // 'primary' | 'secondary'
+        let primaryHsv = { h: 338, s: 0.31, v: 0.96 };
+        let secondaryHsv = { h: 337, s: 0.53, v: 0.90 };
+        let cachedSvRect = null;
+        let cachedHueRect = null;
+        let pickerRafId = null;
+
+        function hsvToHex(h, s, v) {
+            const c = v * s;
+            const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+            const m = v - c;
+            let r1 = 0, g1 = 0, b1 = 0;
+            if (h >= 0 && h < 60) { r1 = c; g1 = x; b1 = 0; }
+            else if (h >= 60 && h < 120) { r1 = x; g1 = c; b1 = 0; }
+            else if (h >= 120 && h < 180) { r1 = 0; g1 = c; b1 = x; }
+            else if (h >= 180 && h < 240) { r1 = 0; g1 = x; b1 = c; }
+            else if (h >= 240 && h < 300) { r1 = x; g1 = 0; b1 = c; }
+            else { r1 = c; g1 = 0; b1 = x; }
+
+            const toHex = (n) => Math.round((n + m) * 255).toString(16).padStart(2, '0').toUpperCase();
+            return `#${toHex(r1)}${toHex(g1)}${toHex(b1)}`;
+        }
+
+        function hexToHsv(hex) {
+            const clean = (hex || '#F4A8C4').replace('#', '');
+            if (clean.length !== 6) return { h: 338, s: 0.31, v: 0.96 };
+            const r = parseInt(clean.slice(0, 2), 16) / 255;
+            const g = parseInt(clean.slice(2, 4), 16) / 255;
+            const b = parseInt(clean.slice(4, 6), 16) / 255;
+            const max = Math.max(r, g, b);
+            const min = Math.min(r, g, b);
+            const d = max - min;
+            let h = 0;
+            if (d !== 0) {
+                if (max === r) h = 60 * (((g - b) / d) % 6);
+                else if (max === g) h = 60 * ((b - r) / d + 2);
+                else h = 60 * ((r - g) / d + 4);
+            }
+            if (h < 0) h += 360;
+            const s = max === 0 ? 0 : d / max;
+            const v = max;
+            return { h, s, v };
+        }
+
+        // Aggiorna SOLO la grafica leggera del picker (puntino, cerchio anteprima, HEX) senza ricalcolare tutti i blur dell'app
+        function syncCustomPickerUiOnly() {
+            const hsv = activeColorTarget === 'primary' ? primaryHsv : secondaryHsv;
+            const currentHex = hsvToHex(hsv.h, hsv.s, hsv.v);
+            const pureHueHex = hsvToHex(hsv.h, 1, 1);
+
+            const svW = (cachedSvRect && cachedSvRect.width) || svColorArea.offsetWidth || 280;
+            const svH = (cachedSvRect && cachedSvRect.height) || svColorArea.offsetHeight || 148;
+            const hueW = (cachedHueRect && cachedHueRect.width) || hueSliderTrack.offsetWidth || 280;
+
+            const thumbX = hsv.s * svW;
+            const thumbY = (1 - hsv.v) * svH;
+            const hueX = (hsv.h / 360) * hueW;
+
+            svColorArea.style.backgroundColor = pureHueHex;
+            svPickerThumb.style.transform = `translate3d(${thumbX - 11}px, ${thumbY - 11}px, 0)`;
+            svPickerThumb.style.backgroundColor = currentHex;
+
+            hueSliderThumb.style.transform = `translate3d(${hueX - 11}px, -50%, 0)`;
+            hueSliderThumb.style.backgroundColor = pureHueHex;
+
+            pickerPreviewCircle.style.backgroundColor = currentHex;
+            pickerHexCode.textContent = currentHex;
+
+            if (activeColorTarget === 'primary') {
+                tabPrimaryDot.style.backgroundColor = currentHex;
+            } else {
+                tabSecondaryDot.style.backgroundColor = currentHex;
+            }
+        }
+
+        function scheduleLightPickerFrame() {
+            if (pickerRafId !== null) return;
+            pickerRafId = requestAnimationFrame(() => {
+                pickerRafId = null;
+                syncCustomPickerUiOnly();
+            });
+        }
+
+        // Applica i colori all'intera app e salva (chiamato al rilascio del dito, non 120 volte al secondo!)
+        function commitAppColors(shouldSave = true) {
+            const pHex = hsvToHex(primaryHsv.h, primaryHsv.s, primaryHsv.v);
+            const sHex = hsvToHex(secondaryHsv.h, secondaryHsv.s, secondaryHsv.v);
+            const rawMode = localStorage.getItem(STORAGE_KEYS.inkMode) || 'default';
+            const mode = rawMode === 'white' ? 'white' : (rawMode === 'black' ? 'black' : 'default');
+
+            const root = document.documentElement;
+            root.style.setProperty('--primary-color', pHex);
+            root.style.setProperty('--secondary-color', sHex);
+            root.style.setProperty('--bg-pink', `color-mix(in srgb, ${pHex} 22%, #FFFFFF)`);
+            root.style.setProperty('--orb-1', `color-mix(in srgb, ${pHex} 68%, #FFFFFF)`);
+            root.style.setProperty('--orb-2', `color-mix(in srgb, ${sHex} 52%, ${pHex})`);
+
+            if (mode === 'white') {
+                root.style.setProperty('--ink-color', '#FFFFFF');
+                root.style.setProperty('--ink-soft', 'rgba(255, 255, 255, 0.78)');
+            } else if (mode === 'black') {
+                root.style.setProperty('--ink-color', '#141416');
+                root.style.setProperty('--ink-soft', 'rgba(20, 20, 22, 0.68)');
+            } else {
+                root.style.setProperty('--ink-color', '#6E1E3B');
+                root.style.setProperty('--ink-soft', 'rgba(110, 30, 59, 0.68)');
+            }
+
+            textColorWhiteBtn.classList.toggle('is-selected', mode === 'white');
+            textColorBlackBtn.classList.toggle('is-selected', mode === 'black');
+
+            tabPrimaryDot.style.backgroundColor = pHex;
+            tabSecondaryDot.style.backgroundColor = sHex;
+
+            if (shouldSave) {
+                localStorage.setItem(STORAGE_KEYS.primaryColor, pHex);
+                localStorage.setItem(STORAGE_KEYS.secondaryColor, sHex);
+                localStorage.setItem(STORAGE_KEYS.inkMode, mode);
+            }
+            syncCustomPickerUiOnly();
+        }
+
+        function setPickerTarget(target) {
+            activeColorTarget = target === 'secondary' ? 'secondary' : 'primary';
+            tabPrimaryColor.classList.toggle('is-active', activeColorTarget === 'primary');
+            tabSecondaryColor.classList.toggle('is-active', activeColorTarget === 'secondary');
+            pickerTargetDesc.textContent = activeColorTarget === 'primary'
+                ? "Colore predominante dello sfondo e delle superfici dell'app."
+                : 'Contorno dei tasti, dettagli e sfumature.';
+            syncCustomPickerUiOnly();
+        }
+
+        tabPrimaryColor.addEventListener('click', () => {
+            setPickerTarget('primary');
+            softVibrate(10);
+        });
+
+        tabSecondaryColor.addEventListener('click', () => {
+            setPickerTarget('secondary');
+            softVibrate(10);
+        });
+
+        function updateSvFromCoords(clientX, clientY) {
+            const rect = cachedSvRect || svColorArea.getBoundingClientRect();
+            const s = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+            const v = Math.max(0, Math.min(1, 1 - (clientY - rect.top) / rect.height));
+            if (activeColorTarget === 'primary') {
+                primaryHsv.s = s;
+                primaryHsv.v = v;
+            } else {
+                secondaryHsv.s = s;
+                secondaryHsv.v = v;
+            }
+            scheduleLightPickerFrame();
+        }
+
+        function updateHueFromCoords(clientX) {
+            const rect = cachedHueRect || hueSliderTrack.getBoundingClientRect();
+            const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+            const h = Math.round(ratio * 360) % 360;
+            if (activeColorTarget === 'primary') {
+                primaryHsv.h = h;
+            } else {
+                secondaryHsv.h = h;
+            }
+            scheduleLightPickerFrame();
+        }
+
+        let draggingSv = false;
+        let draggingHue = false;
+
+        svColorArea.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            draggingSv = true;
+            cachedSvRect = svColorArea.getBoundingClientRect();
+            if (svColorArea.setPointerCapture) {
+                try { svColorArea.setPointerCapture(e.pointerId); } catch (err) {}
+            }
+            updateSvFromCoords(e.clientX, e.clientY);
+        });
+
+        svColorArea.addEventListener('pointermove', (e) => {
+            if (!draggingSv) return;
+            e.preventDefault();
+            updateSvFromCoords(e.clientX, e.clientY);
+        });
+
+        function finishSvDrag() {
+            if (!draggingSv) return;
+            draggingSv = false;
+            syncCustomPickerUiOnly();
+            cachedSvRect = null;
+            commitAppColors(true);
+        }
+
+        svColorArea.addEventListener('pointerup', finishSvDrag);
+        svColorArea.addEventListener('pointercancel', finishSvDrag);
+
+        hueSliderTrack.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            draggingHue = true;
+            cachedHueRect = hueSliderTrack.getBoundingClientRect();
+            if (hueSliderTrack.setPointerCapture) {
+                try { hueSliderTrack.setPointerCapture(e.pointerId); } catch (err) {}
+            }
+            updateHueFromCoords(e.clientX);
+        });
+
+        hueSliderTrack.addEventListener('pointermove', (e) => {
+            if (!draggingHue) return;
+            e.preventDefault();
+            updateHueFromCoords(e.clientX);
+        });
+
+        function finishHueDrag() {
+            if (!draggingHue) return;
+            draggingHue = false;
+            syncCustomPickerUiOnly();
+            cachedHueRect = null;
+            commitAppColors(true);
+        }
+
+        hueSliderTrack.addEventListener('pointerup', finishHueDrag);
+        hueSliderTrack.addEventListener('pointercancel', finishHueDrag);
+
+        function initAppColors() {
+            const savedP = localStorage.getItem(STORAGE_KEYS.primaryColor) || '#F4A8C4';
+            const savedS = localStorage.getItem(STORAGE_KEYS.secondaryColor) || '#E56B9A';
+            primaryHsv = hexToHsv(savedP);
+            secondaryHsv = hexToHsv(savedS);
+            commitAppColors(true);
+            setPickerTarget('primary');
+        }
+
+        openAppColorBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            appColorVignette.classList.add('is-open');
+            requestAnimationFrame(() => {
+                cachedSvRect = svColorArea.getBoundingClientRect();
+                cachedHueRect = hueSliderTrack.getBoundingClientRect();
+                syncCustomPickerUiOnly();
+                cachedSvRect = null;
+                cachedHueRect = null;
+            });
+            softVibrate(14);
+        });
+
+        function closeAppColorVignette() {
+            commitAppColors(true);
+            appColorVignette.classList.remove('is-open');
+            softVibrate(12);
+        }
+
+        closeAppColorBtn.addEventListener('click', closeAppColorVignette);
+        doneAppColorBtn.addEventListener('click', closeAppColorVignette);
+        appColorVignette.addEventListener('click', (e) => {
+            if (e.target === appColorVignette) closeAppColorVignette();
+        });
+
+        textColorWhiteBtn.addEventListener('click', () => {
+            const current = localStorage.getItem(STORAGE_KEYS.inkMode);
+            const next = current === 'white' ? 'default' : 'white';
+            localStorage.setItem(STORAGE_KEYS.inkMode, next);
+            commitAppColors(true);
+            softVibrate(12);
+        });
+
+        textColorBlackBtn.addEventListener('click', () => {
+            const current = localStorage.getItem(STORAGE_KEYS.inkMode);
+            const next = current === 'black' ? 'default' : 'black';
+            localStorage.setItem(STORAGE_KEYS.inkMode, next);
+            commitAppColors(true);
+            softVibrate(12);
+        });
+
+        // =====================================================================
+        // NUVOLETTE PENSIERO MODIFICABILI + MODALE COMPLETO + REAZIONI EMOJI
+        // =====================================================================
+        const editFromFullThoughtBtn = document.getElementById('editFromFullThoughtBtn');
+        let activeReactionTargetAuthor = 'Emma';
+
+        const ALL_IMAGINABLE_EMOJIS = [
+            '❤️', '🩷', '🧡', '💛', '💚', '🩵', '💙', '💜', '🖤', '🤍', '🤎', '💔', '❤️‍🔥', '❤️‍🩹', '❣️', '💕', '💞', '💓', '💗', '💖', '💘', '💝', '💟', '🫶',
+            '🥰', '😍', '🤩', '😘', '😗', '😚', '😙', '🥲', '😊', '😇', '🙂', '🙃', '😉', '😌', '🥹', '🥺', '😭', '😢', '😂', '🤣', '😅', '😆', '😁', '😄',
+            '🤗', '🤭', '🫣', '🫢', '🤫', '🤔', '🫡', '🤐', '🤨', '😐', '😑', '😶', '😏', '😒', '🙄', '😬', '😮‍💨', '🤥', '😴', '🤤', '😪', '😵', '🤯', '🥳',
+            '😎', '🤓', '🧐', '😕', '😟', '🙁', '😮', '😯', '😲', '😳', '😦', '😧', '😨', '😰', '😥', '😓', '😱', '😖', '😣', '😞', '😤', '😡', '😠', '🤬',
+            '😈', '👿', '💀', '🤡', '👻', '👽', '🤖', '💋', '💌', '💐', '🌹', '🥀', '🌺', '🌸', '🌼', '🌻', '🌷', '✨', '💫', '⭐', '🌟', '🔥', '💥', '🌈',
+            '☀️', '🌙', '☁️', '⛈️', '❄️', '🌊', '🍀', '🦋', '🐶', '🐱', '🐻', '🐼', '🐨', '🦊', '🐰', '🐥', '🐧', '🦄', '🐝', '🐞', '🍓', '🍒', '🍑', '🍉',
+            '🍕', '🍝', '🍔', '🍟', '🍣', '🍩', '🍪', '🎂', '🍫', '🍿', '☕', '🥂', '🍷', '🍹', '🍾', '🎉', '🎊', '🎁', '🎈', '🎶', '🎵', '🎧', '📸', '✈️',
+            '🚗', '🏖️', '⛰️', '🏠', '💍', '👑', '💎', '🧸', '🎯', '🏆', '🥇', '👍', '👎', '👏', '🙌', '🙏', '🤝', '💪', '🤞', '✌️', '🤟', '🤘', '👌', '🤌'
+        ];
+
+        function initEmojiCatalogGrid() {
+            if (!emojiCatalogGrid) return;
+            emojiCatalogGrid.innerHTML = ALL_IMAGINABLE_EMOJIS.map((em) =>
+                `<button type="button" class="emoji-grid-item" data-emoji="${em}">${em}</button>`
+            ).join('');
+        }
+
+        function getTodayThoughtReactions(authorName) {
+            const today = getDateKeyOffset(0);
+            try {
+                const raw = localStorage.getItem(`${STORAGE_KEYS.thoughtReactionsPrefix}${authorName}_${today}`);
+                const parsed = raw ? JSON.parse(raw) : {};
+                return (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : {};
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function setTodayThoughtReactions(authorName, reactionsMap) {
+            const today = getDateKeyOffset(0);
+            try {
+                localStorage.setItem(`${STORAGE_KEYS.thoughtReactionsPrefix}${authorName}_${today}`, JSON.stringify(reactionsMap));
+            } catch (e) {}
+        }
+
+        function toggleReactionOnThought(authorName, rawEmoji) {
+            if (!hasLoggedUser) return;
+            const emoji = String(rawEmoji || '').trim();
+            if (!emoji) return;
+
+            const map = getTodayThoughtReactions(authorName);
+            const users = Array.isArray(map[emoji]) ? map[emoji].slice() : [];
+            const idx = users.indexOf(currentUser);
+            if (idx >= 0) {
+                users.splice(idx, 1);
+            } else {
+                users.push(currentUser);
+            }
+
+            if (users.length === 0) {
+                delete map[emoji];
+            } else {
+                map[emoji] = users;
+            }
+
+            setTodayThoughtReactions(authorName, map);
+            renderThoughtsAndVisibility();
+            if (fullThoughtModal.classList.contains('is-open') && activeReactionTargetAuthor === authorName) {
+                renderModalThoughtReactions(authorName);
+            }
+            softVibrate(14);
+        }
+
+        function renderBubbleReactionsStrip(authorName, stripEl) {
+            if (!stripEl) return;
+            const map = getTodayThoughtReactions(authorName);
+            const entries = Object.entries(map).filter(([, arr]) => Array.isArray(arr) && arr.length > 0);
+            if (entries.length === 0) {
+                stripEl.innerHTML = '';
+                stripEl.classList.remove('has-reactions');
+                return;
+            }
+            stripEl.classList.add('has-reactions');
+            stripEl.innerHTML = entries.map(([em, users]) => {
+                const countText = users.length > 1 ? `<span>${users.length}</span>` : '';
+                return `<span class="thought-reaction-chip">${escapeHtmlText(em)}${countText}</span>`;
+            }).join('');
+        }
+
+        function renderModalThoughtReactions(authorName) {
+            if (!thoughtReactActiveList) return;
+            const map = getTodayThoughtReactions(authorName);
+            const entries = Object.entries(map).filter(([, arr]) => Array.isArray(arr) && arr.length > 0);
+            if (entries.length === 0) {
+                thoughtReactActiveList.innerHTML = '';
+                return;
+            }
+            thoughtReactActiveList.innerHTML = entries.map(([em, users]) => {
+                const isMine = users.includes(currentUser);
+                const namesLabel = users.join(' & ');
+                return `<button type="button" class="thought-react-badge ${isMine ? 'is-mine' : ''}" data-react-emoji="${escapeHtmlText(em)}">${escapeHtmlText(em)} <span>${escapeHtmlText(namesLabel)}</span></button>`;
+            }).join('');
+        }
+
+        function openFullThoughtModal(authorName, fullText) {
+            activeReactionTargetAuthor = authorName;
+            fullThoughtAuthor.textContent = `Pensiero di ${authorName}`;
+            fullThoughtBody.textContent = fullText || 'Nessun pensiero scritto ancora.';
+            if (allEmojisDrawer) allEmojisDrawer.classList.remove('is-open');
+            if (customEmojiInput) customEmojiInput.value = '';
+            renderModalThoughtReactions(authorName);
+
+            if (hasLoggedUser && authorName === currentUser) {
+                editFromFullThoughtBtn.style.display = 'inline-block';
+                editFromFullThoughtBtn.onclick = () => {
+                    fullThoughtModal.classList.remove('is-open');
+                    openThoughtEditor();
+                };
+            } else {
+                editFromFullThoughtBtn.style.display = 'none';
+                editFromFullThoughtBtn.onclick = null;
+            }
+            fullThoughtModal.classList.add('is-open');
+            softVibrate(12);
+        }
+
+        closeFullThoughtBtn.addEventListener('click', () => {
+            fullThoughtModal.classList.remove('is-open');
+        });
+        fullThoughtModal.addEventListener('click', (e) => {
+            if (e.target === fullThoughtModal) fullThoughtModal.classList.remove('is-open');
+        });
+
+        fullThoughtModal.addEventListener('click', (e) => {
+            const quickBtn = e.target.closest('[data-emoji]');
+            if (quickBtn) {
+                e.stopPropagation();
+                const em = quickBtn.getAttribute('data-emoji');
+                toggleReactionOnThought(activeReactionTargetAuthor, em);
+                return;
+            }
+            const activeBadge = e.target.closest('[data-react-emoji]');
+            if (activeBadge) {
+                e.stopPropagation();
+                const em = activeBadge.getAttribute('data-react-emoji');
+                toggleReactionOnThought(activeReactionTargetAuthor, em);
+            }
+        });
+
+        if (toggleAllEmojisBtn && allEmojisDrawer) {
+            toggleAllEmojisBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                allEmojisDrawer.classList.toggle('is-open');
+                softVibrate(10);
+            });
+        }
+
+        if (sendCustomEmojiBtn && customEmojiInput) {
+            sendCustomEmojiBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const val = customEmojiInput.value.trim();
+                if (!val) return;
+                toggleReactionOnThought(activeReactionTargetAuthor, val);
+                customEmojiInput.value = '';
+            });
+            customEmojiInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    sendCustomEmojiBtn.click();
+                }
+            });
+        }
+
+        function getActiveTodayThought(userName) {
+            const today = getDateKeyOffset(0);
+            const savedDate = localStorage.getItem(STORAGE_KEYS.thoughtDatePrefix + userName);
+            const savedText = localStorage.getItem(STORAGE_KEYS.thoughtTextPrefix + userName) || '';
+            if (savedDate === today && savedText.trim().length > 0) {
+                return savedText.trim();
+            }
+            return '';
+        }
+
+        function renderSingleThoughtBubble(authorName, fullText, textEl, reactionsEl, moreBtnEl, placeholderText) {
+            const isOwner = hasLoggedUser && authorName === currentUser;
+            renderBubbleReactionsStrip(authorName, reactionsEl);
+
+            if (!fullText) {
+                textEl.textContent = placeholderText;
+                moreBtnEl.textContent = '😊 +';
+                moreBtnEl.style.display = 'inline-block';
+                moreBtnEl.onclick = (e) => {
+                    e.stopPropagation();
+                    openFullThoughtModal(authorName, '');
+                };
+                return;
+            }
+
+            if (fullText.length > THOUGHT_PREVIEW_MAX_CHARS) {
+                const cut = fullText.slice(0, THOUGHT_PREVIEW_MAX_CHARS).trimEnd() + '...';
+                textEl.textContent = cut;
+                moreBtnEl.textContent = 'altro';
+                moreBtnEl.style.display = 'inline-block';
+                moreBtnEl.onclick = (e) => {
+                    e.stopPropagation();
+                    openFullThoughtModal(authorName, fullText);
+                };
+            } else {
+                textEl.textContent = fullText;
+                if (isOwner) {
+                    moreBtnEl.textContent = 'modifica';
+                    moreBtnEl.style.display = 'inline-block';
+                    moreBtnEl.onclick = (e) => {
+                        e.stopPropagation();
+                        openThoughtEditor();
+                    };
+                } else {
+                    moreBtnEl.textContent = 'reagisci';
+                    moreBtnEl.style.display = 'inline-block';
+                    moreBtnEl.onclick = (e) => {
+                        e.stopPropagation();
+                        openFullThoughtModal(authorName, fullText);
+                    };
+                }
+            }
+        }
+
+        // =====================================================================
+        // INTELLIGENZA ARTIFICIALE DAILY SPARK (DOMANDA DIVERSA OGNI GIORNO)
+        // =====================================================================
+        const dailySparkSection = document.getElementById('dailySparkSection');
+        const dailySparkCard = document.getElementById('dailySparkCard');
+        const sparkCountdownText = document.getElementById('sparkCountdownText');
+        const sparkQuestionText = document.getElementById('sparkQuestionText');
+        const sparkAnswerBtn = document.getElementById('sparkAnswerBtn');
+        const sparkMiniEmma = document.getElementById('sparkMiniEmma');
+        const sparkMiniAndrea = document.getElementById('sparkMiniAndrea');
+        const sparkMiniImgEmma = document.getElementById('sparkMiniImgEmma');
+        const sparkMiniImgAndrea = document.getElementById('sparkMiniImgAndrea');
+        const sparkMiniInitialEmma = document.getElementById('sparkMiniInitialEmma');
+        const sparkMiniInitialAndrea = document.getElementById('sparkMiniInitialAndrea');
+
+        const sparkChatModal = document.getElementById('sparkChatModal');
+        const closeSparkChatBtn = document.getElementById('closeSparkChatBtn');
+        const sparkChatQuestionBanner = document.getElementById('sparkChatQuestionBanner');
+        const sparkChatStreakHint = document.getElementById('sparkChatStreakHint');
+        const sparkChatTimerMini = document.getElementById('sparkChatTimerMini');
+        const sparkChatMessages = document.getElementById('sparkChatMessages');
+        const sparkChatForm = document.getElementById('sparkChatForm');
+        const sparkChatInput = document.getElementById('sparkChatInput');
+
+        const AI_DAILY_SPARK_QUESTIONS = [
+            "Se dovessimo pianificare insieme un grande rischio nella vita, come decideremmo?",
+            "Qual è una cosa su cui siamo diversi ma che secondo te ci rende una squadra più forte?",
+            "Quando abbiamo un'opinione opposta su una scelta importante, qual è il modo migliore per venirci incontro?",
+            "Se potessimo cambiare una piccola abitudine della nostra quotidianità da domani, quale sceglieresti e perché?",
+            "In che momento ti senti più ascoltato/a e capito/a dall'altro?",
+            "Se dovessimo scegliere tra stabilità totale e un'avventura improvvisa all'estero, da che parte penderesti?",
+            "Qual è una paura sul futuro che raramente dici ad alta voce ma che vorresti condividere?",
+            "Cosa significa per te 'sentirsi a casa' quando siamo insieme?",
+            "Se tra cinque anni guardassimo indietro a oggi, di quale nostra scelta vorresti andare più fiero/a?",
+            "Quando uno dei due ha una giornata storta, preferisci ricevere consigli pratici o solo presenza e ascolto?",
+            "Qual è un compromesso che per te è facile fare per amore e uno su cui invece fai più fatica?",
+            "Se avessimo un weekend completamente libero senza telefono né impegni, come lo organizzeresti?",
+            "Qual è il ricordo più semplice ma più prezioso che abbiamo costruito finora?",
+            "Cosa pensi che l'altro sottovaluti del proprio carattere e che invece tu ammiri tantissimo?",
+            "Se dovessimo prendere una decisione difficile in 10 minuti, chi di noi seguirebbe l'istinto e chi la logica?",
+            "Qual è una tradizione tutta nostra che vorresti mantenere per tutta la vita?",
+            "In quale situazione ti sei accorto/a che il nostro modo di vedere le cose si completa a vicenda?",
+            "Se potessimo teletrasportarci stasera in qualsiasi posto del mondo per parlare due ore, dove mi porteresti?",
+            "Qual è la cosa più importante che hai imparato su te stesso/a da quando stiamo insieme?",
+            "Quando immagini la nostra casa ideale, qual è il dettaglio a cui non rinunceresti mai?",
+            "Come capisci subito che l'altro ha bisogno di affetto anche se non lo chiede?",
+            "Se dovessimo scrivere una regola d'oro per superare qualsiasi discussione, quale sarebbe?",
+            "Qual è un sogno nel cassetto che vorresti provare a realizzare insieme nei prossimi due anni?",
+            "Preferisci pianificare ogni dettaglio di un viaggio o partire lasciando spazio all'improvvisazione?",
+            "Qual è un gesto quotidiano dell'altro che ti fa pensare 'sono fortunato/a ad averti'?",
+            "Se potessimo rivivere un solo giorno passato insieme esattamente com'è stato, quale sceglieresti?",
+            "Cosa rende una conversazione tra noi davvero speciale rispetto a qualsiasi altra persona?",
+            "Qual è una sfida che all'inizio ti spaventava e che insieme ti sembra più leggera?",
+            "Se dovessimo creare una capsula del tempo di oggi da aprire tra 10 anni, cosa ci metteresti dentro?",
+            "In che modo il nostro modo di amare è cresciuto rispetto all'inizio?"
+        ];
+
+        // Motore AI combinatorio secondario per generare domande sempre nuove anche oltre i 30 giorni
+        const AI_SPARK_OPENERS = [
+            "Se dovessimo affrontare insieme",
+            "Immaginando il nostro futuro,",
+            "Guardando ai nostri due punti di vista,",
+            "Se potessimo scegliere oggi"
+        ];
+        const AI_SPARK_SCENARIOS = [
+            "un cambiamento radicale di città o lavoro,",
+            "un obiettivo ambizioso che richiede molti sacrifici,",
+            "una decisione in cui uno è prudente e l'altro impulsivo,",
+            "un progetto creativo da costruire da zero in due,",
+            "un momento in cui abbiamo priorità diverse nella stessa settimana,"
+        ];
+        const AI_SPARK_CLOSERS = [
+            "come troveremmo il nostro equilibrio ideale?",
+            "quale compromesso renderebbe entrambi davvero felici?",
+            "che ruolo naturale prenderebbe ognuno di noi due?",
+            "cosa vorresti che l'altro tenesse sempre a mente?"
+        ];
+
+        function hashDateSeed(dateStr) {
+            let h = 2166136261;
+            for (let i = 0; i < dateStr.length; i++) {
+                h ^= dateStr.charCodeAt(i);
+                h = Math.imul(h, 16777619);
+            }
+            return h >>> 0;
+        }
+
+        function getAiQuestionForDate(dateStr) {
+            const seed = hashDateSeed('DailySparkAI_' + dateStr);
+            const totalCurated = AI_DAILY_SPARK_QUESTIONS.length;
+            const totalGenerated = AI_SPARK_OPENERS.length * AI_SPARK_SCENARIOS.length * AI_SPARK_CLOSERS.length;
+            const slot = seed % (totalCurated + totalGenerated);
+
+            if (slot < totalCurated) {
+                return AI_DAILY_SPARK_QUESTIONS[slot];
+            }
+            const g = slot - totalCurated;
+            const oIdx = g % AI_SPARK_OPENERS.length;
+            const sIdx = Math.floor(g / AI_SPARK_OPENERS.length) % AI_SPARK_SCENARIOS.length;
+            const cIdx = Math.floor(g / (AI_SPARK_OPENERS.length * AI_SPARK_SCENARIOS.length)) % AI_SPARK_CLOSERS.length;
+            return `${AI_SPARK_OPENERS[oIdx]} ${AI_SPARK_SCENARIOS[sIdx]} ${AI_SPARK_CLOSERS[cIdx]}`;
+        }
+
+        function getTodaySparkMessages() {
+            const today = getDateKeyOffset(0);
+            try {
+                const raw = localStorage.getItem(STORAGE_KEYS.sparkMessagesPrefix + today);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveTodaySparkMessages(messages) {
+            const today = getDateKeyOffset(0);
+            try {
+                localStorage.setItem(STORAGE_KEYS.sparkMessagesPrefix + today, JSON.stringify(messages));
+            } catch (e) {}
+        }
+
+        function hasUserAnsweredSparkToday(userName) {
+            const msgs = getTodaySparkMessages();
+            return msgs.some((m) => m && m.sender === userName && typeof m.text === 'string' && m.text.trim().length > 0);
+        }
+
+        function updateSparkCountdown() {
+            const now = new Date();
+            const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
+            const diffSec = Math.max(0, Math.floor((midnight.getTime() - now.getTime()) / 1000));
+            const hh = String(Math.floor(diffSec / 3600)).padStart(2, '0');
+            const mm = String(Math.floor((diffSec % 3600) / 60)).padStart(2, '0');
+            const ss = String(diffSec % 60).padStart(2, '0');
+            const formatted = `${hh}:${mm}:${ss}`;
+            if (sparkCountdownText) sparkCountdownText.textContent = `NEXT IN ${formatted}`;
+            if (sparkChatTimerMini) sparkChatTimerMini.textContent = formatted;
+        }
+
+        function renderDailySparkCard() {
+            if (!dailySparkSection) return;
+            if (!hasLoggedUser) {
+                dailySparkSection.classList.add('is-hidden-spark');
+                if (typeof renderNotesSection === 'function') renderNotesSection();
+                if (typeof renderWidgetsSection === 'function') renderWidgetsSection();
+                return;
+            }
+            dailySparkSection.classList.remove('is-hidden-spark');
+            if (typeof renderNotesSection === 'function') renderNotesSection();
+            if (typeof renderWidgetsSection === 'function') renderWidgetsSection();
+
+            const today = getDateKeyOffset(0);
+            const q = getAiQuestionForDate(today);
+            sparkQuestionText.textContent = q;
+            sparkChatQuestionBanner.textContent = q;
+
+            const emmaDone = hasUserAnsweredSparkToday('Emma');
+            const andreaDone = hasUserAnsweredSparkToday('Andrea');
+
+            sparkMiniEmma.classList.toggle('has-answered', emmaDone);
+            sparkMiniAndrea.classList.toggle('has-answered', andreaDone);
+
+            const myDone = hasUserAnsweredSparkToday(currentUser);
+            const answerLabel = sparkAnswerBtn.querySelector('span');
+            if (answerLabel) {
+                answerLabel.textContent = myDone ? 'CHAT' : 'ANSWER';
+            }
+
+            if (emmaDone && andreaDone) {
+                sparkChatStreakHint.textContent = 'Entrambi avete risposto! Continuate la conversazione';
+            } else if (emmaDone) {
+                sparkChatStreakHint.textContent = 'Emma ha risposto · In attesa di Andrea';
+            } else if (andreaDone) {
+                sparkChatStreakHint.textContent = 'Andrea ha risposto · In attesa di Emma';
+            } else {
+                sparkChatStreakHint.textContent = 'Rispondete entrambi per accendere la streak';
+            }
+        }
+
+        function escapeHtmlText(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function renderSparkChatMessages() {
+            const msgs = getTodaySparkMessages();
+            const photoEmma = localStorage.getItem(STORAGE_KEYS.profilePhotoPrefix + 'Emma');
+            const photoAndrea = localStorage.getItem(STORAGE_KEYS.profilePhotoPrefix + 'Andrea');
+
+            if (msgs.length === 0) {
+                sparkChatMessages.innerHTML = `
+                    <div class="spark-empty-state">
+                        Condividi per primo il tuo punto di vista sulla domanda di oggi. Appena anche l'altro risponde, la conversazione continua qui e si accende la streak!
+                    </div>
+                `;
+                return;
+            }
+
+            sparkChatMessages.innerHTML = msgs.map((m) => {
+                const isMine = m.sender === currentUser;
+                const photo = m.sender === 'Emma' ? photoEmma : photoAndrea;
+                const initial = m.sender === 'Emma' ? 'E' : 'A';
+                const avatarHtml = photo
+                    ? `<img src="${photo}" alt="${m.sender}">`
+                    : `<span>${initial}</span>`;
+
+                return `
+                    <div class="wa-msg-row ${isMine ? 'is-mine' : 'is-theirs'}">
+                        <div class="wa-msg-avatar">${avatarHtml}</div>
+                        <div class="wa-bubble">
+                            ${!isMine ? `<span class="wa-sender-tag">${m.sender}</span>` : ''}
+                            <div class="wa-msg-text">${escapeHtmlText(m.text)}</div>
+                            <div class="wa-msg-meta">
+                                <span>${escapeHtmlText(m.time || '')}</span>
+                                ${isMine ? '<span>✓✓</span>' : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            requestAnimationFrame(() => {
+                sparkChatMessages.scrollTop = sparkChatMessages.scrollHeight;
+            });
+        }
+
+        function openSparkChatModal() {
+            if (!hasLoggedUser) return;
+            renderDailySparkCard();
+            renderSparkChatMessages();
+            sparkChatModal.classList.add('is-open');
+            softVibrate(14);
+        }
+
+        function closeSparkChatModal() {
+            sparkChatModal.classList.remove('is-open');
+            softVibrate(10);
+        }
+
+        dailySparkCard.addEventListener('click', openSparkChatModal);
+        sparkAnswerBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openSparkChatModal();
+        });
+        closeSparkChatBtn.addEventListener('click', closeSparkChatModal);
+        sparkChatModal.addEventListener('click', (e) => {
+            if (e.target === sparkChatModal) closeSparkChatModal();
+        });
+
+        sparkChatForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (!hasLoggedUser) return;
+            const text = sparkChatInput.value.trim();
+            if (!text) return;
+
+            const now = new Date();
+            const hh = String(now.getHours()).padStart(2, '0');
+            const mm = String(now.getMinutes()).padStart(2, '0');
+
+            const msgs = getTodaySparkMessages();
+            msgs.push({
+                sender: currentUser,
+                text,
+                time: `${hh}:${mm}`,
+                ts: now.getTime()
+            });
+            saveTodaySparkMessages(msgs);
+            sparkChatInput.value = '';
+
+            renderDailySparkCard();
+            renderSparkChatMessages();
+            evaluateStreakIntegrity(true);
+            softVibrate(18);
+        });
+
+        function renderCoupleAvatars() {
+            const photoEmma = localStorage.getItem(STORAGE_KEYS.profilePhotoPrefix + 'Emma');
+            const photoAndrea = localStorage.getItem(STORAGE_KEYS.profilePhotoPrefix + 'Andrea');
+
+            if (photoEmma) {
+                coupleImgEmma.src = photoEmma;
+                coupleImgEmma.classList.add('has-photo');
+                coupleInitialEmma.style.display = 'none';
+
+                sparkMiniImgEmma.src = photoEmma;
+                sparkMiniImgEmma.classList.add('has-photo');
+                sparkMiniInitialEmma.style.display = 'none';
+            } else {
+                coupleImgEmma.removeAttribute('src');
+                coupleImgEmma.classList.remove('has-photo');
+                coupleInitialEmma.style.display = '';
+
+                sparkMiniImgEmma.removeAttribute('src');
+                sparkMiniImgEmma.classList.remove('has-photo');
+                sparkMiniInitialEmma.style.display = '';
+            }
+
+            if (photoAndrea) {
+                coupleImgAndrea.src = photoAndrea;
+                coupleImgAndrea.classList.add('has-photo');
+                coupleInitialAndrea.style.display = 'none';
+
+                sparkMiniImgAndrea.src = photoAndrea;
+                sparkMiniImgAndrea.classList.add('has-photo');
+                sparkMiniInitialAndrea.style.display = 'none';
+            } else {
+                coupleImgAndrea.removeAttribute('src');
+                coupleImgAndrea.classList.remove('has-photo');
+                coupleInitialAndrea.style.display = '';
+
+                sparkMiniImgAndrea.removeAttribute('src');
+                sparkMiniImgAndrea.classList.remove('has-photo');
+                sparkMiniInitialAndrea.style.display = '';
+            }
+
+            if (typeof syncWidgetAvatars === 'function') {
+                syncWidgetAvatars();
+            }
+        }
+
+        // Streak unificata: basta che entrambi facciano ALMENO UNA azione oggi (pensiero O risposta al Daily Spark)
+        function hasUserDoneAnyStreakActionToday(userName) {
+            const hasThought = Boolean(getActiveTodayThought(userName));
+            const hasSparkReply = hasUserAnsweredSparkToday(userName);
+            return hasThought || hasSparkReply;
+        }
+
+        // =====================================================================
+        // STREAK + FREEZE (MAX 2, 1 OGNI 5 GIORNI) + CALENDARIO DELLO SLANCIO
+        // =====================================================================
+        const FREEZE_MAX_CAPACITY = 2;
+        const FREEZE_DAYS_PER_CHARGE = 5;
+
+        const streakSlancioModal = document.getElementById('streakSlancioModal');
+        const closeSlancioModalBtn = document.getElementById('closeSlancioModalBtn');
+        const slancioDaysBig = document.getElementById('slancioDaysBig');
+        const slancioDaysLabel = document.getElementById('slancioDaysLabel');
+        const freezeSlot1 = document.getElementById('freezeSlot1');
+        const freezeSlot2 = document.getElementById('freezeSlot2');
+        const slancioFreezeDesc = document.getElementById('slancioFreezeDesc');
+        const slancioFreezeProgressFill = document.getElementById('slancioFreezeProgressFill');
+        const slancioPrevMonthBtn = document.getElementById('slancioPrevMonthBtn');
+        const slancioNextMonthBtn = document.getElementById('slancioNextMonthBtn');
+        const slancioCalMonthLabel = document.getElementById('slancioCalMonthLabel');
+        const slancioCalGrid = document.getElementById('slancioCalGrid');
+
+        let slancioViewYear = new Date().getFullYear();
+        let slancioViewMonth = new Date().getMonth(); // 0-11
+
+        function getFreezeCount() {
+            const val = parseInt(localStorage.getItem(STORAGE_KEYS.freezeCount) || '0', 10);
+            if (isNaN(val) || val < 0) return 0;
+            return Math.min(FREEZE_MAX_CAPACITY, val);
+        }
+
+        function setFreezeCount(val) {
+            const clamped = Math.max(0, Math.min(FREEZE_MAX_CAPACITY, parseInt(val, 10) || 0));
+            localStorage.setItem(STORAGE_KEYS.freezeCount, String(clamped));
+            return clamped;
+        }
+
+        function getFreezeProgressDays() {
+            const val = parseInt(localStorage.getItem(STORAGE_KEYS.freezeProgressDays) || '0', 10);
+            if (isNaN(val) || val < 0) return 0;
+            return Math.min(FREEZE_DAYS_PER_CHARGE - 1, val);
+        }
+
+        function setFreezeProgressDays(val) {
+            const clamped = Math.max(0, Math.min(FREEZE_DAYS_PER_CHARGE - 1, parseInt(val, 10) || 0));
+            localStorage.setItem(STORAGE_KEYS.freezeProgressDays, String(clamped));
+            return clamped;
+        }
+
+        function getStreakHistoryMap() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEYS.streakHistoryMap);
+                const parsed = raw ? JSON.parse(raw) : {};
+                return (parsed && typeof parsed === 'object') ? parsed : {};
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function saveStreakHistoryMap(mapObj) {
+            try {
+                localStorage.setItem(STORAGE_KEYS.streakHistoryMap, JSON.stringify(mapObj));
+            } catch (e) {}
+        }
+
+        function markCalendarDayStatus(dateKey, status) {
+            if (!dateKey || !status) return;
+            const map = getStreakHistoryMap();
+            map[dateKey] = status; // 'lit' | 'freeze'
+            saveStreakHistoryMap(map);
+        }
+
+        function clearCalendarRange(startMsInclusive, endMsInclusive) {
+            if (isNaN(startMsInclusive) || isNaN(endMsInclusive) || endMsInclusive < startMsInclusive) return;
+            const map = getStreakHistoryMap();
+            let changed = false;
+            Object.keys(map).forEach((k) => {
+                const ms = dateKeyToUtcMs(k);
+                if (!isNaN(ms) && ms >= startMsInclusive && ms <= endMsInclusive) {
+                    delete map[k];
+                    changed = true;
+                }
+            });
+            if (changed) saveStreakHistoryMap(map);
+        }
+
+        function advanceFreezeChargeByOneDay() {
+            let freezes = getFreezeCount();
+            let prog = getFreezeProgressDays() + 1;
+            while (prog >= FREEZE_DAYS_PER_CHARGE) {
+                prog -= FREEZE_DAYS_PER_CHARGE;
+                if (freezes < FREEZE_MAX_CAPACITY) {
+                    freezes += 1;
+                }
+            }
+            setFreezeCount(freezes);
+            setFreezeProgressDays(prog);
+        }
+
+        function dateKeyToUtcMs(dateStr) {
+            const parts = String(dateStr || '').split('-');
+            if (parts.length !== 3) return NaN;
+            return Date.UTC(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+        }
+
+        function utcMsToDateKey(ms) {
+            const d = new Date(ms);
+            const y = d.getUTCFullYear();
+            const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+            const day = String(d.getUTCDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
+        // Aggiorna la streak mantenendo le regole esistenti:
+        // - Serve almeno 1 azione oggi (pensiero o risposta Daily Spark) da Emma e da Andrea
+        // - Se si salta uno o più giorni, i Freeze (max 2, 1 ogni 5 giorni) salvano la streak automaticamente
+        // - Se i Freeze non bastano, la streak si azzera e riparte da 1 quando entrambi completano oggi
+        function evaluateStreakIntegrity(triggerIgniteAnimation = false) {
+            const today = getDateKeyOffset(0);
+            const yesterday = getDateKeyOffset(-1);
+
+            const emmaDoneToday = hasUserDoneAnyStreakActionToday('Emma');
+            const andreaDoneToday = hasUserDoneAnyStreakActionToday('Andrea');
+            const bothDoneToday = emmaDoneToday && andreaDoneToday;
+
+            let freezes = getFreezeCount();
+            let lastLitDate = localStorage.getItem(STORAGE_KEYS.streakLastLitDate) || '';
+            let count = parseInt(localStorage.getItem(STORAGE_KEYS.streakCount) || '0', 10);
+            if (isNaN(count) || count < 0) count = 0;
+
+            const todayMs = dateKeyToUtcMs(today);
+            const yesterdayMs = dateKeyToUtcMs(yesterday);
+
+            // Se esiste una streak precedente e c'è un buco di giorni fino a ieri, applichiamo i Freeze disponibili
+            if (count > 0 && lastLitDate) {
+                const lastLitMs = dateKeyToUtcMs(lastLitDate);
+                if (!isNaN(lastLitMs) && !isNaN(todayMs) && lastLitMs < yesterdayMs) {
+                    const firstMissedMs = lastLitMs + 86400000;
+                    const totalMissedDays = Math.floor((yesterdayMs - firstMissedMs) / 86400000) + 1;
+                    let usedFreezes = 0;
+                    let brokenAtStep = -1;
+
+                    for (let step = 0; step < totalMissedDays; step++) {
+                        const missMs = firstMissedMs + step * 86400000;
+                        const missKey = utcMsToDateKey(missMs);
+                        if (freezes > 0) {
+                            freezes -= 1;
+                            usedFreezes += 1;
+                            markCalendarDayStatus(missKey, 'freeze');
+                            lastLitDate = missKey;
+                        } else {
+                            brokenAtStep = step;
+                            break;
+                        }
+                    }
+
+                    if (usedFreezes > 0) {
+                        setFreezeCount(freezes);
+                        localStorage.setItem(STORAGE_KEYS.streakLastLitDate, lastLitDate);
+                    }
+
+                    if (brokenAtStep !== -1) {
+                        const brokenFromMs = firstMissedMs + brokenAtStep * 86400000;
+                        clearCalendarRange(brokenFromMs, yesterdayMs);
+                        count = 0;
+                        setFreezeProgressDays(0);
+                        localStorage.setItem(STORAGE_KEYS.streakCount, '0');
+                        localStorage.setItem(STORAGE_KEYS.streakActive, 'false');
+                    }
+                }
+            }
+
+            // Controllo finale di sicurezza se l'ultima data utile è più vecchia di ieri
+            if (count > 0 && lastLitDate && lastLitDate !== today && lastLitDate !== yesterday) {
+                const lastLitMs = dateKeyToUtcMs(lastLitDate);
+                if (!isNaN(lastLitMs) && !isNaN(todayMs)) {
+                    const daysDiff = Math.floor((todayMs - lastLitMs) / 86400000);
+                    if (daysDiff > 1) {
+                        clearCalendarRange(lastLitMs + 86400000, yesterdayMs);
+                        count = 0;
+                        setFreezeProgressDays(0);
+                        localStorage.setItem(STORAGE_KEYS.streakCount, '0');
+                        localStorage.setItem(STORAGE_KEYS.streakActive, 'false');
+                    }
+                }
+            }
+
+            // Aggiornamento della streak quando entrambi completano almeno un'azione oggi
+            if (bothDoneToday) {
+                if (lastLitDate !== today) {
+                    count = (lastLitDate === yesterday) ? Math.max(1, count + 1) : 1;
+                    localStorage.setItem(STORAGE_KEYS.streakCount, String(count));
+                    localStorage.setItem(STORAGE_KEYS.streakLastLitDate, today);
+                    localStorage.setItem(STORAGE_KEYS.streakActive, 'true');
+                    markCalendarDayStatus(today, 'lit');
+                    advanceFreezeChargeByOneDay();
+
+                    if (triggerIgniteAnimation) {
+                        streakBtn.classList.remove('is-igniting');
+                        void streakBtn.offsetWidth;
+                        streakBtn.classList.add('is-igniting');
+                        softVibrate(35);
+                    }
+                } else {
+                    if (count < 1) {
+                        count = 1;
+                        localStorage.setItem(STORAGE_KEYS.streakCount, '1');
+                    }
+                    localStorage.setItem(STORAGE_KEYS.streakActive, 'true');
+                    markCalendarDayStatus(today, 'lit');
+                }
+            }
+
+            localStorage.setItem(STORAGE_KEYS.freezeLastProcessedDate, today);
+
+            const currentLastLit = localStorage.getItem(STORAGE_KEYS.streakLastLitDate) || '';
+            const isLitToday = (currentLastLit === today) && bothDoneToday;
+            const isCarriedFromYesterday = (currentLastLit === yesterday) && count > 0;
+            const showLit = isLitToday || isCarriedFromYesterday;
+
+            streakCountValue.textContent = String(showLit ? count : 0);
+            streakBtn.classList.toggle('is-lit', showLit);
+
+            if (streakSlancioModal && streakSlancioModal.classList.contains('is-open')) {
+                renderSlancioModal();
+            }
+        }
+
+        const ITALIAN_MONTHS = [
+            'gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno',
+            'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'
+        ];
+
+        function renderSlancioModal() {
+            const count = parseInt(localStorage.getItem(STORAGE_KEYS.streakCount) || '0', 10) || 0;
+            const freezes = getFreezeCount();
+            const prog = getFreezeProgressDays();
+            const remainingForNext = FREEZE_DAYS_PER_CHARGE - prog;
+
+            if (slancioDaysBig) slancioDaysBig.textContent = String(count);
+            if (slancioDaysLabel) {
+                slancioDaysLabel.textContent = count === 1 ? 'giorno di slancio!' : 'giorni di slancio!';
+            }
+
+            if (freezeSlot1) {
+                freezeSlot1.classList.toggle('is-charged', freezes >= 1);
+                freezeSlot1.textContent = freezes >= 1 ? '❄️ Freeze 1 pronto' : 'Freeze 1';
+            }
+            if (freezeSlot2) {
+                freezeSlot2.classList.toggle('is-charged', freezes >= 2);
+                freezeSlot2.textContent = freezes >= 2 ? '❄️ Freeze 2 pronto' : 'Freeze 2';
+            }
+
+            if (slancioFreezeDesc) {
+                if (freezes >= FREEZE_MAX_CAPACITY) {
+                    slancioFreezeDesc.textContent = 'Hai raggiunto il massimo di 2 Freeze accumulabili. Salvano automaticamente la streak se salti un giorno.';
+                } else {
+                    slancioFreezeDesc.textContent = `Mancano ${remainingForNext} ${remainingForNext === 1 ? 'giorno' : 'giorni'} di slancio per generare un nuovo Freeze (max 2).`;
+                }
+            }
+
+            if (slancioFreezeProgressFill) {
+                const pct = freezes >= FREEZE_MAX_CAPACITY
+                    ? 100
+                    : Math.round((prog / FREEZE_DAYS_PER_CHARGE) * 100);
+                slancioFreezeProgressFill.style.width = `${pct}%`;
+            }
+
+            renderSlancioCalendarMonth(slancioViewYear, slancioViewMonth);
+        }
+
+        function renderSlancioCalendarMonth(year, month) {
+            if (!slancioCalGrid || !slancioCalMonthLabel) return;
+            slancioCalMonthLabel.textContent = `${ITALIAN_MONTHS[month]} ${year}`;
+
+            const firstDayOfMonth = new Date(year, month, 1);
+            // Lunedì = 0 ... Domenica = 6
+            const startWeekday = (firstDayOfMonth.getDay() + 6) % 7;
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const todayKey = getDateKeyOffset(0);
+            const historyMap = getStreakHistoryMap();
+
+            const cells = [];
+            for (let i = 0; i < startWeekday; i++) {
+                cells.push('<div class="slancio-day-cell is-empty" aria-hidden="true"></div>');
+            }
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const mm = String(month + 1).padStart(2, '0');
+                const dd = String(day).padStart(2, '0');
+                const key = `${year}-${mm}-${dd}`;
+                const status = historyMap[key] || '';
+                const isActiveDay = status === 'lit' || status === 'freeze';
+
+                const prevDay = day > 1 ? new Date(year, month, day - 1) : null;
+                const nextDay = day < daysInMonth ? new Date(year, month, day + 1) : null;
+
+                const prevKey = prevDay
+                    ? `${prevDay.getFullYear()}-${String(prevDay.getMonth() + 1).padStart(2, '0')}-${String(prevDay.getDate()).padStart(2, '0')}`
+                    : '';
+                const nextKey = nextDay
+                    ? `${nextDay.getFullYear()}-${String(nextDay.getMonth() + 1).padStart(2, '0')}-${String(nextDay.getDate()).padStart(2, '0')}`
+                    : '';
+
+                const prevActive = Boolean(prevKey && (historyMap[prevKey] === 'lit' || historyMap[prevKey] === 'freeze'));
+                const nextActive = Boolean(nextKey && (historyMap[nextKey] === 'lit' || historyMap[nextKey] === 'freeze'));
+
+                const classes = ['slancio-day-cell'];
+                if (status === 'lit') classes.push('is-lit-day');
+                if (status === 'freeze') classes.push('is-freeze-day');
+                if (key === todayKey) classes.push('is-today-mark');
+                if (isActiveDay) {
+                    classes.push('is-streak-run');
+                    if (!prevActive) classes.push('is-run-start');
+                    if (!nextActive) classes.push('is-run-end');
+                }
+
+                cells.push(`
+                    <div class="${classes.join(' ')}" data-date="${key}">
+                        <span class="slancio-day-num">${day}</span>
+                    </div>
+                `);
+            }
+
+            slancioCalGrid.innerHTML = cells.join('');
+        }
+
+        function openStreakSlancioModal() {
+            if (!streakSlancioModal) return;
+            const now = new Date();
+            slancioViewYear = now.getFullYear();
+            slancioViewMonth = now.getMonth();
+            evaluateStreakIntegrity(false);
+            renderSlancioModal();
+            streakSlancioModal.classList.add('is-open');
+            softVibrate(14);
+        }
+
+        function closeStreakSlancioModal() {
+            if (!streakSlancioModal) return;
+            streakSlancioModal.classList.remove('is-open');
+            softVibrate(10);
+        }
+
+        if (streakBtn) {
+            streakBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                openStreakSlancioModal();
+            });
+        }
+        if (closeSlancioModalBtn) {
+            closeSlancioModalBtn.addEventListener('click', closeStreakSlancioModal);
+        }
+        if (streakSlancioModal) {
+            streakSlancioModal.addEventListener('click', (e) => {
+                if (e.target === streakSlancioModal) closeStreakSlancioModal();
+            });
+        }
+        if (slancioPrevMonthBtn) {
+            slancioPrevMonthBtn.addEventListener('click', () => {
+                slancioViewMonth -= 1;
+                if (slancioViewMonth < 0) {
+                    slancioViewMonth = 11;
+                    slancioViewYear -= 1;
+                }
+                renderSlancioCalendarMonth(slancioViewYear, slancioViewMonth);
+                softVibrate(10);
+            });
+        }
+        if (slancioNextMonthBtn) {
+            slancioNextMonthBtn.addEventListener('click', () => {
+                slancioViewMonth += 1;
+                if (slancioViewMonth > 11) {
+                    slancioViewMonth = 0;
+                    slancioViewYear += 1;
+                }
+                renderSlancioCalendarMonth(slancioViewYear, slancioViewMonth);
+                softVibrate(10);
+            });
+        }
+
+        function scheduleMidnightStreakCheck() {
+            const now = new Date();
+            const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 2);
+            const msUntilMidnight = Math.max(1000, nextMidnight.getTime() - now.getTime());
+            setTimeout(() => {
+                renderThoughtsAndVisibility();
+                renderDailySparkCard();
+                if (sparkChatModal.classList.contains('is-open')) {
+                    renderSparkChatMessages();
+                }
+                evaluateStreakIntegrity(false);
+                scheduleMidnightStreakCheck();
+            }, msUntilMidnight);
+        }
+
+        function renderThoughtsAndVisibility() {
+            if (!hasLoggedUser) {
+                coupleHeroGrid.classList.add('is-hidden-grid');
+                renderDailySparkCard();
+                return;
+            }
+            coupleHeroGrid.classList.remove('is-hidden-grid');
+
+            const emmaThought = getActiveTodayThought('Emma');
+            const andreaThought = getActiveTodayThought('Andrea');
+
+            renderSingleThoughtBubble(
+                'Emma',
+                emmaThought,
+                thoughtTextEmma,
+                thoughtReactionsEmma,
+                thoughtMoreEmma,
+                currentUser === 'Emma' ? 'Scrivi pensiero...' : 'Nessun pensiero'
+            );
+
+            renderSingleThoughtBubble(
+                'Andrea',
+                andreaThought,
+                thoughtTextAndrea,
+                thoughtReactionsAndrea,
+                thoughtMoreAndrea,
+                currentUser === 'Andrea' ? 'Scrivi pensiero...' : 'Nessun pensiero'
+            );
+
+            thoughtBubbleEmma.classList.toggle('is-editable', currentUser === 'Emma');
+            thoughtBubbleAndrea.classList.toggle('is-editable', currentUser === 'Andrea');
+            renderDailySparkCard();
+        }
+
+        function openThoughtEditor() {
+            if (!hasLoggedUser) return;
+            thoughtTextInput.value = getActiveTodayThought(currentUser);
+            thoughtEditorPopover.classList.add('is-open');
+            setTimeout(() => thoughtTextInput.focus(), 60);
+            softVibrate(12);
+        }
+
+        thoughtBubbleEmma.addEventListener('click', (e) => {
+            if (e.target === thoughtMoreEmma) return;
+            e.stopPropagation();
+            const fullEmma = getActiveTodayThought('Emma');
+            if (currentUser === 'Emma') {
+                if (fullEmma) {
+                    openFullThoughtModal('Emma', fullEmma);
+                } else {
+                    openThoughtEditor();
+                }
+            } else {
+                openFullThoughtModal('Emma', fullEmma);
+            }
+        });
+
+        thoughtBubbleAndrea.addEventListener('click', (e) => {
+            if (e.target === thoughtMoreAndrea) return;
+            e.stopPropagation();
+            const fullAndrea = getActiveTodayThought('Andrea');
+            if (currentUser === 'Andrea') {
+                if (fullAndrea) {
+                    openFullThoughtModal('Andrea', fullAndrea);
+                } else {
+                    openThoughtEditor();
+                }
+            } else {
+                openFullThoughtModal('Andrea', fullAndrea);
+            }
+        });
+
+        function saveUserThought() {
+            if (!hasLoggedUser) return;
+            const cleanText = thoughtTextInput.value.trim();
+            const today = getDateKeyOffset(0);
+
+            if (cleanText.length > 0) {
+                localStorage.setItem(STORAGE_KEYS.thoughtTextPrefix + currentUser, cleanText);
+                localStorage.setItem(STORAGE_KEYS.thoughtDatePrefix + currentUser, today);
+            } else {
+                localStorage.removeItem(STORAGE_KEYS.thoughtTextPrefix + currentUser);
+                localStorage.removeItem(STORAGE_KEYS.thoughtDatePrefix + currentUser);
+            }
+
+            thoughtEditorPopover.classList.remove('is-open');
+            renderThoughtsAndVisibility();
+            evaluateStreakIntegrity(true);
+            softVibrate(18);
+        }
+
+        saveThoughtBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            saveUserThought();
+        });
+
+        thoughtTextInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                saveUserThought();
+            }
+        });
+
+        // =====================================================================
+        // SEZIONE NOTE & PROMEMORIA + PAGINA ARCHIVIO NOTE SALVATE
+        // =====================================================================
+        const notesSparkSection = document.getElementById('notesSparkSection');
+        const quickNoteInput = document.getElementById('quickNoteInput');
+        const saveQuickNoteBtn = document.getElementById('saveQuickNoteBtn');
+        const quickNoteFeedback = document.getElementById('quickNoteFeedback');
+        const openNotesArchiveBtn = document.getElementById('openNotesArchiveBtn');
+        const notesCountBadge = document.getElementById('notesCountBadge');
+
+        const notesArchiveModal = document.getElementById('notesArchiveModal');
+        const closeNotesArchiveBtn = document.getElementById('closeNotesArchiveBtn');
+        const notesArchiveTotalPill = document.getElementById('notesArchiveTotalPill');
+        const notesArchiveList = document.getElementById('notesArchiveList');
+        const notesArchiveForm = document.getElementById('notesArchiveForm');
+        const notesArchiveInput = document.getElementById('notesArchiveInput');
+
+        let noteFeedbackResetTimer = null;
+
+        function getSavedNotes() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEYS.savedNotesList);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function setSavedNotes(notesArr) {
+            try {
+                localStorage.setItem(STORAGE_KEYS.savedNotesList, JSON.stringify(notesArr));
+            } catch (e) {}
+        }
+
+        function formatNoteDateLabel(ts) {
+            const d = new Date(ts || Date.now());
+            const dd = String(d.getDate()).padStart(2, '0');
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const hh = String(d.getHours()).padStart(2, '0');
+            const min = String(d.getMinutes()).padStart(2, '0');
+            return `${dd}/${mm} · ${hh}:${min}`;
+        }
+
+        function renderNotesSection() {
+            if (!notesSparkSection) return;
+            if (!hasLoggedUser) {
+                notesSparkSection.classList.add('is-hidden-notes');
+                return;
+            }
+            notesSparkSection.classList.remove('is-hidden-notes');
+
+            const notes = getSavedNotes();
+            if (notesCountBadge) {
+                notesCountBadge.textContent = String(notes.length);
+            }
+            if (notesArchiveTotalPill) {
+                notesArchiveTotalPill.textContent = `${notes.length} ${notes.length === 1 ? 'salvata' : 'salvate'}`;
+            }
+        }
+
+        function renderNotesArchiveList() {
+            if (!notesArchiveList) return;
+            const notes = getSavedNotes();
+            renderNotesSection();
+
+            if (notes.length === 0) {
+                notesArchiveList.innerHTML = `
+                    <div class="spark-empty-state">
+                        Nessuna nota salvata ancora. Appuntate qui film da vedere, posti in cui andare o cose da dirvi!
+                    </div>
+                `;
+                return;
+            }
+
+            notesArchiveList.innerHTML = notes.map((n) => {
+                const doneClass = n.done ? 'is-done' : '';
+                const toggleLabel = n.done ? 'Riapri' : 'Fatto';
+                return `
+                    <article class="saved-note-item ${doneClass}" data-note-id="${escapeHtmlText(n.id)}">
+                        <div class="saved-note-top">
+                            <span class="saved-note-author-pill">♥ ${escapeHtmlText(n.author || 'Noi')}</span>
+                            <div class="saved-note-actions">
+                                <button type="button" class="saved-note-mini-btn" data-note-action="toggle">${toggleLabel}</button>
+                                <button type="button" class="saved-note-mini-btn" data-note-action="delete" aria-label="Elimina nota">✕</button>
+                            </div>
+                        </div>
+                        <div class="saved-note-text">${escapeHtmlText(n.text)}</div>
+                        <span class="saved-note-date">${escapeHtmlText(formatNoteDateLabel(n.createdAt))}</span>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        function addNewSavedNote(rawText) {
+            if (!hasLoggedUser) return false;
+            const clean = String(rawText || '').trim();
+            if (!clean) return false;
+
+            const notes = getSavedNotes();
+            notes.unshift({
+                id: 'note_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                author: currentUser,
+                text: clean,
+                done: false,
+                createdAt: Date.now()
+            });
+            setSavedNotes(notes);
+            renderNotesSection();
+            if (notesArchiveModal && notesArchiveModal.classList.contains('is-open')) {
+                renderNotesArchiveList();
+            }
+            return true;
+        }
+
+        if (saveQuickNoteBtn && quickNoteInput) {
+            saveQuickNoteBtn.addEventListener('click', () => {
+                if (!addNewSavedNote(quickNoteInput.value)) {
+                    quickNoteInput.focus();
+                    return;
+                }
+                quickNoteInput.value = '';
+                if (quickNoteFeedback) {
+                    quickNoteFeedback.textContent = 'Nota salvata nell’archivio!';
+                    clearTimeout(noteFeedbackResetTimer);
+                    noteFeedbackResetTimer = setTimeout(() => {
+                        quickNoteFeedback.textContent = 'Salva per non dimenticarlo';
+                    }, 2200);
+                }
+                softVibrate(18);
+            });
+        }
+
+        function openNotesArchiveModal() {
+            if (!hasLoggedUser || !notesArchiveModal) return;
+            renderNotesArchiveList();
+            notesArchiveModal.classList.add('is-open');
+            softVibrate(14);
+        }
+
+        function closeNotesArchiveModal() {
+            if (!notesArchiveModal) return;
+            notesArchiveModal.classList.remove('is-open');
+            softVibrate(10);
+        }
+
+        if (openNotesArchiveBtn) {
+            openNotesArchiveBtn.addEventListener('click', openNotesArchiveModal);
+        }
+        if (closeNotesArchiveBtn) {
+            closeNotesArchiveBtn.addEventListener('click', closeNotesArchiveModal);
+        }
+        if (notesArchiveModal) {
+            notesArchiveModal.addEventListener('click', (e) => {
+                if (e.target === notesArchiveModal) closeNotesArchiveModal();
+            });
+        }
+
+        if (notesArchiveForm && notesArchiveInput) {
+            notesArchiveForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                if (!addNewSavedNote(notesArchiveInput.value)) return;
+                notesArchiveInput.value = '';
+                softVibrate(16);
+            });
+        }
+
+        if (notesArchiveList) {
+            notesArchiveList.addEventListener('click', (e) => {
+                const actionBtn = e.target.closest('[data-note-action]');
+                if (!actionBtn) return;
+                const itemEl = actionBtn.closest('[data-note-id]');
+                if (!itemEl) return;
+
+                const noteId = itemEl.getAttribute('data-note-id');
+                const action = actionBtn.getAttribute('data-note-action');
+                const notes = getSavedNotes();
+                const idx = notes.findIndex((n) => n && n.id === noteId);
+                if (idx === -1) return;
+
+                if (action === 'toggle') {
+                    notes[idx].done = !notes[idx].done;
+                    setSavedNotes(notes);
+                } else if (action === 'delete') {
+                    notes.splice(idx, 1);
+                    setSavedNotes(notes);
+                }
+
+                renderNotesArchiveList();
+                softVibrate(12);
+            });
+        }
+
+        // =====================================================================
+        // SEZIONE WIDGETS NELLA HOME + PERMESSI IMPOSTAZIONI + CUSTOMIZE
+        // =====================================================================
+        const widgetsHomeSection = document.getElementById('widgetsHomeSection');
+        const widgetsPermissionBar = document.getElementById('widgetsPermissionBar');
+        const widgetsPermissionSub = document.getElementById('widgetsPermissionSub');
+        const enableWidgetsPermissionsBtn = document.getElementById('enableWidgetsPermissionsBtn');
+
+        const openWidgetsCustomizeBtn = document.getElementById('openWidgetsCustomizeBtn');
+        const widgetCustomizeModal = document.getElementById('widgetCustomizeModal');
+        const closeWidgetCustomizeBtn = document.getElementById('closeWidgetCustomizeBtn');
+        const doneWidgetCustomizeBtn = document.getElementById('doneWidgetCustomizeBtn');
+
+        const widgetCardDaysItem = document.getElementById('widgetCardDaysItem');
+        const widgetCardDistanceItem = document.getElementById('widgetCardDistanceItem');
+        const widgetCardCanvasItem = document.getElementById('widgetCardCanvasItem');
+
+        const widgetDaysBgImg = document.getElementById('widgetDaysBgImg');
+        const widgetDaysImgEmma = document.getElementById('widgetDaysImgEmma');
+        const widgetDaysImgAndrea = document.getElementById('widgetDaysImgAndrea');
+        const widgetDaysInitEmma = document.getElementById('widgetDaysInitEmma');
+        const widgetDaysInitAndrea = document.getElementById('widgetDaysInitAndrea');
+        const widgetDaysNumberText = document.getElementById('widgetDaysNumberText');
+
+        const widgetDistancePill = document.getElementById('widgetDistancePill');
+        const widgetDistImgEmma = document.getElementById('widgetDistImgEmma');
+        const widgetDistImgAndrea = document.getElementById('widgetDistImgAndrea');
+        const widgetDistInitEmma = document.getElementById('widgetDistInitEmma');
+        const widgetDistInitAndrea = document.getElementById('widgetDistInitAndrea');
+
+        const widgetCanvasPreview = document.getElementById('widgetCanvasPreview');
+        const widgetDoodleModal = document.getElementById('widgetDoodleModal');
+        const closeWidgetDoodleBtn = document.getElementById('closeWidgetDoodleBtn');
+        const widgetDoodleBoard = document.getElementById('widgetDoodleBoard');
+        const clearWidgetDoodleBtn = document.getElementById('clearWidgetDoodleBtn');
+        const saveWidgetDoodleBtn = document.getElementById('saveWidgetDoodleBtn');
+
+        const settingLocationStatus = document.getElementById('settingLocationStatus');
+        const settingToggleLocationBtn = document.getElementById('settingToggleLocationBtn');
+        const settingNotifStatus = document.getElementById('settingNotifStatus');
+        const settingToggleNotifBtn = document.getElementById('settingToggleNotifBtn');
+
+        let locationWatchId = null;
+
+        function computeHaversineKm(lat1, lon1, lat2, lon2) {
+            const toRad = (deg) => (deg * Math.PI) / 180;
+            const R = 6371;
+            const dLat = toRad(lat2 - lat1);
+            const dLon = toRad(lon2 - lon1);
+            const a =
+                Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+                Math.sin(dLon / 2) * Math.sin(dLon / 2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            return R * c;
+        }
+
+        function formatLiveDistanceText(km) {
+            if (!isFinite(km) || km < 0) return 'In attesa...';
+            if (km < 0.05) return 'Insieme ora ♥';
+            if (km < 1) return `${Math.round(km * 1000)} m di distanza`;
+            if (km < 10) return `${km.toFixed(1)} km di distanza`;
+            return `${Math.round(km)} km di distanza`;
+        }
+
+        function getSavedUserCoords(userName) {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEYS.widgetLocationPrefix + userName);
+                const parsed = raw ? JSON.parse(raw) : null;
+                if (parsed && typeof parsed.lat === 'number' && typeof parsed.lng === 'number') {
+                    return parsed;
+                }
+            } catch (e) {}
+            return null;
+        }
+
+        function saveUserCoords(userName, lat, lng) {
+            try {
+                localStorage.setItem(
+                    STORAGE_KEYS.widgetLocationPrefix + userName,
+                    JSON.stringify({ lat, lng, updatedAt: Date.now() })
+                );
+            } catch (e) {}
+        }
+
+        function updateLiveDistanceWidgetUi() {
+            const pill = document.getElementById('widgetDistancePill');
+            if (!pill) return;
+            const posEmma = getSavedUserCoords('Emma');
+            const posAndrea = getSavedUserCoords('Andrea');
+
+            if (posEmma && posAndrea) {
+                const km = computeHaversineKm(posEmma.lat, posEmma.lng, posAndrea.lat, posAndrea.lng);
+                pill.textContent = formatLiveDistanceText(km);
+                pill.style.display = 'inline-block';
+            } else {
+                pill.textContent = '';
+                pill.style.display = 'none';
+            }
+        }
+
+        function promptBrowserGeolocationNow(showBlockedHint = false) {
+            return new Promise((resolve) => {
+                if (!('geolocation' in navigator)) {
+                    localStorage.setItem(STORAGE_KEYS.widgetLocationPerm, 'granted');
+                    resolve('granted');
+                    return;
+                }
+                navigator.geolocation.getCurrentPosition(
+                    (pos) => {
+                        localStorage.setItem(STORAGE_KEYS.widgetLocationPerm, 'granted');
+                        if (!hasLoggedUser || !currentUser) return;
+                        saveUserCoords(currentUser, pos.coords.latitude, pos.coords.longitude);
+                        updateLiveDistanceWidgetUi();
+                        resolve('granted');
+                    },
+                    (err) => {
+                        const isDenied = err && err.code === 1;
+                        localStorage.setItem(STORAGE_KEYS.widgetLocationPerm, isDenied ? 'denied' : 'prompt');
+                        if (showBlockedHint && isDenied) {
+                            const subEl = document.getElementById('widgetsPermissionSub');
+                            if (subEl) {
+                                subEl.textContent = 'Posizione bloccata dal browser: tocca l’icona in alto nella barra indirizzo per consentire la Posizione e ripremi Abilita.';
+                            }
+                        }
+                        updateLiveDistanceWidgetUi();
+                        resolve(isDenied ? 'denied' : 'prompt');
+                    },
+                    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+                );
+            });
+        }
+
+        function ensureLocationWatcherStarted() {
+            if (!('geolocation' in navigator) || locationWatchId !== null) return;
+            try {
+                locationWatchId = navigator.geolocation.watchPosition(
+                    (pos) => {
+                        localStorage.setItem(STORAGE_KEYS.widgetLocationPerm, 'granted');
+                        if (!hasLoggedUser || !currentUser) return;
+                        saveUserCoords(currentUser, pos.coords.latitude, pos.coords.longitude);
+                        syncWidgetPermissionsUi();
+                        updateLiveDistanceWidgetUi();
+                    },
+                    () => {},
+                    { enableHighAccuracy: true, maximumAge: 25000 }
+                );
+            } catch (e) {}
+        }
+
+        async function promptBrowserNotificationsNow(showBlockedHint = false) {
+            if (!('Notification' in window)) {
+                localStorage.setItem(STORAGE_KEYS.widgetNotifPerm, 'granted');
+                return 'granted';
+            }
+            if (Notification.permission === 'granted') {
+                localStorage.setItem(STORAGE_KEYS.widgetNotifPerm, 'granted');
+                return 'granted';
+            }
+            try {
+                const res = await Notification.requestPermission();
+                localStorage.setItem(STORAGE_KEYS.widgetNotifPerm, res);
+                if (showBlockedHint && res === 'denied') {
+                    const subEl = document.getElementById('widgetsPermissionSub');
+                    if (subEl) {
+                        subEl.textContent = 'Notifiche bloccate dal browser: abilita le Notifiche dalle impostazioni del sito nella barra indirizzo e ripremi Abilita.';
+                    }
+                }
+                return res;
+            } catch (e) {
+                return Notification.permission || 'default';
+            }
+        }
+
+        async function requestWidgetPermissionsFlow(fromSettings = false) {
+            softVibrate(14);
+            const geoRes = await promptBrowserGeolocationNow(true);
+            if (geoRes === 'granted') {
+                ensureLocationWatcherStarted();
+            }
+            await promptBrowserNotificationsNow(true);
+            await syncWidgetPermissionsUi();
+        }
+
+        async function syncWidgetPermissionsUi() {
+            if (navigator.permissions && navigator.permissions.query) {
+                try {
+                    const geoPerm = await navigator.permissions.query({ name: 'geolocation' });
+                    if (geoPerm.state === 'granted') {
+                        localStorage.setItem(STORAGE_KEYS.widgetLocationPerm, 'granted');
+                    } else if (geoPerm.state === 'denied') {
+                        localStorage.setItem(STORAGE_KEYS.widgetLocationPerm, 'denied');
+                    }
+                } catch (e) {}
+            }
+
+            const locState = localStorage.getItem(STORAGE_KEYS.widgetLocationPerm) || 'prompt';
+            const notifBrowserState = ('Notification' in window)
+                ? Notification.permission
+                : (localStorage.getItem(STORAGE_KEYS.widgetNotifPerm) || 'prompt');
+
+            if (notifBrowserState === 'granted') {
+                localStorage.setItem(STORAGE_KEYS.widgetNotifPerm, 'granted');
+            }
+
+            const locGranted = locState === 'granted';
+            const notifGranted = notifBrowserState === 'granted' || localStorage.getItem(STORAGE_KEYS.widgetNotifPerm) === 'granted';
+
+            const locStatusEl = document.getElementById('settingLocationStatus');
+            const locBtnEl = document.getElementById('settingToggleLocationBtn');
+            if (locStatusEl && locBtnEl) {
+                locStatusEl.textContent = locGranted
+                    ? 'Attiva · Aggiornamento live'
+                    : (locState === 'denied' ? 'Negata (tocca per riprovare)' : 'Non attiva');
+                locBtnEl.textContent = locGranted ? 'Attiva ✓' : 'Abilita';
+                locBtnEl.classList.toggle('is-enabled', locGranted);
+            }
+
+            const notifStatusEl = document.getElementById('settingNotifStatus');
+            const notifBtnEl = document.getElementById('settingToggleNotifBtn');
+            if (notifStatusEl && notifBtnEl) {
+                notifStatusEl.textContent = notifGranted
+                    ? 'Attive'
+                    : (notifBrowserState === 'denied' ? 'Negate (tocca per riprovare)' : 'Non attive');
+                notifBtnEl.textContent = notifGranted ? 'Attive ✓' : 'Abilita';
+                notifBtnEl.classList.toggle('is-enabled', notifGranted);
+            }
+
+            const permBar = document.getElementById('widgetsPermissionBar');
+            const permSub = document.getElementById('widgetsPermissionSub');
+            if (permBar) {
+                const bothGranted = locGranted && notifGranted;
+                permBar.classList.toggle('is-hidden', bothGranted);
+                if (!bothGranted && permSub) {
+                    if (!locGranted && !notifGranted) {
+                        permSub.textContent = 'Attiva Posizione e Notifiche per far funzionare i widget.';
+                    } else if (!locGranted) {
+                        permSub.textContent = 'Attiva la Posizione per calcolare la distanza live.';
+                    } else {
+                        permSub.textContent = 'Attiva le Notifiche per aggiornamenti rapidi dei widget.';
+                    }
+                }
+            }
+        }
+
+        
+
+        function syncWidgetAvatars() {
+            const photoEmma = localStorage.getItem(STORAGE_KEYS.profilePhotoPrefix + 'Emma');
+            const photoAndrea = localStorage.getItem(STORAGE_KEYS.profilePhotoPrefix + 'Andrea');
+
+            const applyPair = (imgEl, initEl, photo) => {
+                if (!imgEl || !initEl) return;
+                if (photo) {
+                    imgEl.src = photo;
+                    imgEl.classList.add('has-photo');
+                    initEl.style.display = 'none';
+                } else {
+                    imgEl.removeAttribute('src');
+                    imgEl.classList.remove('has-photo');
+                    initEl.style.display = '';
+                }
+            };
+
+            applyPair(widgetDaysImgEmma, widgetDaysInitEmma, photoEmma);
+            applyPair(widgetDaysImgAndrea, widgetDaysInitAndrea, photoAndrea);
+            applyPair(widgetDistImgEmma, widgetDistInitEmma, photoEmma);
+            applyPair(widgetDistImgAndrea, widgetDistInitAndrea, photoAndrea);
+
+            if (widgetDaysBgImg) {
+                const bgSrc = photoEmma || photoAndrea || '';
+                if (bgSrc) {
+                    widgetDaysBgImg.src = bgSrc;
+                    widgetDaysBgImg.style.display = 'block';
+                } else {
+                    widgetDaysBgImg.removeAttribute('src');
+                    widgetDaysBgImg.style.display = 'none';
+                }
+            }
+        }
+
+        function drawDefaultWidgetHeart(canvasEl) {
+            if (!canvasEl) return;
+            const ctx = canvasEl.getContext('2d');
+            if (!ctx) return;
+            const w = canvasEl.width;
+            const h = canvasEl.height;
+            ctx.clearRect(0, 0, w, h);
+
+            ctx.save();
+            ctx.translate(w / 2, h / 2 + 6);
+            ctx.strokeStyle = '#FF5C77';
+            ctx.lineWidth = Math.max(8, w * 0.036);
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            const scale = w / 260;
+            ctx.beginPath();
+            ctx.moveTo(0, -18 * scale);
+            ctx.bezierCurveTo(-24 * scale, -56 * scale, -78 * scale, -44 * scale, -74 * scale, 2 * scale);
+            ctx.bezierCurveTo(-70 * scale, 42 * scale, -22 * scale, 68 * scale, 0, 84 * scale);
+            ctx.bezierCurveTo(22 * scale, 68 * scale, 70 * scale, 42 * scale, 74 * scale, 2 * scale);
+            ctx.bezierCurveTo(78 * scale, -44 * scale, 24 * scale, -56 * scale, 0, -18 * scale);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function renderWidgetCanvasPreview() {
+            if (!widgetCanvasPreview) return;
+            const savedDataUrl = localStorage.getItem(STORAGE_KEYS.widgetCanvasData);
+            if (!savedDataUrl) {
+                drawDefaultWidgetHeart(widgetCanvasPreview);
+                return;
+            }
+            const img = new Image();
+            img.onload = () => {
+                const ctx = widgetCanvasPreview.getContext('2d');
+                if (!ctx) return;
+                ctx.clearRect(0, 0, widgetCanvasPreview.width, widgetCanvasPreview.height);
+                ctx.drawImage(img, 0, 0, widgetCanvasPreview.width, widgetCanvasPreview.height);
+            };
+            img.onerror = () => drawDefaultWidgetHeart(widgetCanvasPreview);
+            img.src = savedDataUrl;
+        }
+
+        function renderWidgetsSection() {
+            if (!widgetsHomeSection) return;
+            if (!hasLoggedUser) {
+                widgetsHomeSection.classList.add('is-hidden-widgets');
+                return;
+            }
+            widgetsHomeSection.classList.remove('is-hidden-widgets');
+
+            const daysVal = anniversaryDaysCount ? anniversaryDaysCount.textContent : '0';
+            if (widgetDaysNumberText) {
+                widgetDaysNumberText.textContent = `${daysVal} ${daysVal === '1' ? 'day' : 'days'}`;
+            }
+
+            syncWidgetAvatars();
+            syncWidgetPermissionsUi();
+            updateLiveDistanceWidgetUi();
+            renderWidgetCanvasPreview();
+        }
+
+        // Customize Widget modal (vignetta grande pronta per il prossimo step)
+        function openWidgetCustomizeModal() {
+            if (!widgetCustomizeModal) return;
+            widgetCustomizeModal.classList.add('is-open');
+            softVibrate(14);
+        }
+
+        function closeWidgetCustomizeModal() {
+            if (!widgetCustomizeModal) return;
+            widgetCustomizeModal.classList.remove('is-open');
+            softVibrate(10);
+        }
+
+        if (openWidgetsCustomizeBtn) {
+            openWidgetsCustomizeBtn.addEventListener('click', openWidgetCustomizeModal);
+        }
+        if (closeWidgetCustomizeBtn) {
+            closeWidgetCustomizeBtn.addEventListener('click', closeWidgetCustomizeModal);
+        }
+        if (doneWidgetCustomizeBtn) {
+            doneWidgetCustomizeBtn.addEventListener('click', closeWidgetCustomizeModal);
+        }
+        if (widgetCustomizeModal) {
+            widgetCustomizeModal.addEventListener('click', (e) => {
+                if (e.target === widgetCustomizeModal) closeWidgetCustomizeModal();
+            });
+        }
+
+        // Interazioni dirette sui 3 widget
+        if (widgetCardDaysItem) {
+            widgetCardDaysItem.addEventListener('click', () => {
+                if (anniversaryPopover) {
+                    anniversaryPopover.classList.add('is-open');
+                    anniversaryBtn.setAttribute('aria-expanded', 'true');
+                }
+                softVibrate(12);
+            });
+        }
+
+        if (widgetCardDistanceItem) {
+            widgetCardDistanceItem.addEventListener('click', () => {
+                requestWidgetPermissionsFlow(false);
+            });
+        }
+
+        if (enableWidgetsPermissionsBtn) {
+            enableWidgetsPermissionsBtn.addEventListener('click', () => {
+                requestWidgetPermissionsFlow(false);
+            });
+        }
+
+        if (settingToggleLocationBtn) {
+            settingToggleLocationBtn.addEventListener('click', () => {
+                ensureLocationWatcherStarted();
+                softVibrate(12);
+            });
+        }
+
+        if (settingToggleNotifBtn) {
+            settingToggleNotifBtn.addEventListener('click', () => {
+                if ('Notification' in window) {
+                    Notification.requestPermission().then((res) => {
+                        localStorage.setItem(STORAGE_KEYS.widgetNotifPerm, res);
+                        syncWidgetPermissionsUi();
+                    }).catch(() => {});
+                } else {
+                    localStorage.setItem(STORAGE_KEYS.widgetNotifPerm, 'granted');
+                    syncWidgetPermissionsUi();
+                }
+                softVibrate(12);
+            });
+        }
+
+        // Lavagnetta Doodle professionale: tipi di pennello + colori standard + matita sfumature SV/Hue
+        const DOODLE_STANDARD_COLORS = [
+            '#EF4444', '#F87171', '#F97316', '#FB923C', '#FBBF24', '#FACC15', '#A3E635', '#4ADE80',
+            '#10B981', '#6EE7B7', '#2DD4BF', '#38BDF8', '#3B82F6', '#818CF8', '#A855F7', '#EC4899',
+            '#F472B6', '#D946EF', '#92400E', '#B45309', '#D6B48A', '#857A36', '#475569', '#94A3B8',
+            '#4B5563', '#1F2937', '#FFFFFF', '#E5E7EB', '#CBD5E1', '#9CA3AF', '#64748B', '#334155',
+            '#111827', '#FFE4E6', '#FDE68A'
+        ];
+
+        let doodleBrushType = 'pen'; // 'pen' | 'marker' | 'highlighter' | 'eraser'
+        let doodleActiveColor = '#FF5C77';
+        let doodleHsv = hexToHsv(doodleActiveColor);
+        let isDoodleDrawing = false;
+        let lastDoodlePt = null;
+
+        const doodleSwatchCollapse = document.getElementById('doodleSwatchCollapse');
+        const doodleStandardSwatches = document.getElementById('doodleStandardSwatches');
+        const doodleGradientCollapse = document.getElementById('doodleGradientCollapse');
+        const doodleGradientPanel = document.getElementById('doodleGradientPanel');
+        const doodleBackToSwatchesBtn = document.getElementById('doodleBackToSwatchesBtn');
+        const doodleSvArea = document.getElementById('doodleSvArea');
+        const doodleSvThumb = document.getElementById('doodleSvThumb');
+        const doodleHueTrack = document.getElementById('doodleHueTrack');
+        const doodleHueThumb = document.getElementById('doodleHueThumb');
+        const doodlePickerPreview = document.getElementById('doodlePickerPreview');
+        const doodlePickerHex = document.getElementById('doodlePickerHex');
+
+        function setDoodleGradientMode(openGradient) {
+            const isOpen = Boolean(openGradient);
+            if (doodleSwatchCollapse) {
+                doodleSwatchCollapse.classList.toggle('is-collapsed', isOpen);
+            }
+            if (doodleGradientCollapse) {
+                doodleGradientCollapse.classList.toggle('is-open', isOpen);
+            }
+            renderDoodleSwatchGrid();
+            if (isOpen) {
+                requestAnimationFrame(() => {
+                    syncDoodleGradientPickerUi();
+                    setTimeout(syncDoodleGradientPickerUi, 200);
+                });
+            }
+        }
+
+        function renderDoodleSwatchGrid() {
+            if (!doodleStandardSwatches) return;
+            const isGradOpen = Boolean(doodleGradientCollapse && doodleGradientCollapse.classList.contains('is-open'));
+            const tilesHtml = DOODLE_STANDARD_COLORS.map((hex) => {
+                const selected = !isGradOpen && doodleActiveColor.toUpperCase() === hex.toUpperCase();
+                return `<button type="button" class="doodle-color-tile ${selected ? 'is-selected' : ''}" data-doodle-color="${hex}" style="background:${hex};" aria-label="Colore ${hex}"></button>`;
+            }).join('');
+
+            const pencilBtnHtml = `
+                <button type="button" id="doodleOpenGradientPencilBtn" class="doodle-pencil-picker-btn ${isGradOpen ? 'is-open' : ''}" aria-label="Sfumature colori esadecimali" title="Sfumature colori">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487z"/>
+                    </svg>
+                </button>
+            `;
+            doodleStandardSwatches.innerHTML = tilesHtml + pencilBtnHtml;
+        }
+
+        function syncDoodleGradientPickerUi() {
+            if (!doodleSvArea || !doodleHueTrack) return;
+            const hex = hsvToHex(doodleHsv.h, doodleHsv.s, doodleHsv.v);
+            const pureHue = hsvToHex(doodleHsv.h, 1, 1);
+            doodleActiveColor = hex;
+
+            const w = doodleSvArea.offsetWidth || 260;
+            const h = doodleSvArea.offsetHeight || 108;
+            const hueW = doodleHueTrack.offsetWidth || 260;
+
+            if (doodleSvThumb) {
+                doodleSvThumb.style.transform = `translate3d(${doodleHsv.s * w - 11}px, ${(1 - doodleHsv.v) * h - 11}px, 0)`;
+                doodleSvThumb.style.backgroundColor = hex;
+            }
+            if (doodleHueThumb) {
+                doodleHueThumb.style.transform = `translate3d(${(doodleHsv.h / 360) * hueW - 11}px, -50%, 0)`;
+                doodleHueThumb.style.backgroundColor = pureHue;
+            }
+            doodleSvArea.style.backgroundColor = pureHue;
+            if (doodlePickerPreview) doodlePickerPreview.style.backgroundColor = hex;
+            if (doodlePickerHex) doodlePickerHex.textContent = hex;
+        }
+
+        function setDoodleBrush(brushName) {
+            doodleBrushType = brushName;
+            document.querySelectorAll('[data-brush]').forEach((btn) => {
+                btn.classList.toggle('is-active', btn.getAttribute('data-brush') === brushName);
+            });
+            document.querySelectorAll('[data-brush-slot]').forEach((slot) => {
+                slot.classList.toggle('is-active', slot.getAttribute('data-brush-slot') === brushName);
+            });
+            softVibrate(10);
+        }
+
+        document.querySelectorAll('[data-brush]').forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                setDoodleBrush(btn.getAttribute('data-brush'));
+            });
+        });
+
+        if (doodleBackToSwatchesBtn) {
+            doodleBackToSwatchesBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                setDoodleGradientMode(false);
+            setEraserSizePopoverOpen(false);
+                softVibrate(10);
+            });
+        }
+
+        if (doodleStandardSwatches) {
+            doodleStandardSwatches.addEventListener('click', (e) => {
+                const pencilBtn = e.target.closest('#doodleOpenGradientPencilBtn');
+                if (pencilBtn) {
+                    e.stopPropagation();
+                    const willOpen = !(doodleGradientCollapse && doodleGradientCollapse.classList.contains('is-open'));
+                    setDoodleGradientMode(willOpen);
+                    softVibrate(12);
+                    return;
+                }
+
+                const tile = e.target.closest('[data-doodle-color]');
+                if (tile) {
+                    e.stopPropagation();
+                    const chosen = tile.getAttribute('data-doodle-color');
+                    doodleActiveColor = chosen;
+                    doodleHsv = hexToHsv(chosen);
+                    if (doodleBrushType === 'eraser') {
+                        setDoodleBrush('pen');
+                    }
+                    setDoodleGradientMode(false);
+                    syncDoodleGradientPickerUi();
+                    softVibrate(10);
+                }
+            });
+        }
+
+        let draggingDoodleSv = false;
+        let draggingDoodleHue = false;
+
+        if (doodleSvArea) {
+            const applyDoodleSv = (clientX, clientY) => {
+                const rect = doodleSvArea.getBoundingClientRect();
+                doodleHsv.s = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+                doodleHsv.v = Math.max(0, Math.min(1, 1 - (clientY - rect.top) / rect.height));
+                syncDoodleGradientPickerUi();
+            };
+            doodleSvArea.addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                draggingDoodleSv = true;
+                if (doodleSvArea.setPointerCapture) try { doodleSvArea.setPointerCapture(e.pointerId); } catch (err) {}
+                applyDoodleSv(e.clientX, e.clientY);
+            });
+            doodleSvArea.addEventListener('pointermove', (e) => {
+                if (!draggingDoodleSv) return;
+                e.preventDefault();
+                applyDoodleSv(e.clientX, e.clientY);
+            });
+            doodleSvArea.addEventListener('pointerup', () => { draggingDoodleSv = false; });
+            doodleSvArea.addEventListener('pointercancel', () => { draggingDoodleSv = false; });
+        }
+
+        if (doodleHueTrack) {
+            const applyDoodleHue = (clientX) => {
+                const rect = doodleHueTrack.getBoundingClientRect();
+                const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+                doodleHsv.h = Math.round(ratio * 360) % 360;
+                syncDoodleGradientPickerUi();
+            };
+            doodleHueTrack.addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                draggingDoodleHue = true;
+                if (doodleHueTrack.setPointerCapture) try { doodleHueTrack.setPointerCapture(e.pointerId); } catch (err) {}
+                applyDoodleHue(e.clientX);
+            });
+            doodleHueTrack.addEventListener('pointermove', (e) => {
+                if (!draggingDoodleHue) return;
+                e.preventDefault();
+                applyDoodleHue(e.clientX);
+            });
+            doodleHueTrack.addEventListener('pointerup', () => { draggingDoodleHue = false; });
+            doodleHueTrack.addEventListener('pointercancel', () => { draggingDoodleHue = false; });
+        }
+
+        let highlighterStrokePoints = [];
+        let highlighterBaseSnapshot = null;
+
+        function renderHighlighterStrokeSnapshot(ctx) {
+            if (!highlighterBaseSnapshot || highlighterStrokePoints.length === 0) return;
+            ctx.putImageData(highlighterBaseSnapshot, 0, 0);
+            ctx.save();
+            ctx.strokeStyle = doodleActiveColor;
+            ctx.fillStyle = doodleActiveColor;
+            ctx.globalAlpha = 0.34;
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.lineWidth = 16;
+
+            if (highlighterStrokePoints.length === 1) {
+                const p = highlighterStrokePoints[0];
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 8, 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                ctx.beginPath();
+                ctx.moveTo(highlighterStrokePoints[0].x, highlighterStrokePoints[0].y);
+                for (let i = 1; i < highlighterStrokePoints.length; i++) {
+                    ctx.lineTo(highlighterStrokePoints[i].x, highlighterStrokePoints[i].y);
+                }
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        function drawStrokeWithActiveBrush(ctx, fromPt, toPt) {
+            ctx.save();
+            ctx.strokeStyle = doodleActiveColor;
+            ctx.fillStyle = doodleActiveColor;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            if (doodleBrushType === 'pen') {
+                ctx.globalAlpha = 1;
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.moveTo(fromPt.x, fromPt.y);
+                ctx.lineTo(toPt.x, toPt.y);
+                ctx.stroke();
+            } else if (doodleBrushType === 'marker') {
+                ctx.globalAlpha = 0.92;
+                ctx.lineWidth = 11;
+                ctx.beginPath();
+                ctx.moveTo(fromPt.x, fromPt.y);
+                ctx.lineTo(toPt.x, toPt.y);
+                ctx.stroke();
+            } else if (doodleBrushType === 'airbrush') {
+                const dist = Math.hypot(toPt.x - fromPt.x, toPt.y - fromPt.y);
+                const steps = Math.max(1, Math.ceil(dist / 3));
+                for (let i = 0; i <= steps; i++) {
+                    const t = i / steps;
+                    const cx = fromPt.x + (toPt.x - fromPt.x) * t;
+                    const cy = fromPt.y + (toPt.y - fromPt.y) * t;
+                    const grad = ctx.createRadialGradient(cx, cy, 1, cx, cy, 14);
+                    grad.addColorStop(0, doodleActiveColor);
+                    grad.addColorStop(1, 'rgba(255,255,255,0)');
+                    ctx.globalAlpha = 0.26;
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, 14, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            } else if (doodleBrushType === 'highlighter') {
+                highlighterStrokePoints.push(toPt);
+                renderHighlighterStrokeSnapshot(ctx);
+            } else if (doodleBrushType === 'eraser') {
+                ctx.globalCompositeOperation = 'destination-out';
+                ctx.globalAlpha = 1;
+                ctx.lineWidth = doodleEraserSize;
+                ctx.beginPath();
+                ctx.moveTo(fromPt.x, fromPt.y);
+                ctx.lineTo(toPt.x, toPt.y);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        
+        const ERASER_SIZE_STORAGE_KEY = 'loveApp_doodleEraserSize_v1';
+        let doodleEraserSize = parseInt(localStorage.getItem(ERASER_SIZE_STORAGE_KEY) || '18', 10);
+        if (isNaN(doodleEraserSize) || doodleEraserSize < 6 || doodleEraserSize > 52) {
+            doodleEraserSize = 18;
+        }
+
+        const doodleEraserSizePopover = document.getElementById('doodleEraserSizePopover');
+        const doodleEraserSizeRange = document.getElementById('doodleEraserSizeRange');
+        const doodleEraserSizeLabel = document.getElementById('doodleEraserSizeLabel');
+        const doodleEraserSizeBadge = document.getElementById('doodleEraserSizeBadge');
+        const doodleEraserPreviewCircle = document.getElementById('doodleEraserPreviewCircle');
+
+        function syncEraserSizeUi() {
+            if (doodleEraserSizeRange) doodleEraserSizeRange.value = String(doodleEraserSize);
+            if (doodleEraserSizeLabel) doodleEraserSizeLabel.textContent = `${doodleEraserSize} px`;
+            if (doodleEraserSizeBadge) doodleEraserSizeBadge.textContent = String(doodleEraserSize);
+            if (doodleEraserPreviewCircle) {
+                const visualSize = Math.max(4, Math.min(28, Math.round(doodleEraserSize * 0.54)));
+                doodleEraserPreviewCircle.style.width = `${visualSize}px`;
+                doodleEraserPreviewCircle.style.height = `${visualSize}px`;
+            }
+        }
+
+        function setEraserSizePopoverOpen(open) {
+            if (!doodleEraserSizePopover) return;
+            const willOpen = Boolean(open);
+            if (willOpen) {
+                setDoodleGradientMode(false);
+            }
+            doodleEraserSizePopover.classList.toggle('is-open', willOpen);
+            syncEraserSizeUi();
+        }
+
+        if (doodleEraserSizeRange) {
+            doodleEraserSizeRange.addEventListener('input', (e) => {
+                e.stopPropagation();
+                const val = parseInt(doodleEraserSizeRange.value, 10);
+                if (!isNaN(val)) {
+                    doodleEraserSize = Math.max(6, Math.min(52, val));
+                    localStorage.setItem(ERASER_SIZE_STORAGE_KEY, String(doodleEraserSize));
+                    syncEraserSizeUi();
+                }
+            });
+            doodleEraserSizeRange.addEventListener('pointerdown', (e) => e.stopPropagation());
+        }
+
+        const eraserBrushBtn = document.querySelector('[data-brush="eraser"]');
+        if (eraserBrushBtn) {
+            let eraserHoldTimer = null;
+            let eraserLongPressed = false;
+
+            const clearEraserHold = () => {
+                if (eraserHoldTimer !== null) {
+                    clearTimeout(eraserHoldTimer);
+                    eraserHoldTimer = null;
+                }
+                eraserBrushBtn.classList.remove('is-longpress-holding');
+            };
+
+            eraserBrushBtn.addEventListener('pointerdown', (e) => {
+                e.stopPropagation();
+                eraserLongPressed = false;
+                clearEraserHold();
+                eraserBrushBtn.classList.add('is-longpress-holding');
+                eraserHoldTimer = setTimeout(() => {
+                    eraserLongPressed = true;
+                    eraserBrushBtn.classList.remove('is-longpress-holding');
+                    setDoodleBrush('eraser');
+                    setEraserSizePopoverOpen(true);
+                    softVibrate(22);
+                }, 1000);
+            });
+
+            eraserBrushBtn.addEventListener('pointerup', (e) => {
+                e.stopPropagation();
+                const wasLong = eraserLongPressed;
+                clearEraserHold();
+                if (wasLong) {
+                    eraserLongPressed = false;
+                    return;
+                }
+                setDoodleBrush('eraser');
+                if (doodleEraserSizePopover && doodleEraserSizePopover.classList.contains('is-open')) {
+                    setEraserSizePopoverOpen(false);
+                }
+            });
+
+            eraserBrushBtn.addEventListener('pointercancel', () => {
+                clearEraserHold();
+                eraserLongPressed = false;
+            });
+
+            eraserBrushBtn.addEventListener('pointerleave', () => {
+                clearEraserHold();
+            });
+
+            eraserBrushBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+            });
+        }
+
+        document.querySelectorAll('[data-brush]:not([data-brush="eraser"])').forEach((otherBtn) => {
+            otherBtn.addEventListener('click', () => {
+                setEraserSizePopoverOpen(false);
+            });
+        });
+
+        syncEraserSizeUi();
+
+function openWidgetDoodleModal() {
+            if (!widgetDoodleModal || !widgetDoodleBoard) return;
+            setDoodleGradientMode(false);
+            const savedDataUrl = localStorage.getItem(STORAGE_KEYS.widgetCanvasData);
+            if (savedDataUrl) {
+                const img = new Image();
+                img.onload = () => {
+                    const ctx = widgetDoodleBoard.getContext('2d');
+                    ctx.clearRect(0, 0, widgetDoodleBoard.width, widgetDoodleBoard.height);
+                    ctx.drawImage(img, 0, 0, widgetDoodleBoard.width, widgetDoodleBoard.height);
+                };
+                img.src = savedDataUrl;
+            } else {
+                drawDefaultWidgetHeart(widgetDoodleBoard);
+            }
+            widgetDoodleModal.classList.add('is-open');
+            requestAnimationFrame(syncDoodleGradientPickerUi);
+            softVibrate(12);
+        }
+
+        function closeWidgetDoodleModal() {
+            if (!widgetDoodleModal) return;
+            widgetDoodleModal.classList.remove('is-open');
+        }
+
+        if (widgetCardCanvasItem) {
+            widgetCardCanvasItem.addEventListener('click', openWidgetDoodleModal);
+        }
+        if (closeWidgetDoodleBtn) {
+            closeWidgetDoodleBtn.addEventListener('click', closeWidgetDoodleModal);
+        }
+        if (widgetDoodleModal) {
+            widgetDoodleModal.addEventListener('click', (e) => {
+                if (e.target === widgetDoodleModal) closeWidgetDoodleModal();
+            });
+        }
+
+        if (widgetDoodleBoard) {
+            const getBoardCoords = (e) => {
+                const rect = widgetDoodleBoard.getBoundingClientRect();
+                return {
+                    x: ((e.clientX - rect.left) / rect.width) * widgetDoodleBoard.width,
+                    y: ((e.clientY - rect.top) / rect.height) * widgetDoodleBoard.height
+                };
+            };
+
+            widgetDoodleBoard.addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                isDoodleDrawing = true;
+                lastDoodlePt = getBoardCoords(e);
+                if (widgetDoodleBoard.setPointerCapture) {
+                    try { widgetDoodleBoard.setPointerCapture(e.pointerId); } catch (err) {}
+                }
+                const ctx = widgetDoodleBoard.getContext('2d');
+                if (doodleBrushType === 'highlighter') {
+                    highlighterBaseSnapshot = ctx.getImageData(0, 0, widgetDoodleBoard.width, widgetDoodleBoard.height);
+                    highlighterStrokePoints = [lastDoodlePt];
+                    renderHighlighterStrokeSnapshot(ctx);
+                } else {
+                    drawStrokeWithActiveBrush(ctx, lastDoodlePt, lastDoodlePt);
+                }
+            });
+
+            widgetDoodleBoard.addEventListener('pointermove', (e) => {
+                if (!isDoodleDrawing || !lastDoodlePt) return;
+                e.preventDefault();
+                const pt = getBoardCoords(e);
+                const ctx = widgetDoodleBoard.getContext('2d');
+                drawStrokeWithActiveBrush(ctx, lastDoodlePt, pt);
+                lastDoodlePt = pt;
+            });
+
+            const stopDoodle = () => {
+                isDoodleDrawing = false;
+                lastDoodlePt = null;
+                highlighterStrokePoints = [];
+                highlighterBaseSnapshot = null;
+            };
+            widgetDoodleBoard.addEventListener('pointerup', stopDoodle);
+            widgetDoodleBoard.addEventListener('pointercancel', stopDoodle);
+        }
+
+        if (clearWidgetDoodleBtn && widgetDoodleBoard) {
+            clearWidgetDoodleBtn.addEventListener('click', () => {
+                const ctx = widgetDoodleBoard.getContext('2d');
+                ctx.clearRect(0, 0, widgetDoodleBoard.width, widgetDoodleBoard.height);
+                softVibrate(10);
+            });
+        }
+
+        if (saveWidgetDoodleBtn && widgetDoodleBoard) {
+            saveWidgetDoodleBtn.addEventListener('click', () => {
+                try {
+                    const dataUrl = widgetDoodleBoard.toDataURL('image/png');
+                    localStorage.setItem(STORAGE_KEYS.widgetCanvasData, dataUrl);
+                } catch (e) {}
+                renderWidgetCanvasPreview();
+                closeWidgetDoodleModal();
+                softVibrate(16);
+            });
+        }
+
+        // =====================================================================
+        // PROFILO UTENTE + GESTIONE STATO OCCUPATO EMMA / ANDREA
+        // =====================================================================
+        function syncWelcomeGateLocks() {
+            whoChoiceBtns.forEach((btn) => {
+                btn.classList.remove('is-taken');
+                btn.disabled = false;
+            });
+        }
+
+        function loadProfileForUser(userName) {
+            currentUser = userName;
+            profileDisplayName.textContent = userName;
+            const savedPhoto = localStorage.getItem(STORAGE_KEYS.profilePhotoPrefix + userName);
+            if (savedPhoto) {
+                profileAvatarImg.src = savedPhoto;
+                profileAvatarImg.classList.add('has-photo');
+                profileAvatarPlaceholder.classList.add('is-hidden');
+            } else {
+                profileAvatarImg.removeAttribute('src');
+                profileAvatarImg.classList.remove('has-photo');
+                profileAvatarPlaceholder.classList.remove('is-hidden');
+            }
+            renderCoupleAvatars();
+            renderThoughtsAndVisibility();
+            if (localStorage.getItem(STORAGE_KEYS.widgetLocationPerm) === 'granted') {
+                ensureLocationWatcherStarted();
+            }
+        }
+
+        function enterAppAsUser(userName, animateButton = true) {
+            if (!window.LoveAuth || window.LoveAuth.role !== userName) {
+                throw new Error("Accesso non autenticato per il profilo selezionato.");
+            }
+            hasLoggedUser = true;
+            startFirebaseRealtimeSync();
+            loadProfileForUser(userName);
+
+            if (animateButton) {
+                whoChoiceBtns.forEach((btn) => {
+                    btn.classList.toggle('is-picked', btn.dataset.user === userName);
+                });
+                softVibrate(22);
+                setTimeout(() => {
+                    welcomeGate.classList.add('is-dismissed');
+                    evaluateStreakIntegrity(false);
+                }, 170);
+            } else {
+                welcomeGate.classList.add('is-dismissed');
+                evaluateStreakIntegrity(false);
+            }
+        }
+
+        const passwordDialog = document.getElementById('passwordDialog');
+        const passwordForm = document.getElementById('passwordForm');
+        const passwordInput = document.getElementById('passwordInput');
+        const passwordDialogTitle = document.getElementById('passwordDialogTitle');
+        const passwordCancelBtn = document.getElementById('passwordCancelBtn');
+        let resolvePasswordDialog = null;
+
+        function askForProfilePassword(role) {
+            return new Promise((resolve) => {
+                resolvePasswordDialog = resolve;
+                passwordDialogTitle.textContent = 'Accedi come ' + role;
+                passwordInput.value = '';
+                passwordDialog.showModal();
+                setTimeout(() => passwordInput.focus(), 0);
+            });
+        }
+
+        function closePasswordDialog(value) {
+            if (passwordDialog.open) passwordDialog.close();
+            passwordInput.value = '';
+            const resolve = resolvePasswordDialog;
+            resolvePasswordDialog = null;
+            if (resolve) resolve(value);
+        }
+
+        passwordForm.addEventListener('submit', (event) => {
+            event.preventDefault();
+            const value = passwordInput.value;
+            if (!value) return;
+            closePasswordDialog(value);
+        });
+        passwordCancelBtn.addEventListener('click', () => closePasswordDialog(null));
+        passwordDialog.addEventListener('cancel', () => {
+            passwordInput.value = '';
+            const resolve = resolvePasswordDialog;
+            resolvePasswordDialog = null;
+            if (resolve) resolve(null);
+        });
+
+        whoChoiceBtns.forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                if (btn.classList.contains('is-taken') || btn.disabled) return;
+                const role = btn.dataset.user;
+                btn.disabled = true;
+                try {
+                    const password = await askForProfilePassword(role);
+                    if (!password) return;
+                    await window.LoveAuth.signIn(role, password);
+                    enterAppAsUser(role, true);
+                } catch (e) {
+                    alert(e && e.message ? e.message : "Accesso non riuscito. Controlla email, password e connessione.");
+                } finally {
+                    btn.disabled = false;
+                    syncWelcomeGateLocks();
+                }
+            });
+        });
+
+        const switchUserBtn = document.getElementById('switchUserBtn');
+        if (switchUserBtn) {
+            switchUserBtn.addEventListener('click', async () => {
+                hasLoggedUser = false;
+                stopFirebaseRealtimeSync();
+                try {
+                    await window.LoveAuth.release();
+                    hasLoggedUser = false;
+                    closeProfileDrawer();
+                    syncWelcomeGateLocks();
+                    whoChoiceBtns.forEach((btn) => btn.classList.remove('is-picked'));
+                    welcomeGate.classList.remove('is-dismissed');
+                    softVibrate(14);
+                } catch (e) {
+                    // Anche senza rete l'uscita locale avviene; il blocco remoto
+                    // scadrà automaticamente entro 90 secondi.
+                    closeProfileDrawer();
+                    whoChoiceBtns.forEach((btn) => btn.classList.remove('is-picked'));
+                    welcomeGate.classList.remove('is-dismissed');
+                    alert("Sessione locale chiusa. Se il dispositivo era offline, il profilo potrebbe restare occupato fino a 90 secondi. " + (e.message || ""));
+                }
+            });
+        }
+
+        function openProfileDrawer() {
+            profileDrawerPanel.style.transform = '';
+            profileDrawerBackdrop.style.opacity = '';
+            profileDrawerBackdrop.classList.add('is-open');
+            profileDrawerPanel.classList.add('is-open');
+            softVibrate(14);
+        }
+
+        function closeProfileDrawer() {
+            profileDrawerPanel.classList.remove('is-dragging');
+            profileDrawerBackdrop.classList.remove('is-dragging');
+            profileDrawerPanel.style.transform = '';
+            profileDrawerBackdrop.style.opacity = '';
+            profileDrawerBackdrop.classList.remove('is-open');
+            profileDrawerPanel.classList.remove('is-open');
+            softVibrate(10);
+        }
+
+        openProfileBtn.addEventListener('click', openProfileDrawer);
+        closeProfileBtn.addEventListener('click', closeProfileDrawer);
+        profileDrawerBackdrop.addEventListener('click', closeProfileDrawer);
+
+        // Chiusura fluida con trascinamento verso sinistra senza scatti
+        let drawerStartX = 0;
+        let drawerStartY = 0;
+        let drawerDeltaX = 0;
+        let isDraggingDrawer = false;
+        let drawerAxisLocked = null;
+
+        profileDrawerPanel.addEventListener('touchstart', (e) => {
+            if (!profileDrawerPanel.classList.contains('is-open')) return;
+            drawerStartX = e.touches[0].clientX;
+            drawerStartY = e.touches[0].clientY;
+            drawerDeltaX = 0;
+            drawerAxisLocked = null;
+            isDraggingDrawer = true;
+        }, { passive: true });
+
+        profileDrawerPanel.addEventListener('touchmove', (e) => {
+            if (!isDraggingDrawer) return;
+            const dx = e.touches[0].clientX - drawerStartX;
+            const dy = e.touches[0].clientY - drawerStartY;
+
+            if (!drawerAxisLocked) {
+                if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+                drawerAxisLocked = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+                if (drawerAxisLocked === 'x') {
+                    profileDrawerPanel.classList.add('is-dragging');
+                    profileDrawerBackdrop.classList.add('is-dragging');
+                }
+            }
+
+            if (drawerAxisLocked === 'x') {
+                drawerDeltaX = Math.min(0, dx);
+                const panelWidth = profileDrawerPanel.offsetWidth || 320;
+                const progress = Math.max(0, 1 + drawerDeltaX / panelWidth);
+                profileDrawerPanel.style.transform = `translate3d(${drawerDeltaX}px, 0, 0)`;
+                profileDrawerBackdrop.style.opacity = String(progress);
+            }
+        }, { passive: true });
+
+        function endDrawerDrag() {
+            if (!isDraggingDrawer) return;
+            isDraggingDrawer = false;
+            const wasHorizontal = drawerAxisLocked === 'x';
+            drawerAxisLocked = null;
+
+            if (!wasHorizontal) return;
+
+            const panelWidth = profileDrawerPanel.offsetWidth || 320;
+            const shouldClose = drawerDeltaX < -Math.min(72, panelWidth * 0.24);
+
+            requestAnimationFrame(() => {
+                profileDrawerPanel.classList.remove('is-dragging');
+                profileDrawerBackdrop.classList.remove('is-dragging');
+                if (shouldClose) {
+                    closeProfileDrawer();
+                } else {
+                    profileDrawerPanel.style.transform = '';
+                    profileDrawerBackdrop.style.opacity = '';
+                }
+            });
+        }
+
+        profileDrawerPanel.addEventListener('touchend', endDrawerDrag);
+        profileDrawerPanel.addEventListener('touchcancel', endDrawerDrag);
+
+        profilePhotoInput.addEventListener('change', (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                const img = new Image();
+                img.onload = () => {
+                    const maxSide = 440;
+                    const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+                    const canvas = document.createElement('canvas');
+                    canvas.width = Math.round(img.width * scale);
+                    canvas.height = Math.round(img.height * scale);
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.84);
+
+                    localStorage.setItem(STORAGE_KEYS.profilePhotoPrefix + currentUser, compressedDataUrl);
+                    profileAvatarImg.src = compressedDataUrl;
+                    profileAvatarImg.classList.add('has-photo');
+                    profileAvatarPlaceholder.classList.add('is-hidden');
+                    renderCoupleAvatars();
+                    softVibrate(18);
+                };
+                img.src = reader.result;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        // =====================================================================
+        // GIORNO DI FIDANZAMENTO + POPOVER
+        // =====================================================================
+        function calculateDaysTogether(isoDateStr) {
+            if (!isoDateStr) return 0;
+            const parts = isoDateStr.split('-');
+            if (parts.length !== 3) return 0;
+            const start = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const diffMs = today.getTime() - start.getTime();
+            const days = Math.floor(diffMs / 86400000);
+            return days >= 0 ? days : 0;
+        }
+
+        function refreshAnniversaryUI() {
+            const savedDate = localStorage.getItem(STORAGE_KEYS.anniversaryDate);
+            if (savedDate) {
+                anniversaryDateInput.value = savedDate;
+                anniversaryDaysCount.textContent = String(calculateDaysTogether(savedDate));
+            } else {
+                anniversaryDaysCount.textContent = '0';
+            }
+            if (typeof renderWidgetsSection === 'function') {
+                renderWidgetsSection();
+            }
+        }
+
+        function toggleAnniversaryPopover(forceState) {
+            const nextState = typeof forceState === 'boolean'
+                ? forceState
+                : !anniversaryPopover.classList.contains('is-open');
+            anniversaryPopover.classList.toggle('is-open', nextState);
+            anniversaryBtn.setAttribute('aria-expanded', String(nextState));
+            softVibrate(12);
+        }
+
+        anniversaryBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleAnniversaryPopover();
+        });
+
+        saveAnniversaryBtn.addEventListener('click', () => {
+            const chosenDate = anniversaryDateInput.value;
+            if (chosenDate) {
+                localStorage.setItem(STORAGE_KEYS.anniversaryDate, chosenDate);
+            } else {
+                localStorage.removeItem(STORAGE_KEYS.anniversaryDate);
+            }
+            refreshAnniversaryUI();
+            toggleAnniversaryPopover(false);
+            softVibrate(18);
+        });
+
+        document.addEventListener('click', (e) => {
+            if (anniversaryPopover.classList.contains('is-open') &&
+                !anniversaryPopover.contains(e.target) &&
+                !anniversaryBtn.contains(e.target)) {
+                toggleAnniversaryPopover(false);
+            }
+            if (thoughtEditorPopover.classList.contains('is-open') &&
+                !thoughtEditorPopover.contains(e.target) &&
+                !thoughtBubbleEmma.contains(e.target) &&
+                !thoughtBubbleAndrea.contains(e.target)) {
+                thoughtEditorPopover.classList.remove('is-open');
+            }
+        });
+
+        // =====================================================================
+        // NAVIGAZIONE DEL MENÙ IN BASSO (4 SEZIONI)
+        // =====================================================================
+        function activateDockTab(index, withFeedback = true) {
+            if (index < 0 || index > 3) return;
+            const changed = index !== activeTab;
+            activeTab = index;
+
+            tabBtns.forEach((btn, i) => {
+                const isSelected = i === index;
+                btn.classList.toggle('is-active', isSelected);
+                btn.setAttribute('aria-selected', String(isSelected));
+            });
+
+            appPages.forEach((page, i) => {
+                page.classList.toggle('is-active', i === index);
+            });
+
+            liquidPill.style.transform = `translateX(${index * 100}%)`;
+
+            const shiftX = (index - 1.5) * 14;
+            orbA.style.transform = `translateX(${shiftX}px)`;
+            orbB.style.transform = `translateX(${-shiftX}px)`;
+
+            if (changed) {
+                liquidPill.classList.add('is-stretching');
+                clearTimeout(pillStretchTimeout);
+                pillStretchTimeout = setTimeout(() => {
+                    liquidPill.classList.remove('is-stretching');
+                }, 220);
+
+                if (withFeedback) softVibrate(14);
+            }
+        }
+
+        tabBtns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const tabIndex = Number(btn.dataset.tab);
+                activateDockTab(tabIndex, true);
+            });
+        });
+        const PWA_PAGE_LINKS = {
+            0: './app.html',
+            1: './carteapp.html',
+            2: './cuoreapp.html',
+            3: './giochiapp.html'
+        };
+
+        tabBtns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const tabIndex = Number(btn.dataset.tab);
+                activateDockTab(tabIndex, true);
+                const dest = PWA_PAGE_LINKS[tabIndex];
+                if (dest && tabIndex !== 0) {
+                    setTimeout(() => {
+                        window.location.href = dest;
+                    }, 150);
+                }
+            });
+        });
+        window.addEventListener('storage', (e) => {
+            if (!e.key) return;
+            if (e.key === STORAGE_KEYS.selectedUser) {
+                syncWelcomeGateLocks();
+            }
+            if (e.key === STORAGE_KEYS.savedNotesList) {
+                renderNotesSection();
+                if (notesArchiveModal && notesArchiveModal.classList.contains('is-open')) {
+                    renderNotesArchiveList();
+                }
+            }
+            if (e.key.startsWith(STORAGE_KEYS.widgetLocationPrefix) ||
+                e.key === STORAGE_KEYS.widgetLocationPerm ||
+                e.key === STORAGE_KEYS.widgetNotifPerm ||
+                e.key === STORAGE_KEYS.widgetCanvasData) {
+                renderWidgetsSection();
+            }
+            if (e.key.startsWith(STORAGE_KEYS.thoughtTextPrefix) ||
+                e.key.startsWith(STORAGE_KEYS.thoughtDatePrefix) ||
+                e.key.startsWith(STORAGE_KEYS.thoughtReactionsPrefix) ||
+                e.key.startsWith(STORAGE_KEYS.sparkMessagesPrefix) ||
+                e.key === STORAGE_KEYS.streakCount ||
+                e.key === STORAGE_KEYS.streakLastLitDate ||
+                e.key === STORAGE_KEYS.freezeCount ||
+                e.key === STORAGE_KEYS.freezeProgressDays ||
+                e.key === STORAGE_KEYS.streakHistoryMap) {
+                renderCoupleAvatars();
+                renderThoughtsAndVisibility();
+                if (fullThoughtModal.classList.contains('is-open')) {
+                    renderModalThoughtReactions(activeReactionTargetAuthor);
+                }
+                if (sparkChatModal.classList.contains('is-open')) {
+                    renderSparkChatMessages();
+                }
+                evaluateStreakIntegrity(true);
+            }
+        });
+
+function ensureEmojiCatalogPopulated() {
+            const grid = document.getElementById('emojiCatalogGrid');
+            if (!grid) return;
+            if (!grid.innerHTML.trim() && typeof ALL_IMAGINABLE_EMOJIS !== 'undefined') {
+                grid.innerHTML = ALL_IMAGINABLE_EMOJIS.map((em) =>
+                    `<button type="button" class="emoji-grid-item" data-emoji="${em}">${em}</button>`
+                ).join('');
+            }
+        }
+
+        function handleEmojiReactionSelection(rawEmoji) {
+            const emoji = String(rawEmoji || '').trim();
+            if (!emoji) return;
+            if (!hasLoggedUser || !currentUser) return;
+            const targetAuthor = activeReactionTargetAuthor || 'Emma';
+            if (typeof toggleReactionOnThought === 'function') {
+                toggleReactionOnThought(targetAuthor, emoji);
+            }
+            if (typeof renderModalThoughtReactions === 'function') {
+                renderModalThoughtReactions(targetAuthor);
+            }
+            if (typeof renderThoughtsAndVisibility === 'function') {
+                renderThoughtsAndVisibility();
+            }
+        }
+
+        document.addEventListener('click', (e) => {
+            const moreBtn = e.target.closest('#toggleAllEmojisBtn');
+            if (moreBtn) {
+                e.preventDefault();
+                e.stopPropagation();
+                ensureEmojiCatalogPopulated();
+                const drawer = document.getElementById('allEmojisDrawer');
+                if (drawer) drawer.classList.toggle('is-open');
+                softVibrate(10);
+                return;
+            }
+
+            const emojiBtn = e.target.closest('#fullThoughtModal [data-emoji], .thought-quick-emojis [data-emoji], #emojiCatalogGrid [data-emoji]');
+            if (emojiBtn) {
+                e.preventDefault();
+                e.stopPropagation();
+                const em = emojiBtn.getAttribute('data-emoji') || emojiBtn.textContent.trim();
+                handleEmojiReactionSelection(em);
+                return;
+            }
+
+            const activeReactBadge = e.target.closest('#thoughtReactActiveList [data-react-emoji]');
+            if (activeReactBadge) {
+                e.preventDefault();
+                e.stopPropagation();
+                const em = activeReactBadge.getAttribute('data-react-emoji');
+                handleEmojiReactionSelection(em);
+                return;
+            }
+
+            const customSend = e.target.closest('#sendCustomEmojiBtn');
+            if (customSend) {
+                e.preventDefault();
+                e.stopPropagation();
+                const inp = document.getElementById('customEmojiInput');
+                if (inp && inp.value.trim()) {
+                    handleEmojiReactionSelection(inp.value.trim());
+                    inp.value = '';
+                }
+            }
+        }, true);
+
+        const directEnableBtn = document.getElementById('enableWidgetsPermissionsBtn');
+        if (directEnableBtn) {
+            directEnableBtn.onclick = (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation();
+                requestWidgetPermissionsFlow(false);
+            };
+        }
+        const directLocBtn = document.getElementById('settingToggleLocationBtn');
+        if (directLocBtn) {
+            directLocBtn.onclick = async (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation();
+                softVibrate(12);
+                const r = await promptBrowserGeolocationNow(true);
+                if (r === 'granted') ensureLocationWatcherStarted();
+                await syncWidgetPermissionsUi();
+            };
+        }
+        const directNotifBtn = document.getElementById('settingToggleNotifBtn');
+        if (directNotifBtn) {
+            directNotifBtn.onclick = async (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation();
+                softVibrate(12);
+                await promptBrowserNotificationsNow(true);
+                await syncWidgetPermissionsUi();
+            };
+        }
+        ensureEmojiCatalogPopulated();
+        syncWidgetPermissionsUi();
+
+        // Inizializzazione
+        initAppColors();
+        initEmojiCatalogGrid();
+        refreshAnniversaryUI();
+        activateDockTab(0, false);
+        updateSparkCountdown();
+        setInterval(updateSparkCountdown, 1000);
+
+        // La sessione Firebase resta valida tra le pagine e tra i riavvii del browser.
+        // La vecchia selezione locale non viene più usata come prova di identità.
+        localStorage.removeItem(STORAGE_KEYS.selectedUser);
+        syncWelcomeGateLocks();
+        // Nessun contenuto personale viene renderizzato finché l'identità
+        // non è stata verificata da Firebase.
+        (async () => {
+            try {
+                const valid = await window.LoveAuth.validateCurrentSession();
+                if (valid) enterAppAsUser(window.LoveAuth.role, false);
+            } catch (e) {
+                console.warn("Sessione precedente non ripristinata:", e);
+            }
+        })();
+        // La sincronizzazione cloud viene avviata solo da enterAppAsUser(),
+        // dopo che il profilo e il relativo lock sono stati verificati.
+        scheduleMidnightStreakCheck();
