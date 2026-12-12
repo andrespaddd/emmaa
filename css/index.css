@@ -1,0 +1,904 @@
+:root {
+            --bg-pink: #FDF0F2;
+            --text-burgundy: #6E1E3B;
+            --accent-crimson: #9E0B3D;
+            --percentage-red: #A61C45;
+            --slider-track: #EED5DA;
+            --slider-thumb: #B82952;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        html, body {
+            background-color: var(--bg-pink);
+            color: var(--text-burgundy);
+            font-family: 'Nunito', sans-serif;
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+            position: fixed;
+            inset: 0;
+        }
+
+        .font-script {
+            font-family: 'Dancing Script', cursive;
+        }
+        .font-caveat {
+            font-family: 'Caveat', cursive;
+        }
+        .font-quicksand {
+            font-family: 'Quicksand', sans-serif;
+        }
+        .font-playfair {
+            font-family: 'Playfair Display', serif;
+        }
+
+        /* ===================================================================== */
+        /* STILI SPECIFICI PER SCHERMATA CANZONE & POLAROID (REGALO CENTRALE)     */
+        /* ===================================================================== */
+        .song-collage-bg {
+            background-color: #F6C5D0;
+            background-image:
+                radial-gradient(circle at 18% 15%, rgba(255, 240, 245, 0.78) 0%, transparent 45%),
+                radial-gradient(circle at 85% 22%, rgba(242, 162, 182, 0.65) 0%, transparent 50%),
+                radial-gradient(circle at 25% 82%, rgba(247, 179, 196, 0.7) 0%, transparent 48%),
+                radial-gradient(circle at 82% 85%, rgba(255, 228, 236, 0.75) 0%, transparent 50%),
+                linear-gradient(155deg, #F8CED8 0%, #F3B6C5 52%, #F6C6D2 100%);
+        }
+
+        .polaroid-card {
+            background: linear-gradient(180deg, #FFFFFF 0%, #FAF5F6 100%);
+            box-shadow: 0 14px 34px rgba(132, 42, 72, 0.18), 0 2px 8px rgba(132, 42, 72, 0.08);
+            transform: rotate(1.2deg);
+            transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .polaroid-card:hover {
+            transform: rotate(0deg) scale(1.015);
+        }
+
+        .music-widget-card {
+            background: rgba(248, 217, 225, 0.92);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1.5px solid rgba(255, 255, 255, 0.65);
+            box-shadow: 0 12px 28px rgba(138, 43, 74, 0.18);
+        }
+
+        @keyframes butterflyFlutter {
+            0%, 100% { transform: rotate(-6deg) scale(1); }
+            50% { transform: rotate(-2deg) scale(1.04, 0.94); }
+        }
+
+        .anim-butterfly {
+            animation: butterflyFlutter 2.4s ease-in-out infinite;
+            transform-origin: bottom left;
+        }
+
+        /* ===================================================================== */
+        /* STILI SPECIFICI PER SCHERMATA LETTERA (REGALO DESTRO)                 */
+        /* ===================================================================== */
+        .letter-watercolor-bg {
+            background-color: #FCE2EC;
+            background-image:
+                radial-gradient(ellipse at 18% 10%, rgba(255, 255, 255, 0.92) 0%, transparent 46%),
+                radial-gradient(ellipse at 85% 16%, rgba(244, 168, 200, 0.72) 0%, transparent 48%),
+                radial-gradient(ellipse at 12% 52%, rgba(247, 178, 207, 0.65) 0%, transparent 50%),
+                radial-gradient(ellipse at 90% 68%, rgba(255, 245, 249, 0.9) 0%, transparent 48%),
+                radial-gradient(ellipse at 48% 96%, rgba(242, 158, 194, 0.68) 0%, transparent 52%),
+                linear-gradient(165deg, #FAD4E4 0%, #FDECF3 48%, #F8CBE0 100%);
+        }
+
+        @keyframes petalDrift {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(6px) rotate(8deg); }
+        }
+
+        .anim-petal {
+            animation: petalDrift 4.5s ease-in-out infinite;
+        }
+
+        .notebook-paper {
+            background-color: #F6EDD9;
+            background-image:
+                linear-gradient(90deg, transparent 36px, rgba(214, 128, 128, 0.45) 36px, rgba(214, 128, 128, 0.45) 37.5px, transparent 37.5px),
+                repeating-linear-gradient(
+                    to bottom,
+                    transparent 0px,
+                    transparent 27px,
+                    rgba(176, 160, 134, 0.42) 27px,
+                    rgba(176, 160, 134, 0.42) 28px
+                );
+            box-shadow: 0 14px 32px rgba(136, 48, 78, 0.16), 0 2px 6px rgba(136, 48, 78, 0.08);
+            position: relative;
+            clip-path: polygon(
+                0% 1.2%, 3% 0.4%, 7% 1.1%, 12% 0.2%, 18% 1%, 24% 0.3%, 31% 1.2%, 38% 0.4%, 45% 1.1%, 52% 0.2%, 59% 1%, 66% 0.3%, 73% 1.1%, 80% 0.3%, 87% 1%, 94% 0.4%, 100% 1.2%,
+                99.3% 8%, 100% 16%, 99.2% 24%, 100% 32%, 99.4% 40%, 100% 48%, 99.2% 56%, 100% 64%, 99.4% 72%, 100% 80%, 99.2% 88%, 100% 96%, 99.5% 99.2%,
+                94% 99.8%, 87% 98.9%, 80% 99.7%, 73% 99%, 66% 99.8%, 59% 98.9%, 52% 99.7%, 45% 99%, 38% 99.8%, 31% 98.9%, 24% 99.7%, 18% 99%, 12% 99.8%, 6% 99%, 0% 99.6%,
+                0.6% 92%, 0% 84%, 0.7% 76%, 0% 68%, 0.6% 60%, 0% 52%, 0.7% 44%, 0% 36%, 0.6% 28%, 0% 20%, 0.7% 12%, 0% 5%
+            );
+        }
+
+        .washi-tape-top {
+            background: linear-gradient(90deg, rgba(244, 152, 182, 0.55) 0%, rgba(250, 182, 204, 0.68) 50%, rgba(244, 152, 182, 0.55) 100%);
+            backdrop-filter: blur(2px);
+            box-shadow: 0 2px 5px rgba(136, 48, 78, 0.08);
+        }
+
+        .notebook-textarea {
+            background: transparent;
+            border: none;
+            outline: none;
+            resize: none;
+            width: 100%;
+            height: 100%;
+            color: #5C2338;
+            line-height: 28px;
+            padding: 16px 18px 44px 48px;
+            user-select: text;
+            -webkit-user-select: text;
+        }
+
+        .notebook-textarea::placeholder {
+            color: rgba(110, 30, 59, 0.36);
+            font-style: italic;
+        }
+
+
+        /* ===================================================================== */
+        /* STILI SPECIFICI PER QUADERNO / ALBUM FOTOGRAFICO REALISTICO (TOP)     */
+        /* ===================================================================== */
+        .album-bg {
+            background-color: #FDF0F2;
+            background-image:
+                radial-gradient(circle at 15% 18%, rgba(255, 255, 255, 0.85) 0%, transparent 45%),
+                radial-gradient(circle at 85% 20%, rgba(246, 178, 204, 0.55) 0%, transparent 48%),
+                radial-gradient(circle at 20% 85%, rgba(248, 192, 214, 0.55) 0%, transparent 50%),
+                linear-gradient(160deg, #FBD9E6 0%, #FDF0F5 50%, #F8CFE0 100%);
+        }
+
+        /* Copertina esterna rigida del quaderno */
+        .notebook-cover-shell {
+            background: linear-gradient(145deg, #C8466C 0%, #9E1E44 55%, #781232 100%);
+            box-shadow:
+                0 24px 48px rgba(92, 20, 44, 0.34),
+                0 8px 18px rgba(92, 20, 44, 0.18),
+                inset 0 1px 1px rgba(255, 255, 255, 0.38);
+            border: 1.5px solid #8A173A;
+            perspective: 1800px;
+        }
+
+        /* Sotto-pagina destra che si intravede sotto al foglio che sfoglia */
+        .notebook-under-sheet {
+            background-color: #FAF4EC;
+            background-image:
+                repeating-linear-gradient(
+                    to bottom,
+                    transparent 0px,
+                    transparent 23px,
+                    rgba(198, 152, 168, 0.22) 24px
+                );
+            box-shadow:
+                inset 12px 0 22px rgba(92, 20, 44, 0.16),
+                2px 3px 10px rgba(92, 20, 44, 0.12);
+        }
+
+        /* Foglio principale del quaderno */
+        .album-paper-sheet {
+            background-color: #FFFDF8;
+            background-image:
+                linear-gradient(90deg, transparent 34px, rgba(226, 120, 148, 0.28) 35px, transparent 36px),
+                repeating-linear-gradient(
+                    to bottom,
+                    transparent 0px,
+                    transparent 23px,
+                    rgba(198, 152, 168, 0.24) 24px
+                );
+            box-shadow:
+                inset 14px 0 24px rgba(110, 30, 59, 0.12),
+                inset -2px 0 6px rgba(110, 30, 59, 0.05),
+                3px 5px 16px rgba(92, 20, 44, 0.18);
+            transform-origin: left center;
+            transform-style: preserve-3d;
+            backface-visibility: hidden;
+            will-change: transform, box-shadow;
+        }
+
+        /* Spirale metallica del quaderno sul lato sinistro */
+        .notebook-spiral-ring {
+            position: relative;
+            width: 24px;
+            height: 11px;
+            border-radius: 999px;
+            background: linear-gradient(180deg, #F3F4F6 0%, #9CA3AF 45%, #4B5563 85%, #D1D5DB 100%);
+            box-shadow:
+                0 2px 3px rgba(0, 0, 0, 0.35),
+                inset 0 1px 1px rgba(255, 255, 255, 0.85);
+        }
+        .notebook-spiral-ring::after {
+            content: '';
+            position: absolute;
+            right: -3px;
+            top: 1px;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #5B1229;
+            box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.65);
+        }
+
+        /* Animazione realistica pagina di quaderno che sfoglia */
+        .album-paper-sheet.page-turn-next {
+            animation: realisticNotebookTurnNext 0.72s cubic-bezier(0.25, 0.85, 0.32, 1) forwards;
+        }
+        .album-paper-sheet.page-turn-prev {
+            animation: realisticNotebookTurnPrev 0.72s cubic-bezier(0.25, 0.85, 0.32, 1) forwards;
+        }
+
+        @keyframes realisticNotebookTurnNext {
+            0% {
+                transform: perspective(1800px) rotateY(0deg) skewY(0deg);
+                box-shadow: inset 14px 0 24px rgba(110, 30, 59, 0.12), 3px 5px 16px rgba(92, 20, 44, 0.18);
+            }
+            38% {
+                transform: perspective(1800px) rotateY(-88deg) skewY(-3deg) scaleX(0.96);
+                box-shadow: inset 35px 0 45px rgba(92, 20, 44, 0.28), -22px 12px 32px rgba(92, 20, 44, 0.32);
+                filter: brightness(0.93);
+            }
+            42% {
+                transform: perspective(1800px) rotateY(76deg) skewY(2.5deg) scaleX(0.97);
+                box-shadow: inset 24px 0 36px rgba(92, 20, 44, 0.22), 18px 10px 28px rgba(92, 20, 44, 0.25);
+                filter: brightness(0.96);
+            }
+            100% {
+                transform: perspective(1800px) rotateY(0deg) skewY(0deg) scaleX(1);
+                box-shadow: inset 14px 0 24px rgba(110, 30, 59, 0.12), 3px 5px 16px rgba(92, 20, 44, 0.18);
+                filter: brightness(1);
+            }
+        }
+
+        @keyframes realisticNotebookTurnPrev {
+            0% {
+                transform: perspective(1800px) rotateY(0deg) skewY(0deg);
+                box-shadow: inset 14px 0 24px rgba(110, 30, 59, 0.12), 3px 5px 16px rgba(92, 20, 44, 0.18);
+            }
+            38% {
+                transform: perspective(1800px) rotateY(76deg) skewY(2.5deg) scaleX(0.97);
+                box-shadow: inset 24px 0 36px rgba(92, 20, 44, 0.22), 18px 10px 28px rgba(92, 20, 44, 0.25);
+                filter: brightness(0.96);
+            }
+            42% {
+                transform: perspective(1800px) rotateY(-88deg) skewY(-3deg) scaleX(0.96);
+                box-shadow: inset 35px 0 45px rgba(92, 20, 44, 0.28), -22px 12px 32px rgba(92, 20, 44, 0.32);
+                filter: brightness(0.93);
+            }
+            100% {
+                transform: perspective(1800px) rotateY(0deg) skewY(0deg) scaleX(1);
+                box-shadow: inset 14px 0 24px rgba(110, 30, 59, 0.12), 3px 5px 16px rgba(92, 20, 44, 0.18);
+                filter: brightness(1);
+            }
+        }
+
+        .album-photo-frame {
+            background: #FFFFFF;
+            padding: 4px 4px 14px 4px;
+            border-radius: 3px;
+            box-shadow: 0 4px 12px rgba(110, 30, 59, 0.16), 0 1px 2px rgba(0, 0, 0, 0.08);
+            border: 1px solid #F1DCE2;
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
+            position: relative;
+        }
+
+        .album-photo-frame:hover {
+            transform: scale(1.04) rotate(0deg) !important;
+            box-shadow: 0 10px 20px rgba(158, 11, 61, 0.24);
+            z-index: 25;
+        }
+
+        .album-tape {
+            position: absolute;
+            top: -5px;
+            left: 50%;
+            transform: translateX(-50%) rotate(-2deg);
+            width: 30px;
+            height: 9px;
+            background: rgba(244, 162, 188, 0.72);
+            border-radius: 1.5px;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        /* ===================================================================== */
+        /* 3D BOOK PAGE-TURN SYSTEM (Pages 1 -> 2 -> 3 -> 4)                     */
+        /* ===================================================================== */
+        .book-viewport {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            height: 100vh;
+            height: 100dvh;
+            perspective: 1800px;
+            overflow: hidden;
+            background-color: var(--bg-pink);
+        }
+
+        .book-page {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--bg-pink);
+            transform-origin: left center;
+            transform-style: preserve-3d;
+            backface-visibility: hidden;
+            transition: transform 0.95s cubic-bezier(0.645, 0.045, 0.355, 1),
+                        box-shadow 0.95s cubic-bezier(0.645, 0.045, 0.355, 1),
+                        opacity 0.4s ease;
+            will-change: transform;
+        }
+
+        .book-page::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: linear-gradient(90deg, rgba(110, 30, 59, 0.14) 0%, rgba(110, 30, 59, 0.03) 18%, rgba(255, 255, 255, 0) 50%);
+            opacity: 0;
+            transition: opacity 0.85s ease;
+            z-index: 45;
+        }
+
+        .book-page.page-active {
+            transform: rotateY(0deg);
+            z-index: 20;
+            pointer-events: auto;
+        }
+
+        .book-page.page-turned {
+            transform: rotateY(-108deg);
+            box-shadow: 24px 0 48px rgba(110, 30, 59, 0.22);
+            z-index: 30;
+            pointer-events: none;
+        }
+
+        .book-page.page-turned::after {
+            opacity: 1;
+        }
+
+        .book-page.page-underneath {
+            transform: rotateY(0deg) scale(0.985);
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        .book-page.page-hidden {
+            display: none;
+            pointer-events: none;
+        }
+
+        /* ===================================================================== */
+        /* SPATIAL 2D CAMERA CANVAS PER I 3 REGALI (Screen 3)                    */
+        /* ===================================================================== */
+        .spatial-world {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+            will-change: transform;
+        }
+
+        .spatial-panel {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-color: var(--bg-pink);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: calc(0.85rem + env(safe-area-inset-top, 0px)) 1.25rem calc(0.85rem + env(safe-area-inset-bottom, 0px));
+        }
+
+        /* Estensione sfondo full-bleed su tutti i lati per impedire qualsiasi bordo su browser mobile */
+        .album-bg::before,
+        .song-collage-bg::before,
+        .letter-watercolor-bg::before {
+            content: "";
+            position: absolute;
+            inset: -140px;
+            background: inherit;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .panel-hub    { top: 0; left: 0; }
+        .panel-top    { top: -100%; left: 0; }
+        .panel-right  { top: 0; left: 100%; }
+        .panel-bottom { top: 100%; left: 0; }
+
+        @keyframes giftBob {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-6px) rotate(1deg); }
+        }
+
+        .gift-box-btn {
+            background: transparent;
+            border: none;
+            padding: 0.25rem;
+            cursor: pointer;
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.3s ease;
+            outline: none;
+        }
+
+        .gift-box-btn:hover {
+            transform: translateY(-8px) scale(1.08);
+            filter: drop-shadow(0 10px 16px rgba(158, 11, 61, 0.16));
+        }
+
+        .gift-box-btn:active {
+            transform: scale(0.95);
+        }
+
+        .gift-anim-1 { animation: giftBob 2.8s ease-in-out infinite; }
+        .gift-anim-2 { animation: giftBob 2.8s ease-in-out 0.35s infinite; }
+        .gift-anim-3 { animation: giftBob 2.8s ease-in-out 0.7s infinite; }
+
+        @keyframes pulseCue {
+            0%, 100% { transform: translateY(0); opacity: 0.75; }
+            50% { transform: translateY(4px); opacity: 1; }
+        }
+
+        .cue-bounce {
+            animation: pulseCue 1.8s ease-in-out infinite;
+        }
+
+        .btn-next {
+            background-color: var(--accent-crimson);
+            color: #FFFFFF;
+            font-weight: 800;
+            font-size: 1.05rem;
+            padding: 0.72rem 3.2rem;
+            border-radius: 9999px;
+            box-shadow: 0 6px 18px rgba(158, 11, 61, 0.25);
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease, background-color 0.2s ease;
+            cursor: pointer;
+            border: none;
+            outline: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-next:hover {
+            transform: translateY(-2px) scale(1.04);
+            box-shadow: 0 10px 24px rgba(158, 11, 61, 0.35);
+            background-color: #b30d45;
+        }
+
+        .btn-next:active {
+            transform: translateY(1px) scale(0.96);
+        }
+
+        input[type="range"].love-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            background: var(--slider-track);
+            border-radius: 999px;
+            outline: none;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        input[type="range"].love-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: var(--slider-thumb);
+            cursor: grab;
+            box-shadow: 0 2px 8px rgba(184, 41, 82, 0.4);
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        input[type="range"].love-slider::-webkit-slider-thumb:hover,
+        input[type="range"].love-slider:active::-webkit-slider-thumb {
+            transform: scale(1.22);
+            cursor: grabbing;
+        }
+
+        input[type="range"].love-slider::-moz-range-thumb {
+            width: 22px;
+            height: 22px;
+            border: none;
+            border-radius: 50%;
+            background: var(--slider-thumb);
+            cursor: grab;
+            box-shadow: 0 2px 8px rgba(184, 41, 82, 0.4);
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes floatGentle {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+
+        @keyframes catBounceHappy {
+            0%, 100% { transform: translateY(0) scale(1, 1); }
+            40% { transform: translateY(-10px) scale(0.96, 1.05); }
+            70% { transform: translateY(0) scale(1.04, 0.96); }
+        }
+
+        @keyframes catCrySob {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            25% { transform: translateY(2px) rotate(-2deg); }
+            50% { transform: translateY(-1px) rotate(0deg); }
+            75% { transform: translateY(2px) rotate(2deg); }
+        }
+
+        @keyframes catAngryShake {
+            0%, 100% { transform: translateX(0) scale(1); }
+            20% { transform: translateX(-4px) rotate(-1.5deg); }
+            40% { transform: translateX(4px) rotate(1.5deg); }
+            60% { transform: translateX(-3px) rotate(-1deg); }
+            80% { transform: translateX(3px) rotate(1deg); }
+        }
+
+        @keyframes catPleadWiggle {
+            0%, 100% { transform: scale(1) rotate(0deg); }
+            30% { transform: scale(1.03, 0.97) rotate(-3deg); }
+            60% { transform: scale(0.98, 1.03) rotate(3deg); }
+        }
+
+        @keyframes catExcitedJump {
+            0%, 100% { transform: translateY(0) scale(1.05, 0.95); }
+            35% { transform: translateY(-16px) scale(0.95, 1.08); }
+            65% { transform: translateY(-4px) scale(1.02, 0.98); }
+        }
+
+        @keyframes popNumber {
+            0% { transform: scale(0.75); opacity: 0.5; }
+            60% { transform: scale(1.22); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        @keyframes infinityPulse {
+            0%, 100% { transform: scale(1); text-shadow: 0 0 0 rgba(166, 28, 69, 0); }
+            50% { transform: scale(1.14); text-shadow: 0 4px 18px rgba(166, 28, 69, 0.35); }
+        }
+
+        @keyframes planeFly {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            50% { transform: translate(4px, -5px) rotate(3deg); }
+        }
+
+        @keyframes birdsKiss {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        @keyframes heartBeat {
+            0%, 100% { transform: scale(1); }
+            25% { transform: scale(1.25); }
+            45% { transform: scale(0.95); }
+            65% { transform: scale(1.18); }
+        }
+
+        @keyframes floatUpHeart {
+            0% {
+                transform: translateY(0) scale(0.5) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-160px) scale(1.3) rotate(25deg);
+                opacity: 0;
+            }
+        }
+
+        @keyframes fadeInScale {
+            0% { opacity: 0; transform: scale(0.92) translateY(10px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .anim-float { animation: floatGentle 3s ease-in-out infinite; }
+        .anim-cat-0 { animation: catBounceHappy 2.2s ease-in-out infinite; }
+        .anim-cat-1 { animation: catCrySob 0.9s ease-in-out infinite; }
+        .anim-cat-2 { animation: catAngryShake 0.45s ease-in-out infinite; }
+        .anim-cat-3 { animation: catPleadWiggle 1.4s ease-in-out infinite; }
+        .anim-cat-4 { animation: catExcitedJump 0.65s cubic-bezier(0.28, 0.84, 0.42, 1) infinite; }
+
+        .anim-pop { animation: popNumber 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+        .anim-infinity { animation: infinityPulse 1.6s ease-in-out infinite; }
+        .anim-plane { animation: planeFly 3.5s ease-in-out infinite; }
+        .anim-birds { animation: birdsKiss 2.6s ease-in-out infinite; }
+        .anim-heart { animation: heartBeat 1.4s ease-in-out infinite; transform-origin: center; }
+        .screen-enter { animation: fadeInScale 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+        .floating-heart {
+            position: fixed;
+            pointer-events: none;
+            z-index: 40;
+            animation: floatUpHeart 1.8s ease-out forwards;
+        }
+
+
+        /* ===================================================================== */
+        /* PAGINA 4: RICORDO SPECIALE + CARD INSTALLA / APRI APP                 */
+        /* ===================================================================== */
+        .final-page-bg {
+            background-color: #FBE9EE;
+            background-image:
+                radial-gradient(circle at 15% 14%, rgba(255, 255, 255, 0.88) 0%, transparent 45%),
+                radial-gradient(circle at 86% 18%, rgba(248, 187, 208, 0.52) 0%, transparent 48%),
+                radial-gradient(circle at 20% 85%, rgba(248, 187, 208, 0.48) 0%, transparent 50%),
+                linear-gradient(170deg, #FDF2F5 0%, #FBE7ED 55%, #F8DCE5 100%);
+        }
+
+        .glossy-install-pill {
+            position: relative;
+            background: linear-gradient(180deg, #FDE2EA 0%, #F7C2D2 38%, #EFA7BD 72%, #F8CAD8 100%);
+            border: 2px solid rgba(255, 255, 255, 0.92);
+            box-shadow:
+                0 14px 28px rgba(178, 56, 92, 0.22),
+                0 4px 10px rgba(178, 56, 92, 0.12),
+                inset 0 3px 6px rgba(255, 255, 255, 0.85),
+                inset 0 -3px 7px rgba(196, 68, 106, 0.25);
+        }
+        .glossy-install-pill::before {
+            content: "";
+            position: absolute;
+            top: 4px;
+            left: 16px;
+            right: 16px;
+            height: 40%;
+            border-radius: 999px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.65) 0%, rgba(255, 255, 255, 0.05) 100%);
+            pointer-events: none;
+        }
+
+        .app-squircle-icon {
+            background: linear-gradient(180deg, #FFFFFF 0%, #F4EFF1 100%);
+            box-shadow:
+                0 6px 14px rgba(130, 32, 62, 0.18),
+                inset 0 2px 3px rgba(255, 255, 255, 0.95),
+                inset 0 -2px 4px rgba(160, 110, 125, 0.2);
+            border: 1.5px solid rgba(255, 255, 255, 0.9);
+        }
+
+        .glossy-action-btn {
+            background: linear-gradient(180deg, #E32B5C 0%, #C81343 55%, #A60B34 100%);
+            box-shadow:
+                0 6px 14px rgba(166, 11, 52, 0.32),
+                inset 0 1.5px 2px rgba(255, 255, 255, 0.45);
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, filter 0.2s ease;
+        }
+        .glossy-action-btn:hover {
+            transform: translateY(-1px) scale(1.03);
+            filter: brightness(1.06);
+        }
+        .glossy-action-btn:active {
+            transform: scale(0.95);
+        }
+
+        .open-app-mini-pill {
+            background: rgba(255, 255, 255, 0.86);
+            border: 1.5px solid rgba(212, 47, 88, 0.25);
+            box-shadow: 0 4px 12px rgba(158, 11, 61, 0.12);
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease;
+        }
+        .open-app-mini-pill:hover {
+            transform: translateY(-1px) scale(1.03);
+            background: #FFFFFF;
+        }
+        .open-app-mini-pill:active {
+            transform: scale(0.95);
+        }
+
+        @keyframes gentleSparkleFloat {
+            0%, 100% { transform: translateY(0px) rotate(0deg) scale(1); opacity: 0.75; }
+            50% { transform: translateY(-5px) rotate(12deg) scale(1.12); opacity: 1; }
+        }
+        .anim-sparkle-soft {
+            animation: gentleSparkleFloat 3.4s ease-in-out infinite;
+        }
+
+        .cat-media-box img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            filter: drop-shadow(0 4px 8px rgba(110, 30, 59, 0.08));
+        }
+    
+        /* ===================================================================== */
+        /* EFFETTI 3D TATTILI (PACCHI REGALO, POLAROID, PALLA DI CARTA LETTERA)  */
+        /* ===================================================================== */
+        .gift-box-card {
+            position: relative;
+            border-radius: 22px;
+            padding: 10px 6px 8px;
+            background: rgba(255, 255, 255, 0.55);
+            border: 1.5px solid rgba(255, 255, 255, 0.85);
+            box-shadow: 0 10px 24px rgba(158, 11, 61, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(6px);
+            transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.32s ease, background 0.25s ease;
+        }
+        .gift-box-card:hover {
+            background: rgba(255, 255, 255, 0.82);
+            box-shadow: 0 16px 32px rgba(158, 11, 61, 0.20);
+        }
+        .gift-box-btn svg {
+            transform-style: preserve-3d;
+            overflow: visible;
+        }
+        .gift-glow-core {
+            opacity: 0;
+            transform: scale(0.4);
+            transform-origin: 60px 66px;
+            transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .gift-lid-group {
+            transform-origin: 60px 56px;
+            transition: transform 0.62s cubic-bezier(0.22, 1.28, 0.36, 1), opacity 0.45s ease;
+        }
+        .gift-box-body-group {
+            transform-origin: 60px 95px;
+            transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        @keyframes giftWiggleAnticipate {
+            0% { transform: scale(1) rotate(0deg); }
+            22% { transform: scale(0.94, 1.05) rotate(-4deg); }
+            48% { transform: scale(1.06, 0.94) rotate(4deg); }
+            72% { transform: scale(1.04) rotate(-2deg); }
+            100% { transform: scale(1.08) rotate(0deg); }
+        }
+        .gift-box-btn.gift-opening-3d {
+            animation: giftWiggleAnticipate 0.38s ease-out forwards !important;
+            z-index: 30;
+        }
+        .gift-box-btn.gift-opening-3d .gift-box-card {
+            background: rgba(255, 255, 255, 0.95);
+            box-shadow: 0 20px 42px rgba(212, 47, 88, 0.34), 0 0 28px rgba(255, 214, 102, 0.65);
+        }
+        .gift-box-btn.gift-opening-3d .gift-glow-core {
+            opacity: 1;
+            transform: scale(1.35) translateY(-10px);
+        }
+        .gift-box-btn.gift-opening-3d .gift-lid-group {
+            transform: translateY(-34px) translateX(10px) rotate(18deg) scale(1.05);
+            opacity: 0.92;
+        }
+        .gift-box-btn.gift-opening-3d .gift-box-body-group {
+            transform: scaleY(0.95) translateY(2px);
+        }
+
+        /* Polaroid 3D */
+        .polaroid-3d-stage {
+            perspective: 1100px;
+            transform-style: preserve-3d;
+        }
+        .polaroid-card {
+            transform-style: preserve-3d;
+            transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+            will-change: transform;
+        }
+        .polaroid-card.is-flipped {
+            transform: rotateY(180deg) !important;
+        }
+        .polaroid-face {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+        .polaroid-back-face {
+            position: absolute;
+            inset: 0;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            transform: rotateY(180deg);
+            background: linear-gradient(160deg, #FFFDF9 0%, #FCE8EF 100%);
+            border-radius: 4px;
+            padding: 20px 18px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        /* ===================================================================== */
+        /* LETTERA PIEGATA A PALLA -> APERTURA FLUIDA SU FOGLIO A RIGHE           */
+        /* ===================================================================== */
+        @keyframes paperBallFloat {
+            0%, 100% { transform: translateY(0px) rotate(-2deg) scale(1); }
+            50% { transform: translateY(-8px) rotate(2.5deg) scale(1.03); }
+        }
+        .paper-ball-stage {
+            transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .paper-ball-stage.is-hidden-ball {
+            opacity: 0;
+            transform: scale(1.45) rotate(16deg);
+            pointer-events: none;
+        }
+        .paper-ball-btn {
+            animation: paperBallFloat 3.2s ease-in-out infinite;
+            filter: drop-shadow(0 18px 28px rgba(110, 30, 59, 0.24));
+            transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .paper-ball-btn:hover {
+            transform: scale(1.08) rotate(4deg);
+        }
+        .paper-ball-btn:active {
+            transform: scale(0.94);
+        }
+
+        .letter-sheet-stage {
+            opacity: 0;
+            transform: scale(0.22) rotate(-14deg);
+            pointer-events: none;
+            transition:
+                opacity 0.55s ease,
+                transform 0.85s cubic-bezier(0.19, 1, 0.22, 1);
+            will-change: transform, opacity;
+        }
+        .letter-sheet-stage.is-unfolded {
+            opacity: 1;
+            transform: scale(1) rotate(0deg);
+            pointer-events: auto;
+        }
+
+        .parallax-3d-layer {
+            will-change: transform;
+            transition: transform 0.22s ease-out;
+        }
+
+
+        /* ===================================================================== */
+        /* FRECCINE DI RITORNO ALLA PAGINA DEI PACCHI (SOLO SU PC / DESKTOP)      */
+        /* ===================================================================== */
+        .pc-return-arrow-btn {
+            display: none;
+        }
+        @media (hover: hover) and (pointer: fine), (min-width: 768px) {
+            .pc-return-arrow-btn {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 6px;
+                position: absolute;
+                z-index: 45;
+                padding: 7px 14px;
+                border-radius: 9999px;
+                background: rgba(255, 255, 255, 0.88);
+                border: 1.5px solid rgba(238, 213, 218, 0.98);
+                color: #9E0B3D;
+                font-size: 12px;
+                font-weight: 800;
+                box-shadow: 0 5px 14px rgba(110, 30, 59, 0.16);
+                backdrop-filter: blur(6px);
+                -webkit-backdrop-filter: blur(6px);
+                cursor: pointer;
+                transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, box-shadow 0.2s ease;
+            }
+            .pc-return-arrow-btn:hover {
+                background: #FFFFFF;
+                transform: scale(1.07);
+                box-shadow: 0 7px 18px rgba(158, 11, 61, 0.24);
+            }
+            .pc-return-arrow-btn:active {
+                transform: scale(0.95);
+            }
+        }
