@@ -3174,9 +3174,7 @@ function openWidgetDoodleModal() {
                 activateDockTab(tabIndex, true);
                 const dest = PWA_PAGE_LINKS[tabIndex];
                 if (dest && tabIndex !== 0) {
-                    setTimeout(() => {
-                        window.location.href = dest;
-                    }, 150);
+                    window.navigateAppPage(tabIndex);
                 }
             });
         });
