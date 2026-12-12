@@ -12,6 +12,9 @@
     const targetUrl = PAGE_ORDER[Number(target)];
     if (!targetUrl || Number(target) === currentIndex) return;
     const direction = Number(target) > currentIndex ? 'forward' : 'backward';
+    // Imposta la direzione anche sul documento in uscita: serve per animare
+    // correttamente sia la pagina che lascia lo schermo sia quella in arrivo.
+    document.documentElement.dataset.pageDirection = direction;
     sessionStorage.setItem('emma-page-direction', direction);
     location.assign('./' + targetUrl);
   };
