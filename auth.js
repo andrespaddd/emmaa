@@ -166,25 +166,44 @@
     const role = localStorage.getItem(ROLE_KEY);
     const account = USERS[role];
     if (!user || !account || user.uid !== account.uid) return false;
-    // Prima verifica online del lock; in assenza di rete riutilizza solo
-    // l'identità Firebase già autenticata e persistita su questo dispositivo.
+
+    // Se Firebase Auth conserva già l'utente su questo dispositivo,
+    // non chiediamo di nuovo la password. Online controlliamo il lock:
+    // se è scaduto lo riacquisiamo automaticamente per la stessa sessione.
     try {
-      const snap = await db.collection(LOCKS).doc(role).get({ source: "server" });
+      const ref = db.collection(LOCKS).doc(role);
+      const snap = await ref.get({ source: "server" });
       const data = snap.exists ? snap.data() : null;
       const leaseUntil = data && data.leaseUntil && typeof data.leaseUntil.toMillis === "function"
-        ? data.leaseUntil.toMillis() : 0;
-      if (!data || data.uid !== user.uid || data.sessionId !== sessionId || leaseUntil <= Date.now()) return false;
+        ? data.leaseUntil.toMillis() : (data ? Number(data.leaseUntil) || 0 : 0);
+      const now = Date.now();
+
+      if (data && data.uid === user.uid && data.sessionId === sessionId && leaseUntil > now) {
+        // Sessione ancora attiva: basta ripristinare il ruolo locale.
+      } else {
+        // acquire() rinnova il lock scaduto o mancante; rifiuta invece
+        // un altro dispositivo che sta ancora usando attivamente il profilo.
+        try {
+          await acquire(role, user.uid);
+        } catch (lockError) {
+          if (lockError && /è già in uso su un altro dispositivo/.test(lockError.message || "")) {
+            return false;
+          }
+          throw lockError;
+        }
+      }
     } catch (e) {
       const transient = !navigator.onLine ||
         e.code === "unavailable" ||
         e.code === "deadline-exceeded" ||
         e.code === "network-request-failed";
       if (!transient) throw e;
-      // L'accesso offline è consentito solo se Firebase Auth conserva
-      // un utente valido il cui UID coincide con il profilo salvato.
+      // Offline: Firebase Auth deve aver già ripristinato l'utente persistito
+      // e il ruolo locale deve corrispondere al suo UID.
       if (user.uid !== account.uid || localStorage.getItem(ROLE_KEY) !== role) return false;
       console.warn("Sessione locale ripristinata offline:", role);
     }
+
     activeRole = role;
     if (navigator.onLine) startHeartbeat();
     return true;
