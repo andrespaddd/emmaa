@@ -1414,9 +1414,7 @@ const STORAGE_KEYS = {
             softVibrate(15);
             const targetUrl = PAGE_ROUTES[index];
             if (targetUrl) {
-                setTimeout(() => {
-                    window.location.href = targetUrl;
-                }, 170);
+                window.navigateAppPage(index);
             }
         }
 
