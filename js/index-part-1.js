@@ -3226,3 +3226,13 @@
 
             refreshPwaUi();
         })();
+
+
+// Registra il service worker anche sulla pagina iniziale.
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch((error) => {
+      console.warn('Service worker non disponibile:', error);
+    });
+  });
+}
