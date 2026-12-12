@@ -1,0 +1,59 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const root = path.resolve(__dirname, '..');
+const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
+const pages = ['index.html', 'app.html', 'carteapp.html', 'cuoreapp.html', 'giochiapp.html'];
+
+test('tutte le pagine principali esistono', () => {
+  for (const page of pages) assert.ok(fs.existsSync(path.join(root, page)), page);
+});
+
+test('gli script JavaScript del progetto hanno sintassi valida', () => {
+  const files = ['auth.js', 'sw.js', ...fs.readdirSync(path.join(root, 'js'))
+    .filter((name) => name.endsWith('.js')).map((name) => 'js/' + name)];
+  for (const file of files) {
+    assert.doesNotThrow(() => new vm.Script(read(file), { filename: file }), file);
+  }
+});
+
+test('ogni risorsa locale referenziata nelle pagine esiste', () => {
+  for (const page of pages) {
+    const html = read(page);
+    const refs = [
+      ...html.matchAll(/\b(?:src|href)\s*=\s*["']([^"'#]+)["']/gi)
+    ].map((match) => match[1]);
+    for (const ref of refs) {
+      if (/^(?:https?:|data:|mailto:|tel:|javascript:|\/\/)/i.test(ref)) continue;
+      const clean = decodeURIComponent(ref.split('?')[0]);
+      const target = path.resolve(root, path.dirname(page), clean);
+      assert.ok(target.startsWith(root + path.sep) || target === root, page + ' -> ' + ref);
+      assert.ok(fs.existsSync(target), page + ' -> risorsa mancante: ' + ref);
+    }
+  }
+});
+
+test('tutte le risorse locali della cache iniziale del service worker esistono', () => {
+  const sw = read('sw.js');
+  const match = sw.match(/const\s+APP_SHELL\s*=\s*\[([\s\S]*?)\];/);
+  assert.ok(match, 'APP_SHELL non trovato');
+  const refs = [...match[1].matchAll(/['"]([^'"]+)['"]/g)].map((item) => item[1]);
+  for (const ref of refs) {
+    if (/^https?:\/\//i.test(ref)) continue;
+    const target = path.resolve(root, ref.replace(/^\.\//, ''));
+    assert.ok(fs.existsSync(target), 'Risorsa APP_SHELL mancante: ' + ref);
+  }
+});
+
+test('i contratti dati e le regole di accesso attesi sono documentati', () => {
+  const docs = read('docs/DATI-E-MANUTENZIONE.md');
+  const rules = read('firestore.rules');
+  for (const collection of ['profileLocks_v1', 'loveAppShared', 'loveGiftShared']) {
+    assert.ok(docs.includes(collection), 'Documentazione mancante: ' + collection);
+    assert.ok(rules.includes(collection), 'Regole Firestore mancanti: ' + collection);
+  }
+  assert.match(docs, /non eseguire migrazioni automatiche/i);
+});
