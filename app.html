@@ -10,12 +10,12 @@
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#FDF0F2}
 #emmaSpa{position:fixed;inset:0;overflow:hidden}
-.emma-frame{position:absolute;inset:0;width:100%;height:100%;border:0;background:#FDF0F2;opacity:0;visibility:hidden;transform:translateX(0);transition:transform .22s cubic-bezier(.22,1,.36,1),opacity .18s ease;will-change:transform}
-.emma-frame.active{opacity:1;visibility:visible;transform:translateX(0);z-index:2}
-.emma-frame.enter-right{transform:translateX(100%);opacity:1;visibility:visible;z-index:3}
-.emma-frame.enter-left{transform:translateX(-100%);opacity:1;visibility:visible;z-index:3}
-.emma-frame.leave-left{transform:translateX(-100%);opacity:1;visibility:visible;z-index:1}
-.emma-frame.leave-right{transform:translateX(100%);opacity:1;visibility:visible;z-index:1}
+.emma-frame{position:absolute;inset:0;width:100%;height:100%;border:0;background:#FDF0F2;opacity:0;visibility:hidden;transform:translateX(0);transition:transform 1.8s cubic-bezier(.16,1,.3,1),opacity 1.35s cubic-bezier(.22,1,.36,1);will-change:transform}
+.emma-frame.active{opacity:1;visibility:visible;transform:translate3d(0,0,0) scale(1);z-index:2}
+.emma-frame.enter-right{transform:translate3d(100%,0,0) scale(.985);opacity:.88;visibility:visible;z-index:3}
+.emma-frame.enter-left{transform:translate3d(-100%,0,0) scale(.985);opacity:.88;visibility:visible;z-index:3}
+.emma-frame.leave-left{transform:translate3d(-100%,0,0) scale(.985);opacity:.88;visibility:visible;z-index:1}
+.emma-frame.leave-right{transform:translate3d(100%,0,0) scale(.985);opacity:.88;visibility:visible;z-index:1}
 #emmaDock{display:none;position:fixed;z-index:10000;left:0;right:0;bottom:0;padding:0 18px max(12px,env(safe-area-inset-bottom));pointer-events:none}
 #emmaDock nav{pointer-events:auto;position:relative;display:grid;grid-template-columns:repeat(4,1fr);align-items:center;max-width:430px;height:66px;margin:0 auto;padding:5px;border:1px solid rgba(255,255,255,.72);border-radius:24px;background:rgba(255,255,255,.78);box-shadow:0 10px 35px rgba(80,45,55,.16);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
 #emmaDock button{position:relative;z-index:2;border:0;background:transparent;color:#9b7883;height:54px;border-radius:18px;display:grid;place-items:center;cursor:pointer}
@@ -248,7 +248,7 @@ body.has-open-overlay #emmaDock{display:none!important;visibility:hidden!importa
        old.classList.remove('leave-left','leave-right');old.style.visibility='hidden';active=index;busy=false;syncDockOverlay();
        const queued=queuedNavigation;queuedNavigation=null;
        if(queued && queued.index!==active) navigate(queued.index,queued.direction,queued.historyPush);
-     },260);
+     },1830);
      if(historyPush)history.pushState({emmaPage:index},'', '#'+['home','carte','cuore','giochi'][index]);
    };
    // Non togliere mai la schermata attuale finché la nuova non è pronta.
