@@ -1823,6 +1823,7 @@ const STORAGE_KEYS = {
                 createdAt: Date.now()
             });
             setSavedNotes(notes);
+            logProfileActivity('Nota salvata');
             renderNotesSection();
             if (notesArchiveModal && notesArchiveModal.classList.contains('is-open')) {
                 renderNotesArchiveList();
@@ -1899,8 +1900,12 @@ const STORAGE_KEYS = {
                     notes[idx].done = !notes[idx].done;
                     setSavedNotes(notes);
                 } else if (action === 'delete') {
+                    const trash = readList(TRASH_NOTES_KEY);
+                    trash.unshift({...notes[idx], deletedAt: Date.now()});
+                    localStorage.setItem(TRASH_NOTES_KEY, JSON.stringify(trash.slice(0, 100)));
                     notes.splice(idx, 1);
                     setSavedNotes(notes);
+                    logProfileActivity('Nota eliminata');
                 }
 
                 renderNotesArchiveList();
