@@ -757,6 +757,25 @@ const STORAGE_KEYS = {
             partySummaryBackdrop.classList.add('is-open');
         }
 
+        function getLatestPartySummary() {
+            if (!currentPartyState) return null;
+            if (currentPartyState.status === 'finished' && currentPartyState.summary) return currentPartyState.summary;
+            if (currentPartyState.lastPartySummary) return currentPartyState.lastPartySummary;
+            const history = Array.isArray(currentPartyState.partyHistory) ? currentPartyState.partyHistory : [];
+            if (history.length) {
+                return [...history].sort((a, b) => (Number(b.finishedAt) || 0) - (Number(a.finishedAt) || 0))[0];
+            }
+            if (Array.isArray(currentPartyState.completedCards) && currentPartyState.completedCards.length) {
+                return {
+                    partyId: currentPartyState.partyId || null,
+                    cards: currentPartyState.completedCards,
+                    totalCards: currentPartyState.completedCards.length,
+                    finishedAt: currentPartyState.updatedAt || Date.now()
+                };
+            }
+            return null;
+        }
+
         function renderPartyUI() {
             const me = getCurrentPlayerKey();
             const partner = me === 'andrea' ? 'emma' : 'andrea';
@@ -764,12 +783,15 @@ const STORAGE_KEYS = {
 
             partyHeaderBtn.classList.remove('is-join', 'is-live');
             partyTopBadge.style.display = 'inline-flex';
-            partySummaryOpenBtn.style.display = 'none';
+            const previousSummary = getLatestPartySummary();
+            partySummaryOpenBtn.style.display = previousSummary ? 'inline-flex' : 'none';
             partyVignetteDismissBtn.style.display = 'none';
             if (currentPartyState && currentPartyState.status === 'finished') {
                 partyHeaderBtn.classList.add('is-live');
                 partyHeaderBtnLabel.textContent = 'Nuovo Party';
-                if (localStorage.getItem('loveApp_partySummaryDismissed_' + getCurrentPlayerKey()) === '1') partyVignetteWrap.classList.remove('is-open');
+                const dismissedForParty = localStorage.getItem('loveApp_partySummaryDismissed_' + getCurrentPlayerKey());
+                const currentSummaryId = String(previousSummary?.partyId || currentPartyState.partyId || currentPartyState.updatedAt || 'latest');
+                if (dismissedForParty === currentSummaryId) partyVignetteWrap.classList.remove('is-open');
                 else partyVignetteWrap.classList.add('is-open');
                 partyTopBadge.style.display = 'none';
                 partySummaryOpenBtn.style.display = 'inline-flex';
@@ -1731,8 +1753,12 @@ const STORAGE_KEYS = {
             answeredSearchClear.hidden = !answeredSearchInput.value;
         });
         partySummaryClose.addEventListener('click', () => partySummaryBackdrop.classList.remove('is-open'));
-        partySummaryOpenBtn.addEventListener('click', () => renderPartySummary(currentPartyState?.summary || currentPartyState?.lastPartySummary));
-        partyVignetteDismissBtn.addEventListener('click', () => { partyVignetteWrap.classList.remove('is-open'); localStorage.setItem('loveApp_partySummaryDismissed_' + getCurrentPlayerKey(), '1'); });
+        partySummaryOpenBtn.addEventListener('click', () => renderPartySummary(getLatestPartySummary()));
+        partyVignetteDismissBtn.addEventListener('click', () => {
+            partyVignetteWrap.classList.remove('is-open');
+            const summaryId = String(getLatestPartySummary()?.partyId || currentPartyState?.partyId || currentPartyState?.updatedAt || 'latest');
+            localStorage.setItem('loveApp_partySummaryDismissed_' + getCurrentPlayerKey(), summaryId);
+        });
         partySummaryBackdrop.addEventListener('click', (event) => {
             if (event.target === partySummaryBackdrop) partySummaryBackdrop.classList.remove('is-open');
         });
