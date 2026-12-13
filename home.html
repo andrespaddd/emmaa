@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>How much do you love me?</title>
+    <!-- PWA Manifest & Mobile Web App Meta Tags -->
+    <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#FDF0F2">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Love Me">
+    <link rel="apple-touch-icon" href="./icon-192.png">
+
+    <link rel="stylesheet" href="./css/app.css">
+    <!-- Firebase SDK (App + Firestore) per sincronizzazione universale istantanea -->
+    <script src="./js/page-transitions.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+    <script src="./auth.js"></script>
+</head>
+<body>
+
+    <!-- 1. SCHERMATA INIZIALE DI SCELTA ("SEI EMMA O ANDREA?") -->
+    <div id="welcomeGate" class="welcome-gate" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
+        <div class="welcome-card liquid-glass-surface">
+            <div class="welcome-badge">
+                <span>♥</span>
+                <span>Benvenuti</span>
+            </div>
+            <h1 id="welcomeTitle" class="welcome-title">Sei Emma o Andrea?</h1>
+            <p class="welcome-subtitle">Scegli il profilo e inserisci la password per entrare.</p>
+
+            <div class="who-grid">
+                <button type="button" class="who-choice-btn" data-user="Emma" aria-label="Sono Emma">
+                    <span class="who-avatar-ring">E</span>
+                    <span class="who-name">Emma</span>
+                    <span class="who-taken-badge">Già preso</span>
+                </button>
+                <button type="button" class="who-choice-btn" data-user="Andrea" aria-label="Sono Andrea">
+                    <span class="who-avatar-ring">A</span>
+                    <span class="who-name">Andrea</span>
+                    <span class="who-taken-badge">Già preso</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <dialog id="passwordDialog" class="password-dialog" aria-labelledby="passwordDialogTitle">
+        <form id="passwordForm">
+            <h2 id="passwordDialogTitle">Accedi</h2>
+            <p>Inserisci la password del tuo account Firebase.</p>
+            <input id="passwordInput" name="password" type="password" autocomplete="current-password"
+                required placeholder="Password" aria-label="Password account">
+            <div class="password-dialog-actions">
+                <button type="button" id="passwordCancelBtn" class="password-dialog-cancel">Annulla</button>
+                <button type="submit" class="password-dialog-submit">Entra</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- Sfondo morbido per rifrazione vetro -->
+    <div class="ambient-bg" aria-hidden="true">
+        <div id="orbA" class="ambient-orb orb-a"></div>
+        <div id="orbB" class="ambient-orb orb-b"></div>
+    </div>
+
+    <!-- 4 Pagine dell'app -->
+    <main class="app-pages-stage">
+        <!-- Prima sezione del menù (Home - indice 0) -->
+        <section id="appPage0" class="app-screen-page is-active" data-page="0" aria-label="Home">
+            <header class="home-top-bar">
+                <!-- Tastino profilo in alto a sinistra -->
+                <button type="button" id="openProfileBtn" class="profile-trigger-btn liquid-glass-surface" aria-label="Apri profilo">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <path fill-rule="evenodd" clip-rule="evenodd" d="M7.5 6a4.5 4.5 0 1 1 9 0 4.5 4.5 0 0 1-9 0ZM3.751 20.105a8.25 8.25 0 0 1 16.498 0 .75.75 0 0 1-.437.695A18.683 18.683 0 0 1 12 22.5c-2.786 0-5.433-.608-7.812-1.7a.75.75 0 0 1-.437-.695Z"/>
+                    </svg>
+                </button>
+
+                <!-- A destra: contatore giorni fidanzamento + icona streak -->
+                <div class="top-right-status-group">
+                    <button type="button" id="anniversaryBtn" class="anniversary-pill-btn liquid-glass-surface" aria-expanded="false" aria-controls="anniversaryPopover">
+                        <span class="anniversary-heart">♥</span>
+                        <span id="anniversaryDaysCount" class="anniversary-days-num">0</span>
+                        <span>days</span>
+                    </button>
+
+                    <button type="button" id="streakBtn" class="streak-badge-btn liquid-glass-surface" aria-label="Streak">
+                        <svg class="streak-flame-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path fill-rule="evenodd" clip-rule="evenodd" d="M12.963 2.286a.75.75 0 0 0-1.071-.136 9.742 9.742 0 0 0-3.539 6.176 7.547 7.547 0 0 1-1.705-1.715.75.75 0 0 0-1.152-.082A9 9 0 1 0 15.68 4.534a7.46 7.46 0 0 1-2.717-2.248ZM15.75 14.25a3.75 3.75 0 1 1-7.313-1.172c.628.465 1.35.81 2.133 1a.75.75 0 0 0 .884-.575 3.76 3.76 0 0 1 .936-1.778c.194.67.552 1.273 1.036 1.755a.75.75 0 0 0 1.278-.53c0-.508-.075-.998-.215-1.46a3.76 3.76 0 0 1 .265 2.76Z"/>
+                        </svg>
+                        <span id="streakCountValue">0</span>
+                    </button>
+                </div>
+
+                <!-- Vignetta del colore dell'app per impostare il giorno di fidanzamento -->
+                <div id="anniversaryPopover" class="anniversary-popover" role="dialog" aria-label="Giorno di fidanzamento">
+                    <label for="anniversaryDateInput" class="popover-label">Giorno di fidanzamento</label>
+                    <input type="date" id="anniversaryDateInput" class="popover-date-input">
+                    <div class="popover-actions">
+                        <button type="button" id="saveAnniversaryBtn" class="popover-save-btn">Salva</button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Sezione cerchiata: nuvolette pensiero affiancate (senza sovrapporsi) sopra i due cerchi -->
+            <div class="couple-stage-wrap">
+                <div id="coupleHeroGrid" class="couple-hero-grid">
+                    <!-- Nuvoletta Emma (in alto a sinistra) -->
+                    <div class="thought-cell cell-emma">
+                        <div id="thoughtBubbleEmma" class="thought-pill-bubble" role="button" tabindex="0" aria-label="Pensiero di Emma">
+                            <span id="thoughtTextEmma" class="thought-snippet-line">Scrivi un pensiero...</span>
+                            <div id="thoughtReactionsEmma" class="thought-reactions-strip"></div>
+                            <button type="button" id="thoughtMoreEmma" class="thought-more-link" style="display:none;">altro</button>
+                        </div>
+                        <span class="thought-dot-drop" aria-hidden="true"></span>
+                    </div>
+
+                    <!-- Nuvoletta Andrea (in alto a destra) -->
+                    <div class="thought-cell cell-andrea">
+                        <div id="thoughtBubbleAndrea" class="thought-pill-bubble" role="button" tabindex="0" aria-label="Pensiero di Andrea">
+                            <span id="thoughtTextAndrea" class="thought-snippet-line">Scrivi un pensiero...</span>
+                            <div id="thoughtReactionsAndrea" class="thought-reactions-strip"></div>
+                            <button type="button" id="thoughtMoreAndrea" class="thought-more-link" style="display:none;">altro</button>
+                        </div>
+                        <span class="thought-dot-drop" aria-hidden="true"></span>
+                    </div>
+
+                    <!-- Avatar Emma (in basso a sinistra) -->
+                    <div class="avatar-cell avatar-emma">
+                        <div class="couple-avatar-ring">
+                            <div class="couple-avatar-inner">
+                                <img id="coupleImgEmma" alt="Emma">
+                                <span id="coupleInitialEmma">E</span>
+                            </div>
+                        </div>
+                        <span class="couple-name-caption">Emma</span>
+                    </div>
+
+                    <!-- Avatar Andrea (in basso a destra) -->
+                    <div class="avatar-cell avatar-andrea">
+                        <div class="couple-avatar-ring">
+                            <div class="couple-avatar-inner">
+                                <img id="coupleImgAndrea" alt="Andrea">
+                                <span id="coupleInitialAndrea">A</span>
+                            </div>
+                        </div>
+                        <span class="couple-name-caption">Andrea</span>
+                    </div>
+                </div>
+
+                <!-- Box per modificare la propria nuvoletta -->
+                <div id="thoughtEditorPopover" class="thought-editor-popover liquid-glass-surface" role="dialog" aria-label="Modifica pensiero">
+                    <div class="thought-input-row">
+                        <input type="text" id="thoughtTextInput" class="thought-text-input" maxlength="240" placeholder="Scrivi il tuo pensiero...">
+                        <button type="button" id="saveThoughtBtn" class="thought-save-btn">Salva</button>
+                    </div>
+                    <span class="thought-hint-note">La fiamma si accende quando entrambi scrivete un pensiero o rispondete al Daily Spark.</span>
+                </div>
+            </div>
+            <!-- Sezione cerchiata nella foto: Daily Spark con domanda AI giornaliera, timer, mini avatar e tasto ANSWER > (senza cuore in alto a destra) -->
+            <section id="dailySparkSection" class="daily-spark-section" aria-labelledby="dailySparkTitle">
+                <h2 id="dailySparkTitle" class="daily-spark-heading">Daily Spark</h2>
+
+                <div id="dailySparkCard" class="daily-spark-card" role="button" tabindex="0" aria-label="Apri domanda del giorno Daily Spark">
+                    <div class="spark-timer-row">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                            <circle cx="12" cy="12" r="9"></circle>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"></path>
+                        </svg>
+                        <span id="sparkCountdownText">NEXT IN 00:00:00</span>
+                    </div>
+
+                    <p id="sparkQuestionText" class="spark-question-text">
+                        Se dovessimo pianificare insieme un grande rischio nella vita, come decideremmo?
+                    </p>
+
+                    <div class="spark-bottom-row">
+                        <div class="spark-mini-avatars" aria-label="Stato risposte">
+                            <div id="sparkMiniEmma" class="spark-mini-avatar" title="Emma">
+                                <img id="sparkMiniImgEmma" alt="Emma">
+                                <span id="sparkMiniInitialEmma">E</span>
+                            </div>
+                            <div id="sparkMiniAndrea" class="spark-mini-avatar" title="Andrea">
+                                <img id="sparkMiniImgAndrea" alt="Andrea">
+                                <span id="sparkMiniInitialAndrea">A</span>
+                            </div>
+                        </div>
+
+                        <button type="button" id="sparkAnswerBtn" class="spark-answer-btn">
+                            <span>ANSWER</span>
+                            <span aria-hidden="true">&rsaquo;</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+            <!-- Sezione Note & Promemoria sotto il Daily Spark -->
+            <section id="notesSparkSection" class="notes-spark-section" aria-labelledby="notesSparkTitle">
+                <h2 id="notesSparkTitle" class="notes-spark-heading">Note &amp; Promemoria</h2>
+
+                <div class="notes-row-shell">
+                    <!-- Schermata principale della vignetta: scrivere subito la propria nota -->
+                    <div class="notes-compose-card">
+                        <div class="notes-card-top-label">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 7.125L16.862 4.487"></path>
+                            </svg>
+                            <span>Cose da fare o da dirci</span>
+                        </div>
+
+                        <textarea id="quickNoteInput" class="notes-quick-textarea" maxlength="600" placeholder="Scrivi qui una nota o qualcosa da ricordare..."></textarea>
+
+                        <div class="notes-compose-footer">
+                            <span id="quickNoteFeedback" class="notes-saved-feedback">Salva per non dimenticarlo</span>
+                            <button type="button" id="saveQuickNoteBtn" class="notes-save-pill-btn">
+                                <span>SALVA</span>
+                                <span aria-hidden="true">+</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Barra laterale a stile di colonna per aprire la pagina con tutte le note salvate -->
+                    <button type="button" id="openNotesArchiveBtn" class="notes-column-bar-btn" aria-label="Apri tutte le note salvate">
+                        <span id="notesCountBadge" class="notes-col-count-badge">0</span>
+                        <span class="notes-col-vertical-label">NOTE</span>
+                        <span class="notes-col-arrow" aria-hidden="true">&rsaquo;</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Sezione Widgets sotto Note & Promemoria -->
+            <section id="widgetsHomeSection" class="widgets-home-section" aria-labelledby="widgetsSectionTitle">
+                <div class="widgets-header-row" style="justify-content:center;">
+                    <h2 id="widgetsSectionTitle" class="widgets-section-title" style="font-size:1.38rem;text-align:center;">Widgets</h2>
+                </div>
+
+                <!-- Banner permessi: sparisce automaticamente quando Posizione e Notifiche sono entrambe attive -->
+                <div id="widgetsPermissionBar" class="widgets-permission-bar">
+                    <div class="widgets-permission-copy">
+                        <span class="widgets-permission-title">Attiva i permessi nelle impostazioni</span>
+                        <span id="widgetsPermissionSub" class="widgets-permission-sub">Attiva Posizione e Notifiche nelle impostazioni per aggiornamenti rapidi dei widget.</span>
+                    </div>
+                    <button type="button" id="enableWidgetsPermissionsBtn" class="widgets-permission-btn">Abilita</button>
+                </div>
+
+                <!-- Solo i 2 widget affiancati come nella foto: LIVE DISTANCE + CANVAS -->
+                <div class="widgets-two-grid" role="list">
+                    <!-- 1. LIVE DISTANCE -->
+                    <article id="widgetCardDistanceItem" class="widget-item-col" role="listitem">
+                        <div class="widget-square-card widget-card-distance" style="justify-content:flex-end;">
+                            <div id="widgetDistancePill" class="widget-distance-pill" style="display:none;"></div>
+                            <div class="widget-duo-avatars">
+                                <div class="widget-mini-circle is-left">
+                                    <img id="widgetDistImgEmma" alt="Emma">
+                                    <span id="widgetDistInitEmma">E</span>
+                                </div>
+                                <div class="widget-mini-circle is-right">
+                                    <img id="widgetDistImgAndrea" alt="Andrea">
+                                    <span id="widgetDistInitAndrea">A</span>
+                                </div>
+                            </div>
+                        </div>
+                        <span class="widget-meta-kicker">LIVE DISTANCE</span>
+                        <p class="widget-meta-desc">Track your distance live</p>
+                    </article>
+
+                    <!-- 2. CANVAS (sincronizzato su Firebase con l'altra persona) -->
+                    <article id="widgetCardCanvasItem" class="widget-item-col" role="listitem">
+                        <div class="widget-square-card widget-card-canvas">
+                            <canvas id="widgetCanvasPreview" class="widget-canvas-preview" width="280" height="280"></canvas>
+                            <span class="widget-canvas-hint-tag">Disegna</span>
+                        </div>
+                        <span class="widget-meta-kicker">CANVAS</span>
+                        <p class="widget-meta-desc">Send a little doodle</p>
+                    </article>
+                </div>
+            </section>
+        </section>
+
+        <section id="appPage1" class="app-screen-page" data-page="1" aria-label="Carte"></section>
+        <section id="appPage2" class="app-screen-page" data-page="2" aria-label="Cuore"></section>
+        <section id="appPage3" class="app-screen-page" data-page="3" aria-label="Giochi"></section>
+    </main>
+
+    <!-- Modale per leggere l'intero pensiero premendo "altro" e mandare reazioni emoji -->
+    <div id="fullThoughtModal" class="full-thought-modal" role="dialog" aria-modal="true" aria-labelledby="fullThoughtAuthor">
+        <div class="full-thought-card">
+            <div class="full-thought-header">
+                <span id="fullThoughtAuthor" class="full-thought-author">Pensiero</span>
+                <div style="display:flex;align-items:center;gap:6px;">
+                    <button type="button" id="editFromFullThoughtBtn" class="thought-more-link" style="display:none;padding:5px 11px;font-size:0.76rem;text-transform:none;">Modifica</button>
+                    <button type="button" id="closeFullThoughtBtn" class="vignette-close-btn" aria-label="Chiudi pensiero">✕</button>
+                </div>
+            </div>
+            <p id="fullThoughtBody" class="full-thought-body"></p>
+
+            <!-- Sezione Reazioni con tutte le emoji immaginabili -->
+            <div class="thought-react-section">
+                <div id="thoughtReactActiveList" class="thought-react-active-list"></div>
+
+                <div class="thought-quick-emojis" aria-label="Reazioni rapide">
+                    <button type="button" class="quick-emoji-btn" data-emoji="❤️">❤️</button>
+                    <button type="button" class="quick-emoji-btn" data-emoji="🥰">🥰</button>
+                    <button type="button" class="quick-emoji-btn" data-emoji="😂">😂</button>
+                    <button type="button" class="quick-emoji-btn" data-emoji="🥹">🥹</button>
+                    <button type="button" class="quick-emoji-btn" data-emoji="🔥">🔥</button>
+                    <button type="button" class="quick-emoji-btn" data-emoji="💋">💋</button>
+                    <button type="button" id="toggleAllEmojisBtn" class="quick-emoji-more-btn" aria-label="Tutte le emoji" title="Scegli qualsiasi emoji">+</button>
+                </div>
+
+                <div id="allEmojisDrawer" class="all-emojis-drawer">
+                    <div class="emoji-custom-row">
+                        <input type="text" id="customEmojiInput" class="emoji-custom-input" maxlength="12" placeholder="Qualsiasi emoji dalla tastiera 😊...">
+                        <button type="button" id="sendCustomEmojiBtn" class="emoji-custom-send-btn">Invia</button>
+                    </div>
+                    <div id="emojiCatalogGrid" class="emoji-catalog-grid"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Finestra conversazione Daily Spark stile WhatsApp Liquid Glass -->
+    <div id="sparkChatModal" class="spark-chat-modal" role="dialog" aria-modal="true" aria-labelledby="sparkChatTitle">
+        <div class="spark-chat-sheet">
+            <div class="spark-chat-header">
+                <div class="spark-chat-top-bar">
+                    <div class="spark-chat-badge">
+                        <span id="sparkChatTitle">Daily Spark</span>
+                        <span class="spark-ai-pill">Domanda AI del giorno</span>
+                    </div>
+                    <button type="button" id="closeSparkChatBtn" class="vignette-close-btn" aria-label="Chiudi conversazione">✕</button>
+                </div>
+
+                <div id="sparkChatQuestionBanner" class="spark-chat-question-banner"></div>
+
+                <div class="spark-chat-status-strip">
+                    <span id="sparkChatStreakHint">Rispondete entrambi per accendere la streak</span>
+                    <span id="sparkChatTimerMini">00:00:00</span>
+                </div>
+            </div>
+
+            <div id="sparkChatMessages" class="spark-chat-messages" aria-live="polite"></div>
+
+            <form id="sparkChatForm" class="spark-chat-composer">
+                <input type="text" id="sparkChatInput" class="spark-chat-input" maxlength="500" placeholder="Scrivi il tuo punto di vista..." autocomplete="off">
+                <button type="submit" class="spark-chat-send-btn" aria-label="Invia risposta">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M3.478 2.404a.75.75 0 0 0-.926.941l2.432 7.905H13.5a.75.75 0 0 1 0 1.5H4.984l-2.432 7.905a.75.75 0 0 0 .926.94 60.519 60.519 0 0 0 18.445-8.986.75.75 0 0 0 0-1.218A60.517 60.517 0 0 0 3.478 2.404Z"/>
+                    </svg>
+                </button>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- Vignetta "Slancio" (aperta schiacciando la fiamma) -->
+    <div id="streakSlancioModal" class="streak-vignette-modal" role="dialog" aria-modal="true" aria-labelledby="slancioModalTitle">
+        <div class="streak-vignette-card">
+            <div class="slancio-top-bar">
+                <span id="slancioModalTitle" class="slancio-header-title">Slancio</span>
+                <button type="button" id="closeSlancioModalBtn" class="vignette-close-btn" aria-label="Chiudi Slancio">✕</button>
+            </div>
+
+            <div class="slancio-hero-row">
+                <div>
+                    <div id="slancioDaysBig" class="slancio-count-big">0</div>
+                    <div id="slancioDaysLabel" class="slancio-count-sub">giorni di slancio!</div>
+                </div>
+                <div class="slancio-emblem-badge" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <path fill-rule="evenodd" clip-rule="evenodd" d="M12.963 2.286a.75.75 0 0 0-1.071-.136 9.742 9.742 0 0 0-3.539 6.176 7.547 7.547 0 0 1-1.705-1.715.75.75 0 0 0-1.152-.082A9 9 0 1 0 15.68 4.534a7.46 7.46 0 0 1-2.717-2.248ZM15.75 14.25a3.75 3.75 0 1 1-7.313-1.172c.628.465 1.35.81 2.133 1a.75.75 0 0 0 .884-.575 3.76 3.76 0 0 1 .936-1.778c.194.67.552 1.273 1.036 1.755a.75.75 0 0 0 1.278-.53c0-.508-.075-.998-.215-1.46a3.76 3.76 0 0 1 .265 2.76Z"/>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- Freeze: salvano la streak, max 2 accumulabili, 1 nuovo ogni 5 giorni di streak -->
+            <div class="slancio-freeze-box">
+                <div class="slancio-freeze-top">
+                    <span class="slancio-freeze-title">
+                        <span>❄️</span>
+                        <span>Freeze (max 2)</span>
+                    </span>
+                    <div class="slancio-freeze-slots">
+                        <span id="freezeSlot1" class="freeze-slot-chip">Freeze 1</span>
+                        <span id="freezeSlot2" class="freeze-slot-chip">Freeze 2</span>
+                    </div>
+                </div>
+                <div id="slancioFreezeDesc" class="slancio-freeze-meta">
+                    1 Freeze ogni 5 giorni di slancio · Protegge automaticamente i giorni mancanti.
+                </div>
+                <div class="slancio-freeze-progress-track" aria-hidden="true">
+                    <div id="slancioFreezeProgressFill" class="slancio-freeze-progress-fill"></div>
+                </div>
+            </div>
+
+            <h3 class="slancio-cal-heading">Calendario dello slancio</h3>
+
+            <div class="slancio-calendar-card">
+                <div class="slancio-cal-month-bar">
+                    <button type="button" id="slancioPrevMonthBtn" class="slancio-cal-nav-btn" aria-label="Mese precedente">&lsaquo;</button>
+                    <span id="slancioCalMonthLabel" class="slancio-cal-month-label">dicembre 2026</span>
+                    <button type="button" id="slancioNextMonthBtn" class="slancio-cal-nav-btn" aria-label="Mese successivo">&rsaquo;</button>
+                </div>
+
+                <div class="slancio-cal-weekdays" aria-hidden="true">
+                    <span>L</span>
+                    <span>M</span>
+                    <span>M</span>
+                    <span>G</span>
+                    <span>V</span>
+                    <span>S</span>
+                    <span>D</span>
+                </div>
+
+                <div id="slancioCalGrid" class="slancio-cal-grid"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Vignetta grande per Customize Widgets (pronta da personalizzare al prossimo step) -->
+    <div id="widgetCustomizeModal" class="widget-customize-modal" role="dialog" aria-modal="true" aria-labelledby="widgetCustomizeTitle">
+        <div class="widget-customize-card">
+            <div class="vignette-header">
+                <h2 id="widgetCustomizeTitle" class="vignette-title">Customize Widgets</h2>
+                <button type="button" id="closeWidgetCustomizeBtn" class="vignette-close-btn" aria-label="Chiudi Customize Widgets">✕</button>
+            </div>
+
+            <div class="widget-customize-placeholder-box">
+                <span style="font-size:1.75rem;">✨</span>
+                <strong style="font-size:1.05rem;">Area personalizzazione widget</strong>
+                <p style="font-size:0.84rem;line-height:1.4;color:var(--ink-soft);">
+                    Qui personalizzeremo sfondo, stile, testo e opzioni dei widget <strong>Days Together</strong>, <strong>Live Distance</strong> e <strong>Canvas</strong>.
+                </p>
+            </div>
+
+            <button type="button" id="doneWidgetCustomizeBtn" class="vignette-done-btn">Chiudi</button>
+        </div>
+    </div>
+
+    <!-- Modale lavagnetta Doodle per il widget Canvas -->
+    <div id="widgetDoodleModal" class="widget-doodle-modal" role="dialog" aria-modal="true" aria-labelledby="widgetDoodleTitle">
+        <div class="widget-doodle-card" style="max-height:90dvh;overflow-y:auto;">
+            <div class="vignette-header">
+                <h2 id="widgetDoodleTitle" class="vignette-title">Canvas Doodle</h2>
+                <button type="button" id="closeWidgetDoodleBtn" class="vignette-close-btn" aria-label="Chiudi lavagnetta">✕</button>
+            </div>
+
+            <canvas id="widgetDoodleBoard" class="widget-doodle-board" width="320" height="260" style="aspect-ratio:auto;height:215px;"></canvas>
+
+            <!-- 1. Tipo di pennello (3 a sinistra) + Gomma (a destra) -->
+            <div class="doodle-brush-bar" role="group" aria-label="Strumenti di disegno">
+                <div class="doodle-brush-group-left">
+                    <div class="doodle-brush-slot is-active" data-brush-slot="pen">
+                        <button type="button" class="doodle-brush-btn is-active" data-brush="pen" aria-label="Penna">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487z"/>
+                            </svg>
+                        </button>
+                        <span class="doodle-brush-dot"></span>
+                    </div>
+                    <div class="doodle-brush-slot" data-brush-slot="marker">
+                        <button type="button" class="doodle-brush-btn" data-brush="marker" aria-label="Pennarello pieno">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M15.2 3.8l5 5-9.8 9.8-5.6 1.2 1.2-5.6 9.2-10.4z"/>
+                            </svg>
+                        </button>
+                        <span class="doodle-brush-dot"></span>
+                    </div>
+                    <div class="doodle-brush-slot" data-brush-slot="highlighter">
+                        <button type="button" class="doodle-brush-btn" data-brush="highlighter" aria-label="Evidenziatore">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 19h14M8.5 15.5l7-7 2.5 2.5-7 7H8.5v-2.5z"/>
+                            </svg>
+                        
+                        </button>
+                        <span class="doodle-brush-dot"></span>
+                    </div>
+                </div>
+                <div class="doodle-brush-group-right">
+                    <div class="doodle-brush-slot" data-brush-slot="eraser">
+                        <button type="button" class="doodle-brush-btn" data-brush="eraser" aria-label="Gomma">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.24 3.56l4.2 4.2a2 2 0 010 2.83l-8.49 8.49a2 2 0 01-1.41.58H6.59a2 2 0 01-1.42-.58l-1.61-1.61a2 2 0 010-2.83l9.85-9.85a2 2 0 012.83 0z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8.5 11.5l4.5 4.5"/>
+                            </svg>
+                        <span id="doodleEraserSizeBadge" class="doodle-eraser-size-badge">18</span></button>
+                        <span class="doodle-brush-dot"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Colori standard + Matita in basso a destra (si chiude gradualmente quando si apre la griglia) -->
+            <div id="doodleSwatchCollapse" class="doodle-swatch-collapse">
+                <div class="doodle-swatch-collapse-inner">
+                    <div id="doodleStandardSwatches" class="doodle-swatch-grid" role="group" aria-label="Colori standard"></div>
+                </div>
+            </div>
+
+            <!-- Pannello griglia sfumature esadecimali (compare gradualmente al posto della sezione colori) -->
+            <div id="doodleGradientCollapse" class="doodle-gradient-collapse" aria-label="Sfumature colori esadecimali">
+                <div class="doodle-gradient-collapse-inner">
+                    <div id="doodleGradientPanel" class="doodle-gradient-panel">
+                        <div class="doodle-gradient-header">
+                            <span class="doodle-gradient-title">Sfumatura personalizzata</span>
+                            <button type="button" id="doodleBackToSwatchesBtn" class="doodle-back-palette-btn">← Colori</button>
+                        </div>
+                        <div id="doodleSvArea" class="doodle-sv-area" style="height:108px;">
+                            <div id="doodleSvThumb" class="sv-picker-thumb"></div>
+                        </div>
+                        <div id="doodleHueTrack" class="doodle-hue-track">
+                            <div id="doodleHueThumb" class="hue-slider-thumb"></div>
+                        </div>
+                        <div class="picker-hex-row">
+                            <span id="doodlePickerPreview" class="picker-preview-circle"></span>
+                            <div id="doodlePickerHex" class="picker-hex-box">#FF5C77</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+                        <!-- Pannello grandezza gomma (aperto tenendo premuto 1 secondo sul tasto gomma) -->
+            <div id="doodleEraserSizePopover" class="doodle-eraser-size-popover" role="region" aria-label="Grandezza gomma">
+                <div class="doodle-eraser-size-top">
+                    <span class="doodle-eraser-size-title">Grandezza gomma</span>
+                    <span id="doodleEraserSizeLabel" class="doodle-eraser-size-val">18 px</span>
+                </div>
+                <div class="doodle-eraser-size-row">
+                    <input type="range" id="doodleEraserSizeRange" class="doodle-eraser-range" min="6" max="52" step="1" value="18" aria-label="Seleziona grandezza gomma">
+                    <div class="doodle-eraser-preview-dot" aria-hidden="true">
+                        <span id="doodleEraserPreviewCircle" class="doodle-eraser-preview-circle" style="width:18px;height:18px;"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="widget-doodle-actions">
+                <button type="button" id="clearWidgetDoodleBtn" class="bw-choice-btn" style="padding:0 14px;">Cancella</button>
+                <button type="button" id="saveWidgetDoodleBtn" class="popover-save-btn">Salva nel widget</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pagina a grandezza della chat con tutte le note salvate -->
+    <div id="notesArchiveModal" class="notes-archive-modal" role="dialog" aria-modal="true" aria-labelledby="notesArchiveTitle">
+        <div class="notes-archive-sheet">
+            <div class="spark-chat-header">
+                <div class="spark-chat-top-bar">
+                    <div class="spark-chat-badge">
+                        <span id="notesArchiveTitle">Le nostre Note</span>
+                        <span id="notesArchiveTotalPill" class="spark-ai-pill">0 salvate</span>
+                    </div>
+                    <button type="button" id="closeNotesArchiveBtn" class="vignette-close-btn" aria-label="Chiudi note">✕</button>
+                </div>
+
+                <div class="spark-chat-status-strip">
+                    <span>Tutto ciò che vi siete appuntati da fare o da dirvi</span>
+                </div>
+            </div>
+
+            <div id="notesArchiveList" class="notes-archive-list" aria-live="polite"></div>
+
+            <form id="notesArchiveForm" class="spark-chat-composer">
+                <input type="text" id="notesArchiveInput" class="spark-chat-input" maxlength="600" placeholder="Aggiungi una nuova nota..." autocomplete="off">
+                <button type="submit" class="spark-chat-send-btn" aria-label="Salva nota">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M3.478 2.404a.75.75 0 0 0-.926.941l2.432 7.905H13.5a.75.75 0 0 1 0 1.5H4.984l-2.432 7.905a.75.75 0 0 0 .926.94 60.519 60.519 0 0 0 18.445-8.986.75.75 0 0 0 0-1.218A60.517 60.517 0 0 0 3.478 2.404Z"/>
+                    </svg>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Finestra profilo a scorrimento da sinistra -->
+    <div id="profileDrawerBackdrop" class="profile-drawer-backdrop" aria-hidden="true"></div>
+    <aside id="profileDrawerPanel" class="profile-drawer-panel liquid-glass-surface" aria-label="Profilo utente">
+        <div>
+            <div class="drawer-top-hint">
+                <span class="drawer-swipe-pill" aria-hidden="true"></span>
+                <button type="button" id="closeProfileBtn" class="drawer-close-btn" aria-label="Chiudi profilo">✕</button>
+            </div>
+
+            <div class="profile-center-box">
+                <label for="profilePhotoInput" class="profile-avatar-upload-label" title="Metti foto profilo">
+                    <img id="profileAvatarImg" class="profile-avatar-img" alt="Foto profilo">
+                    <div id="profileAvatarPlaceholder" class="profile-avatar-placeholder">
+                        <span style="font-size:1.5rem;">📷</span>
+                        <span>Foto</span>
+                    </div>
+                    <span class="profile-photo-badge" aria-hidden="true">+</span>
+                </label>
+                <input type="file" id="profilePhotoInput" accept="image/*">
+
+                <div id="profileDisplayName" class="profile-display-name">Emma</div>
+
+                <!-- Sezione Colore app sotto il nome -->
+                <button type="button" id="openAppColorBtn" class="app-color-trigger-btn">
+                    <span class="color-swatch-dot" aria-hidden="true"></span>
+                    <span>Colore app</span>
+                </button>
+
+                <!-- Sezione Permessi Widget nelle impostazioni del profilo -->
+                <div class="profile-permissions-card" aria-label="Permessi Widget">
+                    <span class="profile-permissions-heading">Permessi Widget</span>
+
+                    <div class="permission-setting-row">
+                        <div class="permission-setting-info">
+                            <span class="permission-setting-name">Posizione (Live Distance)</span>
+                            <span id="settingLocationStatus" class="permission-setting-status">Non attiva</span>
+                        </div>
+                        <button type="button" id="settingToggleLocationBtn" class="permission-toggle-pill">Attiva</button>
+                    </div>
+
+                    <div class="permission-setting-row">
+                        <div class="permission-setting-info">
+                            <span class="permission-setting-name">Notifiche e aggiornamenti</span>
+                            <span id="settingNotifStatus" class="permission-setting-status">Non attive</span>
+                        </div>
+                        <button type="button" id="settingToggleNotifBtn" class="permission-toggle-pill">Attiva</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:14px;">
+            <button type="button" id="switchUserBtn" class="bw-choice-btn" style="padding:0 16px;height:36px;font-size:0.78rem;">Cambia profilo (esci)</button>
+            <p class="profile-swipe-caption">Trascina verso sinistra per chiudere</p>
+            <span style="font-size:0.72rem;font-weight:700;color:var(--ink-soft);opacity:0.75;letter-spacing:0.03em;">Versione 1.00.01</span>
+        </div>
+    </aside>
+
+    <!-- Vignetta "Colore app" con color picker in-app completo (stile seconda foto, no Android picker) -->
+    <div id="appColorVignette" class="app-color-vignette" role="dialog" aria-modal="true" aria-labelledby="appColorTitle">
+        <div class="app-color-vignette-card">
+            <div class="vignette-header">
+                <h2 id="appColorTitle" class="vignette-title">Colore app</h2>
+                <button type="button" id="closeAppColorBtn" class="vignette-close-btn" aria-label="Chiudi colore app">✕</button>
+            </div>
+
+            <!-- Scelta tra Primario e Secondario -->
+            <div class="target-color-tabs">
+                <button type="button" id="tabPrimaryColor" class="target-tab-btn is-active" data-target="primary">
+                    <span id="tabPrimaryDot" class="target-tab-dot" style="background:#F4A8C4;"></span>
+                    <span>Colore primario</span>
+                </button>
+                <button type="button" id="tabSecondaryColor" class="target-tab-btn" data-target="secondary">
+                    <span id="tabSecondaryDot" class="target-tab-dot" style="background:#E56B9A;"></span>
+                    <span>Colore secondario</span>
+                </button>
+            </div>
+
+            <!-- Strumento colore completo integrato nell'app -->
+            <div class="custom-picker-box">
+                <span id="pickerTargetDesc" class="custom-picker-desc">Colore predominante dello sfondo e delle superfici dell'app.</span>
+
+                <!-- Riquadro sfumatura saturazione/luminosità -->
+                <div id="svColorArea" class="sv-color-area">
+                    <div id="svPickerThumb" class="sv-picker-thumb"></div>
+                </div>
+
+                <!-- Barra arcobaleno tonalità -->
+                <div id="hueSliderTrack" class="hue-slider-track">
+                    <div id="hueSliderThumb" class="hue-slider-thumb"></div>
+                </div>
+
+                <!-- Anteprima cerchio + codice esadecimale come nella foto -->
+                <div class="picker-hex-row">
+                    <span id="pickerPreviewCircle" class="picker-preview-circle"></span>
+                    <div id="pickerHexCode" class="picker-hex-box">#F4A8C4</div>
+                </div>
+            </div>
+
+            <!-- Scelta Bianco o Nero per le scritte -->
+            <div class="color-field-box">
+                <span class="color-field-title">Colore scrittura (Bianco o Nero)</span>
+                <div class="bw-toggle-group">
+                    <button type="button" id="textColorWhiteBtn" class="bw-choice-btn" data-ink="white">Bianco</button>
+                    <button type="button" id="textColorBlackBtn" class="bw-choice-btn" data-ink="black">Nero</button>
+                </div>
+            </div>
+
+            <button type="button" id="doneAppColorBtn" class="vignette-done-btn">Fatto</button>
+        </div>
+    </div>
+
+    <!-- Menù in basso Liquid Glass -->
+    <div class="liquid-dock-container">
+        <nav class="liquid-dock-bar" role="tablist" aria-label="Menù principale">
+            <div id="liquidPill" class="liquid-pill-indicator" style="transform: translateX(0%);"></div>
+
+            <!-- 1. Casa -->
+            <button type="button" class="dock-item-btn is-active" data-tab="0" role="tab" aria-selected="true" aria-label="Home">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M11.47 3.84a.75.75 0 0 1 1.06 0l8.69 8.69a.75.75 0 1 0 1.06-1.06l-8.689-8.69a2.25 2.25 0 0 0-3.182 0l-8.69 8.69a.75.75 0 0 0 1.061 1.06l8.69-8.69Z"/>
+                    <path d="m12 5.432 8.159 8.159c.03.03.06.058.091.086v6.198c0 1.035-.84 1.875-1.875 1.875H15a.75.75 0 0 1-.75-.75v-4.5a.75.75 0 0 0-.75-.75h-3a.75.75 0 0 0-.75.75V21a.75.75 0 0 1-.75.75H5.625a1.875 1.875 0 0 1-1.875-1.875v-6.198a2.29 2.29 0 0 0 .091-.086L12 5.432Z"/>
+                </svg>
+            </button>
+
+            <!-- 2. Carte sovrapposte -->
+            <button type="button" class="dock-item-btn" data-tab="1" role="tab" aria-selected="false" aria-label="Carte">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M5.2 4.35a2.1 2.1 0 0 1 2.52-1.57l7.35 1.56c.96.2 1.63 1.04 1.66 2.01H11.4A3.1 3.1 0 0 0 8.3 9.45v7.62l-2.67-.57a2.1 2.1 0 0 1-1.57-2.52L5.2 4.35Z" opacity="0.72"/>
+                    <rect x="9.6" y="7.6" width="9.8" height="12.8" rx="2.3" fill="currentColor"/>
+                </svg>
+            </button>
+
+            <!-- 3. Cuore (attivo all'avvio) -->
+            <button type="button" class="dock-item-btn" data-tab="2" role="tab" aria-selected="false" aria-label="Cuore">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M11.645 20.91l-.007-.003-.022-.012a15.247 15.247 0 0 1-.383-.218 25.18 25.18 0 0 1-4.244-3.17C4.688 15.36 2.25 12.174 2.25 8.25 2.25 5.322 4.714 3 7.688 3A5.5 5.5 0 0 1 12 5.052 5.5 5.5 0 0 1 16.313 3c2.973 0 5.437 2.322 5.437 5.25 0 3.925-2.438 7.111-4.739 9.256a25.175 25.175 0 0 1-4.244 3.17 15.247 15.247 0 0 1-.383.219l-.022.012-.007.004-.003.001a.752.752 0 0 1-.704 0l-.003-.001Z"/>
+                </svg>
+            </button>
+
+            <!-- 4. Controller Giochi -->
+            <button type="button" class="dock-item-btn" data-tab="3" role="tab" aria-selected="false" aria-label="Giochi">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path fill-rule="evenodd" clip-rule="evenodd" d="M6.8 6.5h10.4c2.45 0 4.35 1.92 4.65 4.35l.55 4.55c.26 2.16-1.42 4.1-3.6 4.1-1.36 0-2.62-.75-3.27-1.95l-.85-1.55H9.32l-.85 1.55A3.73 3.73 0 0 1 5.2 19.5c-2.18 0-3.86-1.94-3.6-4.1l.55-4.55C2.45 8.42 4.35 6.5 6.8 6.5Zm1.45 3.1a.75.75 0 0 0-1.5 0v1.15H5.6a.75.75 0 0 0 0 1.5h1.15v1.15a.75.75 0 0 0 1.5 0v-1.15H9.4a.75.75 0 0 0 0-1.5H8.25V9.6Zm7.75.15a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8Zm-1.5 1.5a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8Zm3 0a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8Zm-1.5 1.5a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8Z"/>
+                </svg>
+            </button>
+        </nav>
+    </div>
+
+    <script src="./js/app-part-1.js"></script>
+</body>
+</html>
