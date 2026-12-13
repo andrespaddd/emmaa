@@ -289,7 +289,17 @@
                 <!-- =========================================================
                      VISTA ANSWERED: Suddivisa automaticamente in 3 gruppi
                      ========================================================= -->
-                <div id="panelAnswered" class="view-panel">
+                <div class="block-divider" aria-hidden="true"></div>
+<section class="all-mode-block" aria-labelledby="headingFlags">
+<div class="block-section-header"><h2 id="headingFlags" class="block-section-title">Red flag o Green flag?</h2><span class="block-section-tag">4 · Istinto e sincerità</span></div>
+<button type="button" id="drawFlagsBanner" class="draw-banner-card"><span class="draw-banner-text">Scopri una situazione e decidete: red flag, green flag o neutrale?</span><span class="draw-banner-qmark">🚩</span></button>
+<div id="flagsVignetteWrap" class="question-vignette-wrap" aria-live="polite"><article class="question-vignette liquid-glass-surface">
+<div class="vignette-top-row"><span class="vignette-tag">Red / Green flag</span><span id="flagsCardCount" class="vignette-hint">#1</span></div><p id="flagsQuestionText" class="vignette-question-text"></p>
+<div class="flags-options-grid"><button type="button" id="flagRedBtn" data-flag-choice="red" class="flags-choice-btn flag-red">🚩 Red flag</button><button type="button" id="flagGreenBtn" data-flag-choice="green" class="flags-choice-btn flag-green">💚 Green flag</button><button type="button" id="flagNeutralBtn" data-flag-choice="neutral" class="flags-choice-btn flag-neutral">Neutrale</button></div>
+<div id="flagsVerdictBanner" class="tf-verdict-banner"></div><div class="vignette-footer-note"><span>Non c'è una risposta giusta: spiegatevi il perché.</span><button type="button" id="flagsFavBtn" class="fav-star-btn" aria-label="Aggiungi ai preferiti"><span>☆ Preferita</span></button></div>
+</article></div></section><div class="bottom-safe-spacer" aria-hidden="true"></div>
+</div>
+<div id="panelAnswered" class="view-panel">
                     <div id="answeredToolbar" class="answered-toolbar" style="display:none;">
                         <div class="answered-filter-pills">
                             <button type="button" id="filterAllSavedBtn" class="mood-chip is-active">Tutte</button>
