@@ -653,6 +653,31 @@ const STORAGE_KEYS = {
             renderAnsweredList();
         }
 
+        function renderPartySummary(summary) {
+            const total = Number(summary && summary.totalCards) || 0;
+            partySummaryStats.textContent = total === 1 ? 'Avete completato 1 carta insieme.' : `Avete completato ${total} carte insieme.`;
+            partySummaryLastCard.innerHTML = '';
+            if (summary && summary.lastCard) {
+                const question = document.createElement('p');
+                question.className = 'party-summary-question';
+                question.textContent = summary.lastCard.question || 'Ultima carta';
+                const answers = document.createElement('div');
+                answers.className = 'party-summary-answers';
+                [['Andrea', summary.lastCard.answers && summary.lastCard.answers.andrea], ['Emma', summary.lastCard.answers && summary.lastCard.answers.emma]].forEach(([name, value]) => {
+                    const box = document.createElement('div');
+                    box.className = 'party-summary-answer';
+                    const label = document.createElement('strong');
+                    label.textContent = name;
+                    const answer = document.createElement('span');
+                    answer.textContent = value || 'Non ha risposto';
+                    box.append(label, answer);
+                    answers.appendChild(box);
+                });
+                partySummaryLastCard.append(question, answers);
+            }
+            partySummaryBackdrop.classList.add('is-open');
+        }
+
         function renderPartyUI() {
             const me = getCurrentPlayerKey();
             const partner = me === 'andrea' ? 'emma' : 'andrea';
