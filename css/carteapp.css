@@ -1678,7 +1678,9 @@
 
 
 /* Ricerca intelligente in Answered */
+.answered-toolbar { flex-wrap: wrap; }
 .answered-search-wrap {
+    flex: 0 0 100%;
     display: flex;
     align-items: center;
     gap: 0.5rem;
