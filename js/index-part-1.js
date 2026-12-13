@@ -2927,6 +2927,255 @@
             refreshAlbumStatusBadge();
         }
 
+
+        // ============================================================================
+        // PRIMO PACCO: SEZIONI PERSONALIZZABILI CON FOTO, TITOLO E DESCRIZIONE
+        // ============================================================================
+        function initStorySections() {
+            const panel = document.getElementById('giftPanelTop');
+            const content = document.getElementById('storySectionsContent');
+            const menuBtn = document.getElementById('storySectionsMenuBtn');
+            const menu = document.getElementById('storySectionsMenu');
+            const menuClose = document.getElementById('storySectionsMenuClose');
+            const menuList = document.getElementById('storySectionsList');
+            const countLabel = document.getElementById('storySectionsCount');
+            const addBtn = document.getElementById('addStorySectionBtn');
+            if (!panel || !content || !menuBtn || !menu || !menuList || !addBtn) return;
+
+            const STORAGE_KEY = 'loveGiftStorySections_v1';
+            const CLOUD_DOC = 'storySections';
+            let sections = [];
+            let saveTimer = null;
+            let isApplyingRemote = false;
+            let unsubscribe = null;
+
+            const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[ch]));
+
+            function openMenu() {
+                menu.classList.remove('hidden');
+                menuBtn.setAttribute('aria-expanded', 'true');
+            }
+            function closeMenu() {
+                menu.classList.add('hidden');
+                menuBtn.setAttribute('aria-expanded', 'false');
+            }
+
+            function renderMenu() {
+                const total = sections.length;
+                countLabel.textContent = total + (total === 1 ? ' sezione' : ' sezioni');
+                if (!total) {
+                    menuList.innerHTML = '<p class="story-menu-empty">Non hai ancora creato sezioni.</p>';
+                    return;
+                }
+                menuList.innerHTML = sections.map((section, index) => {
+                    const title = (section.title || '').trim() || 'Sezione ' + (index + 1);
+                    return `<div class="story-menu-item">
+                        <span class="story-menu-item-title"><span class="story-menu-number">${index + 1}</span>${escapeHtml(title)}</span>
+                        <button type="button" class="story-remove-btn" data-remove-story="${index}" aria-label="Elimina sezione ${index + 1}" title="Elimina questa sezione">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </div>`;
+                }).join('');
+            }
+
+            function renderSections() {
+                if (!sections.length) {
+                    content.innerHTML = '<div class="story-empty-state"><div class="story-empty-icon"><i class="fa-regular fa-images"></i></div><h2>La vostra storia</h2><p>Apri il piccolo menu in alto a sinistra per aggiungere la prima sezione.</p></div>';
+                    renderMenu();
+                    return;
+                }
+
+                content.innerHTML = sections.map((section, index) => {
+                    const imageSide = index % 2 === 0 ? 'left' : 'right';
+                    const imageMarkup = section.image
+                        ? `<img src="${section.image}" alt="Foto della sezione ${index + 1}" class="story-section-photo">`
+                        : `<div class="story-photo-placeholder"><i class="fa-regular fa-image"></i><span>Aggiungi una foto</span></div>`;
+                    return `<article class="story-section-card ${imageSide === 'right' ? 'story-section-reverse' : ''}" data-story-section="${index}">
+                        <div class="story-photo-wrap">
+                            ${imageMarkup}
+                            <button type="button" class="story-photo-edit" data-story-upload="${index}">
+                                <i class="fa-solid fa-camera"></i><span>${section.image ? 'Cambia foto' : 'Scegli foto'}</span>
+                            </button>
+                            <input type="file" accept="image/*" class="hidden" data-story-file="${index}">
+                        </div>
+                        <div class="story-section-copy">
+                            <span class="story-section-number">RICORDO ${String(index + 1).padStart(2, '0')}</span>
+                            <input type="text" class="story-title-input" data-story-title="${index}" maxlength="90"
+                                placeholder="Scrivi un titolo..." aria-label="Titolo sezione ${index + 1}" value="${escapeHtml(section.title || '')}">
+                            <textarea class="story-description-input" data-story-description="${index}" maxlength="1200"
+                                placeholder="Racconta questo ricordo..." aria-label="Descrizione sezione ${index + 1}">${escapeHtml(section.description || '')}</textarea>
+                        </div>
+                    </article>`;
+                }).join('');
+                renderMenu();
+            }
+
+            function persistLocal() {
+                const snapshot = JSON.parse(JSON.stringify(sections));
+                idbSet(STORAGE_KEY, snapshot);
+                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot)); } catch (e) {}
+            }
+
+            async function saveSections() {
+                persistLocal();
+                if (!firebaseCloudReady || !firestoreDb || isApplyingRemote) return;
+                try {
+                    await firestoreDb.collection('loveGiftShared').doc(CLOUD_DOC).set({
+                        sections: JSON.parse(JSON.stringify(sections)),
+                        updatedAt: Date.now()
+                    });
+                } catch (error) {
+                    console.warn('Salvataggio sezioni nel cloud non riuscito:', error);
+                }
+            }
+
+            function scheduleSave() {
+                persistLocal();
+                clearTimeout(saveTimer);
+                saveTimer = setTimeout(saveSections, 650);
+            }
+
+            async function compressStoryImage(file) {
+                if (!file || !file.type.startsWith('image/')) throw new Error('Seleziona un file immagine.');
+                const sourceUrl = await new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(reader.result);
+                    reader.onerror = () => reject(new Error('Impossibile leggere la foto.'));
+                    reader.readAsDataURL(file);
+                });
+                const img = await new Promise((resolve, reject) => {
+                    const image = new Image();
+                    image.onload = () => resolve(image);
+                    image.onerror = () => reject(new Error('Immagine non valida.'));
+                    image.src = sourceUrl;
+                });
+                const maxSide = 760;
+                const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+                canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+                canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                let quality = 0.72;
+                let dataUrl = canvas.toDataURL('image/jpeg', quality);
+                while (dataUrl.length > 230000 && quality > 0.42) {
+                    quality -= 0.08;
+                    dataUrl = canvas.toDataURL('image/jpeg', quality);
+                }
+                return dataUrl;
+            }
+
+            menuBtn.addEventListener('click', (event) => {
+                event.stopPropagation();
+                if (menu.classList.contains('hidden')) openMenu();
+                else closeMenu();
+            });
+            if (menuClose) menuClose.addEventListener('click', closeMenu);
+            document.addEventListener('click', (event) => {
+                if (!menu.contains(event.target) && !menuBtn.contains(event.target)) closeMenu();
+            });
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape') closeMenu();
+            });
+
+            addBtn.addEventListener('click', () => {
+                sections.push({ id: 'story-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7), image: '', title: '', description: '' });
+                renderSections();
+                closeMenu();
+                scheduleSave();
+                const lastCard = content.lastElementChild;
+                if (lastCard) lastCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            });
+
+            menuList.addEventListener('click', (event) => {
+                const removeBtn = event.target.closest('[data-remove-story]');
+                if (!removeBtn) return;
+                const index = Number(removeBtn.dataset.removeStory);
+                if (!Number.isInteger(index) || index < 0 || index >= sections.length) return;
+                sections.splice(index, 1);
+                renderSections();
+                scheduleSave();
+            });
+
+            content.addEventListener('input', (event) => {
+                const titleInput = event.target.closest('[data-story-title]');
+                const descriptionInput = event.target.closest('[data-story-description]');
+                const field = titleInput || descriptionInput;
+                if (!field) return;
+                const index = Number(field.dataset.storyTitle ?? field.dataset.storyDescription);
+                if (!sections[index]) return;
+                if (titleInput) sections[index].title = titleInput.value;
+                else sections[index].description = descriptionInput.value;
+                renderMenu();
+                scheduleSave();
+            });
+
+            content.addEventListener('click', (event) => {
+                const uploadBtn = event.target.closest('[data-story-upload]');
+                if (!uploadBtn) return;
+                const input = content.querySelector('[data-story-file="' + uploadBtn.dataset.storyUpload + '"]');
+                if (input) input.click();
+            });
+
+            content.addEventListener('change', async (event) => {
+                const input = event.target.closest('[data-story-file]');
+                if (!input || !input.files || !input.files[0]) return;
+                const index = Number(input.dataset.storyFile);
+                try {
+                    const imageData = await compressStoryImage(input.files[0]);
+                    if (!sections[index]) return;
+                    sections[index].image = imageData;
+                    renderSections();
+                    scheduleSave();
+                    if (typeof showToast === 'function') showToast('Foto aggiunta!');
+                } catch (error) {
+                    console.warn(error);
+                    if (typeof showToast === 'function') showToast(error.message || 'Errore nel caricamento della foto.');
+                }
+            });
+
+            async function loadSections() {
+                let localData = null;
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (raw) localData = JSON.parse(raw);
+                } catch (e) {}
+                if (!Array.isArray(localData)) localData = await idbGet(STORAGE_KEY);
+                if (Array.isArray(localData)) sections = localData.filter(item => item && typeof item === 'object');
+
+                if (firebaseCloudReady && firestoreDb) {
+                    try {
+                        const ref = firestoreDb.collection('loveGiftShared').doc(CLOUD_DOC);
+                        const snapshot = await ref.get();
+                        if (snapshot.exists && Array.isArray(snapshot.data().sections)) {
+                            sections = snapshot.data().sections;
+                            persistLocal();
+                        } else if (sections.length) {
+                            await saveSections();
+                        }
+                        if (unsubscribe) unsubscribe();
+                        unsubscribe = ref.onSnapshot((snap) => {
+                            if (!snap.exists || !Array.isArray(snap.data().sections)) return;
+                            const remote = snap.data().sections;
+                            if (JSON.stringify(remote) === JSON.stringify(sections)) return;
+                            isApplyingRemote = true;
+                            sections = remote;
+                            persistLocal();
+                            renderSections();
+                            isApplyingRemote = false;
+                        }, (error) => console.warn('Sincronizzazione sezioni non riuscita:', error));
+                    } catch (error) {
+                        console.warn('Lettura sezioni dal cloud non riuscita:', error);
+                    }
+                }
+                renderSections();
+            }
+
+            renderSections();
+            loadSections();
+        }
+
         // Inizializzazione dopo il controllo della sessione: nessuna lettura
         // Firestore parte prima che il profilo autenticato sia stato verificato.
         window.LoveAuth.ensurePageAccess().then((allowed) => {
@@ -2937,6 +3186,7 @@
             syncSpatialPanelGeometry(false);
             loadLetterFromGitHubOrStorage();
             initAlbumData();
+            initStorySections();
         });
     
         // =====================================================================
