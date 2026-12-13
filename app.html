@@ -24,7 +24,7 @@
 #emmaDock .pill{position:absolute;z-index:1;left:5px;top:5px;width:calc((100% - 10px)/4);height:54px;border-radius:18px;background:rgba(224,150,174,.22);transition:transform .3s cubic-bezier(.22,1,.36,1);pointer-events:none}
 @media(prefers-reduced-motion:reduce){.emma-frame,.liquid-pill-indicator{transition:none}}
 
-:root{--primary-color:#F4A8C4;--secondary-color:#E56B9A;--ink-color:#49333D;--ink-soft:#9B7B87}
+:root{--primary-color:#F4A8C4;--secondary-color:#E56B9A;--ink-color:#49333D;--ink-soft:#9B7B87;--dock-active-color:var(--secondary-color);--dock-pill-color:color-mix(in srgb,var(--primary-color) 24%,#FFFFFF);--dock-border-color:color-mix(in srgb,var(--secondary-color) 24%,#FFFFFF)}
 #emmaDock.liquid-dock-container{
  display:none;position:fixed;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom,0px));
  z-index:10000;justify-content:center;padding:0 18px;pointer-events:none
@@ -32,23 +32,23 @@
 #emmaDock .liquid-dock-bar{
  pointer-events:auto;position:relative;width:100%;max-width:380px;height:68px;padding:6px;
  border-radius:22px;display:grid;grid-template-columns:repeat(4,1fr);align-items:center;
- background:rgba(255,255,255,.94);border:1px solid rgba(220,180,193,.38);
+ background:color-mix(in srgb,var(--primary-color) 9%,#FFFFFF);border:1px solid var(--dock-border-color);
  box-shadow:0 7px 24px rgba(89,52,66,.11),0 1px 3px rgba(89,52,66,.05)
 }
 #emmaDock .liquid-pill-indicator{
  position:absolute;top:6px;left:6px;width:calc((100% - 12px)/4);height:54px;
- border-radius:16px;z-index:1;pointer-events:none;background:#FCEAF0;
+ border-radius:16px;z-index:1;pointer-events:none;background:var(--dock-pill-color);
  transition:transform 1.8s cubic-bezier(.22,1,.36,1);will-change:transform
 }
 #emmaDock .dock-item-btn{
  position:relative;z-index:2;width:100%;height:54px;padding:0;border:0;border-radius:16px;
  background:transparent!important;cursor:pointer;display:flex;align-items:center;justify-content:center;
- color:#A58B95;outline:none!important;box-shadow:none!important;
+ color:color-mix(in srgb,var(--secondary-color) 38%,#8D7B83);outline:none!important;box-shadow:none!important;
  -webkit-tap-highlight-color:transparent;appearance:none;-webkit-appearance:none;
  transition:color .25s ease
 }
 #emmaDock .dock-item-btn svg{width:25px;height:25px;display:block;transform:none!important;filter:none!important}
-#emmaDock .dock-item-btn.is-active{color:#C65F83}
+#emmaDock .dock-item-btn.is-active{color:var(--dock-active-color)}
 #emmaDock .dock-item-btn:focus,#emmaDock .dock-item-btn:focus-visible,
 #emmaDock .dock-item-btn:active{outline:none!important;box-shadow:none!important;background:transparent!important}
 @media(prefers-reduced-motion:reduce){.emma-frame,#emmaDock .liquid-pill-indicator{transition:none!important}}
@@ -126,6 +126,20 @@
    for(const frame of frames.values()) confirmFrameReady(frame);
    if([...frames.values()].every(frame=>frame.dataset.ready==='1')) clearInterval(readyPoll);
  },250);
+ function applyDockTheme(){
+   try{
+     const primary=localStorage.getItem('loveApp_primaryColor_v1')||'#F4A8C4';
+     const secondary=localStorage.getItem('loveApp_secondaryColor_v1')||'#E56B9A';
+     const rootStyle=document.documentElement.style;
+     rootStyle.setProperty('--primary-color',primary);
+     rootStyle.setProperty('--secondary-color',secondary);
+     rootStyle.setProperty('--dock-active-color',secondary);
+     rootStyle.setProperty('--dock-pill-color', 'color-mix(in srgb,'+primary+' 28%,#FFFFFF)');
+     rootStyle.setProperty('--dock-border-color','color-mix(in srgb,'+secondary+' 28%,#FFFFFF)');
+   }catch(error){console.warn('Tema menù Emma:',error);}
+ }
+ applyDockTheme();
+ window.setInterval(applyDockTheme,350);
  function syncDock(index){buttons.forEach((b,i)=>{b.classList.toggle('is-active',i===index);b.setAttribute('aria-selected',String(i===index));});pill.style.transform='translateX('+index*100+'%)';}
  function getFrame(index){
    let frame=frames.get(index);
