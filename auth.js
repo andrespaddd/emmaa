@@ -110,7 +110,7 @@
     localStorage.removeItem(ROLE_KEY);
     localStorage.removeItem(dbKey);
     try { await auth.signOut(); } catch (_) {}
-    if (location.pathname.endsWith("/app.html") || location.pathname === "/") {
+    if ((location.pathname.endsWith("/app.html") || location.pathname.endsWith("/home.html")) || location.pathname === "/") {
       location.reload();
     } else {
       location.replace("./app.html");
@@ -210,7 +210,7 @@
   }
 
   async function guardPage() {
-    if (location.pathname.endsWith("/app.html")) return true;
+    if ((location.pathname.endsWith("/app.html") || location.pathname.endsWith("/home.html"))) return true;
     try {
       const ok = await validateCurrentSession();
       if (!ok) {
@@ -228,7 +228,7 @@
 
   let pageAccessPromise = null;
   function ensurePageAccess() {
-    if (location.pathname.endsWith("/app.html")) return Promise.resolve(true);
+    if ((location.pathname.endsWith("/app.html") || location.pathname.endsWith("/home.html"))) return Promise.resolve(true);
     if (!pageAccessPromise) pageAccessPromise = guardPage();
     return pageAccessPromise;
   }
@@ -238,7 +238,7 @@
     // Non cancellare il lock su pagehide: la navigazione tra pagine della PWA
     // deve mantenere la sessione. Il lease scade automaticamente in caso di crash.
   });
-  if (!location.pathname.endsWith("/app.html")) {
+  if (!(location.pathname.endsWith("/app.html") || location.pathname.endsWith("/home.html"))) {
     document.documentElement.style.visibility = "hidden";
     if (document.readyState === "loading") {
       document.addEventListener("DOMContentLoaded", ensurePageAccess, { once: true });
