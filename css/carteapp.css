@@ -1734,3 +1734,26 @@
     .answered-toolbar { flex-wrap: wrap; }
     .answered-search-wrap { order: -1; }
 }
+
+
+/* Party summary: complete question-by-question comparison */
+.party-summary-entry {
+    padding: 0.9rem;
+    margin: 0.7rem 0;
+    border-radius: 18px;
+    background: rgba(255,255,255,0.48);
+    border: 1px solid rgba(255,255,255,0.78);
+}
+.party-summary-entry .party-summary-question { margin: 0 0 0.7rem; }
+.party-summary-difference {
+    display: inline-flex;
+    margin-top: 0.65rem;
+    padding: 0.28rem 0.62rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    background: color-mix(in srgb, var(--secondary-color) 18%, white);
+    color: var(--ink-color);
+}
+#partySummaryAllCards { max-height: min(52vh, 520px); overflow-y: auto; padding-right: 0.15rem; }
+#partyVignetteDismissBtn { min-width: 2rem; justify-content: center; font-size: 1rem; padding-inline: 0.55rem; }
