@@ -240,12 +240,35 @@ const STORAGE_KEYS = {
             'Hai mai sorriso guardando lo schermo del telefono appena hai visto il mio nome?'
         ];
 
+        const FLAG_QUESTION_TEMPLATES = [
+'La persona con cui stai frequentando mantiene un rapporto molto stretto con un ex: come la valuti?',
+'Ti presenta spontaneamente ai suoi amici più importanti dopo poco tempo: che segnale è?',
+'Durante una discussione preferisce prendersi una pausa e parlarne quando siete più tranquilli: come la interpreti?',
+'Controlla spesso il tuo telefono o ti chiede di mostrargli le chat: che segnale ti dà?',
+'Ricorda piccoli dettagli che gli racconti e li riprende giorni dopo: come la consideri?',
+'Anche quando è arrabbiato/a evita insulti e cerca di ascoltare il tuo punto di vista: che ne pensi?',
+'Vuole sapere sempre dove sei e con chi, anche quando non rispondi subito: come la valuti?',
+'Ti incoraggia a coltivare amicizie, passioni e momenti tutti tuoi: che segnale è?',
+'Fa battute su di te davanti agli altri anche dopo che gli hai detto che ti danno fastidio: come la interpreti?',
+'Ammette di aver sbagliato e si scusa senza cercare scuse: che valore dai a questo comportamento?',
+'Cambia atteggiamento quando siete soli rispetto a quando siete in compagnia: come la leggi?',
+'Parla apertamente dei propri limiti e di ciò che si aspetta dalla relazione: che segnale ti sembra?',
+'Si aspetta che tu sia sempre disponibile e si offende se hai altri impegni: come la valuti?',
+'Rispetta un tuo no senza insistere e senza farti sentire in colpa: che segnale è?',
+'Pubblica spesso contenuti della vostra relazione, ma nella vita privata è poco presente: come la interpreti?',
+'Quando qualcosa lo/la infastidisce te lo dice con calma invece di sparire: come la valuti?',
+'Fa complimenti agli altri per provocare gelosia: come consideri questo comportamento?',
+'È felice dei tuoi successi anche quando non lo/la riguardano direttamente: che segnale è?',
+'Vuole decidere da solo/a come dovreste gestire il tempo libero di coppia: come la valuti?',
+'Ti chiede scusa, ma poi ripete più volte lo stesso comportamento: come la interpreti?'
+];
         let activeTab = 1;
         let pillStretchTimeout = null;
         let selectedMood = 'tutte';
         let currentDisplayedCardId = null;
         let currentMltCardId = null;
         let currentTfCardId = null;
+        let currentFlagsCardId = null;
         let savedFilterMode = 'all';
 
         let clearConfirmArmed = false;
@@ -450,6 +473,7 @@ const STORAGE_KEYS = {
         const tfBtnNo = document.getElementById('tfBtnNo');
         const tfVerdictBanner = document.getElementById('tfVerdictBanner');
         const tfFavBtn = document.getElementById('tfFavBtn');
+        const drawFlagsBanner=document.getElementById('drawFlagsBanner'), flagsVignetteWrap=document.getElementById('flagsVignetteWrap'), flagsCardCount=document.getElementById('flagsCardCount'), flagsQuestionText=document.getElementById('flagsQuestionText'), flagRedBtn=document.getElementById('flagRedBtn'), flagGreenBtn=document.getElementById('flagGreenBtn'), flagNeutralBtn=document.getElementById('flagNeutralBtn'), flagsVerdictBanner=document.getElementById('flagsVerdictBanner'), flagsFavBtn=document.getElementById('flagsFavBtn');
 
         // Elementi Answered
         const answeredToolbar = document.getElementById('answeredToolbar');
@@ -801,6 +825,7 @@ const STORAGE_KEYS = {
             syncFavBtnElement(currentFavBtn, currentDisplayedCardId);
             syncFavBtnElement(mltFavBtn, currentMltCardId);
             syncFavBtnElement(tfFavBtn, currentTfCardId);
+            syncFavBtnElement(flagsFavBtn, currentFlagsCardId);
         }
 
         function toggleFavoriteById(id) {
@@ -1128,7 +1153,21 @@ const STORAGE_KEYS = {
         }
 
         // =========================================================
-        // MODALE CON NOTA PERSONALE E RENDER ANSWERED DIVISO IN 3 GRUPPI
+        function drawNewFlagsCard(){
+            softVibrate(18);const saved=getSavedCards(),old=saved.filter(c=>c.gameType==='flags'),used=new Set(old.map(c=>c.q));
+            const avail=FLAG_QUESTION_TEMPLATES.filter(q=>!used.has(q));let q=avail.length?avail[Math.floor(Math.random()*avail.length)]:FLAG_QUESTION_TEMPLATES[Math.floor(Math.random()*FLAG_QUESTION_TEMPLATES.length)]+' (nuovo punto di vista)';
+            const entry={id:'flag_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),gameType:'flags',cat:'Red flag / Green flag',q,outcome:'',note:'',fav:false,createdAt:Date.now()};
+            currentFlagsCardId=entry.id;[flagRedBtn,flagGreenBtn,flagNeutralBtn].forEach(b=>b.classList.remove('is-selected'));flagsVerdictBanner.classList.remove('is-visible');flagsVerdictBanner.textContent='';
+            flagsVignetteWrap.classList.remove('is-open');void flagsVignetteWrap.offsetWidth;flagsCardCount.textContent='#'+(old.length+1);flagsQuestionText.textContent=q;flagsVignetteWrap.classList.add('is-open');
+            saveCardsList([entry,...saved]);syncAllCurrentFavButtons();renderAnsweredList();
+        }
+        function answerFlags(choice){
+            if(!currentFlagsCardId)return;softVibrate(16);const labels={red:'🚩 Red flag',green:'💚 Green flag',neutral:'Neutrale'},label=labels[choice];if(!label)return;
+            [flagRedBtn,flagGreenBtn,flagNeutralBtn].forEach(b=>b.classList.toggle('is-selected',b.dataset.flagChoice===choice));
+            flagsVerdictBanner.textContent=label+' — confrontatevi sul motivo della vostra scelta.';flagsVerdictBanner.classList.add('is-visible');updateCardOutcomeById(currentFlagsCardId,label);
+        }
+
+        // MODALE CON NOTA PERSONALE E RENDER ANSWERED DIVISO IN 4 GRUPPI
         // =========================================================
         function updateReviewModalFavUI(isFav) {
             reviewModalFavBtn.classList.toggle('is-fav', isFav);
@@ -1313,7 +1352,7 @@ const STORAGE_KEYS = {
                 emptyBox.className = 'answered-empty liquid-glass-surface';
                 emptyBox.innerHTML = `
                     <p class="answered-empty-title">Nessuna carta ancora salvata</p>
-                    <p class="answered-empty-sub">Torna su <strong>All</strong> e pesca da Domande, Chi tra noi due? o Sì o No? per vederle raccolte qui.</p>
+                    <p class="answered-empty-sub">Torna su <strong>All</strong> e pesca una carta da una delle sezioni per vederla raccolta qui.</p>
                 `;
                 answeredGroupsContainer.appendChild(emptyBox);
                 return;
@@ -1333,7 +1372,8 @@ const STORAGE_KEYS = {
             const groups = [
                 { key: 'domande', title: '1 · Domande' },
                 { key: 'chitranoi', title: '2 · Chi tra noi due?' },
-                { key: 'verofalso', title: '3 · Sì o No?' }
+                { key: 'verofalso', title: '3 · Sì o No?' },
+                { key: 'flags', title: '4 · Red flag / Green flag' }
             ];
 
             groups.forEach((group) => {
@@ -1500,6 +1540,9 @@ const STORAGE_KEYS = {
 
         tfBtnSi.addEventListener('click', () => answerYesNo('si'));
         tfBtnNo.addEventListener('click', () => answerYesNo('no'));
+        drawFlagsBanner.addEventListener('click',drawNewFlagsCard);
+        flagRedBtn.addEventListener('click',()=>answerFlags('red'));flagGreenBtn.addEventListener('click',()=>answerFlags('green'));flagNeutralBtn.addEventListener('click',()=>answerFlags('neutral'));
+        flagsFavBtn.addEventListener('click',()=>{if(currentFlagsCardId)toggleFavoriteById(currentFlagsCardId);});
 
         filterAllSavedBtn.addEventListener('click', () => {
             softVibrate(10);
