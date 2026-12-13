@@ -625,7 +625,7 @@ const STORAGE_KEYS = {
             setPickerTarget('primary');
         }
 
-        openAppColorBtn.addEventListener('click', (e) => {
+        if (openAppColorBtn) openAppColorBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             appColorVignette.classList.add('is-open');
             requestAnimationFrame(() => {
