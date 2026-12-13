@@ -3860,3 +3860,9 @@
 .profile-ink-options button{flex:1;border:1px solid color-mix(in srgb,var(--secondary-color) 25%,white);border-radius:13px;padding:11px 8px;background:rgba(255,255,255,.72);font-size:.78rem;font-weight:800;color:#29232a;cursor:pointer}
 .profile-ink-options button[data-profile-ink="white"]{background:#39333b;color:#fff}
 .profile-ink-options button.is-selected{outline:2px solid var(--secondary-color);outline-offset:2px}
+
+/* Applicazione effettiva delle preferenze estetiche del Profilo */
+body{font-size:calc(16px * var(--profile-font-scale,1))}
+.profile-drawer-panel{background-color:var(--profile-panel-bg,transparent)}
+.profile-drawer-panel .profile-setting-action,.profile-drawer-panel .profile-settings-group{border-radius:var(--profile-button-radius,19px)}
+body.profile-reduce-motion *,body.profile-reduce-motion *::before,body.profile-reduce-motion *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
