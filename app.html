@@ -45,26 +45,34 @@
  const refreshAuthDock=()=>{dock.style.display=localStorage.getItem('loveApp_authenticatedRole_v2')?'block':'none';};
  refreshAuthDock();window.addEventListener('storage',refreshAuthDock);
  const buttons=[...document.querySelectorAll('#emmaDock button[data-tab]')];
- const frames=new Map([[0,root.querySelector('iframe')]]);
+ const firstFrame=root.querySelector('iframe');
+ firstFrame.dataset.ready=firstFrame.contentDocument&&firstFrame.contentDocument.readyState==='complete'?'1':'0';
+ firstFrame.addEventListener('load',()=>{firstFrame.dataset.ready='1';},{once:true});
+ const frames=new Map([[0,firstFrame]]);
  let active=0, busy=false;
  function syncDock(index){buttons.forEach((b,i)=>b.setAttribute('aria-current',String(i===index)));pill.style.transform='translateX('+index*100+'%)';}
  function getFrame(index){
    let frame=frames.get(index);
-   if(!frame){frame=document.createElement('iframe');frame.className='emma-frame';frame.title=['Home','Carte','Cuore','Giochi'][index];frame.dataset.page=String(index);frame.src='./'+pages[index];root.appendChild(frame);frames.set(index,frame);}
+   if(!frame){frame=document.createElement('iframe');frame.className='emma-frame';frame.title=['Home','Carte','Cuore','Giochi'][index];frame.dataset.page=String(index);frame.dataset.ready='0';frame.addEventListener('load',()=>{frame.dataset.ready='1';},{once:true});frame.src='./'+pages[index];root.appendChild(frame);frames.set(index,frame);}
    return frame;
  }
  function navigate(index,direction,historyPush=true){
    index=Number(index);if(!Number.isInteger(index)||index<0||index>3||index===active||busy)return;
    const old=frames.get(active),next=getFrame(index);busy=true;
-   next.classList.remove('active','leave-left','leave-right','enter-left','enter-right');
-   next.classList.add(direction==='forward'?'enter-right':'enter-left');
-   next.style.visibility='visible';
-   requestAnimationFrame(()=>requestAnimationFrame(()=>{
-     old.classList.remove('active');old.classList.add(direction==='forward'?'leave-left':'leave-right');
-     next.classList.remove('enter-right','enter-left');next.classList.add('active');
-   }));
-   window.setTimeout(()=>{old.classList.remove('leave-left','leave-right');old.style.visibility='hidden';active=index;busy=false;syncDock(index);},340);
-   if(historyPush)history.pushState({emmaPage:index},'', '#'+['home','carte','cuore','giochi'][index]);
+   const startTransition=()=>{
+     next.classList.remove('active','leave-left','leave-right','enter-left','enter-right');
+     next.classList.add(direction==='forward'?'enter-right':'enter-left');
+     next.style.visibility='visible';
+     requestAnimationFrame(()=>requestAnimationFrame(()=>{
+       old.classList.remove('active');old.classList.add(direction==='forward'?'leave-left':'leave-right');
+       next.classList.remove('enter-right','enter-left');next.classList.add('active');
+     }));
+     window.setTimeout(()=>{old.classList.remove('leave-left','leave-right');old.style.visibility='hidden';active=index;busy=false;syncDock(index);},340);
+     if(historyPush)history.pushState({emmaPage:index},'', '#'+['home','carte','cuore','giochi'][index]);
+   };
+   // Non togliere mai la schermata attuale finché la nuova non è pronta.
+   if(next.dataset.ready==='1') startTransition();
+   else next.addEventListener('load',startTransition,{once:true});
  }
  buttons.forEach(button=>button.addEventListener('click',()=>{const index=Number(button.dataset.tab);navigate(index,index>active?'forward':'backward');}));
  window.addEventListener('message',event=>{if(event.origin!==location.origin||!event.data||event.data.type!=='emma:navigate')return;navigate(event.data.target,event.data.direction|| (event.data.target>active?'forward':'backward'));});
