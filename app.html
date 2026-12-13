@@ -104,7 +104,7 @@
  const firstFrame=root.querySelector('iframe');
  firstFrame.dataset.ready='0';
  const frames=new Map([[0,firstFrame]]);
- let active=0, busy=false;
+ let active=0, busy=false, queuedNavigation=null;
  // Il caricamento dell'iframe non basta: attendiamo che auth.js abbia
  // completato il controllo sessione, poi notifichiamo il router.
  function confirmFrameReady(frame){
@@ -133,7 +133,10 @@
    return frame;
  }
  function navigate(index,direction,historyPush=true){
-   index=Number(index);if(!Number.isInteger(index)||index<0||index>3||index===active||busy)return;
+   index=Number(index);if(!Number.isInteger(index)||index<0||index>3||index===active)return;
+   // Se l'utente tocca un'altra sezione durante il movimento o l'attesa
+   // di caricamento, conserva la richiesta invece di ignorare il primo tocco.
+   if(busy){queuedNavigation={index,direction,historyPush};return;}
    const old=frames.get(active),next=getFrame(index);busy=true;
    const startTransition=()=>{
      // Aggiorna subito la scheda selezionata: indicatore e pagina partono insieme.
@@ -145,7 +148,11 @@
        old.classList.remove('active');old.classList.add(direction==='forward'?'leave-left':'leave-right');
        next.classList.remove('enter-right','enter-left');next.classList.add('active');
      }));
-     window.setTimeout(()=>{old.classList.remove('leave-left','leave-right');old.style.visibility='hidden';active=index;busy=false;},1830);
+     window.setTimeout(()=>{
+       old.classList.remove('leave-left','leave-right');old.style.visibility='hidden';active=index;busy=false;
+       const queued=queuedNavigation;queuedNavigation=null;
+       if(queued && queued.index!==active) navigate(queued.index,queued.direction,queued.historyPush);
+     },1830);
      if(historyPush)history.pushState({emmaPage:index},'', '#'+['home','carte','cuore','giochi'][index]);
    };
    // Non togliere mai la schermata attuale finché la nuova non è pronta.
