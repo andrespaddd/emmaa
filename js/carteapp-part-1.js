@@ -684,6 +684,17 @@ const STORAGE_KEYS = {
             const partnerName = getPlayerDisplayName(partner);
 
             partyHeaderBtn.classList.remove('is-join', 'is-live');
+            if (currentPartyState && currentPartyState.status === 'finished') {
+                partyHeaderBtn.classList.add('is-live');
+                partyHeaderBtnLabel.textContent = 'Nuovo Party';
+                partyVignetteWrap.classList.add('is-open');
+                partyTopBadge.textContent = 'Party concluso';
+                partyStopBtn.style.display = 'none';
+                partyWaitingState.style.display = 'none';
+                partyActiveGameState.style.display = 'none';
+                if (!partySummaryBackdrop.classList.contains('is-open')) renderPartySummary(currentPartyState.summary);
+                return;
+            }
 
             // 1. Nessun party aperto
             if (!currentPartyState || currentPartyState.status === 'closed') {
