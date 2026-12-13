@@ -102,6 +102,7 @@ body.has-open-overlay #emmaDock{display:none!important;visibility:hidden!importa
  const root=document.getElementById('emmaSpa'), pill=document.getElementById('liquidPill'), dock=document.getElementById('emmaDock');
  let active=0, busy=false, queuedNavigation=null;
  let dockOverlayOpen=false;
+ let profileOverlayOpen=false;
  const refreshAuthDock=()=>{
    dock.style.display=(!dockOverlayOpen && localStorage.getItem('loveApp_authenticatedRole_v2'))?'flex':'none';
  };
@@ -129,8 +130,8 @@ body.has-open-overlay #emmaDock{display:none!important;visibility:hidden!importa
        });
      }
    }catch(error){}
-   dockOverlayOpen=open;
-   document.body.classList.toggle('has-open-overlay',open);
+   dockOverlayOpen=open || profileOverlayOpen;
+   document.body.classList.toggle('has-open-overlay',dockOverlayOpen);
    refreshAuthDock();
  }
  function watchFrameOverlays(frame){
@@ -192,6 +193,14 @@ body.has-open-overlay #emmaDock{display:none!important;visibility:hidden!importa
    }
  });
  window.addEventListener('message',event=>{
+   if(event.origin===location.origin&&event.data&&event.data.type==='emma:profile-overlay'){
+     const sourceFrame=[...frames.values()].find(frame=>frame.contentWindow===event.source);
+     if(sourceFrame){
+       profileOverlayOpen=Boolean(event.data.open);
+       syncDockOverlay();
+     }
+     return;
+   }
    if(event.origin===location.origin&&event.data&&event.data.type==='emma:theme-change'){
      applyDockTheme();
      // Propaga il nuovo tema a tutte le pagine già caricate nello SPA,
