@@ -103,13 +103,33 @@
  const buttons=[...document.querySelectorAll('#emmaDock button[data-tab]')];
  const firstFrame=root.querySelector('iframe');
  firstFrame.dataset.ready='0';
- firstFrame.addEventListener('load',()=>{firstFrame.dataset.ready='1';},{once:true});
  const frames=new Map([[0,firstFrame]]);
  let active=0, busy=false;
+ // Il caricamento dell'iframe non basta: attendiamo che auth.js abbia
+ // completato il controllo sessione, poi notifichiamo il router.
+ function confirmFrameReady(frame){
+   if(!frame || frame.dataset.ready==='1') return;
+   try {
+     const child=frame.contentWindow;
+     if(child && child.LoveAuth && typeof child.LoveAuth.ensurePageAccess==='function'){
+       Promise.resolve(child.LoveAuth.ensurePageAccess()).then(ok=>{
+         if(ok && frame.isConnected){
+           frame.dataset.ready='1';
+           frame.dispatchEvent(new Event('emma-spa-ready'));
+         }
+       }).catch(error=>console.error('Preparazione pagina Emma:',error));
+     }
+   } catch(error) { console.warn('Attendo conferma auth della pagina:',error); }
+ }
+ firstFrame.addEventListener('load',()=>confirmFrameReady(firstFrame));
+ const readyPoll=setInterval(()=>{
+   for(const frame of frames.values()) confirmFrameReady(frame);
+   if([...frames.values()].every(frame=>frame.dataset.ready==='1')) clearInterval(readyPoll);
+ },250);
  function syncDock(index){buttons.forEach((b,i)=>{b.classList.toggle('is-active',i===index);b.setAttribute('aria-selected',String(i===index));});pill.style.transform='translateX('+index*100+'%)';}
  function getFrame(index){
    let frame=frames.get(index);
-   if(!frame){frame=document.createElement('iframe');frame.className='emma-frame';frame.title=['Home','Carte','Cuore','Giochi'][index];frame.dataset.page=String(index);frame.dataset.ready='0';frame.addEventListener('load',()=>{frame.dataset.loaded='1';});frame.src='./'+pages[index];root.appendChild(frame);frames.set(index,frame);}
+   if(!frame){frame=document.createElement('iframe');frame.className='emma-frame';frame.title=['Home','Carte','Cuore','Giochi'][index];frame.dataset.page=String(index);frame.dataset.ready='0';frame.addEventListener('load',()=>confirmFrameReady(frame));frame.src='./'+pages[index];root.appendChild(frame);frames.set(index,frame);}
    return frame;
  }
  function navigate(index,direction,historyPush=true){
