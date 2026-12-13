@@ -13,6 +13,8 @@
     <meta name="apple-mobile-web-app-title" content="Love Me">
     <link rel="apple-touch-icon" href="./icon-192.png">
 
+    <script>try{if(localStorage.getItem("loveApp_authenticatedRole_v2"))document.documentElement.classList.add("emma-session-restored");}catch(e){}</script>
+    <style>.emma-session-restored #welcomeGate{visibility:hidden!important;opacity:0!important;pointer-events:none!important;}</style>
     <link rel="stylesheet" href="./css/app.css">
     <!-- Firebase SDK (App + Firestore) per sincronizzazione universale istantanea -->
     <script src="./js/page-transitions.js"></script>
@@ -720,6 +722,9 @@
         </nav>
     </div>
 
+    <script>
+      window.addEventListener("emma:session-invalid",()=>document.documentElement.classList.remove("emma-session-restored"));
+    </script>
     <script src="./js/app-part-1.js"></script>
 </body>
 </html>
