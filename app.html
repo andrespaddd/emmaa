@@ -25,22 +25,40 @@
 @media(prefers-reduced-motion:reduce){.emma-frame,.liquid-pill-indicator{transition:none}}
 
 :root{--primary-color:#F4A8C4;--secondary-color:#E56B9A;--ink-color:#49333D;--ink-soft:#9B7B87}
-#emmaDock{display:none}
-.liquid-dock-container{position:fixed;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:10000;display:flex;justify-content:center;padding:0 18px;pointer-events:none}
-.liquid-dock-bar{pointer-events:auto;position:relative;width:100%;max-width:396px;height:76px;padding:7px;border-radius:9999px;display:grid;grid-template-columns:repeat(4,1fr);align-items:center;background:linear-gradient(180deg,rgba(255,255,255,.54) 0%,rgba(255,255,255,.25) 55%,color-mix(in srgb,var(--primary-color) 28%,rgba(255,255,255,.38)) 100%);backdrop-filter:blur(28px) saturate(195%) contrast(105%);-webkit-backdrop-filter:blur(28px) saturate(195%) contrast(105%);border-top:1.5px solid rgba(255,255,255,.95);border-left:1px solid rgba(255,255,255,.68);border-right:1px solid rgba(255,255,255,.45);border-bottom:1px solid color-mix(in srgb,var(--secondary-color) 35%,rgba(255,255,255,.35));box-shadow:0 18px 40px color-mix(in srgb,var(--secondary-color) 20%,transparent),0 4px 12px color-mix(in srgb,var(--secondary-color) 10%,transparent),inset 0 1.5px 2px rgba(255,255,255,.98),inset 0 -3px 8px color-mix(in srgb,var(--secondary-color) 16%,transparent)}
-.liquid-dock-bar:before{content:"";position:absolute;top:2px;left:20px;right:20px;height:22px;border-radius:9999px;background:linear-gradient(180deg,rgba(255,255,255,.58),transparent);pointer-events:none;z-index:1}
-.liquid-pill-indicator{position:absolute;top:7px;left:7px;width:calc((100% - 14px)/4);height:62px;border-radius:9999px;z-index:2;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.88),rgba(255,245,249,.56) 58%,color-mix(in srgb,var(--primary-color) 35%,rgba(255,255,255,.72)));backdrop-filter:blur(14px) saturate(210%);-webkit-backdrop-filter:blur(14px) saturate(210%);border-top:1.5px solid #fff;border-bottom:1px solid rgba(255,255,255,.45);box-shadow:0 6px 16px color-mix(in srgb,var(--secondary-color) 20%,transparent),0 1px 4px color-mix(in srgb,var(--secondary-color) 12%,transparent),inset 0 2px 3px #fff,inset 0 -2px 5px color-mix(in srgb,var(--secondary-color) 24%,transparent);transition:transform .7s cubic-bezier(.32,1.28,.36,1),scale .24s ease;will-change:transform}
-.liquid-pill-indicator.is-stretching{scale:1.08 .93}
-.dock-item-btn{position:relative;z-index:3;width:100%;height:62px;border:0;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--ink-soft);transition:color .26s ease,transform .28s cubic-bezier(.34,1.56,.64,1);outline:none}
-.dock-item-btn svg{width:26px;height:26px;transition:transform .34s cubic-bezier(.34,1.56,.64,1),filter .28s ease}
-.dock-item-btn.is-active{color:var(--ink-color)}.dock-item-btn.is-active svg{transform:none;filter:none}.dock-item-btn:active svg{transform:none}#emmaDock button:focus,#emmaDock button:focus-visible,#emmaDock button:active{outline:none!important;box-shadow:none!important;background:transparent!important}
+#emmaDock.liquid-dock-container{
+ display:none;position:fixed;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom,0px));
+ z-index:10000;justify-content:center;padding:0 18px;pointer-events:none
+}
+#emmaDock .liquid-dock-bar{
+ pointer-events:auto;position:relative;width:100%;max-width:380px;height:68px;padding:6px;
+ border-radius:22px;display:grid;grid-template-columns:repeat(4,1fr);align-items:center;
+ background:rgba(255,255,255,.94);border:1px solid rgba(220,180,193,.38);
+ box-shadow:0 7px 24px rgba(89,52,66,.11),0 1px 3px rgba(89,52,66,.05)
+}
+#emmaDock .liquid-pill-indicator{
+ position:absolute;top:6px;left:6px;width:calc((100% - 12px)/4);height:54px;
+ border-radius:16px;z-index:1;pointer-events:none;background:#FCEAF0;
+ transition:transform .62s cubic-bezier(.22,1,.36,1);will-change:transform
+}
+#emmaDock .dock-item-btn{
+ position:relative;z-index:2;width:100%;height:54px;padding:0;border:0;border-radius:16px;
+ background:transparent!important;cursor:pointer;display:flex;align-items:center;justify-content:center;
+ color:#A58B95;outline:none!important;box-shadow:none!important;
+ -webkit-tap-highlight-color:transparent;appearance:none;-webkit-appearance:none;
+ transition:color .25s ease
+}
+#emmaDock .dock-item-btn svg{width:25px;height:25px;display:block;transform:none!important;filter:none!important}
+#emmaDock .dock-item-btn.is-active{color:#C65F83}
+#emmaDock .dock-item-btn:focus,#emmaDock .dock-item-btn:focus-visible,
+#emmaDock .dock-item-btn:active{outline:none!important;box-shadow:none!important;background:transparent!important}
+@media(prefers-reduced-motion:reduce){.emma-frame,#emmaDock .liquid-pill-indicator{transition:none!important}}
 </style>
 </head>
 <body>
 <main id="emmaSpa" aria-label="Emma">
 <iframe class="emma-frame active" data-page="0" title="Home" src="./home.html"></iframe>
 </main>
-<!-- Menù in basso Liquid Glass -->
+<!-- Menù principale -->
     <div class="liquid-dock-container" id="emmaDock">
         <nav class="liquid-dock-bar" role="tablist" aria-label="Menù principale">
             <div id="liquidPill" class="liquid-pill-indicator" style="transform: translateX(0%);"></div>
@@ -80,7 +98,7 @@
 (() => {
  const pages=['home.html','carteapp.html','cuoreapp.html','giochiapp.html'];
  const root=document.getElementById('emmaSpa'), pill=document.getElementById('liquidPill'), dock=document.getElementById('emmaDock');
- const refreshAuthDock=()=>{dock.style.display=localStorage.getItem('loveApp_authenticatedRole_v2')?'block':'none';};
+ const refreshAuthDock=()=>{dock.style.display=localStorage.getItem('loveApp_authenticatedRole_v2')?'flex':'none';};
  refreshAuthDock();window.addEventListener('storage',refreshAuthDock);
  const buttons=[...document.querySelectorAll('#emmaDock button[data-tab]')];
  const firstFrame=root.querySelector('iframe');
