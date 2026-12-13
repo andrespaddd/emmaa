@@ -169,6 +169,30 @@
                 <!-- PRIMO PACCO: PAGINA VUOTA, DA RICOSTRUIRE                    -->
                 <!-- =============================================================== -->
                 <div id="giftPanelTop" class="spatial-panel panel-top overflow-hidden">
+                    <button type="button" id="storySectionsMenuBtn" aria-label="Gestisci sezioni" aria-expanded="false"
+                        class="story-menu-trigger">
+                        <i class="fa-solid fa-layer-group"></i>
+                    </button>
+
+                    <div id="storySectionsMenu" class="story-menu hidden" aria-label="Gestione sezioni">
+                        <div class="flex items-center justify-between gap-3 mb-3">
+                            <div>
+                                <h3 class="text-sm font-black text-[#6E1E3B]">Le tue sezioni</h3>
+                                <p id="storySectionsCount" class="text-[11px] font-bold text-[#9A6477]">0 sezioni</p>
+                            </div>
+                            <button type="button" id="storySectionsMenuClose" class="story-menu-close" aria-label="Chiudi menu">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+                        <div id="storySectionsList" class="story-menu-list"></div>
+                        <button type="button" id="addStorySectionBtn" class="story-add-btn">
+                            <i class="fa-solid fa-plus"></i>
+                            <span>Aggiungi sezione</span>
+                        </button>
+                    </div>
+
+                    <div id="storySectionsContent" class="story-sections-content" aria-live="polite"></div>
+
                     <button type="button" data-return-hub title="Torna ai pacchi regalo" aria-label="Torna ai pacchi regalo"
                         class="pc-return-arrow-btn bottom-3 left-1/2 -translate-x-1/2 cue-bounce">
                         <span>Pacchi</span>
