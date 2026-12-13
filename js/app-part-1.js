@@ -306,6 +306,8 @@ const STORAGE_KEYS = {
         const profileAvatarImg = document.getElementById('profileAvatarImg');
         const profileAvatarPlaceholder = document.getElementById('profileAvatarPlaceholder');
         const profileDisplayName = document.getElementById('profileDisplayName');
+        const profileRoleValue = document.getElementById('profileRoleValue');
+        const resetAppColorsBtn = document.getElementById('resetAppColorsBtn');
 
         const openAppColorBtn = document.getElementById('openAppColorBtn');
         const appColorVignette = document.getElementById('appColorVignette');
@@ -2847,6 +2849,7 @@ function openWidgetDoodleModal() {
         function loadProfileForUser(userName) {
             currentUser = userName;
             profileDisplayName.textContent = userName;
+            if (profileRoleValue) profileRoleValue.textContent = userName;
             const savedPhoto = localStorage.getItem(STORAGE_KEYS.profilePhotoPrefix + userName);
             if (savedPhoto) {
                 profileAvatarImg.src = savedPhoto;
@@ -3034,6 +3037,21 @@ function openWidgetDoodleModal() {
             softVibrate(10);
         }
 
+        document.querySelectorAll('.profile-settings-group').forEach((group) => {
+            group.addEventListener('toggle', () => {
+                if (!group.open) return;
+                document.querySelectorAll('.profile-settings-group').forEach((other) => {
+                    if (other !== group) other.open = false;
+                });
+            });
+        });
+        if (resetAppColorsBtn) resetAppColorsBtn.addEventListener('click', () => {
+            if (!window.confirm('Vuoi ripristinare i colori predefiniti dell’app?')) return;
+            localStorage.removeItem(STORAGE_KEYS.primaryColor);
+            localStorage.removeItem(STORAGE_KEYS.secondaryColor);
+            localStorage.removeItem(STORAGE_KEYS.inkMode);
+            window.location.reload();
+        });
         openProfileBtn.addEventListener('click', openProfileDrawer);
         closeProfileBtn.addEventListener('click', closeProfileDrawer);
         profileDrawerBackdrop.addEventListener('click', closeProfileDrawer);
