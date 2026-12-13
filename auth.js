@@ -209,14 +209,22 @@
     return true;
   }
 
+  function signalSpaPageReady() {
+    if (window.parent !== window) window.parent.postMessage({ type: "emma:page-ready", page: location.pathname.split("/").pop() }, location.origin);
+  }
+
   async function guardPage() {
-    if ((location.pathname.endsWith("/app.html") || location.pathname.endsWith("/home.html"))) return true;
+    if ((location.pathname.endsWith("/app.html") || location.pathname.endsWith("/home.html"))) {
+      signalSpaPageReady();
+      return true;
+    }
     try {
       const ok = await validateCurrentSession();
       if (!ok) {
         location.replace("./app.html");
       } else {
         document.documentElement.style.visibility = "visible";
+        signalSpaPageReady();
       }
       return ok;
     } catch (e) {
@@ -238,6 +246,10 @@
     // Non cancellare il lock su pagehide: la navigazione tra pagine della PWA
     // deve mantenere la sessione. Il lease scade automaticamente in caso di crash.
   });
+  if (location.pathname.endsWith("/home.html")) {
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", signalSpaPageReady, { once: true });
+    else signalSpaPageReady();
+  }
   if (!(location.pathname.endsWith("/app.html") || location.pathname.endsWith("/home.html"))) {
     document.documentElement.style.visibility = "hidden";
     if (document.readyState === "loading") {
