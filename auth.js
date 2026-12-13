@@ -161,9 +161,14 @@
   }
 
   async function validateCurrentSession() {
+    if (typeof auth.authStateReady === "function") await auth.authStateReady();
     await authReady;
     const user = auth.currentUser;
-    const role = localStorage.getItem(ROLE_KEY);
+    let role = localStorage.getItem(ROLE_KEY);
+    if (user && !USERS[role]) {
+      const restoredRole = Object.keys(USERS).find(name => USERS[name].uid === user.uid);
+      if (restoredRole) { role = restoredRole; localStorage.setItem(ROLE_KEY, restoredRole); }
+    }
     const account = USERS[role];
     if (!user || !account || user.uid !== account.uid) return false;
 
