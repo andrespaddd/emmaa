@@ -1971,24 +1971,40 @@ const STORAGE_KEYS = {
             return `${Math.round(km)} km di distanza`;
         }
 
+        const MAX_ACCEPTED_LOCATION_ACCURACY_METERS = 150;
+        const MAX_LOCATION_AGE_MS = 10 * 60 * 1000;
+
         function getSavedUserCoords(userName) {
             try {
                 const raw = localStorage.getItem(STORAGE_KEYS.widgetLocationPrefix + userName);
                 const parsed = raw ? JSON.parse(raw) : null;
-                if (parsed && typeof parsed.lat === 'number' && typeof parsed.lng === 'number') {
-                    return parsed;
-                }
-            } catch (e) {}
-            return null;
+                if (!parsed || typeof parsed.lat !== 'number' || typeof parsed.lng !== 'number') return null;
+                if (!Number.isFinite(parsed.lat) || !Number.isFinite(parsed.lng) ||
+                    parsed.lat < -90 || parsed.lat > 90 || parsed.lng < -180 || parsed.lng > 180) return null;
+                if (parsed.updatedAt && Date.now() - parsed.updatedAt > MAX_LOCATION_AGE_MS) return null;
+                if (typeof parsed.accuracy === 'number' && parsed.accuracy > MAX_ACCEPTED_LOCATION_ACCURACY_METERS) return null;
+                return parsed;
+            } catch (e) { return null; }
         }
 
-        function saveUserCoords(userName, lat, lng) {
+        function saveUserCoords(userName, position) {
             try {
+                const { latitude: lat, longitude: lng, accuracy } = position.coords;
+                if (!Number.isFinite(lat) || !Number.isFinite(lng) ||
+                    lat < -90 || lat > 90 || lng < -180 || lng > 180 ||
+                    !Number.isFinite(accuracy) || accuracy > MAX_ACCEPTED_LOCATION_ACCURACY_METERS) {
+                    return false;
+                }
+                const previous = getSavedUserCoords(userName);
+                // Non sostituire una posizione recente e più precisa con una stima GPS peggiore.
+                if (previous && previous.updatedAt && Date.now() - previous.updatedAt < 2 * 60 * 1000 &&
+                    typeof previous.accuracy === 'number' && previous.accuracy < accuracy) return false;
                 localStorage.setItem(
                     STORAGE_KEYS.widgetLocationPrefix + userName,
-                    JSON.stringify({ lat, lng, updatedAt: Date.now() })
+                    JSON.stringify({ lat, lng, accuracy, updatedAt: Date.now() })
                 );
-            } catch (e) {}
+                return true;
+            } catch (e) { return false; }
         }
 
         function updateLiveDistanceWidgetUi() {
@@ -2007,34 +2023,45 @@ const STORAGE_KEYS = {
             }
         }
 
+        function handleLocationPosition(position) {
+            localStorage.setItem(STORAGE_KEYS.widgetLocationPerm, 'granted');
+            if (!hasLoggedUser || !currentUser) return false;
+            const saved = saveUserCoords(currentUser, position);
+            updateLiveDistanceWidgetUi();
+            if (!saved) {
+                const subEl = document.getElementById('widgetsPermissionSub');
+                if (subEl) subEl.textContent = 'Segnale GPS impreciso: attendi qualche secondo o prova vicino a una finestra. Non useremo una posizione approssimativa.';
+            }
+            return saved;
+        }
+
         function promptBrowserGeolocationNow(showBlockedHint = false) {
             return new Promise((resolve) => {
                 if (!('geolocation' in navigator)) {
-                    localStorage.setItem(STORAGE_KEYS.widgetLocationPerm, 'granted');
-                    resolve('granted');
+                    localStorage.setItem(STORAGE_KEYS.widgetLocationPerm, 'prompt');
+                    resolve('prompt');
                     return;
                 }
                 navigator.geolocation.getCurrentPosition(
                     (pos) => {
-                        localStorage.setItem(STORAGE_KEYS.widgetLocationPerm, 'granted');
-                        if (!hasLoggedUser || !currentUser) return;
-                        saveUserCoords(currentUser, pos.coords.latitude, pos.coords.longitude);
-                        updateLiveDistanceWidgetUi();
-                        resolve('granted');
+                        const saved = handleLocationPosition(pos);
+                        resolve(saved ? 'granted' : 'prompt');
                     },
                     (err) => {
                         const isDenied = err && err.code === 1;
                         localStorage.setItem(STORAGE_KEYS.widgetLocationPerm, isDenied ? 'denied' : 'prompt');
-                        if (showBlockedHint && isDenied) {
+                        if (showBlockedHint) {
                             const subEl = document.getElementById('widgetsPermissionSub');
                             if (subEl) {
-                                subEl.textContent = 'Posizione bloccata dal browser: tocca l’icona in alto nella barra indirizzo per consentire la Posizione e ripremi Abilita.';
+                                subEl.textContent = isDenied
+                                    ? 'Posizione bloccata dal browser: consenti la Posizione dalle impostazioni del sito e riprova.'
+                                    : 'Non riesco a ottenere una posizione precisa. Controlla GPS e connessione e riprova.';
                             }
                         }
                         updateLiveDistanceWidgetUi();
                         resolve(isDenied ? 'denied' : 'prompt');
                     },
-                    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+                    { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }
                 );
             });
         }
@@ -2044,14 +2071,16 @@ const STORAGE_KEYS = {
             try {
                 locationWatchId = navigator.geolocation.watchPosition(
                     (pos) => {
-                        localStorage.setItem(STORAGE_KEYS.widgetLocationPerm, 'granted');
-                        if (!hasLoggedUser || !currentUser) return;
-                        saveUserCoords(currentUser, pos.coords.latitude, pos.coords.longitude);
-                        syncWidgetPermissionsUi();
-                        updateLiveDistanceWidgetUi();
+                        const saved = handleLocationPosition(pos);
+                        if (saved) syncWidgetPermissionsUi();
                     },
-                    () => {},
-                    { enableHighAccuracy: true, maximumAge: 25000 }
+                    (err) => {
+                        if (err && err.code === 1) {
+                            localStorage.setItem(STORAGE_KEYS.widgetLocationPerm, 'denied');
+                            syncWidgetPermissionsUi();
+                        }
+                    },
+                    { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }
                 );
             } catch (e) {}
         }
