@@ -504,6 +504,9 @@ const STORAGE_KEYS = {
                 localStorage.setItem(STORAGE_KEYS.primaryColor, pHex);
                 localStorage.setItem(STORAGE_KEYS.secondaryColor, sHex);
                 localStorage.setItem(STORAGE_KEYS.inkMode, mode);
+                if (window.parent !== window) {
+                    window.parent.postMessage({ type: 'emma:theme-change' }, location.origin);
+                }
             }
             syncCustomPickerUiOnly();
         }
