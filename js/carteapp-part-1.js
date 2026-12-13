@@ -582,6 +582,8 @@ const STORAGE_KEYS = {
                     createdAt: Date.now(),
                     partyHistory: Array.isArray(currentPartyState?.partyHistory) ? currentPartyState.partyHistory : (currentPartyState?.summary ? [currentPartyState.summary] : (currentPartyState?.lastPartySummary ? [currentPartyState.lastPartySummary] : [])),
                     lastPartySummary: currentPartyState?.summary || currentPartyState?.lastPartySummary || null,
+                    // Ogni Party parte con il proprio elenco vuoto: lo storico resta separato.
+                    completedCards: [],
                     status: 'waiting',
                     creator: me,
                     joined: { andrea: me === 'andrea', emma: me === 'emma' },
@@ -703,6 +705,8 @@ const STORAGE_KEYS = {
 
         function renderPartySummary(summary) {
             if (!summary) return;
+            // Il riepilogo visualizza esclusivamente le carte archiviate nella sessione
+            // rappresentata da questo summary, mai l'intero partyHistory.
             const cards = Array.isArray(summary.cards) ? summary.cards : (summary.lastCard ? [summary.lastCard] : []);
             const history = Array.isArray(currentPartyState?.partyHistory) ? currentPartyState.partyHistory : [];
             const allTimeTotal = history.reduce((sum, party) => sum + (Array.isArray(party.cards) ? party.cards.length : Number(party.totalCards) || 0), 0);
@@ -742,9 +746,11 @@ const STORAGE_KEYS = {
                     box.append(label, answer);
                     answers.appendChild(box);
                 });
+                item.classList.add(different ? 'has-different-answers' : 'has-matching-answers');
                 const verdict = document.createElement('span');
                 verdict.className = 'party-summary-difference';
                 verdict.textContent = different ? '↔ Risposte diverse' : '✓ Stessa risposta';
+                verdict.classList.add(different ? 'is-different' : 'is-matching');
                 item.append(question, answers, verdict);
                 partySummaryAllCards.appendChild(item);
             });
@@ -1725,7 +1731,7 @@ const STORAGE_KEYS = {
             answeredSearchClear.hidden = !answeredSearchInput.value;
         });
         partySummaryClose.addEventListener('click', () => partySummaryBackdrop.classList.remove('is-open'));
-        partySummaryOpenBtn.addEventListener('click', () => renderPartySummary(currentPartyState?.lastPartySummary || currentPartyState?.summary));
+        partySummaryOpenBtn.addEventListener('click', () => renderPartySummary(currentPartyState?.summary || currentPartyState?.lastPartySummary));
         partyVignetteDismissBtn.addEventListener('click', () => { partyVignetteWrap.classList.remove('is-open'); localStorage.setItem('loveApp_partySummaryDismissed_' + getCurrentPlayerKey(), '1'); });
         partySummaryBackdrop.addEventListener('click', (event) => {
             if (event.target === partySummaryBackdrop) partySummaryBackdrop.classList.remove('is-open');
