@@ -586,6 +586,14 @@ const STORAGE_KEYS = {
                 savePartyState(updatedParty);
                 return;
             }
+
+            // Se il Party esiste già (creato da questo dispositivo o in corso),
+            // il pulsante deve comunque riportare in vista la vignetta.
+            if (currentPartyState.status === 'waiting' || currentPartyState.status === 'playing') {
+                partyVignetteWrap.classList.add('is-open');
+                renderPartyUI();
+                return;
+            }
         }
 
         function submitPartyAnswer(answerValue) {
@@ -1735,6 +1743,13 @@ const STORAGE_KEYS = {
         });
 
         syncThemeFromStorage();
+        // Rileggi i colori salvati quando si torna alla pagina Carte:
+        // evita che la schermata mantenga una palette precedente dopo la navigazione.
+        window.addEventListener('pageshow', syncThemeFromStorage);
+        window.addEventListener('focus', syncThemeFromStorage);
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) syncThemeFromStorage();
+        });
         window.LoveAuth.ensurePageAccess().then((allowed) => {
             if (allowed) initFirebasePartySync();
         });
