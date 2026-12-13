@@ -5,7 +5,7 @@
   "description": "Controlli automatici di integrità per Emma",
   "scripts": {
     "test": "node --test",
-    "check:syntax": "node --check auth.js && node --check sw.js && node --check js/index-part-1.js && node --check js/app-part-1.js && node --check js/carteapp-part-1.js && node --check js/cuoreapp-part-1.js && node --check js/giochiapp-part-1.js && node --check js/shared-cuore-giochi-part-2.js && node --check js/shared-cuore-giochi-part-3.js"
+    "check:syntax": "node --check auth.js && node --check sw.js && node --check js/page-transitions.js && node --check js/index-part-1.js && node --check js/app-part-1.js && node --check js/carteapp-part-1.js && node --check js/cuoreapp-part-1.js && node --check js/giochiapp-part-1.js && node --check js/shared-cuore-giochi-part-2.js && node --check js/shared-cuore-giochi-part-3.js"
   },
   "engines": {
     "node": ">=20"
