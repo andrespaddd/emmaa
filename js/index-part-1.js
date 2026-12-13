@@ -249,6 +249,7 @@
         let currentBookPage = 1;
         let currentGiftZone = 'hub';
         let isCameraMoving = false;
+        let cameraMoveTimer = null;
 
         /**
          * ============================================================================
@@ -293,28 +294,18 @@
             setTimeout(() => {
                 toEl.classList.remove('page-underneath');
                 toEl.classList.add('page-active');
-            }, 120);
+            }, 60);
 
             setTimeout(() => {
                 fromEl.classList.add('page-hidden');
                 fromEl.classList.remove('page-turned');
                 currentBookPage = nextPageNum;
+                if (openCustomModalBtn) openCustomModalBtn.classList.toggle('hidden', nextPageNum !== 2);
+            }, 460);
 
-                if (openCustomModalBtn) {
-                    if (nextPageNum === 2) {
-                        openCustomModalBtn.classList.remove('hidden');
-                    } else {
-                        openCustomModalBtn.classList.add('hidden');
-                    }
-                }
-            }, 960);
-
-            // Fallback di sicurezza per garantire il passaggio anche se un'animazione o listener viene interrotto
             setTimeout(() => {
-                if (currentBookPage !== nextPageNum) {
-                    showBookPageImmediately(nextPageNum);
-                }
-            }, 1050);
+                if (currentBookPage !== nextPageNum) showBookPageImmediately(nextPageNum);
+            }, 520);
         }
 
         if (startBtn) {
@@ -370,7 +361,7 @@
             if (!animate) {
                 spatialWorld.style.transition = 'none';
             } else {
-                spatialWorld.style.transition = 'transform 0.8s cubic-bezier(0.22, 1, 0.36, 1)';
+                spatialWorld.style.transition = 'transform 0.32s cubic-bezier(0.22, 1, 0.36, 1)';
             }
 
             if (currentGiftZone === 'hub') {
@@ -385,7 +376,7 @@
 
             if (!animate) {
                 void spatialWorld.offsetWidth;
-                spatialWorld.style.transition = 'transform 0.8s cubic-bezier(0.22, 1, 0.36, 1)';
+                spatialWorld.style.transition = 'transform 0.32s cubic-bezier(0.22, 1, 0.36, 1)';
             }
         }
 
@@ -395,15 +386,18 @@
         }
 
         function panSpatialCamera(targetZone) {
-            if (isCameraMoving || currentGiftZone === targetZone) return;
+            if (!targetZone) return;
+            // Vince sempre l'ultimo tocco, anche mentre la camera si sta muovendo.
+            if (cameraMoveTimer) clearTimeout(cameraMoveTimer);
+            if (currentGiftZone === targetZone && !isCameraMoving) return;
             isCameraMoving = true;
             currentGiftZone = targetZone;
             syncSpatialPanelGeometry(true);
-
-            setTimeout(() => {
+            cameraMoveTimer = setTimeout(() => {
                 isCameraMoving = false;
+                cameraMoveTimer = null;
                 syncSpatialPanelGeometry(false);
-            }, 820);
+            }, 340);
         }
 
         const openedGiftsSet = new Set();
