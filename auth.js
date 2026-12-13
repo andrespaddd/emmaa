@@ -18,6 +18,8 @@
   const SESSION_KEY = "loveApp_deviceSession_v2";
   const ROLE_KEY = "loveApp_authenticatedRole_v2";
   const dbKey = "loveApp_selectedUser_v1";
+  const isLandingPage = () => location.pathname.endsWith("/") || location.pathname.endsWith("/index.html");
+  const isAppEntryPage = () => location.pathname.endsWith("/app.html") || location.pathname.endsWith("/home.html");
   localStorage.removeItem(dbKey);
   const sessionId = (function () {
     let value = localStorage.getItem(SESSION_KEY);
@@ -110,7 +112,7 @@
     localStorage.removeItem(ROLE_KEY);
     localStorage.removeItem(dbKey);
     try { await auth.signOut(); } catch (_) {}
-    if ((location.pathname.endsWith("/app.html") || location.pathname.endsWith("/home.html")) || location.pathname === "/") {
+    if (isAppEntryPage() || isLandingPage()) {
       location.reload();
     } else {
       location.replace("./app.html");
@@ -219,7 +221,7 @@
   }
 
   async function guardPage() {
-    if ((location.pathname.endsWith("/app.html") || location.pathname.endsWith("/home.html"))) {
+    if (isAppEntryPage() || isLandingPage()) {
       signalSpaPageReady();
       return true;
     }
@@ -241,7 +243,7 @@
 
   let pageAccessPromise = null;
   function ensurePageAccess() {
-    if ((location.pathname.endsWith("/app.html") || location.pathname.endsWith("/home.html"))) return Promise.resolve(true);
+    if (isAppEntryPage() || isLandingPage()) return Promise.resolve(true);
     if (!pageAccessPromise) pageAccessPromise = guardPage();
     return pageAccessPromise;
   }
@@ -255,7 +257,7 @@
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", signalSpaPageReady, { once: true });
     else signalSpaPageReady();
   }
-  if (!(location.pathname.endsWith("/app.html") || location.pathname.endsWith("/home.html"))) {
+  if (!(isAppEntryPage() || isLandingPage())) {
     document.documentElement.style.visibility = "hidden";
     if (document.readyState === "loading") {
       document.addEventListener("DOMContentLoaded", ensurePageAccess, { once: true });
