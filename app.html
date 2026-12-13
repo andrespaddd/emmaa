@@ -140,10 +140,22 @@
  }
  applyDockTheme();
  window.addEventListener('storage',event=>{
-   if(event.key==='loveApp_primaryColor_v1'||event.key==='loveApp_secondaryColor_v1') applyDockTheme();
+   if(event.key==='loveApp_primaryColor_v1'||event.key==='loveApp_secondaryColor_v1'||event.key==='loveApp_inkMode_v1'){
+     applyDockTheme();
+     for(const frame of frames.values()){
+       try{frame.contentWindow.postMessage({type:'emma:theme-change'},location.origin);}catch(error){}
+     }
+   }
  });
  window.addEventListener('message',event=>{
-   if(event.origin===location.origin&&event.data&&event.data.type==='emma:theme-change') applyDockTheme();
+   if(event.origin===location.origin&&event.data&&event.data.type==='emma:theme-change'){
+     applyDockTheme();
+     // Propaga il nuovo tema a tutte le pagine già caricate nello SPA,
+     // comprese le iframe che restano montate durante la navigazione.
+     for(const frame of frames.values()){
+       try{frame.contentWindow.postMessage({type:'emma:theme-change'},location.origin);}catch(error){}
+     }
+   }
  });
  function syncDock(index){buttons.forEach((b,i)=>{b.classList.toggle('is-active',i===index);b.setAttribute('aria-selected',String(i===index));});pill.style.transform='translateX('+index*100+'%)';}
  function getFrame(index){
