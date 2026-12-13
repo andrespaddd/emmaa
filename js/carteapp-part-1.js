@@ -1339,6 +1339,10 @@ const STORAGE_KEYS = {
             return card;
         }
 
+        function normalizeSearchText(v){return (v||'').toLocaleLowerCase('it-IT').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();}
+        function editDistance(a,b){const row=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let prev=row[0];row[0]=i;for(let k=1;k<=b.length;k++){const old=row[k];row[k]=Math.min(row[k]+1,row[k-1]+1,prev+(a[i-1]===b[k-1]?0:1));prev=old;}}return row[b.length];}
+        function scoreSavedCard(item,q){if(!q)return 1;const text=normalizeSearchText([item.q,item.cat,item.outcome,item.note].join(' '));if(text.includes(q))return 100+q.length;const terms=q.split(' ').filter(Boolean);return terms.reduce((sum,term)=>{let best=0;for(const word of text.split(' ')){if(word.startsWith(term))best=Math.max(best,8+term.length);else if(term.length>=2&&word.includes(term))best=Math.max(best,5+term.length);else if(term.length>=3){const distance=editDistance(term,word.slice(0,term.length+1));const similarity=1-distance/Math.max(term.length,word.length,1);if(similarity>=.62)best=Math.max(best,similarity*8);}}return sum+best;},0)/Math.max(terms.length,1);}
+
         function renderAnsweredList() {
             const fullList = getSavedCards();
             updateAnsweredBadge(fullList.length);
@@ -1347,9 +1351,12 @@ const STORAGE_KEYS = {
                 resetClearHistoryButton();
             }
 
-            const filtered = savedFilterMode === 'fav'
-                ? fullList.filter(item => !!item.fav)
-                : fullList;
+            const query = normalizeSearchText(answeredSearchInput.value);
+            const base = savedFilterMode === 'fav' ? fullList.filter(item => !!item.fav) : fullList;
+            const filtered = base.map(item => ({ item, score: scoreSavedCard(item, query) }))
+                .filter(row => !query || row.score >= 3)
+                .sort((a,b) => b.score-a.score || (b.item.createdAt||0)-(a.item.createdAt||0))
+                .map(row => row.item);
 
             answeredGroupsContainer.innerHTML = '';
 
@@ -1372,6 +1379,11 @@ const STORAGE_KEYS = {
                 return;
             }
 
+            if (filtered.length === 0 && query) {
+                const empty=document.createElement('div'); empty.className='answered-empty liquid-glass-surface';
+                empty.innerHTML='<p class="answered-empty-title">Nessuna domanda simile trovata</p><p class="answered-empty-sub">Prova con meno lettere o un’altra parola.</p>';
+                answeredGroupsContainer.appendChild(empty); return;
+            }
             if (filtered.length === 0 && savedFilterMode === 'fav') {
                 const emptyFavBox = document.createElement('div');
                 emptyFavBox.className = 'answered-empty liquid-glass-surface';
