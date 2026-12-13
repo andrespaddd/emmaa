@@ -3334,7 +3334,10 @@ function ensureEmojiCatalogPopulated() {
             try {
                 const valid = await window.LoveAuth.validateCurrentSession();
                 if (valid) enterAppAsUser(window.LoveAuth.role, false);
+                else { document.documentElement.classList.remove("emma-session-restored"); window.dispatchEvent(new Event("emma:session-invalid")); }
             } catch (e) {
+                document.documentElement.classList.remove("emma-session-restored");
+                window.dispatchEvent(new Event("emma:session-invalid"));
                 console.warn("Sessione precedente non ripristinata:", e);
             }
         })();
