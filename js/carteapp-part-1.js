@@ -360,7 +360,7 @@ const STORAGE_KEYS = {
 
         function buildRandomPartyCard(indexNumber, usedTexts = []) {
             const usedSet = new Set(usedTexts);
-            const modes = ['domande', 'chitranoi', 'siono'];
+            const modes = ['domande', 'chitranoi', 'siono', 'flags'];
             const chosenMode = modes[(indexNumber - 1) % modes.length];
 
             if (chosenMode === 'chitranoi') {
@@ -379,6 +379,10 @@ const STORAGE_KEYS = {
                     modeLabel: 'Sì o No?',
                     question: text
                 };
+            } else if (chosenMode === 'flags') {
+                const available = FLAG_QUESTION_TEMPLATES.filter(q => !usedSet.has(q));
+                const text = available.length ? available[Math.floor(Math.random() * available.length)] : FLAG_QUESTION_TEMPLATES[Math.floor(Math.random() * FLAG_QUESTION_TEMPLATES.length)] + ' (nuovo punto di vista)';
+                return { index: indexNumber, mode: 'flags', modeLabel: 'Red flag · Green flag · Neutrale', question: text };
             } else {
                 const picked = pickNeverRepeatedQuestion('tutte', usedSet);
                 return {
@@ -413,6 +417,7 @@ const STORAGE_KEYS = {
         const partyChoiceEmma = document.getElementById('partyChoiceEmma');
 
         const partyYnChoices = document.getElementById('partyYnChoices');
+        const partyFlagsChoices = document.getElementById('partyFlagsChoices');
         const partyChoiceSi = document.getElementById('partyChoiceSi');
         const partyChoiceNo = document.getElementById('partyChoiceNo');
 
@@ -438,6 +443,9 @@ const STORAGE_KEYS = {
         const partySummaryClose = document.getElementById('partySummaryClose');
         const partySummaryAllCards = document.getElementById('partySummaryAllCards');
         const partySummaryOpenBtn = document.getElementById('partySummaryOpenBtn');
+        const partyFlagRedBtn = document.getElementById('partyFlagRedBtn');
+        const partyFlagGreenBtn = document.getElementById('partyFlagGreenBtn');
+        const partyFlagNeutralBtn = document.getElementById('partyFlagNeutralBtn');
         const partyVignetteDismissBtn = document.getElementById('partyVignetteDismissBtn');
 
         const segPill = document.getElementById('segPill');
@@ -546,6 +554,10 @@ const STORAGE_KEYS = {
             if (!currentPartyState || currentPartyState.status === 'closed' || currentPartyState.status === 'finished') {
                 const firstCard = buildRandomPartyCard(1, []);
                 const newParty = {
+                    partyId: 'party_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+                    createdAt: Date.now(),
+                    partyHistory: Array.isArray(currentPartyState?.partyHistory) ? currentPartyState.partyHistory : (currentPartyState?.summary ? [currentPartyState.summary] : (currentPartyState?.lastPartySummary ? [currentPartyState.lastPartySummary] : [])),
+                    lastPartySummary: currentPartyState?.summary || currentPartyState?.lastPartySummary || null,
                     status: 'waiting',
                     creator: me,
                     joined: { andrea: me === 'andrea', emma: me === 'emma' },
@@ -617,7 +629,7 @@ const STORAGE_KEYS = {
 
                 const advancedParty = {
                     ...currentPartyState,
-                    completedCards,
+                    completedCards: [...(currentPartyState.completedCards || []), { question: currentPartyState.card.question, mode: currentPartyState.card.mode, modeLabel: currentPartyState.card.modeLabel, answers: { ...(currentPartyState.answers || {}) } }],
                     cardIndex: nextIdx,
                     card: nextCard,
                     usedQuestions: [...used, nextCard.question],
@@ -640,7 +652,7 @@ const STORAGE_KEYS = {
             const c = partyObj.card;
             const ansA = (partyObj.answers && partyObj.answers.andrea) || '—';
             const ansE = (partyObj.answers && partyObj.answers.emma) || '—';
-            const mappedGameType = c.mode === 'chitranoi' ? 'chitranoi' : (c.mode === 'siono' ? 'verofalso' : 'domande');
+            const mappedGameType = c.mode === 'chitranoi' ? 'chitranoi' : (c.mode === 'siono' ? 'verofalso' : (c.mode === 'flags' ? 'flags' : 'domande'));
 
             const entry = {
                 id: 'party_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
@@ -661,8 +673,10 @@ const STORAGE_KEYS = {
         function renderPartySummary(summary) {
             if (!summary) return;
             const cards = Array.isArray(summary.cards) ? summary.cards : (summary.lastCard ? [summary.lastCard] : []);
-            const total = cards.length;
-            partySummaryStats.textContent = total === 1 ? 'Avete completato 1 carta insieme.' : `Avete completato ${total} carte insieme.`;
+            const history = Array.isArray(currentPartyState?.partyHistory) ? currentPartyState.partyHistory : [];
+            const allTimeTotal = history.reduce((sum, party) => sum + (Array.isArray(party.cards) ? party.cards.length : Number(party.totalCards) || 0), 0);
+            const partyCount = history.length || 1;
+            partySummaryStats.textContent = `Ultimo Party: ${cards.length} ${cards.length === 1 ? 'carta' : 'carte'} · Totale: ${allTimeTotal || cards.length} ${((allTimeTotal || cards.length) === 1) ? 'carta' : 'carte'} in ${partyCount} Party`;
             partySummaryAllCards.innerHTML = '';
             if (!cards.length) {
                 const empty = document.createElement('p');
@@ -676,6 +690,12 @@ const STORAGE_KEYS = {
                 const question = document.createElement('p');
                 question.className = 'party-summary-question';
                 question.textContent = `${index + 1}. ${card.question || 'Domanda'}`;
+                if (card.modeLabel) {
+                    const mode = document.createElement('span');
+                    mode.className = 'party-summary-difference';
+                    mode.textContent = card.modeLabel;
+                    item.appendChild(mode);
+                }
                 const answers = document.createElement('div');
                 answers.className = 'party-summary-answers';
                 const a = String(card.answers?.andrea || 'Non ha risposto').trim();
@@ -712,7 +732,7 @@ const STORAGE_KEYS = {
             if (currentPartyState && currentPartyState.status === 'finished') {
                 partyHeaderBtn.classList.add('is-live');
                 partyHeaderBtnLabel.textContent = 'Nuovo Party';
-                if (localStorage.getItem('loveApp_partySummaryDismissed_v1') === '1') partyVignetteWrap.classList.remove('is-open');
+                if (localStorage.getItem('loveApp_partySummaryDismissed_' + getCurrentPlayerKey()) === '1') partyVignetteWrap.classList.remove('is-open');
                 else partyVignetteWrap.classList.add('is-open');
                 partyTopBadge.style.display = 'none';
                 partySummaryOpenBtn.style.display = 'inline-flex';
@@ -785,6 +805,7 @@ const STORAGE_KEYS = {
                 // Mostra il controllo di risposta giusto in base al tipo di carta
                 partyMltChoices.style.display = card.mode === 'chitranoi' ? 'grid' : 'none';
                 partyYnChoices.style.display = card.mode === 'siono' ? 'grid' : 'none';
+                partyFlagsChoices.style.display = card.mode === 'flags' ? 'grid' : 'none';
                 partyOpenChoiceBox.style.display = card.mode === 'domande' ? 'flex' : 'none';
 
                 if (card.mode === 'chitranoi') {
@@ -793,6 +814,10 @@ const STORAGE_KEYS = {
                 } else if (card.mode === 'siono') {
                     partyChoiceSi.classList.toggle('is-selected', myAnswer === 'Sì');
                     partyChoiceNo.classList.toggle('is-selected', myAnswer === 'No');
+                } else if (card.mode === 'flags') {
+                    partyFlagRedBtn.classList.toggle('is-selected', myAnswer === '🚩 Red flag');
+                    partyFlagGreenBtn.classList.toggle('is-selected', myAnswer === '💚 Green flag');
+                    partyFlagNeutralBtn.classList.toggle('is-selected', myAnswer === '⚪ Neutrale');
                 } else if (card.mode === 'domande') {
                     if (document.activeElement !== partyOpenInput) {
                         partyOpenInput.value = myAnswer;
@@ -1555,6 +1580,9 @@ const STORAGE_KEYS = {
         partyChoiceEmma.addEventListener('click', () => submitPartyAnswer('Emma'));
         partyChoiceSi.addEventListener('click', () => submitPartyAnswer('Sì'));
         partyChoiceNo.addEventListener('click', () => submitPartyAnswer('No'));
+        partyFlagRedBtn.addEventListener('click', () => submitPartyAnswer('🚩 Red flag'));
+        partyFlagGreenBtn.addEventListener('click', () => submitPartyAnswer('💚 Green flag'));
+        partyFlagNeutralBtn.addEventListener('click', () => submitPartyAnswer('⚪ Neutrale'));
 
         partyConfirmOpenBtn.addEventListener('click', () => {
             submitPartyAnswer(partyOpenInput.value);
@@ -1576,9 +1604,14 @@ const STORAGE_KEYS = {
             softVibrate(18);
             stopPartyModalBackdrop.classList.remove('is-open');
             const completed=[...(currentPartyState.completedCards||[])], answers=currentPartyState.answers||{};
-            if((answers.andrea||answers.emma)&&currentPartyState.card){completed.push({question:currentPartyState.card.question,answers:{...answers}});archiveCompletedPartyCard(currentPartyState);}
-            const summary={cards:completed,totalCards:completed.length,lastCard:completed.length?completed[completed.length-1]:null};
-            savePartyState({...currentPartyState,status:'finished',completedCards:completed,summary,lastPartySummary:summary,updatedAt:Date.now()});
+            if (currentPartyState.card && !completed.some(card => card.question === currentPartyState.card.question && card.mode === currentPartyState.card.mode)) {
+                completed.push({question:currentPartyState.card.question,mode:currentPartyState.card.mode,modeLabel:currentPartyState.card.modeLabel,answers:{...answers}});
+                if (answers.andrea || answers.emma) archiveCompletedPartyCard(currentPartyState);
+            }
+            const summary={partyId:currentPartyState.partyId || ('party_' + (currentPartyState.createdAt || currentPartyState.updatedAt || Date.now())),cards:completed,totalCards:completed.length,lastCard:completed.length?completed[completed.length-1]:null,finishedAt:Date.now()};
+            const history=Array.isArray(currentPartyState.partyHistory)?currentPartyState.partyHistory:[];
+            const nextHistory=history.filter(item => item.partyId !== summary.partyId).concat(summary);
+            savePartyState({...currentPartyState,status:'finished',completedCards:completed,summary,lastPartySummary:summary,partyHistory:nextHistory,updatedAt:Date.now()});
         });
 
         stopPartyModalBackdrop.addEventListener('click', (e) => {
@@ -1661,8 +1694,8 @@ const STORAGE_KEYS = {
             answeredSearchClear.hidden = !answeredSearchInput.value;
         });
         partySummaryClose.addEventListener('click', () => partySummaryBackdrop.classList.remove('is-open'));
-        partySummaryOpenBtn.addEventListener('click', () => renderPartySummary(currentPartyState?.summary || currentPartyState?.lastPartySummary));
-        partyVignetteDismissBtn.addEventListener('click', () => { partyVignetteWrap.classList.remove('is-open'); localStorage.setItem('loveApp_partySummaryDismissed_v1', '1'); });
+        partySummaryOpenBtn.addEventListener('click', () => renderPartySummary(currentPartyState?.lastPartySummary || currentPartyState?.summary));
+        partyVignetteDismissBtn.addEventListener('click', () => { partyVignetteWrap.classList.remove('is-open'); localStorage.setItem('loveApp_partySummaryDismissed_' + getCurrentPlayerKey(), '1'); });
         partySummaryBackdrop.addEventListener('click', (event) => {
             if (event.target === partySummaryBackdrop) partySummaryBackdrop.classList.remove('is-open');
         });
