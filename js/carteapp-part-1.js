@@ -1499,10 +1499,11 @@ const STORAGE_KEYS = {
         confirmStopPartyBtn.addEventListener('click', () => {
             softVibrate(18);
             stopPartyModalBackdrop.classList.remove('is-open');
-            savePartyState({
-                status: 'closed',
-                updatedAt: Date.now()
-            });
+            const completed=[...(currentPartyState.completedCards||[])], answers=currentPartyState.answers||{};
+            if((answers.andrea||answers.emma)&&currentPartyState.card){completed.push({question:currentPartyState.card.question,answers:{...answers}});archiveCompletedPartyCard(currentPartyState);}
+            const summary={totalCards:completed.length,lastCard:completed.length?completed[completed.length-1]:null};
+            savePartyState({...currentPartyState,status:'finished',completedCards:completed,summary,updatedAt:Date.now()});
+            renderPartySummary(summary);
         });
 
         stopPartyModalBackdrop.addEventListener('click', (e) => {
