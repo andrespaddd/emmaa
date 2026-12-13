@@ -284,7 +284,6 @@ const STORAGE_KEYS = {
         let currentPartyState = null;
         let partyFirestore = null;
         let partySyncReady = Promise.resolve();
-        let partyActionInProgress = false;
 
         function applyLocalPartyState(state) {
             currentPartyState = state || null;
@@ -564,8 +563,6 @@ const STORAGE_KEYS = {
         // LOGICA INTERATTIVA PARTY
         // =========================================================
         async function handlePartyHeaderAction() {
-            if (partyActionInProgress) return;
-            partyActionInProgress = true;
             softVibrate(16);
             try {
                 // Attende il controllo sessione e il primo snapshot Firestore:
@@ -620,7 +617,6 @@ const STORAGE_KEYS = {
                 partyVignetteWrap.classList.add('is-open');
                 renderPartyUI();
             }
-            partyActionInProgress = false;
         }
 
         function submitPartyAnswer(answerValue) {
