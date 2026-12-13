@@ -92,11 +92,31 @@
             gap: 8px; border-radius: 12px; color: white; background: #9E0B3D; font-size: 11px;
             font-weight: 900; box-shadow: 0 5px 13px rgba(158,11,61,0.18);
         }
+        /* Primo pacco: controlli sempre visibili e area scroll delimitata */
+        #giftPanelTop { overflow: hidden; }
+        #storySectionsMenuBtn {
+            position: absolute; z-index: 100; top: max(14px, env(safe-area-inset-top, 0px));
+            left: 14px; pointer-events: auto;
+        }
+        #storySectionsMenu {
+            position: absolute; z-index: 110;
+            top: calc(max(14px, env(safe-area-inset-top, 0px)) + 46px);
+            left: 14px;
+        }
         .story-sections-content {
-            position: absolute; z-index: 2; top: calc(max(60px, env(safe-area-inset-top, 0px) + 52px));
-            right: 18px; bottom: 66px; left: 18px; width: auto; display: flex; flex-direction: column;
+            position: absolute; z-index: 2;
+            top: calc(max(62px, env(safe-area-inset-top, 0px) + 54px));
+            right: 18px; bottom: calc(66px + env(safe-area-inset-bottom, 0px)); left: 18px;
+            width: auto; min-height: 0; display: flex; flex-direction: column;
             align-items: center; gap: 18px; overflow-x: hidden; overflow-y: auto;
-            overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; scrollbar-gutter: stable; padding: 8px 2px 18px; scrollbar-width: thin; scrollbar-color: #E8B8C8 transparent;
+            overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch;
+            touch-action: pan-y; scrollbar-gutter: stable;
+            padding: 14px 4px 30px; scroll-padding-block: 14px 30px;
+            scrollbar-width: thin; scrollbar-color: #E8B8C8 transparent;
+        }
+        #giftPanelTop > [data-return-hub] {
+            position: absolute; z-index: 100; left: 50%; bottom: max(12px, env(safe-area-inset-bottom, 0px));
+            transform: translateX(-50%); margin: 0; white-space: nowrap;
         }
         .story-empty-state {
             width: min(100%, 520px); min-height: 100%; display: flex; flex-direction: column;
@@ -155,7 +175,7 @@
             font-weight: 700; line-height: 1.65;
         }
         @media (max-width: 520px) {
-            .story-sections-content { right: 10px; left: 10px; gap: 13px; }
+            .story-sections-content { right: 10px; left: 10px; gap: 13px; bottom: calc(62px + env(safe-area-inset-bottom, 0px)); padding-bottom: 28px; }
             .story-section-card { min-height: 205px; grid-template-columns: minmax(0,0.82fr) minmax(0,1.18fr); border-radius: 17px; }
             .story-photo-wrap { min-height: 205px; }
             .story-photo-edit { left: 6px; bottom: 6px; padding: 7px 8px; font-size: 9px; }
