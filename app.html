@@ -51,6 +51,8 @@
 #emmaDock .dock-item-btn.is-active{color:var(--dock-active-color)}
 #emmaDock .dock-item-btn:focus,#emmaDock .dock-item-btn:focus-visible,
 #emmaDock .dock-item-btn:active{outline:none!important;box-shadow:none!important;background:transparent!important}
+/* Il dock deve sparire sopra qualsiasi popup, anche su Safari/iOS e PWA. */
+body.has-open-overlay #emmaDock{display:none!important;visibility:hidden!important;pointer-events:none!important}
 @media(prefers-reduced-motion:reduce){.emma-frame,#emmaDock .liquid-pill-indicator{transition:none!important}}
 </style>
 </head>
@@ -115,15 +117,20 @@
    try{
      const doc=frame && frame.contentDocument;
      if(doc){
-       const overlays=doc.querySelectorAll('[role="dialog"], .review-modal-backdrop.is-open, .modal-backdrop.is-open, [data-overlay-open="true"]');
+       const overlays=doc.querySelectorAll(
+         '[role="dialog"], [aria-modal="true"], .review-modal-backdrop, .modal-backdrop, .popover.is-open, [data-overlay-open="true"], [data-state="open"]'
+       );
        open=[...overlays].some(el=>{
          const style=doc.defaultView.getComputedStyle(el);
          const rect=el.getBoundingClientRect();
-         return style.display!=='none' && style.visibility!=='hidden' && Number(style.opacity||1)>0 && rect.width>0 && rect.height>0;
+         return !el.hidden && el.getAttribute('aria-hidden')!=='true' &&
+           style.display!=='none' && style.visibility!=='hidden' &&
+           Number(style.opacity||1)>0 && rect.width>0 && rect.height>0;
        });
      }
    }catch(error){}
    dockOverlayOpen=open;
+   document.body.classList.toggle('has-open-overlay',open);
    refreshAuthDock();
  }
  function watchFrameOverlays(frame){
@@ -154,6 +161,11 @@
    } catch(error) { console.warn('Attendo conferma auth della pagina:',error); }
  }
  firstFrame.addEventListener('load',()=>{watchFrameOverlays(firstFrame);confirmFrameReady(firstFrame);});
+ // Su alcuni browser mobile le modifiche di visibilità dei popup non generano
+ // una mutazione osservabile (es. classi applicate da script esterni): ricontrolla
+ // periodicamente la sola iframe attiva come ulteriore garanzia.
+ watchFrameOverlays(firstFrame);
+ window.setInterval(syncDockOverlay,180);
  const readyPoll=setInterval(()=>{
    for(const frame of frames.values()) confirmFrameReady(frame);
    if([...frames.values()].every(frame=>frame.dataset.ready==='1')) clearInterval(readyPoll);
