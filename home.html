@@ -582,48 +582,24 @@
                 <button type="button" id="closeProfileBtn" class="drawer-close-btn" aria-label="Chiudi profilo">✕</button>
             </div>
 
-            <div class="profile-center-box">
-                <label for="profilePhotoInput" class="profile-avatar-upload-label" title="Metti foto profilo">
+            <div class="profile-center-box profile-settings-header">
+                <label for="profilePhotoInput" class="profile-avatar-upload-label" title="Cambia foto profilo">
                     <img id="profileAvatarImg" class="profile-avatar-img" alt="Foto profilo">
-                    <div id="profileAvatarPlaceholder" class="profile-avatar-placeholder">
-                        <span style="font-size:1.5rem;">📷</span>
-                        <span>Foto</span>
-                    </div>
+                    <div id="profileAvatarPlaceholder" class="profile-avatar-placeholder"><span style="font-size:1.5rem;">📷</span><span>Foto</span></div>
                     <span class="profile-photo-badge" aria-hidden="true">+</span>
                 </label>
                 <input type="file" id="profilePhotoInput" accept="image/*">
-
                 <div id="profileDisplayName" class="profile-display-name">Emma</div>
-
-                <!-- Sezione Colore app sotto il nome -->
-                <button type="button" id="openAppColorBtn" class="app-color-trigger-btn">
-                    <span class="color-swatch-dot" aria-hidden="true"></span>
-                    <span>Colore app</span>
-                </button>
-
-                <!-- Sezione Permessi Widget nelle impostazioni del profilo -->
-                <div class="profile-permissions-card" aria-label="Permessi Widget">
-                    <span class="profile-permissions-heading">Permessi Widget</span>
-
-                    <div class="permission-setting-row">
-                        <div class="permission-setting-info">
-                            <span class="permission-setting-name">Posizione (Live Distance)</span>
-                            <span id="settingLocationStatus" class="permission-setting-status">Non attiva</span>
-                        </div>
-                        <button type="button" id="settingToggleLocationBtn" class="permission-toggle-pill">Attiva</button>
-                    </div>
-
-                    <div class="permission-setting-row">
-                        <div class="permission-setting-info">
-                            <span class="permission-setting-name">Notifiche e aggiornamenti</span>
-                            <span id="settingNotifStatus" class="permission-setting-status">Non attive</span>
-                        </div>
-                        <button type="button" id="settingToggleNotifBtn" class="permission-toggle-pill">Attiva</button>
-                    </div>
-                </div>
+                <div class="profile-settings-caption">Il tuo spazio personale</div>
             </div>
-        </div>
-
+            <div class="profile-settings-list" aria-label="Impostazioni">
+                <details class="profile-settings-group" open><summary><span class="profile-settings-icon">👤</span><span class="profile-settings-label"><strong>Il tuo profilo</strong><small>Foto, nome e account</small></span><span class="profile-settings-chevron">⌄</span></summary><div class="profile-settings-content"><div class="profile-settings-info-row"><span>Profilo attivo</span><strong id="profileRoleValue">—</strong></div><div class="profile-settings-info-row"><span>Account</span><strong>Connesso</strong></div></div></details>
+                <details class="profile-settings-group"><summary><span class="profile-settings-icon">🎨</span><span class="profile-settings-label"><strong>Aspetto dell'app</strong><small>Colori e personalizzazione</small></span><span class="profile-settings-chevron">⌄</span></summary><div class="profile-settings-content"><button type="button" id="openAppColorBtn" class="app-color-trigger-btn"><span class="color-swatch-dot" aria-hidden="true"></span><span>Personalizza i colori</span></button><div class="profile-settings-info-row"><span>Testo chiaro</span><button type="button" id="textColorWhiteBtn" class="profile-mini-action">Attiva / disattiva</button></div><div class="profile-settings-info-row"><span>Testo scuro</span><button type="button" id="textColorBlackBtn" class="profile-mini-action">Attiva / disattiva</button></div></div></details>
+                <details class="profile-settings-group"><summary><span class="profile-settings-icon">🔔</span><span class="profile-settings-label"><strong>Notifiche</strong><small>Avvisi e aggiornamenti</small></span><span class="profile-settings-chevron">⌄</span></summary><div class="profile-settings-content"><div class="permission-setting-row"><div class="permission-setting-info"><span class="permission-setting-name">Notifiche e aggiornamenti</span><span id="settingNotifStatus" class="permission-setting-status">Non attive</span></div><button type="button" id="settingToggleNotifBtn" class="permission-toggle-pill">Attiva</button></div><p class="profile-settings-note">Le notifiche dipendono anche dai permessi concessi al browser o al dispositivo.</p></div></details>
+                <details class="profile-settings-group"><summary><span class="profile-settings-icon">🛡️</span><span class="profile-settings-label"><strong>Privacy e permessi</strong><small>Posizione e condivisione</small></span><span class="profile-settings-chevron">⌄</span></summary><div class="profile-settings-content"><div class="permission-setting-row"><div class="permission-setting-info"><span class="permission-setting-name">Posizione (Live Distance)</span><span id="settingLocationStatus" class="permission-setting-status">Non attiva</span></div><button type="button" id="settingToggleLocationBtn" class="permission-toggle-pill">Attiva</button></div><p class="profile-settings-note">La posizione viene usata per il widget della distanza. Puoi revocare il permesso dalle impostazioni del browser.</p></div></details>
+                <details class="profile-settings-group"><summary><span class="profile-settings-icon">⚙️</span><span class="profile-settings-label"><strong>Gestione dell'app</strong><small>Sincronizzazione e preferenze</small></span><span class="profile-settings-chevron">⌄</span></summary><div class="profile-settings-content"><div class="profile-settings-info-row"><span>Sincronizzazione</span><strong>Automatica</strong></div><button type="button" id="resetAppColorsBtn" class="profile-mini-action profile-reset-action">Ripristina i colori predefiniti</button><p class="profile-settings-note">I contenuti condivisi non verranno eliminati.</p></div></details>
+                <details class="profile-settings-group"><summary><span class="profile-settings-icon">ℹ️</span><span class="profile-settings-label"><strong>Informazioni</strong><small>Versione e dettagli dell'app</small></span><span class="profile-settings-chevron">⌄</span></summary><div class="profile-settings-content"><div class="profile-settings-info-row"><span>Versione</span><strong>1.00.01</strong></div><div class="profile-settings-info-row"><span>Applicazione</span><strong>Emma</strong></div><p class="profile-settings-note">Qui trovi i dettagli identificativi dell'app.</p></div></details>
+            </div>
         <div style="display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:14px;">
             <button type="button" id="switchUserBtn" class="bw-choice-btn" style="padding:0 16px;height:36px;font-size:0.78rem;">Cambia profilo (esci)</button>
             <p class="profile-swipe-caption">Trascina verso sinistra per chiudere</p>
