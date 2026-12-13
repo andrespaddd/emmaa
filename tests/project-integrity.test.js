@@ -6,7 +6,7 @@ const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
-const pages = ['index.html', 'app.html', 'carteapp.html', 'cuoreapp.html', 'giochiapp.html'];
+const pages = ['index.html', 'app.html', 'home.html', 'carteapp.html', 'cuoreapp.html', 'giochiapp.html'];
 
 test('tutte le pagine principali esistono', () => {
   for (const page of pages) assert.ok(fs.existsSync(path.join(root, page)), page);
@@ -15,6 +15,7 @@ test('tutte le pagine principali esistono', () => {
 test('gli script JavaScript del progetto hanno sintassi valida', () => {
   const files = ['auth.js', 'sw.js', ...fs.readdirSync(path.join(root, 'js'))
     .filter((name) => name.endsWith('.js')).map((name) => 'js/' + name)];
+  files.push('js/page-transitions.js');
   for (const file of files) {
     assert.doesNotThrow(() => new vm.Script(read(file), { filename: file }), file);
   }
