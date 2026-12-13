@@ -3088,8 +3088,14 @@
                 renderSections();
                 closeMenu();
                 scheduleSave();
-                const lastCard = content.lastElementChild;
-                if (lastCard) lastCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                // Scorri soltanto il contenitore delle sezioni: scrollIntoView()
+                // coinvolge anche gli elementi genitori e può spostare il pannello intero.
+                requestAnimationFrame(() => {
+                    content.scrollTo({
+                        top: content.scrollHeight - content.clientHeight,
+                        behavior: 'smooth'
+                    });
+                });
             });
 
             menuList.addEventListener('click', (event) => {
