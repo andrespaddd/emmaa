@@ -1501,7 +1501,7 @@ const STORAGE_KEYS = {
             stopPartyModalBackdrop.classList.remove('is-open');
             const completed=[...(currentPartyState.completedCards||[])], answers=currentPartyState.answers||{};
             if((answers.andrea||answers.emma)&&currentPartyState.card){completed.push({question:currentPartyState.card.question,answers:{...answers}});archiveCompletedPartyCard(currentPartyState);}
-            const summary={totalCards:completed.length,lastCard:completed.length?completed[completed.length-1]:null};
+            const summary={totalCards:Math.max(completed.length,(currentPartyState.cardIndex||1)-1)+(((answers.andrea||answers.emma)&&currentPartyState.card)?1:0),lastCard:completed.length?completed[completed.length-1]:null};
             savePartyState({...currentPartyState,status:'finished',completedCards:completed,summary,updatedAt:Date.now()});
             renderPartySummary(summary);
         });
