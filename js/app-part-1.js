@@ -3063,8 +3063,9 @@ function openWidgetDoodleModal() {
           account: ['Il tuo profilo', () => {
             const authUser = window.firebase && firebase.auth ? firebase.auth().currentUser : null;
             const created = authUser && authUser.metadata && authUser.metadata.creationTime ? new Date(authUser.metadata.creationTime).toLocaleDateString('it-IT') : 'Non disponibile';
+            const email = authUser && authUser.email ? authUser.email : 'Non disponibile';
             const alias=localStorage.getItem('loveMe_displayName_'+currentUser)||currentUser||'';
-            return `<label class="profile-setting-label">Nome visualizzato<input class="profile-setting-input" id="profileAliasInput" maxlength="28" value="${escapeHtmlText(alias)}"></label><button class="profile-setting-action" data-profile-action="save-alias">Salva nome</button><div class="profile-setting-row"><span>Profilo attivo</span><strong>${escapeHtmlText(currentUser||'—')}</strong></div><div class="profile-setting-row"><span>Account creato</span><strong>${created}</strong></div><p class="profile-setting-note">La foto si modifica toccando l'immagine in alto. Il nome visualizzato non cambia le credenziali di accesso.</p>`;
+            return `<label class="profile-setting-label">Nome visualizzato<input class="profile-setting-input" id="profileAliasInput" maxlength="28" value="${escapeHtmlText(alias)}"></label><button class="profile-setting-action" data-profile-action="save-alias">Salva nome</button><div class="profile-setting-row"><span>Profilo attivo</span><strong>${escapeHtmlText(currentUser||'—')}</strong></div><div class="profile-setting-row"><span>Email account</span><strong>${escapeHtmlText(email)}</strong></div><div class="profile-setting-row"><span>Account creato</span><strong>${created}</strong></div><p class="profile-setting-note">La foto si modifica toccando l'immagine in alto. Il nome visualizzato non cambia le credenziali di accesso.</p>`;
           }],
           appearance: ["Aspetto dell'app", () => {
             const p=readProfilePrefs(); const ink=localStorage.getItem(STORAGE_KEYS.inkMode)||'default';
