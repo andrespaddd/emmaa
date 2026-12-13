@@ -2941,11 +2941,20 @@ function openWidgetDoodleModal() {
             });
         }
 
+        function notifyParentProfileOverlay(isOpen) {
+            try {
+                if (window.parent && window.parent !== window) {
+                    window.parent.postMessage({ type: 'emma:profile-overlay', open: Boolean(isOpen) }, location.origin);
+                }
+            } catch (error) {}
+        }
+
         function openProfileDrawer() {
             profileDrawerPanel.style.transform = '';
             profileDrawerBackdrop.style.opacity = '';
             profileDrawerBackdrop.classList.add('is-open');
             profileDrawerPanel.classList.add('is-open');
+            notifyParentProfileOverlay(true);
             softVibrate(14);
         }
 
@@ -2956,6 +2965,7 @@ function openWidgetDoodleModal() {
             profileDrawerBackdrop.style.opacity = '';
             profileDrawerBackdrop.classList.remove('is-open');
             profileDrawerPanel.classList.remove('is-open');
+            notifyParentProfileOverlay(false);
             softVibrate(10);
         }
 
