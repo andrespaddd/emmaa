@@ -1,4 +1,4 @@
-const CACHE_NAME = 'love-app-v27';
+const CACHE_NAME = 'love-app-v28';
 const APP_SHELL = [
   './',
   './index.html',
@@ -93,7 +93,7 @@ self.addEventListener('fetch', (event) => {
       try {
         return await refresh;
       } catch (error) {
-        return (await cache.match(new URL('./app.html', self.location.href).toString())) ||
+        return (await cache.match(new URL('./index.html', self.location.href).toString())) ||
           new Response('Sei offline e questa pagina non è ancora disponibile in cache.', {
             status: 503,
             headers: { 'Content-Type': 'text/plain; charset=utf-8' }
