@@ -115,7 +115,7 @@
    try{
      const doc=frame && frame.contentDocument;
      if(doc){
-       const overlays=doc.querySelectorAll('[role="dialog"][aria-modal="true"], .review-modal-backdrop.is-open, .modal-backdrop.is-open, [data-overlay-open="true"]');
+       const overlays=doc.querySelectorAll('[role="dialog"], .review-modal-backdrop.is-open, .modal-backdrop.is-open, [data-overlay-open="true"]');
        open=[...overlays].some(el=>{
          const style=doc.defaultView.getComputedStyle(el);
          const rect=el.getBoundingClientRect();
