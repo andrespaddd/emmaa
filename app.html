@@ -46,7 +46,7 @@
  refreshAuthDock();window.addEventListener('storage',refreshAuthDock);
  const buttons=[...document.querySelectorAll('#emmaDock button[data-tab]')];
  const firstFrame=root.querySelector('iframe');
- firstFrame.dataset.ready=firstFrame.contentDocument&&firstFrame.contentDocument.readyState==='complete'?'1':'0';
+ firstFrame.dataset.ready='0';
  firstFrame.addEventListener('load',()=>{firstFrame.dataset.ready='1';},{once:true});
  const frames=new Map([[0,firstFrame]]);
  let active=0, busy=false;
@@ -72,10 +72,10 @@
    };
    // Non togliere mai la schermata attuale finché la nuova non è pronta.
    if(next.dataset.ready==='1') startTransition();
-   else { next.dataset.pendingTarget=String(index); next.addEventListener('load',()=>{if(next.dataset.ready==='1'&&busy&&Number(next.dataset.pendingTarget)===index)startTransition();},{once:true}); }
+   else { next.dataset.pendingTarget=String(index); const tryStart=()=>{if(next.dataset.ready==='1'&&busy&&Number(next.dataset.pendingTarget)===index){next.removeEventListener('emma-spa-ready',tryStart);startTransition();}}; next.addEventListener('emma-spa-ready',tryStart); next.addEventListener('load',tryStart,{once:true}); }
  }
  buttons.forEach(button=>button.addEventListener('click',()=>{const index=Number(button.dataset.tab);navigate(index,index>active?'forward':'backward');}));
- window.addEventListener('message',event=>{if(event.origin!==location.origin||!event.data)return;if(event.data.type==='emma:page-ready'){const frame=[...frames.values()].find(item=>item.contentWindow===event.source);if(frame){frame.dataset.ready='1';if(frame.dataset.page!==String(active)&&busy){const target=Number(frame.dataset.page);if(target>=0&&target<4)navigate(target,target>active?'forward':'backward');}}return;}if(event.data.type==='emma:navigate')navigate(event.data.target,event.data.direction||(event.data.target>active?'forward':'backward'));});
+ window.addEventListener('message',event=>{if(event.origin!==location.origin||!event.data)return;if(event.data.type==='emma:page-ready'){const frame=[...frames.values()].find(item=>item.contentWindow===event.source);if(frame){frame.dataset.ready='1';frame.dispatchEvent(new Event('emma-spa-ready'));}return;}if(event.data.type==='emma:navigate')navigate(event.data.target,event.data.direction||(event.data.target>active?'forward':'backward'));});
  window.addEventListener('popstate',event=>{const index=event.state&&Number.isInteger(event.state.emmaPage)?event.state.emmaPage:Math.max(0,['home','carte','cuore','giochi'].indexOf(location.hash.slice(1)));navigate(index,index>active?'forward':'backward',false);});
  history.replaceState({emmaPage:0},'','#home');syncDock(0);
 })();
