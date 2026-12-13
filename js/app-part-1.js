@@ -2897,6 +2897,41 @@ function openWidgetDoodleModal() {
             if (resolve) resolve(null);
         });
 
+        // Ripristina l'autenticazione se il browser non ha caricato auth.js o gli SDK Firebase.
+        let loveAuthLoadPromise = null;
+        function loadLoginScript(src) {
+            return new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = src;
+                script.onload = resolve;
+                script.onerror = () => reject(new Error('Impossibile caricare il componente di accesso: ' + src));
+                document.head.appendChild(script);
+            });
+        }
+        async function ensureLoveAuth() {
+            if (window.LoveAuth && typeof window.LoveAuth.signIn === 'function') return window.LoveAuth;
+            if (loveAuthLoadPromise) return loveAuthLoadPromise;
+            loveAuthLoadPromise = (async () => {
+                const firebaseBase = 'https://www.gstatic.com/firebasejs/10.14.1/';
+                if (!window.firebase || !firebase.apps || !firebase.apps.length) {
+                    await loadLoginScript(firebaseBase + 'firebase-app-compat.js');
+                }
+                if (!window.firebase.auth) await loadLoginScript(firebaseBase + 'firebase-auth-compat.js');
+                if (!window.firebase.firestore) await loadLoginScript(firebaseBase + 'firebase-firestore-compat.js');
+                if (!window.LoveAuth || typeof window.LoveAuth.signIn !== 'function') {
+                    await loadLoginScript('./auth.js?v=login-recovery-1');
+                }
+                if (!window.LoveAuth || typeof window.LoveAuth.signIn !== 'function') {
+                    throw new Error('Il sistema di accesso non si è inizializzato. Ricarica la pagina e riprova.');
+                }
+                return window.LoveAuth;
+            })().catch(error => {
+                loveAuthLoadPromise = null;
+                throw error;
+            });
+            return loveAuthLoadPromise;
+        }
+
         whoChoiceBtns.forEach((btn) => {
             btn.addEventListener('click', async () => {
                 if (btn.classList.contains('is-taken') || btn.disabled) return;
@@ -2905,7 +2940,8 @@ function openWidgetDoodleModal() {
                 try {
                     const password = await askForProfilePassword(role);
                     if (!password) return;
-                    await window.LoveAuth.signIn(role, password);
+                    const loveAuth = await ensureLoveAuth();
+                    await loveAuth.signIn(role, password);
                     enterAppAsUser(role, true);
                 } catch (e) {
                     alert(e && e.message ? e.message : "Accesso non riuscito. Controlla email, password e connessione.");
