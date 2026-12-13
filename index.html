@@ -166,137 +166,14 @@
             <div id="spatialWorld" class="spatial-world" style="transform: translate3d(0%, 0%, 0);">
 
                 <!-- =============================================================== -->
-                <!-- SCHERMATA REGALO 1 (SOPRA: 0, -100vh) -> ALBUM FOTOGRAFICO      -->
+                <!-- PRIMO PACCO: PAGINA VUOTA, DA RICOSTRUIRE                    -->
                 <!-- =============================================================== -->
-                <div id="giftPanelTop" class="spatial-panel panel-top album-bg overflow-hidden">
-                    <!-- Freccina verso il basso per tornare ai pacchi (solo PC) -->
+                <div id="giftPanelTop" class="spatial-panel panel-top overflow-hidden">
                     <button type="button" data-return-hub title="Torna ai pacchi regalo" aria-label="Torna ai pacchi regalo"
                         class="pc-return-arrow-btn bottom-3 left-1/2 -translate-x-1/2 cue-bounce">
                         <span>Pacchi</span>
                         <i class="fa-solid fa-chevron-down text-[11px]"></i>
                     </button>
-                    
-                    <svg viewBox="0 0 400 760" preserveAspectRatio="xMidYMid slice" class="parallax-3d-layer absolute inset-0 w-full h-full pointer-events-none z-0">
-                        <circle cx="42" cy="80" r="75" fill="#F9B8D0" opacity="0.22"/>
-                        <circle cx="360" cy="670" r="95" fill="#F5A3C4" opacity="0.22"/>
-                        <g fill="#E6648C" opacity="0.45">
-                            <path d="M35 160 L37 165 L42 167 L37 169 L35 174 L33 169 L28 167 L33 165 Z"/>
-                            <path d="M366 240 L368 245 L373 247 L368 249 L366 254 L364 249 L359 247 L364 245 Z"/>
-                            <path d="M345 610 L347 615 L352 617 L347 619 L345 624 L343 619 L338 617 L343 615 Z"/>
-                        </g>
-                    </svg>
-
-                    <!-- Barra superiore: Titolo Quaderno + Stato Sync + Azioni -->
-                    <div class="relative z-20 w-full max-w-[390px] sm:max-w-[445px] flex items-center justify-between gap-2 mb-2 px-1">
-                        <div class="min-w-0">
-                            <h2 class="text-[1.28rem] sm:text-[1.55rem] font-black text-[#B32851] leading-tight tracking-tight truncate">
-                                Il Nostro Quaderno
-                            </h2>
-                            <div id="albumGitHubStatus" class="text-[10px] sm:text-[11px] font-bold text-[#8C4A60] flex items-center gap-1">
-                                <span id="albumStatusDot" class="inline-block w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
-                                <span id="albumStatusText" class="truncate">Connessione cloud...</span>
-                            </div>
-                        </div>
-
-                        <div class="flex items-center gap-1.5 shrink-0">
-                            <button type="button" id="albumDeletePageBtn" title="Elimina questa pagina"
-                                class="flex items-center gap-1 px-2 py-1.5 rounded-full bg-white/90 hover:bg-[#FCE4EC] text-[#9E0B3D] text-[11px] font-extrabold shadow-sm border border-[#F3C5D5] transition active:scale-95">
-                                <i class="fa-solid fa-trash-can text-xs"></i>
-                                <span class="hidden sm:inline">Elimina</span>
-                            </button>
-                            <button type="button" id="openAlbumGitHubModalBtn" title="Condividi su altri telefoni"
-                                class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-[#9E0B3D] hover:bg-[#b30d45] text-white text-[11px] font-extrabold shadow-sm transition active:scale-95">
-                                <i class="fa-solid fa-cloud-arrow-up text-xs"></i>
-                                <span>Condividi</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- QUADERNO FOTOGRAFICO REALISTICO CON SPIRALE E MAX 6 FOTO PER PAGINA -->
-                    <div class="notebook-cover-shell relative z-20 w-full max-w-[375px] sm:max-w-[435px] flex-1 max-h-[510px] min-h-[340px] rounded-r-[22px] rounded-l-[12px] p-2.5 pl-5 sm:p-3 sm:pl-6 flex flex-col">
-                        
-                        <!-- Segnalibro in raso rosa -->
-                        <div class="absolute -top-1.5 right-7 w-5 h-9 bg-[#FAD2DC] shadow-sm z-40 pointer-events-none"
-                             style="clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);"></div>
-
-                        <!-- Anelli metallici della spirale del quaderno sul dorso sinistro -->
-                        <div class="absolute left-1.5 top-6 bottom-6 flex flex-col justify-between pointer-events-none z-40">
-                            <span class="notebook-spiral-ring"></span>
-                            <span class="notebook-spiral-ring"></span>
-                            <span class="notebook-spiral-ring"></span>
-                            <span class="notebook-spiral-ring"></span>
-                            <span class="notebook-spiral-ring"></span>
-                            <span class="notebook-spiral-ring"></span>
-                            <span class="notebook-spiral-ring"></span>
-                            <span class="notebook-spiral-ring"></span>
-                            <span class="notebook-spiral-ring"></span>
-                            <span class="notebook-spiral-ring"></span>
-                        </div>
-
-                        <!-- Foglio sottostante (visibile durante lo sfogliamento) -->
-                        <div class="notebook-under-sheet absolute inset-y-2.5 right-2.5 left-5 sm:inset-y-3 sm:right-3 sm:left-6 rounded-r-[16px] rounded-l-[4px] pointer-events-none z-10"></div>
-
-                        <!-- Foglio attivo del quaderno che sfoglia -->
-                        <div id="albumPageSheet" class="album-paper-sheet relative z-20 w-full h-full rounded-r-[16px] rounded-l-[4px] p-3 pl-7 sm:p-3.5 sm:pl-8 flex flex-col justify-between overflow-hidden">
-                            
-                            <!-- Intestazione pagina quaderno -->
-                            <div class="relative z-20 flex items-center justify-between gap-2 border-b border-[#EED5DE] pb-1.5 mb-1.5">
-                                <div class="flex items-center gap-1.5 flex-1 min-w-0">
-                                    <input type="text" id="albumPageTitleInput" aria-label="Titolo pagina"
-                                        class="w-full bg-transparent hover:bg-[#FDF0F2]/80 focus:bg-white px-1.5 py-0.5 rounded-lg font-caveat text-lg sm:text-xl font-bold text-[#9E0B3D] outline-none focus:ring-1 focus:ring-[#E89EB5] truncate"
-                                        placeholder="Titolo pagina...">
-                                    <button type="button" id="albumEditTitleBtn" title="Modifica titolo pagina"
-                                        class="w-6 h-6 rounded-full bg-[#FCE4EC] hover:bg-[#F8BBD0] text-[#9E0B3D] flex items-center justify-center shrink-0 text-[10px] transition">
-                                        <i class="fa-solid fa-pen"></i>
-                                    </button>
-                                </div>
-                                <span id="albumPageBadge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-[#FCE4EC] text-[#9E0B3D] shrink-0">
-                                    0 / 6 foto
-                                </span>
-                            </div>
-
-                            <!-- Griglia fissa max 6 foto per pagina -->
-                            <div id="albumPhotosGrid" class="relative z-20 flex-1 w-full overflow-hidden flex items-center justify-center"></div>
-
-                            <input type="file" id="albumPhotoUploadInput" accept="image/*" multiple class="hidden">
-
-                            <!-- Barra inferiore pagina quaderno -->
-                            <div class="relative z-20 flex items-center justify-between gap-2 pt-1.5 mt-1 border-t border-[#EED5DE]">
-                                <button type="button" id="albumAddSlotBtn" title="Aggiungi foto (max 6 per pagina)"
-                                    class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#9E0B3D] hover:bg-[#b30d45] text-white text-[11px] font-extrabold shadow-sm cursor-pointer transition active:scale-95">
-                                    <i class="fa-solid fa-plus"></i>
-                                    <span>Aggiungi foto</span>
-                                </button>
-
-                                <span id="albumPageCounter" class="text-[11px] font-black text-[#8C4A60]">
-                                    Pag. 1 / 1
-                                </span>
-
-                                <button type="button" id="albumNewPageBtn" title="Crea una nuova pagina di quaderno"
-                                    class="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#FCE4EC] hover:bg-[#F8BBD0] text-[#9E0B3D] text-[11px] font-extrabold transition active:scale-95">
-                                    <i class="fa-solid fa-file-circle-plus"></i>
-                                    <span>Nuova pag.</span>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Controlli sfogliamento pagine quaderno -->
-                    <div class="relative z-20 w-full max-w-[375px] sm:max-w-[435px] flex items-center justify-between mt-2.5 px-2">
-                        <button type="button" id="albumPrevPageBtn"
-                            class="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-white/95 hover:bg-white disabled:opacity-40 text-[#6E1E3B] text-xs font-extrabold shadow-sm border border-[#F3C5D5] transition active:scale-95">
-                            <i class="fa-solid fa-chevron-left text-[10px]"></i>
-                            <span>Sfoglia indietro</span>
-                        </button>
-
-                        <div id="albumPageDots" class="flex items-center gap-1.5 max-w-[130px] overflow-hidden"></div>
-
-                        <button type="button" id="albumNextPageBtn"
-                            class="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-white/95 hover:bg-white disabled:opacity-40 text-[#6E1E3B] text-xs font-extrabold shadow-sm border border-[#F3C5D5] transition active:scale-95">
-                            <span>Sfoglia avanti</span>
-                            <i class="fa-solid fa-chevron-right text-[10px]"></i>
-                        </button>
-                    </div>
                 </div>
 
                 <!-- =============================================================== -->
