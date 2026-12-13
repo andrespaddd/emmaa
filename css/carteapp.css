@@ -1114,6 +1114,13 @@
             color: #FFFFFF;
         }
 
+        /* Red / Green flag: stessi pulsanti morbidi della sezione Sì o No */
+        .flags-options-grid{display:grid;grid-template-columns:1fr 1fr;gap:.65rem;align-items:center;margin-top:.25rem}
+        .flags-choice-btn{width:100%;min-height:48px}
+        .flags-choice-btn.flag-red.is-selected{background:linear-gradient(145deg,#f3a0aa 0%,#d97986 100%);color:#fff;border-color:rgba(255,255,255,.95)}
+        .flags-choice-btn.flag-green.is-selected{background:linear-gradient(145deg,#a9d9bd 0%,#68ad88 100%);color:#fff;border-color:rgba(255,255,255,.95)}
+        .flags-choice-btn.flag-neutral{grid-column:1/-1;justify-self:center;width:auto;min-width:116px;min-height:34px;padding:.38rem 1rem;border-radius:999px;font-size:.76rem;opacity:.9}
+        .flags-choice-btn.flag-neutral.is-selected{background:linear-gradient(145deg,#d8d1df 0%,#aaa0b7 100%);color:#fff;border-color:rgba(255,255,255,.95)}
         .tf-verdict-banner {
             display: none;
             padding: 0.65rem 0.85rem;
