@@ -16,7 +16,7 @@
 .emma-frame.enter-left{transform:translateX(-100%);opacity:1;visibility:visible;z-index:3}
 .emma-frame.leave-left{transform:translateX(-100%);opacity:1;visibility:visible;z-index:1}
 .emma-frame.leave-right{transform:translateX(100%);opacity:1;visibility:visible;z-index:1}
-#emmaDock{position:fixed;z-index:10000;left:0;right:0;bottom:0;padding:0 18px max(12px,env(safe-area-inset-bottom));pointer-events:none}
+#emmaDock{display:none;position:fixed;z-index:10000;left:0;right:0;bottom:0;padding:0 18px max(12px,env(safe-area-inset-bottom));pointer-events:none}
 #emmaDock nav{pointer-events:auto;position:relative;display:grid;grid-template-columns:repeat(4,1fr);align-items:center;max-width:430px;height:66px;margin:0 auto;padding:5px;border:1px solid rgba(255,255,255,.72);border-radius:24px;background:rgba(255,255,255,.78);box-shadow:0 10px 35px rgba(80,45,55,.16);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
 #emmaDock button{position:relative;z-index:2;border:0;background:transparent;color:#9b7883;height:54px;border-radius:18px;display:grid;place-items:center;cursor:pointer}
 #emmaDock button svg{width:24px;height:24px}
@@ -41,7 +41,9 @@
 <script>
 (() => {
  const pages=['home.html','carteapp.html','cuoreapp.html','giochiapp.html'];
- const root=document.getElementById('emmaSpa'), pill=document.getElementById('emmaPill');
+ const root=document.getElementById('emmaSpa'), pill=document.getElementById('emmaPill'), dock=document.getElementById('emmaDock');
+ const refreshAuthDock=()=>{dock.style.display=localStorage.getItem('loveApp_authenticatedRole_v2')?'block':'none';};
+ refreshAuthDock();window.addEventListener('storage',refreshAuthDock);
  const buttons=[...document.querySelectorAll('#emmaDock button[data-tab]')];
  const frames=new Map([[0,root.querySelector('iframe')]]);
  let active=0, busy=false;
