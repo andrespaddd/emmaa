@@ -2924,6 +2924,7 @@ function openWidgetDoodleModal() {
                     closeProfileDrawer();
                     syncWelcomeGateLocks();
                     whoChoiceBtns.forEach((btn) => btn.classList.remove('is-picked'));
+                    document.documentElement.classList.remove('emma-session-restored');
                     welcomeGate.classList.remove('is-dismissed');
                     softVibrate(14);
                 } catch (e) {
