@@ -48,7 +48,9 @@
                 <div id="partyVignetteWrap" class="party-vignette-wrap" aria-live="polite">
                     <article class="party-vignette-card liquid-glass-surface">
                         <div class="party-top-bar">
-                            <span id="partyTopBadge" class="party-badge-pill">Party Live</span>
+                            <span id="partyTopBadge" class="party-badge-pill" style="display:none;">Party Live</span>
+                            <button type="button" id="partySummaryOpenBtn" class="party-badge-pill" style="display:none;">Riepilogo scorso party</button>
+                            <button type="button" id="partyVignetteDismissBtn" class="party-stop-btn" aria-label="Nascondi vignetta Party" style="display:none;">×</button>
                             <button type="button" id="partyStopBtn" class="party-stop-btn" style="display:none;">Ferma Party</button>
                         </div>
 
@@ -83,7 +85,14 @@
                                 <button type="button" id="partyChoiceNo" class="tf-choice-btn">✕ No</button>
                             </div>
 
-                            <!-- Scelta 3: Domanda aperta (scrivi risposta personale) -->
+                            <!-- Scelta 3: Red flag / Green flag / Neutrale -->
+                            <div id="partyFlagsChoices" class="tf-options-grid" style="display:none;">
+                                <button type="button" id="partyFlagRedBtn" class="tf-choice-btn">🚩 Red flag</button>
+                                <button type="button" id="partyFlagGreenBtn" class="tf-choice-btn">💚 Green flag</button>
+                                <button type="button" id="partyFlagNeutralBtn" class="tf-choice-btn">⚪ Neutrale</button>
+                            </div>
+
+                            <!-- Scelta 4: Domanda aperta (scrivi risposta personale) -->
                             <div id="partyOpenChoiceBox" class="party-open-answer-box" style="display:none;">
                                 <textarea id="partyOpenInput" class="party-textarea" placeholder="Scrivi qui la tua risposta segreta..."></textarea>
                                 <button type="button" id="partyConfirmOpenBtn" class="party-confirm-text-btn">Conferma risposta ✓</button>
