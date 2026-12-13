@@ -10,7 +10,7 @@
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#FDF0F2}
 #emmaSpa{position:fixed;inset:0;overflow:hidden}
-.emma-frame{position:absolute;inset:0;width:100%;height:100%;border:0;background:#FDF0F2;opacity:0;visibility:hidden;transform:translateX(0);transition:transform 1.8s cubic-bezier(.22,1,.36,1),opacity 1.35s ease;will-change:transform}
+.emma-frame{position:absolute;inset:0;width:100%;height:100%;border:0;background:#FDF0F2;opacity:0;visibility:hidden;transform:translateX(0);transition:transform .22s cubic-bezier(.22,1,.36,1),opacity .18s ease;will-change:transform}
 .emma-frame.active{opacity:1;visibility:visible;transform:translateX(0);z-index:2}
 .emma-frame.enter-right{transform:translateX(100%);opacity:1;visibility:visible;z-index:3}
 .emma-frame.enter-left{transform:translateX(-100%);opacity:1;visibility:visible;z-index:3}
@@ -38,7 +38,7 @@
 #emmaDock .liquid-pill-indicator{
  position:absolute;top:6px;left:6px;width:calc((100% - 12px)/4);height:54px;
  border-radius:16px;z-index:1;pointer-events:none;background:var(--dock-pill-color);
- transition:transform 1.8s cubic-bezier(.22,1,.36,1);will-change:transform
+ transition:transform .22s cubic-bezier(.22,1,.36,1);will-change:transform
 }
 #emmaDock .dock-item-btn{
  position:relative;z-index:2;width:100%;height:54px;padding:0;border:0;border-radius:16px;
@@ -162,6 +162,10 @@ body.has-open-overlay #emmaDock{display:none!important;visibility:hidden!importa
    } catch(error) { console.warn('Attendo conferma auth della pagina:',error); }
  }
  firstFrame.addEventListener('load',()=>{watchFrameOverlays(firstFrame);confirmFrameReady(firstFrame);});
+ firstFrame.addEventListener('emma-spa-ready',()=>{
+   // Caricamento anticipato in background: le altre pagine saranno già pronte al tocco.
+   window.setTimeout(()=>{[1,2,3].forEach(index=>getFrame(index));},120);
+ },{once:true});
  // Su alcuni browser mobile le modifiche di visibilità dei popup non generano
  // una mutazione osservabile (es. classi applicate da script esterni): ricontrolla
  // periodicamente la sola iframe attiva come ulteriore garanzia.
@@ -223,6 +227,14 @@ body.has-open-overlay #emmaDock{display:none!important;visibility:hidden!importa
    if(busy){queuedNavigation={index,direction,historyPush};return;}
    const old=frames.get(active),next=getFrame(index);busy=true;
    const startTransition=()=>{
+     // Se nel frattempo è stata scelta un'altra scheda, salta quella precedente.
+     const latest=queuedNavigation;
+     if(latest && latest.index!==index){
+       queuedNavigation=null;
+       busy=false;
+       navigate(latest.index,latest.direction,latest.historyPush);
+       return;
+     }
      // Aggiorna subito la scheda selezionata: indicatore e pagina partono insieme.
      syncDock(index);
      next.classList.remove('active','leave-left','leave-right','enter-left','enter-right');
@@ -236,7 +248,7 @@ body.has-open-overlay #emmaDock{display:none!important;visibility:hidden!importa
        old.classList.remove('leave-left','leave-right');old.style.visibility='hidden';active=index;busy=false;syncDockOverlay();
        const queued=queuedNavigation;queuedNavigation=null;
        if(queued && queued.index!==active) navigate(queued.index,queued.direction,queued.historyPush);
-     },1830);
+     },260);
      if(historyPush)history.pushState({emmaPage:index},'', '#'+['home','carte','cuore','giochi'][index]);
    };
    // Non togliere mai la schermata attuale finché la nuova non è pronta.
