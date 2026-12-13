@@ -432,6 +432,10 @@ const STORAGE_KEYS = {
         const stopPartyModalBackdrop = document.getElementById('stopPartyModalBackdrop');
         const cancelStopPartyBtn = document.getElementById('cancelStopPartyBtn');
         const confirmStopPartyBtn = document.getElementById('confirmStopPartyBtn');
+        const partySummaryBackdrop = document.getElementById('partySummaryBackdrop');
+        const partySummaryStats = document.getElementById('partySummaryStats');
+        const partySummaryLastCard = document.getElementById('partySummaryLastCard');
+        const partySummaryClose = document.getElementById('partySummaryClose');
 
         const segPill = document.getElementById('segPill');
         const segBtnAll = document.getElementById('segBtnAll');
@@ -477,6 +481,8 @@ const STORAGE_KEYS = {
 
         // Elementi Answered
         const answeredToolbar = document.getElementById('answeredToolbar');
+        const answeredSearchInput = document.getElementById('answeredSearchInput');
+        const answeredSearchClear = document.getElementById('answeredSearchClear');
         const filterAllSavedBtn = document.getElementById('filterAllSavedBtn');
         const filterFavSavedBtn = document.getElementById('filterFavSavedBtn');
         const clearHistoryBtn = document.getElementById('clearHistoryBtn');
@@ -534,7 +540,7 @@ const STORAGE_KEYS = {
             const partner = me === 'andrea' ? 'emma' : 'andrea';
 
             // Nessun party attivo -> Crea un nuovo Party
-            if (!currentPartyState || currentPartyState.status === 'closed') {
+            if (!currentPartyState || currentPartyState.status === 'closed' || currentPartyState.status === 'finished') {
                 const firstCard = buildRandomPartyCard(1, []);
                 const newParty = {
                     status: 'waiting',
@@ -1358,6 +1364,14 @@ const STORAGE_KEYS = {
                 return;
             }
 
+            if (filtered.length === 0 && query) {
+                const noMatch = document.createElement('div');
+                noMatch.className = 'answered-empty liquid-glass-surface';
+                noMatch.innerHTML = '<p class="answered-empty-title">Nessuna domanda simile trovata</p><p class="answered-empty-sub">Prova con meno lettere o con un’altra parola.</p>';
+                answeredGroupsContainer.appendChild(noMatch);
+                return;
+            }
+
             if (filtered.length === 0 && savedFilterMode === 'fav') {
                 const emptyFavBox = document.createElement('div');
                 emptyFavBox.className = 'answered-empty liquid-glass-surface';
@@ -1561,6 +1575,19 @@ const STORAGE_KEYS = {
         });
 
         clearHistoryBtn.addEventListener('click', handleClearHistoryClick);
+        answeredSearchInput.addEventListener('input', renderAnsweredList);
+        answeredSearchClear.addEventListener('click', () => {
+            answeredSearchInput.value = '';
+            answeredSearchInput.focus();
+            renderAnsweredList();
+        });
+        answeredSearchInput.addEventListener('input', () => {
+            answeredSearchClear.hidden = !answeredSearchInput.value;
+        });
+        partySummaryClose.addEventListener('click', () => partySummaryBackdrop.classList.remove('is-open'));
+        partySummaryBackdrop.addEventListener('click', (event) => {
+            if (event.target === partySummaryBackdrop) partySummaryBackdrop.classList.remove('is-open');
+        });
 
         reviewModalFavBtn.addEventListener('click', () => {
             if (reviewingCardId) toggleFavoriteById(reviewingCardId);
