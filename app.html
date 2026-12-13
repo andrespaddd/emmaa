@@ -118,7 +118,7 @@ body.has-open-overlay #emmaDock{display:none!important;visibility:hidden!importa
      const doc=frame && frame.contentDocument;
      if(doc){
        const overlays=doc.querySelectorAll(
-         '[role="dialog"], [aria-modal="true"], .review-modal-backdrop, .modal-backdrop, .popover.is-open, [data-overlay-open="true"], [data-state="open"]'
+         '[role="dialog"], [aria-modal="true"], .review-modal-backdrop, .modal-backdrop, .popover.is-open, [data-overlay-open="true"], [data-state="open"], .profile-drawer-backdrop.is-open, .profile-drawer-panel.is-open'
        );
        open=[...overlays].some(el=>{
          const style=doc.defaultView.getComputedStyle(el);
