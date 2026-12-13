@@ -1,43 +1,27 @@
 (() => {
   'use strict';
-  const PAGE_ORDER = ['app.html', 'carteapp.html', 'cuoreapp.html', 'giochiapp.html'];
-  const currentFile = location.pathname.split('/').pop() || 'app.html';
+  const PAGE_ORDER = ['home.html', 'carteapp.html', 'cuoreapp.html', 'giochiapp.html'];
+  const currentFile = location.pathname.split('/').pop() || 'home.html';
   const currentIndex = Math.max(0, PAGE_ORDER.indexOf(currentFile));
-  const savedDirection = sessionStorage.getItem('emma-page-direction');
-  if (savedDirection) {
-    document.documentElement.dataset.pageDirection = savedDirection;
-    sessionStorage.removeItem('emma-page-direction');
+  const embedded = window.parent !== window;
+
+  // Nella modalità SPA il dock vive nella shell: quello delle pagine viene nascosto.
+  if (embedded) {
+    document.documentElement.classList.add('emma-embedded-page');
+    const style = document.createElement('style');
+    style.textContent = 'html.emma-embedded-page body > .liquid-dock-container{display:none!important} html.emma-embedded-page{view-transition-name:none!important}';
+    (document.head || document.documentElement).appendChild(style);
   }
+
   window.navigateAppPage = function (target) {
-    const targetUrl = PAGE_ORDER[Number(target)];
-    if (!targetUrl || Number(target) === currentIndex) return;
-    const direction = Number(target) > currentIndex ? 'forward' : 'backward';
-    // Imposta la direzione anche sul documento in uscita: serve per animare
-    // correttamente sia la pagina che lascia lo schermo sia quella in arrivo.
-    document.documentElement.dataset.pageDirection = direction;
-    sessionStorage.setItem('emma-page-direction', direction);
+    const index = Number(target);
+    const targetUrl = PAGE_ORDER[index];
+    if (!targetUrl || index === currentIndex) return;
+    const direction = index > currentIndex ? 'forward' : 'backward';
+    if (embedded) {
+      window.parent.postMessage({ type: 'emma:navigate', target: index, direction }, location.origin);
+      return;
+    }
     location.assign('./' + targetUrl);
   };
-  // Scalda in background le pagine vicine: il click non deve aspettare il primo download.
-  if ('requestIdleCallback' in window) {
-    requestIdleCallback(() => PAGE_ORDER.forEach((file) => {
-      if (file !== currentFile) {
-        const link = document.createElement('link');
-        link.rel = 'prefetch';
-        link.href = './' + file;
-        link.as = 'document';
-        document.head.appendChild(link);
-      }
-    }), { timeout: 1200 });
-  } else {
-    setTimeout(() => PAGE_ORDER.forEach((file) => {
-      if (file !== currentFile) {
-        const link = document.createElement('link');
-        link.rel = 'prefetch';
-        link.href = './' + file;
-        link.as = 'document';
-        document.head.appendChild(link);
-      }
-    }), 700);
-  }
 })();
