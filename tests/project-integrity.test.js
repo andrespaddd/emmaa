@@ -58,3 +58,27 @@ test('i contratti dati e le regole di accesso attesi sono documentati', () => {
   }
   assert.match(docs, /non eseguire migrazioni automatiche/i);
 });
+
+
+test('la shell SPA mantiene le quattro sezioni e sincronizza il tema senza polling continuo', () => {
+  const shell = read('app.html');
+  const router = read('js/page-transitions.js');
+  for (const page of ['home.html', 'carteapp.html', 'cuoreapp.html', 'giochiapp.html']) {
+    assert.ok(shell.includes(page), 'Sezione SPA mancante: ' + page);
+    assert.ok(router.includes(page), 'Rotta SPA mancante: ' + page);
+  }
+  assert.match(shell, /emma:theme-change/);
+  assert.match(shell, /addEventListener\(['"]storage['"]/);
+  assert.doesNotMatch(shell, /setInterval\(applyDockTheme/);
+});
+
+test('la sezione Red/Green Flag è nella vista All e ha un gruppo Answered dedicato', () => {
+  const html = read('carteapp.html');
+  const logic = read('js/carteapp-part-1.js');
+  const panelAllStart = html.indexOf('id="panelAll"');
+  const panelAnsweredStart = html.indexOf('id="panelAnswered"');
+  const flagsStart = html.indexOf('id="drawFlagsBanner"');
+  assert.ok(panelAllStart >= 0 && panelAnsweredStart > panelAllStart);
+  assert.ok(flagsStart > panelAllStart && flagsStart < panelAnsweredStart);
+  assert.match(logic, /key:\s*['"]flags['"]/);
+});
