@@ -306,10 +306,10 @@ const STORAGE_KEYS = {
         const profileAvatarImg = document.getElementById('profileAvatarImg');
         const profileAvatarPlaceholder = document.getElementById('profileAvatarPlaceholder');
         const profileDisplayName = document.getElementById('profileDisplayName');
-        const profileRoleValue = document.getElementById('profileRoleValue');
-        const resetAppColorsBtn = document.getElementById('resetAppColorsBtn');
+        let profileRoleValue = document.getElementById('profileRoleValue');
+        let resetAppColorsBtn = document.getElementById('resetAppColorsBtn');
 
-        const openAppColorBtn = document.getElementById('openAppColorBtn');
+        let openAppColorBtn = document.getElementById('openAppColorBtn');
         const appColorVignette = document.getElementById('appColorVignette');
         const closeAppColorBtn = document.getElementById('closeAppColorBtn');
         const doneAppColorBtn = document.getElementById('doneAppColorBtn');
@@ -3037,13 +3037,63 @@ function openWidgetDoodleModal() {
             softVibrate(10);
         }
 
-        document.querySelectorAll('.profile-settings-group').forEach((group) => {
-            group.addEventListener('toggle', () => {
-                if (!group.open) return;
-                document.querySelectorAll('.profile-settings-group').forEach((other) => {
-                    if (other !== group) other.open = false;
+        const profileSettingsMenu = document.getElementById('profileSettingsMenu');
+        const profileSettingsDetail = document.getElementById('profileSettingsDetail');
+        const profileSettingsDetailTitle = document.getElementById('profileSettingsDetailTitle');
+        const profileSettingsDetailBody = document.getElementById('profileSettingsDetailBody');
+        const profileSettingsBack = document.getElementById('profileSettingsBack');
+        const profileSectionContent = {
+            account: ['Il tuo profilo', '<div class="profile-settings-info-row"><span>Profilo attivo</span><strong id="profileRoleValue">—</strong></div><div class="profile-settings-info-row"><span>Account</span><strong>Connesso</strong></div><p class="profile-settings-note">La foto si cambia toccando l’immagine in alto.</p>'],
+            appearance: ["Aspetto dell'app", '<button type="button" id="openAppColorBtn" class="app-color-trigger-btn"><span class="color-swatch-dot" aria-hidden="true"></span><span>Personalizza i colori</span></button><p class="profile-settings-note">Scegli il colore principale e quello secondario dell’interfaccia.</p><div><strong style="display:block;font-size:.78rem;margin-bottom:9px;color:var(--ink-color)">Colore del testo</strong><div class="profile-ink-options"><button type="button" data-profile-ink="white">Testo bianco</button><button type="button" data-profile-ink="black">Testo nero</button></div></div><p class="profile-settings-note">La scelta cambia il colore delle scritte nell’intera app.</p>'],
+            notifications: ['Notifiche', '<div class="permission-setting-row"><div class="permission-setting-info"><span class="permission-setting-name">Notifiche e aggiornamenti</span><span id="settingNotifStatus" class="permission-setting-status">Non attive</span></div><button type="button" id="settingToggleNotifBtn" class="permission-toggle-pill">Attiva</button></div><p class="profile-settings-note">Le notifiche dipendono anche dai permessi concessi al browser o al dispositivo.</p>'],
+            privacy: ['Privacy e permessi', '<div class="permission-setting-row"><div class="permission-setting-info"><span class="permission-setting-name">Posizione (Live Distance)</span><span id="settingLocationStatus" class="permission-setting-status">Non attiva</span></div><button type="button" id="settingToggleLocationBtn" class="permission-toggle-pill">Attiva</button></div><p class="profile-settings-note">La posizione viene usata per il widget della distanza. Puoi revocare il permesso dalle impostazioni del browser.</p>'],
+            management: ["Gestione dell'app", '<div class="profile-settings-info-row"><span>Sincronizzazione</span><strong>Automatica</strong></div><button type="button" id="resetAppColorsBtn" class="profile-mini-action profile-reset-action">Ripristina i colori predefiniti</button><p class="profile-settings-note">I contenuti condivisi non verranno eliminati.</p>'],
+            info: ['Informazioni', '<div class="profile-settings-info-row"><span>Versione</span><strong>1.00.01</strong></div><div class="profile-settings-info-row"><span>Applicazione</span><strong>Love Me</strong></div><p class="profile-settings-note">Qui trovi i dettagli identificativi dell’app.</p>']
+        };
+        profileSettingsMenu.querySelectorAll('[data-profile-section]').forEach((button) => {
+            button.addEventListener('click', () => {
+                const section = profileSectionContent[button.dataset.profileSection];
+                profileSettingsDetailTitle.textContent = section[0];
+                profileSettingsDetailBody.innerHTML = section[1];
+                profileSettingsMenu.hidden = true;
+                profileSettingsDetail.hidden = false;
+                const role = document.getElementById('profileRoleValue');
+                if (role) role.textContent = userName || '—';
+                if (button.dataset.profileSection === 'appearance') {
+                    const ink = localStorage.getItem(STORAGE_KEYS.inkMode) || 'default';
+                    profileSettingsDetailBody.querySelectorAll('[data-profile-ink]').forEach(b => {
+                        b.classList.toggle('is-selected', b.dataset.profileInk === ink);
+                        b.addEventListener('click', () => {
+                            localStorage.setItem(STORAGE_KEYS.inkMode, b.dataset.profileInk);
+                            commitAppColors(true);
+                            profileSettingsDetailBody.querySelectorAll('[data-profile-ink]').forEach(x => x.classList.toggle('is-selected', x === b));
+                            softVibrate(12);
+                        });
+                    });
+                    document.getElementById('openAppColorBtn').addEventListener('click', () => {
+                        appColorVignette.classList.add('is-open');
+                        requestAnimationFrame(() => { cachedSvRect = svColorArea.getBoundingClientRect(); cachedHueRect = hueSliderTrack.getBoundingClientRect(); syncCustomPickerUiOnly(); cachedSvRect = null; cachedHueRect = null; });
+                        softVibrate(14);
+                    });
+                }
+                const reset = document.getElementById('resetAppColorsBtn');
+                if (reset) reset.addEventListener('click', () => {
+                    if (!window.confirm('Vuoi ripristinare i colori predefiniti dell’app?')) return;
+                    localStorage.removeItem(STORAGE_KEYS.primaryColor);
+                    localStorage.removeItem(STORAGE_KEYS.secondaryColor);
+                    localStorage.removeItem(STORAGE_KEYS.inkMode);
+                    window.location.reload();
                 });
+                const loc = document.getElementById('settingToggleLocationBtn');
+                if (loc) loc.onclick = async (ev) => { ev.preventDefault(); ev.stopPropagation(); softVibrate(12); const result = await promptBrowserGeolocationNow(true); if (result === 'granted') ensureLocationWatcherStarted(); await syncWidgetPermissionsUi(); };
+                const notif = document.getElementById('settingToggleNotifBtn');
+                if (notif) notif.onclick = async (ev) => { ev.preventDefault(); ev.stopPropagation(); softVibrate(12); await promptBrowserNotificationsNow(true); await syncWidgetPermissionsUi(); };
+                syncWidgetPermissionsUi();
             });
+        });
+        profileSettingsBack.addEventListener('click', () => {
+            profileSettingsDetail.hidden = true;
+            profileSettingsMenu.hidden = false;
         });
         if (resetAppColorsBtn) resetAppColorsBtn.addEventListener('click', () => {
             if (!window.confirm('Vuoi ripristinare i colori predefiniti dell’app?')) return;
