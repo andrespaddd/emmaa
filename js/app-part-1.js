@@ -2848,7 +2848,7 @@ function openWidgetDoodleModal() {
 
         function loadProfileForUser(userName) {
             currentUser = userName;
-            profileDisplayName.textContent = userName;
+            profileDisplayName.textContent = localStorage.getItem('loveMe_displayName_' + userName) || userName;
             if (profileRoleValue) profileRoleValue.textContent = userName;
             const savedPhoto = localStorage.getItem(STORAGE_KEYS.profilePhotoPrefix + userName);
             if (savedPhoto) {
@@ -3042,59 +3042,101 @@ function openWidgetDoodleModal() {
         const profileSettingsDetailTitle = document.getElementById('profileSettingsDetailTitle');
         const profileSettingsDetailBody = document.getElementById('profileSettingsDetailBody');
         const profileSettingsBack = document.getElementById('profileSettingsBack');
-        const profileSectionContent = {
-            account: ['Il tuo profilo', '<div class="profile-settings-info-row"><span>Profilo attivo</span><strong id="profileRoleValue">—</strong></div><div class="profile-settings-info-row"><span>Account</span><strong>Connesso</strong></div><p class="profile-settings-note">La foto si cambia toccando l’immagine in alto.</p>'],
-            appearance: ["Aspetto dell'app", '<button type="button" id="openAppColorBtn" class="app-color-trigger-btn"><span class="color-swatch-dot" aria-hidden="true"></span><span>Personalizza i colori</span></button><p class="profile-settings-note">Scegli il colore principale e quello secondario dell’interfaccia.</p><div><strong style="display:block;font-size:.78rem;margin-bottom:9px;color:var(--ink-color)">Colore del testo</strong><div class="profile-ink-options"><button type="button" data-profile-ink="white">Testo bianco</button><button type="button" data-profile-ink="black">Testo nero</button></div></div><p class="profile-settings-note">La scelta cambia il colore delle scritte nell’intera app.</p>'],
-            notifications: ['Notifiche', '<div class="permission-setting-row"><div class="permission-setting-info"><span class="permission-setting-name">Notifiche e aggiornamenti</span><span id="settingNotifStatus" class="permission-setting-status">Non attive</span></div><button type="button" id="settingToggleNotifBtn" class="permission-toggle-pill">Attiva</button></div><p class="profile-settings-note">Le notifiche dipendono anche dai permessi concessi al browser o al dispositivo.</p>'],
-            privacy: ['Privacy e permessi', '<div class="permission-setting-row"><div class="permission-setting-info"><span class="permission-setting-name">Posizione (Live Distance)</span><span id="settingLocationStatus" class="permission-setting-status">Non attiva</span></div><button type="button" id="settingToggleLocationBtn" class="permission-toggle-pill">Attiva</button></div><p class="profile-settings-note">La posizione viene usata per il widget della distanza. Puoi revocare il permesso dalle impostazioni del browser.</p>'],
-            management: ["Gestione dell'app", '<div class="profile-settings-info-row"><span>Sincronizzazione</span><strong>Automatica</strong></div><button type="button" id="resetAppColorsBtn" class="profile-mini-action profile-reset-action">Ripristina i colori predefiniti</button><p class="profile-settings-note">I contenuti condivisi non verranno eliminati.</p>'],
-            info: ['Informazioni', '<div class="profile-settings-info-row"><span>Versione</span><strong>1.00.01</strong></div><div class="profile-settings-info-row"><span>Applicazione</span><strong>Love Me</strong></div><p class="profile-settings-note">Qui trovi i dettagli identificativi dell’app.</p>']
+        const PROFILE_PREFS = 'loveMe_profilePreferences_v1';
+        const SPECIAL_DATES_KEY = 'loveMe_specialDates_v1';
+        const TRASH_NOTES_KEY = 'loveMe_deletedNotes_v1';
+        const ACTIVITY_KEY = 'loveMe_activityLog_v1';
+        const readProfilePrefs = () => { try { return JSON.parse(localStorage.getItem(PROFILE_PREFS) || '{}'); } catch(e) { return {}; } };
+        const writeProfilePrefs = (patch) => { const p = {...readProfilePrefs(), ...patch}; localStorage.setItem(PROFILE_PREFS, JSON.stringify(p)); return p; };
+        const readList = (key) => { try { const v=JSON.parse(localStorage.getItem(key)||'[]'); return Array.isArray(v)?v:[]; } catch(e){ return []; } };
+        function logProfileActivity(label) {
+            const items=readList(ACTIVITY_KEY); items.unshift({label,at:Date.now()}); localStorage.setItem(ACTIVITY_KEY,JSON.stringify(items.slice(0,60)));
+        }
+        const profileSections = {
+          account: ['Il tuo profilo', () => {
+            const authUser = window.firebase && firebase.auth ? firebase.auth().currentUser : null;
+            const created = authUser && authUser.metadata && authUser.metadata.creationTime ? new Date(authUser.metadata.creationTime).toLocaleDateString('it-IT') : 'Non disponibile';
+            const alias=localStorage.getItem('loveMe_displayName_'+currentUser)||currentUser||'';
+            return `<label class="profile-setting-label">Nome visualizzato<input class="profile-setting-input" id="profileAliasInput" maxlength="28" value="${escapeHtmlText(alias)}"></label><button class="profile-setting-action" data-profile-action="save-alias">Salva nome</button><div class="profile-setting-row"><span>Profilo attivo</span><strong>${escapeHtmlText(currentUser||'—')}</strong></div><div class="profile-setting-row"><span>Account creato</span><strong>${created}</strong></div><p class="profile-setting-note">La foto si modifica toccando l'immagine in alto. Il nome visualizzato non cambia le credenziali di accesso.</p>`;
+          }],
+          appearance: ["Aspetto dell'app", () => {
+            const p=readProfilePrefs(); const ink=localStorage.getItem(STORAGE_KEYS.inkMode)||'default';
+            return `<button type="button" id="profileOpenColorPicker" class="profile-setting-action">🎨 Personalizza i colori</button><div><div class="profile-setting-label">Colore del testo</div><div class="profile-ink-options"><button type="button" data-profile-ink="white" class="${ink==='white'?'is-selected':''}">Testo bianco</button><button type="button" data-profile-ink="black" class="${ink==='black'?'is-selected':''}">Testo nero</button></div></div><label class="profile-setting-label">Dimensione del testo<select id="profileFontScale" class="profile-setting-select"><option value="0.9">Piccolo</option><option value="1">Normale</option><option value="1.1">Grande</option><option value="1.2">Molto grande</option></select></label><label class="profile-setting-label">Stile dei pulsanti<select id="profileButtonStyle" class="profile-setting-select"><option value="rounded">Arrotondati</option><option value="soft">Morbidi</option><option value="square">Squadrati</option></select></label><label class="profile-setting-row"><span>Riduci animazioni</span><input type="checkbox" id="profileReduceMotion" ${p.reduceMotion?'checked':''}></label><label class="profile-setting-label">Colore di sfondo del pannello<input type="color" id="profilePanelBg" class="profile-setting-input" value="${p.panelBg||'#fff7fa'}"></label><p class="profile-setting-note">Le preferenze vengono salvate su questo dispositivo.</p>`;
+          }],
+          notifications: ['Notifiche e promemoria', () => {
+            const p=readProfilePrefs();
+            return `<div class="profile-setting-row"><span>Permesso notifiche del browser</span><strong>${('Notification' in window)?Notification.permission:'Non supportato'}</strong></div><button class="profile-setting-action" data-profile-action="enable-notifications">Consenti notifiche</button><label class="profile-setting-row"><span>Suoni</span><input type="checkbox" id="profileSound" ${p.sound===false?'':'checked'}></label><label class="profile-setting-row"><span>Vibrazione</span><input type="checkbox" id="profileVibration" ${p.vibration===false?'':'checked'}></label><label class="profile-setting-label">Orario silenzioso - dalle<input type="time" id="profileQuietFrom" class="profile-setting-input" value="${p.quietFrom||'22:00'}"></label><label class="profile-setting-label">Orario silenzioso - alle<input type="time" id="profileQuietTo" class="profile-setting-input" value="${p.quietTo||'08:00'}"></label><label class="profile-setting-label">Promemoria quotidiano<input type="time" id="profileReminderTime" class="profile-setting-input" value="${p.reminderTime||''}"></label><button class="profile-setting-action" data-profile-action="save-notifications">Salva preferenze</button><p class="profile-setting-note">Gli orari vengono memorizzati come preferenze. Il promemoria automatico richiede un servizio di notifiche pianificate: non viene simulato quando l'app è chiusa.</p>`;
+          }],
+          privacy: ['Privacy e sicurezza', () => {
+            const loc=localStorage.getItem(STORAGE_KEYS.widgetLocationPerm)||'prompt';
+            return `<div class="profile-setting-row"><span>Permesso posizione</span><strong>${loc}</strong></div><button class="profile-setting-action" data-profile-action="enable-location">Gestisci permesso posizione</button><button class="profile-setting-action" data-profile-action="export-data">Esporta i miei dati</button><button class="profile-setting-action danger" data-profile-action="clear-profile-data">Cancella dati locali di Love Me</button><p class="profile-setting-note">L'esportazione crea un file JSON con i dati salvati in questo browser. La cancellazione è irreversibile e non elimina i dati remoti già sincronizzati.</p>`;
+          }],
+          management: ["Gestione dell'app", () => {
+            let bytes=0; for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);const v=localStorage.getItem(k)||'';bytes+=(k.length+v.length)*2;}
+            return `<div class="profile-setting-row"><span>Spazio locale stimato</span><strong>${(bytes/1024).toFixed(1)} KB</strong></div><button class="profile-setting-action" data-profile-action="backup">Crea backup</button><button class="profile-setting-action" data-profile-action="restore">Ripristina da backup</button><button class="profile-setting-action" data-profile-action="clear-cache">Svuota cache tecnica</button><button class="profile-setting-action" data-profile-action="show-activity">Cronologia attività</button><button class="profile-setting-action" data-profile-action="show-trash">Cestino note</button><p class="profile-setting-note">Il backup contiene i dati locali esportabili. Svuotare la cache tecnica non cancella note o contenuti.</p>`;
+          }],
+          dates: ['Date speciali', () => {
+            const dates=readList(SPECIAL_DATES_KEY);
+            return `<label class="profile-setting-label">Nome della ricorrenza<input id="specialDateName" class="profile-setting-input" maxlength="40" placeholder="Es. Primo viaggio insieme"></label><label class="profile-setting-label">Data<input id="specialDateValue" type="date" class="profile-setting-input"></label><button class="profile-setting-action" data-profile-action="add-special-date">＋ Aggiungi data speciale</button><div class="profile-setting-list">${dates.length?dates.map((d,i)=>`<div class="profile-setting-item"><span><strong>${escapeHtmlText(d.name)}</strong><br>${escapeHtmlText(d.date)}</span><button data-profile-action="remove-special-date" data-index="${i}">Rimuovi</button></div>`).join(''):'<p class="profile-setting-note">Non hai ancora aggiunto date speciali.</p>'}</div><p class="profile-setting-note">Puoi aggiungere tutte le ricorrenze che vuoi e rimuoverle quando preferisci.</p>`;
+          }],
+          info: ['Informazioni e attività', () => {
+            const items=readList(ACTIVITY_KEY);
+            return `<div class="profile-setting-row"><span>Applicazione</span><strong>Love Me</strong></div><div class="profile-setting-row"><span>Versione</span><strong>1.00.01</strong></div><div class="profile-setting-row"><span>Lingua disponibile</span><strong>Italiano</strong></div><div class="profile-setting-list">${items.length?items.slice(0,20).map(x=>`<div class="profile-setting-item"><span>${escapeHtmlText(x.label)}<br><small>${new Date(x.at).toLocaleString('it-IT')}</small></span></div>`).join(''):'<p class="profile-setting-note">La cronologia inizierà a registrare le attività da ora.</p>'}</div><p class="profile-setting-note">Non sono presenti dispositivi collegati o funzioni di aggiornamento in questa schermata.</p>`;
+          }]
         };
-        profileSettingsMenu.querySelectorAll('[data-profile-section]').forEach((button) => {
-            button.addEventListener('click', () => {
-                const section = profileSectionContent[button.dataset.profileSection];
-                profileSettingsDetailTitle.textContent = section[0];
-                profileSettingsDetailBody.innerHTML = section[1];
-                profileSettingsMenu.hidden = true;
-                profileSettingsDetail.hidden = false;
-                const role = document.getElementById('profileRoleValue');
-                if (role) role.textContent = userName || '—';
-                if (button.dataset.profileSection === 'appearance') {
-                    const ink = localStorage.getItem(STORAGE_KEYS.inkMode) || 'default';
-                    profileSettingsDetailBody.querySelectorAll('[data-profile-ink]').forEach(b => {
-                        b.classList.toggle('is-selected', b.dataset.profileInk === ink);
-                        b.addEventListener('click', () => {
-                            localStorage.setItem(STORAGE_KEYS.inkMode, b.dataset.profileInk);
-                            commitAppColors(true);
-                            profileSettingsDetailBody.querySelectorAll('[data-profile-ink]').forEach(x => x.classList.toggle('is-selected', x === b));
-                            softVibrate(12);
-                        });
-                    });
-                    document.getElementById('openAppColorBtn').addEventListener('click', () => {
-                        appColorVignette.classList.add('is-open');
-                        requestAnimationFrame(() => { cachedSvRect = svColorArea.getBoundingClientRect(); cachedHueRect = hueSliderTrack.getBoundingClientRect(); syncCustomPickerUiOnly(); cachedSvRect = null; cachedHueRect = null; });
-                        softVibrate(14);
-                    });
-                }
-                const reset = document.getElementById('resetAppColorsBtn');
-                if (reset) reset.addEventListener('click', () => {
-                    if (!window.confirm('Vuoi ripristinare i colori predefiniti dell’app?')) return;
-                    localStorage.removeItem(STORAGE_KEYS.primaryColor);
-                    localStorage.removeItem(STORAGE_KEYS.secondaryColor);
-                    localStorage.removeItem(STORAGE_KEYS.inkMode);
-                    window.location.reload();
-                });
-                const loc = document.getElementById('settingToggleLocationBtn');
-                if (loc) loc.onclick = async (ev) => { ev.preventDefault(); ev.stopPropagation(); softVibrate(12); const result = await promptBrowserGeolocationNow(true); if (result === 'granted') ensureLocationWatcherStarted(); await syncWidgetPermissionsUi(); };
-                const notif = document.getElementById('settingToggleNotifBtn');
-                if (notif) notif.onclick = async (ev) => { ev.preventDefault(); ev.stopPropagation(); softVibrate(12); await promptBrowserNotificationsNow(true); await syncWidgetPermissionsUi(); };
-                syncWidgetPermissionsUi();
-            });
+        function applyProfileVisualPrefs(){
+          const p=readProfilePrefs(), root=document.documentElement;
+          root.style.setProperty('--profile-font-scale',p.fontScale||'1');
+          root.style.setProperty('--profile-button-radius',p.buttonStyle==='square'?'7px':p.buttonStyle==='soft'?'15px':'999px');
+          if(profileDrawerPanel) profileDrawerPanel.style.setProperty('--profile-panel-bg',p.panelBg||'');
+          document.body.classList.toggle('profile-reduce-motion',!!p.reduceMotion);
+        }
+        function showProfileMenu(){profileSettingsDetail.hidden=true;profileSettingsMenu.hidden=false;profileSettingsDetailTitle.textContent='';}
+        function renderProfileSection(key){
+          const section=profileSections[key]; if(!section)return;
+          profileSettingsDetailTitle.textContent=section[0];
+          profileSettingsDetailBody.innerHTML=section[1]();
+          profileSettingsMenu.hidden=true; profileSettingsDetail.hidden=false;
+          const p=readProfilePrefs();
+          const scale=document.getElementById('profileFontScale'); if(scale){scale.value=p.fontScale||'1';scale.onchange=()=>{writeProfilePrefs({fontScale:scale.value});applyProfileVisualPrefs();};}
+          const style=document.getElementById('profileButtonStyle'); if(style){style.value=p.buttonStyle||'rounded';style.onchange=()=>{writeProfilePrefs({buttonStyle:style.value});applyProfileVisualPrefs();};}
+          const motion=document.getElementById('profileReduceMotion'); if(motion)motion.onchange=()=>{writeProfilePrefs({reduceMotion:motion.checked});applyProfileVisualPrefs();};
+          const bg=document.getElementById('profilePanelBg'); if(bg)bg.onchange=()=>{writeProfilePrefs({panelBg:bg.value});applyProfileVisualPrefs();};
+          profileSettingsDetailBody.querySelectorAll('[data-profile-ink]').forEach(btn=>btn.onclick=()=>{localStorage.setItem(STORAGE_KEYS.inkMode,btn.dataset.profileInk);commitAppColors(true);profileSettingsDetailBody.querySelectorAll('[data-profile-ink]').forEach(x=>x.classList.toggle('is-selected',x===btn));});
+          const picker=document.getElementById('profileOpenColorPicker'); if(picker)picker.onclick=()=>{appColorVignette.classList.add('is-open');requestAnimationFrame(()=>{cachedSvRect=svColorArea.getBoundingClientRect();cachedHueRect=hueSliderTrack.getBoundingClientRect();syncCustomPickerUiOnly();cachedSvRect=null;cachedHueRect=null;});};
+          syncWidgetPermissionsUi();
+        }
+        function downloadLoveMeBackup(){
+          const data={app:'Love Me',exportedAt:new Date().toISOString(),localStorage:Object.fromEntries(Array.from({length:localStorage.length},(_,i)=>{const k=localStorage.key(i);return [k,localStorage.getItem(k)];}))};
+          const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+          const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='love-me-backup.json';a.click();URL.revokeObjectURL(url);
+        }
+        function exportLoveMeData(){downloadLoveMeBackup();}
+        function downloadTextFile(name,textValue,type='application/json'){const blob=new Blob([textValue],{type});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);}
+        profileSettingsMenu.querySelectorAll('[data-profile-section]').forEach(btn=>btn.addEventListener('click',()=>renderProfileSection(btn.dataset.profileSection)));
+        profileSettingsBack.addEventListener('click',showProfileMenu);
+        profileSettingsDetailBody.addEventListener('click',async(e)=>{
+          const btn=e.target.closest('[data-profile-action]');if(!btn)return;
+          const action=btn.dataset.profileAction;
+          if(action==='save-alias'){const v=(document.getElementById('profileAliasInput').value||'').trim();if(!v)return;localStorage.setItem('loveMe_displayName_'+currentUser,v);profileDisplayName.textContent=v;logProfileActivity('Nome visualizzato modificato');}
+          if(action==='enable-notifications'){await promptBrowserNotificationsNow(true);renderProfileSection('notifications');}
+          if(action==='enable-location'){const r=await promptBrowserGeolocationNow(true);if(r==='granted')ensureLocationWatcherStarted();await syncWidgetPermissionsUi();renderProfileSection('privacy');}
+          if(action==='save-notifications'){const q={sound:document.getElementById('profileSound').checked,vibration:document.getElementById('profileVibration').checked,quietFrom:document.getElementById('profileQuietFrom').value,quietTo:document.getElementById('profileQuietTo').value,reminderTime:document.getElementById('profileReminderTime').value};writeProfilePrefs(q);logProfileActivity('Preferenze notifiche salvate');}
+          if(action==='add-special-date'){const name=document.getElementById('specialDateName').value.trim(),date=document.getElementById('specialDateValue').value;if(!name||!date)return;const list=readList(SPECIAL_DATES_KEY);list.push({name,date});list.sort((x,y)=>x.date.localeCompare(y.date));localStorage.setItem(SPECIAL_DATES_KEY,JSON.stringify(list));logProfileActivity('Data speciale aggiunta: '+name);renderProfileSection('dates');}
+          if(action==='remove-special-date'){const list=readList(SPECIAL_DATES_KEY);list.splice(Number(btn.dataset.index),1);localStorage.setItem(SPECIAL_DATES_KEY,JSON.stringify(list));logProfileActivity('Data speciale rimossa');renderProfileSection('dates');}
+          if(action==='backup'||action==='export-data')downloadLoveMeBackup();
+          if(action==='restore')document.getElementById('profileRestoreInput').click();
+          if(action==='clear-cache'){if(!confirm('Svuotare la cache tecnica? I dati personali non verranno cancellati.'))return;if('caches'in window){const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith('love-app-')).map(k=>caches.delete(k)));}alert('Cache tecnica svuotata. Ricarica l’app.');}
+          if(action==='show-activity'){renderProfileSection('info');}
+          if(action==='show-trash'){const trash=readList(TRASH_NOTES_KEY);profileSettingsDetailTitle.textContent='Cestino note';profileSettingsDetailBody.innerHTML=trash.length?trash.map((n,i)=>`<div class="profile-setting-item"><span>${escapeHtmlText(n.text)}<br><small>${new Date(n.deletedAt).toLocaleString('it-IT')}</small></span><button data-profile-action="restore-note" data-index="${i}">Recupera</button></div>`).join(''):'<p class="profile-setting-note">Il cestino è vuoto.</p>';}
+          if(action==='restore-note'){const trash=readList(TRASH_NOTES_KEY),item=trash.splice(Number(btn.dataset.index),1)[0];if(item){delete item.deletedAt;const notes=getSavedNotes();notes.unshift(item);setSavedNotes(notes);localStorage.setItem(TRASH_NOTES_KEY,JSON.stringify(trash));}renderProfileSection('management');}
+          if(action==='clear-profile-data'){if(!confirm('Vuoi davvero cancellare i dati locali di Love Me? Prima crea un backup se vuoi conservarli.'))return;for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.startsWith('loveApp_'))localStorage.removeItem(k);}alert('Dati locali Love Me cancellati. La pagina verrà ricaricata.');location.reload();}
         });
-        profileSettingsBack.addEventListener('click', () => {
-            profileSettingsDetail.hidden = true;
-            profileSettingsMenu.hidden = false;
+        document.getElementById('profileRestoreInput').addEventListener('change',async(e)=>{
+          const file=e.target.files&&e.target.files[0];if(!file)return;
+          try{const data=JSON.parse(await file.text());if(data.app!=='Love Me'||!data.localStorage||typeof data.localStorage!=='object')throw new Error('Backup non valido');if(!confirm('Il ripristino sostituirà i dati locali Love Me presenti su questo dispositivo. Continuare?'))return;Object.keys(data.localStorage).forEach(k=>{if(k.startsWith('loveApp_')||k.startsWith('loveMe_'))localStorage.setItem(k,data.localStorage[k]);});alert('Backup ripristinato. La pagina verrà ricaricata.');location.reload();}catch(err){alert('Impossibile leggere il backup: file non valido.');}finally{e.target.value='';}
         });
+        applyProfileVisualPrefs();
         if (resetAppColorsBtn) resetAppColorsBtn.addEventListener('click', () => {
             if (!window.confirm('Vuoi ripristinare i colori predefiniti dell’app?')) return;
             localStorage.removeItem(STORAGE_KEYS.primaryColor);
