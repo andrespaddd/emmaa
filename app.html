@@ -98,13 +98,45 @@
 (() => {
  const pages=['home.html','carteapp.html','cuoreapp.html','giochiapp.html'];
  const root=document.getElementById('emmaSpa'), pill=document.getElementById('liquidPill'), dock=document.getElementById('emmaDock');
- const refreshAuthDock=()=>{dock.style.display=localStorage.getItem('loveApp_authenticatedRole_v2')?'flex':'none';};
+ let active=0, busy=false, queuedNavigation=null;
+ let dockOverlayOpen=false;
+ const refreshAuthDock=()=>{
+   dock.style.display=(!dockOverlayOpen && localStorage.getItem('loveApp_authenticatedRole_v2'))?'flex':'none';
+ };
  refreshAuthDock();window.addEventListener('storage',refreshAuthDock);
  const buttons=[...document.querySelectorAll('#emmaDock button[data-tab]')];
  const firstFrame=root.querySelector('iframe');
  firstFrame.dataset.ready='0';
  const frames=new Map([[0,firstFrame]]);
- let active=0, busy=false, queuedNavigation=null;
+ const overlayObservers=new WeakMap();
+ function syncDockOverlay(){
+   let open=false;
+   const frame=frames.get(active);
+   try{
+     const doc=frame && frame.contentDocument;
+     if(doc){
+       const overlays=doc.querySelectorAll('[role="dialog"][aria-modal="true"], .review-modal-backdrop.is-open, .modal-backdrop.is-open, [data-overlay-open="true"]');
+       open=[...overlays].some(el=>{
+         const style=doc.defaultView.getComputedStyle(el);
+         const rect=el.getBoundingClientRect();
+         return style.display!=='none' && style.visibility!=='hidden' && Number(style.opacity||1)>0 && rect.width>0 && rect.height>0;
+       });
+     }
+   }catch(error){}
+   dockOverlayOpen=open;
+   refreshAuthDock();
+ }
+ function watchFrameOverlays(frame){
+   if(!frame || overlayObservers.has(frame)) return;
+   try{
+     const doc=frame.contentDocument;
+     if(!doc || !doc.documentElement) return;
+     const observer=new MutationObserver(syncDockOverlay);
+     observer.observe(doc.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['class','style','hidden','aria-hidden']});
+     overlayObservers.set(frame,observer);
+     syncDockOverlay();
+   }catch(error){console.warn('Monitor vignette Emma:',error);}
+ }
  // Il caricamento dell'iframe non basta: attendiamo che auth.js abbia
  // completato il controllo sessione, poi notifichiamo il router.
  function confirmFrameReady(frame){
@@ -121,7 +153,7 @@
      }
    } catch(error) { console.warn('Attendo conferma auth della pagina:',error); }
  }
- firstFrame.addEventListener('load',()=>confirmFrameReady(firstFrame));
+ firstFrame.addEventListener('load',()=>{watchFrameOverlays(firstFrame);confirmFrameReady(firstFrame);});
  const readyPoll=setInterval(()=>{
    for(const frame of frames.values()) confirmFrameReady(frame);
    if([...frames.values()].every(frame=>frame.dataset.ready==='1')) clearInterval(readyPoll);
@@ -160,7 +192,7 @@
  function syncDock(index){buttons.forEach((b,i)=>{b.classList.toggle('is-active',i===index);b.setAttribute('aria-selected',String(i===index));});pill.style.transform='translateX('+index*100+'%)';}
  function getFrame(index){
    let frame=frames.get(index);
-   if(!frame){frame=document.createElement('iframe');frame.className='emma-frame';frame.title=['Home','Carte','Cuore','Giochi'][index];frame.dataset.page=String(index);frame.dataset.ready='0';frame.addEventListener('load',()=>confirmFrameReady(frame));frame.src='./'+pages[index];root.appendChild(frame);frames.set(index,frame);}
+   if(!frame){frame=document.createElement('iframe');frame.className='emma-frame';frame.title=['Home','Carte','Cuore','Giochi'][index];frame.dataset.page=String(index);frame.dataset.ready='0';frame.addEventListener('load',()=>{watchFrameOverlays(frame);confirmFrameReady(frame);});frame.src='./'+pages[index];root.appendChild(frame);frames.set(index,frame);}
    return frame;
  }
  function navigate(index,direction,historyPush=true){
@@ -180,7 +212,7 @@
        next.classList.remove('enter-right','enter-left');next.classList.add('active');
      }));
      window.setTimeout(()=>{
-       old.classList.remove('leave-left','leave-right');old.style.visibility='hidden';active=index;busy=false;
+       old.classList.remove('leave-left','leave-right');old.style.visibility='hidden';active=index;busy=false;syncDockOverlay();
        const queued=queuedNavigation;queuedNavigation=null;
        if(queued && queued.index!==active) navigate(queued.index,queued.direction,queued.historyPush);
      },1830);
