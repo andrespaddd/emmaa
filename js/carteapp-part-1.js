@@ -606,6 +606,7 @@ const STORAGE_KEYS = {
             // Se entrambi hanno premuto Next -> avanza subito alla carta successiva e salva in Answered
             if (updatedNext.andrea && updatedNext.emma) {
                 archiveCompletedPartyCard(currentPartyState);
+                const completedCards = [...(currentPartyState.completedCards || []), { question: currentPartyState.card.question, answers: { ...(currentPartyState.answers || {}) } }];
 
                 const nextIdx = (currentPartyState.cardIndex || 1) + 1;
                 const used = Array.isArray(currentPartyState.usedQuestions) ? currentPartyState.usedQuestions : [];
@@ -613,6 +614,7 @@ const STORAGE_KEYS = {
 
                 const advancedParty = {
                     ...currentPartyState,
+                    completedCards,
                     cardIndex: nextIdx,
                     card: nextCard,
                     usedQuestions: [...used, nextCard.question],
