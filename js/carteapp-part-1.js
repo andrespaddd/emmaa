@@ -436,6 +436,9 @@ const STORAGE_KEYS = {
         const partySummaryStats = document.getElementById('partySummaryStats');
         const partySummaryLastCard = document.getElementById('partySummaryLastCard');
         const partySummaryClose = document.getElementById('partySummaryClose');
+        const partySummaryAllCards = document.getElementById('partySummaryAllCards');
+        const partySummaryOpenBtn = document.getElementById('partySummaryOpenBtn');
+        const partyVignetteDismissBtn = document.getElementById('partyVignetteDismissBtn');
 
         const segPill = document.getElementById('segPill');
         const segBtnAll = document.getElementById('segBtnAll');
@@ -656,27 +659,44 @@ const STORAGE_KEYS = {
         }
 
         function renderPartySummary(summary) {
-            const total = Number(summary && summary.totalCards) || 0;
+            if (!summary) return;
+            const cards = Array.isArray(summary.cards) ? summary.cards : (summary.lastCard ? [summary.lastCard] : []);
+            const total = cards.length;
             partySummaryStats.textContent = total === 1 ? 'Avete completato 1 carta insieme.' : `Avete completato ${total} carte insieme.`;
-            partySummaryLastCard.innerHTML = '';
-            if (summary && summary.lastCard) {
+            partySummaryAllCards.innerHTML = '';
+            if (!cards.length) {
+                const empty = document.createElement('p');
+                empty.className = 'party-summary-question';
+                empty.textContent = 'Non ci sono ancora domande completate in questo Party.';
+                partySummaryAllCards.appendChild(empty);
+            }
+            cards.forEach((card, index) => {
+                const item = document.createElement('article');
+                item.className = 'party-summary-entry';
                 const question = document.createElement('p');
                 question.className = 'party-summary-question';
-                question.textContent = summary.lastCard.question || 'Ultima carta';
+                question.textContent = `${index + 1}. ${card.question || 'Domanda'}`;
                 const answers = document.createElement('div');
                 answers.className = 'party-summary-answers';
-                [['Andrea', summary.lastCard.answers && summary.lastCard.answers.andrea], ['Emma', summary.lastCard.answers && summary.lastCard.answers.emma]].forEach(([name, value]) => {
+                const a = String(card.answers?.andrea || 'Non ha risposto').trim();
+                const e = String(card.answers?.emma || 'Non ha risposto').trim();
+                const different = a.toLocaleLowerCase('it-IT') !== e.toLocaleLowerCase('it-IT');
+                [['Andrea', a], ['Emma', e]].forEach(([name, value]) => {
                     const box = document.createElement('div');
                     box.className = 'party-summary-answer';
                     const label = document.createElement('strong');
                     label.textContent = name;
                     const answer = document.createElement('span');
-                    answer.textContent = value || 'Non ha risposto';
+                    answer.textContent = value;
                     box.append(label, answer);
                     answers.appendChild(box);
                 });
-                partySummaryLastCard.append(question, answers);
-            }
+                const verdict = document.createElement('span');
+                verdict.className = 'party-summary-difference';
+                verdict.textContent = different ? '↔ Risposte diverse' : '✓ Stessa risposta';
+                item.append(question, answers, verdict);
+                partySummaryAllCards.appendChild(item);
+            });
             partySummaryBackdrop.classList.add('is-open');
         }
 
@@ -686,15 +706,20 @@ const STORAGE_KEYS = {
             const partnerName = getPlayerDisplayName(partner);
 
             partyHeaderBtn.classList.remove('is-join', 'is-live');
+            partyTopBadge.style.display = 'inline-flex';
+            partySummaryOpenBtn.style.display = 'none';
+            partyVignetteDismissBtn.style.display = 'none';
             if (currentPartyState && currentPartyState.status === 'finished') {
                 partyHeaderBtn.classList.add('is-live');
                 partyHeaderBtnLabel.textContent = 'Nuovo Party';
                 partyVignetteWrap.classList.add('is-open');
-                partyTopBadge.textContent = 'Party concluso';
+                partyTopBadge.style.display = 'none';
+                partySummaryOpenBtn.style.display = 'inline-flex';
+                partyVignetteDismissBtn.style.display = 'inline-flex';
                 partyStopBtn.style.display = 'none';
                 partyWaitingState.style.display = 'none';
                 partyActiveGameState.style.display = 'none';
-                if (!partySummaryBackdrop.classList.contains('is-open')) renderPartySummary(currentPartyState.summary);
+                partySummaryOpenBtn.textContent = 'Riepilogo scorso party';
                 return;
             }
 
@@ -1551,9 +1576,8 @@ const STORAGE_KEYS = {
             stopPartyModalBackdrop.classList.remove('is-open');
             const completed=[...(currentPartyState.completedCards||[])], answers=currentPartyState.answers||{};
             if((answers.andrea||answers.emma)&&currentPartyState.card){completed.push({question:currentPartyState.card.question,answers:{...answers}});archiveCompletedPartyCard(currentPartyState);}
-            const summary={totalCards:Math.max(completed.length,(currentPartyState.cardIndex||1)-1)+(((answers.andrea||answers.emma)&&currentPartyState.card)?1:0),lastCard:completed.length?completed[completed.length-1]:null};
-            savePartyState({...currentPartyState,status:'finished',completedCards:completed,summary,updatedAt:Date.now()});
-            renderPartySummary(summary);
+            const summary={cards:completed,totalCards:completed.length,lastCard:completed.length?completed[completed.length-1]:null};
+            savePartyState({...currentPartyState,status:'finished',completedCards:completed,summary,lastPartySummary:summary,updatedAt:Date.now()});
         });
 
         stopPartyModalBackdrop.addEventListener('click', (e) => {
@@ -1636,6 +1660,8 @@ const STORAGE_KEYS = {
             answeredSearchClear.hidden = !answeredSearchInput.value;
         });
         partySummaryClose.addEventListener('click', () => partySummaryBackdrop.classList.remove('is-open'));
+        partySummaryOpenBtn.addEventListener('click', () => renderPartySummary(currentPartyState?.summary || currentPartyState?.lastPartySummary));
+        partyVignetteDismissBtn.addEventListener('click', () => partyVignetteWrap.classList.remove('is-open'));
         partySummaryBackdrop.addEventListener('click', (event) => {
             if (event.target === partySummaryBackdrop) partySummaryBackdrop.classList.remove('is-open');
         });
