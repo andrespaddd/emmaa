@@ -41,6 +41,128 @@
             font-family: 'Playfair Display', serif;
         }
 
+
+        /* ===================================================================== */
+        /* PRIMO PACCO: MENU E SEZIONI ALTERNATE FOTO / TESTO                     */
+        /* ===================================================================== */
+        .story-menu-trigger {
+            position: absolute; z-index: 45; top: max(14px, env(safe-area-inset-top, 0px)); left: 14px;
+            width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center;
+            border: 1px solid rgba(158, 11, 61, 0.16); border-radius: 13px; color: #8F2448;
+            background: rgba(255,255,255,0.88); box-shadow: 0 5px 16px rgba(110,30,59,0.12);
+            backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); font-size: 15px;
+            transition: transform 0.2s ease, background 0.2s ease;
+        }
+        .story-menu-trigger:active { transform: scale(0.92); }
+        .story-menu {
+            position: absolute; z-index: 46; top: calc(max(14px, env(safe-area-inset-top, 0px)) + 46px);
+            left: 14px; width: min(300px, calc(100% - 28px)); max-height: min(66vh, 520px);
+            overflow-y: auto; padding: 15px; border: 1px solid rgba(158,11,61,0.13);
+            border-radius: 20px; background: rgba(255,250,252,0.97);
+            box-shadow: 0 18px 48px rgba(91,28,52,0.2); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+        }
+        .story-menu-close {
+            width: 30px; height: 30px; flex: 0 0 auto; display: inline-flex; align-items: center;
+            justify-content: center; border-radius: 50%; color: #8F2448; background: #FCE8EF;
+        }
+        .story-menu-list { display: flex; flex-direction: column; gap: 7px; margin-bottom: 12px; }
+        .story-menu-empty {
+            padding: 12px; border-radius: 12px; color: #9A6477; background: #FFF1F5;
+            font-size: 11px; font-weight: 800; text-align: center;
+        }
+        .story-menu-item {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            padding: 8px 9px; border-radius: 12px; background: #FFF1F5;
+        }
+        .story-menu-item-title {
+            min-width: 0; display: flex; align-items: center; gap: 8px; color: #71304A;
+            font-size: 11px; font-weight: 900; overflow-wrap: anywhere;
+        }
+        .story-menu-number {
+            width: 23px; height: 23px; flex: 0 0 auto; display: inline-flex; align-items: center;
+            justify-content: center; border-radius: 8px; color: #9E0B3D; background: #F8D9E3; font-size: 10px;
+        }
+        .story-remove-btn {
+            width: 30px; height: 30px; flex: 0 0 auto; border-radius: 9px; color: #A12B4D; background: #F9DDE6;
+            transition: background 0.2s ease, transform 0.2s ease;
+        }
+        .story-remove-btn:active { transform: scale(0.9); }
+        .story-add-btn {
+            width: 100%; min-height: 39px; display: flex; align-items: center; justify-content: center;
+            gap: 8px; border-radius: 12px; color: white; background: #9E0B3D; font-size: 11px;
+            font-weight: 900; box-shadow: 0 5px 13px rgba(158,11,61,0.18);
+        }
+        .story-sections-content {
+            position: absolute; z-index: 2; top: calc(max(60px, env(safe-area-inset-top, 0px) + 52px));
+            right: 18px; bottom: 66px; left: 18px; width: auto; display: flex; flex-direction: column;
+            align-items: center; gap: 18px; overflow-x: hidden; overflow-y: auto;
+            overscroll-behavior: contain; padding: 8px 2px 18px; scrollbar-width: thin; scrollbar-color: #E8B8C8 transparent;
+        }
+        .story-empty-state {
+            width: min(100%, 520px); min-height: 100%; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; text-align: center; padding: 24px;
+        }
+        .story-empty-icon {
+            width: 66px; height: 66px; display: grid; place-items: center; margin-bottom: 15px;
+            border-radius: 23px; color: #B34B6C; background: rgba(255,255,255,0.78);
+            box-shadow: 0 10px 28px rgba(110,30,59,0.1); font-size: 25px;
+        }
+        .story-empty-state h2 {
+            margin: 0 0 6px; color: #8F2448; font-family: 'Playfair Display', serif;
+            font-size: clamp(1.5rem, 5vw, 2.15rem); font-weight: 700;
+        }
+        .story-empty-state p { max-width: 300px; color: #966779; font-size: 12px; font-weight: 700; line-height: 1.6; }
+        .story-section-card {
+            width: min(100%, 880px); min-height: 245px; flex: 0 0 auto; display: grid;
+            grid-template-columns: minmax(0,0.9fr) minmax(0,1.1fr); overflow: hidden;
+            border: 1px solid rgba(158,11,61,0.1); border-radius: 22px;
+            background: rgba(255,255,255,0.78); box-shadow: 0 12px 30px rgba(110,30,59,0.09);
+        }
+        .story-section-reverse .story-photo-wrap { order: 2; }
+        .story-section-reverse .story-section-copy { order: 1; }
+        .story-photo-wrap {
+            position: relative; min-width: 0; min-height: 245px; overflow: hidden;
+            background: linear-gradient(145deg, #F8DCE5, #FCEEF2);
+        }
+        .story-section-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+        .story-photo-placeholder {
+            position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+            justify-content: center; gap: 8px; color: #B36A83; font-size: 12px; font-weight: 900;
+        }
+        .story-photo-placeholder i { font-size: 30px; opacity: 0.75; }
+        .story-photo-edit {
+            position: absolute; z-index: 2; left: 10px; bottom: 10px; display: inline-flex;
+            align-items: center; gap: 6px; padding: 8px 10px; border: 1px solid rgba(255,255,255,0.7);
+            border-radius: 999px; color: #742541; background: rgba(255,255,255,0.9);
+            box-shadow: 0 4px 12px rgba(60,20,35,0.12); font-size: 10px; font-weight: 900;
+        }
+        .story-section-copy {
+            min-width: 0; display: flex; flex-direction: column; justify-content: center;
+            gap: 11px; padding: clamp(14px,3vw,28px);
+        }
+        .story-section-number { color: #B36A83; font-size: 9px; font-weight: 900; letter-spacing: 0.16em; }
+        .story-title-input, .story-description-input {
+            width: 100%; min-width: 0; color: #6E1E3B; background: transparent; border: 0; outline: none;
+            user-select: text; -webkit-user-select: text;
+        }
+        .story-title-input {
+            padding: 2px 0 7px; border-bottom: 1px solid #EED5DA; font-family: 'Playfair Display', serif;
+            font-size: clamp(1.05rem,3vw,1.65rem); font-weight: 700;
+        }
+        .story-title-input::placeholder, .story-description-input::placeholder { color: #C18A9D; opacity: 0.9; }
+        .story-description-input {
+            min-height: 100px; resize: vertical; color: #805064; font-size: clamp(11px,1.5vw,13px);
+            font-weight: 700; line-height: 1.65;
+        }
+        @media (max-width: 520px) {
+            .story-sections-content { right: 10px; left: 10px; gap: 13px; }
+            .story-section-card { min-height: 205px; grid-template-columns: minmax(0,0.82fr) minmax(0,1.18fr); border-radius: 17px; }
+            .story-photo-wrap { min-height: 205px; }
+            .story-photo-edit { left: 6px; bottom: 6px; padding: 7px 8px; font-size: 9px; }
+            .story-section-copy { gap: 8px; padding: 11px; }
+            .story-description-input { min-height: 88px; }
+        }
+
         /* ===================================================================== */
         /* STILI SPECIFICI PER SCHERMATA CANZONE & POLAROID (REGALO CENTRALE)     */
         /* ===================================================================== */
