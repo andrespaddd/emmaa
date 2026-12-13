@@ -283,6 +283,8 @@ const STORAGE_KEYS = {
         let partyDocRef = null;
         let currentPartyState = null;
         let partyFirestore = null;
+        let partySyncReady = Promise.resolve();
+        let partyActionInProgress = false;
 
         function applyLocalPartyState(state) {
             currentPartyState = state || null;
@@ -297,50 +299,66 @@ const STORAGE_KEYS = {
         }
 
         function initFirebasePartySync() {
-            // Local fallback is shown immediately; Firestore replaces it as soon
-            // as the first remote snapshot arrives.
-            try {
-                const localRaw = localStorage.getItem(STORAGE_KEYS.partyState);
-                if (localRaw) {
-                    currentPartyState = JSON.parse(localRaw);
-                }
-            } catch (e) {}
+            return new Promise((resolve) => {
+                // Recupera subito lo stato locale: il primo snapshot remoto non deve
+                // cancellarlo se il documento condiviso è ancora vuoto.
+                try {
+                    const localRaw = localStorage.getItem(STORAGE_KEYS.partyState);
+                    if (localRaw) currentPartyState = JSON.parse(localRaw);
+                } catch (e) {}
 
-            try {
-                const firebaseConfig = {
-                    apiKey: "AIzaSyDGJJmtg_1k-_0ujE37oYqSTRPf_qhkmLo",
-                    authDomain: "emmaa-b13f5.firebaseapp.com",
-                    projectId: "emmaa-b13f5",
-                    storageBucket: "emmaa-b13f5.firebasestorage.app",
-                    messagingSenderId: "382176543301",
-                    appId: "1:382176543301:web:ff13e15f8e680c4016592c"
-                };
-                if (!firebase.apps.length) {
+                try {
+                    const firebaseConfig = {
+                        apiKey: "AIzaSyDGJJmtg_1k-_0ujE37yqSTRPf_qhkmLo",
+                        authDomain: "emmaa-b13f5.firebaseapp.com",
+                        projectId: "emmaa-b13f5",
+                        storageBucket: "emmaa-b13f5.firebasestorage.app",
+                        messagingSenderId: "382176543301",
+                        appId: "1:382176543301:web:ff13e15f8e680c4016592c"
+                    };
                     if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-                }
-                partyFirestore = firebase.firestore();
+                    partyFirestore = firebase.firestore();
+                    partyDocRef = partyFirestore.collection('loveAppShared').doc('coupleState_v1');
 
-                // Use the same shared document already used by the main app.
-                // Keeping Party state in its own field avoids depending on a
-                // separate collection that may not be covered by Firestore rules.
-                partyDocRef = partyFirestore
-                    .collection('loveAppShared')
-                    .doc('coupleState_v1');
+                    let firstSnapshot = true;
+                    partyDocRef.onSnapshot((snap) => {
+                        const sharedData = snap.exists ? (snap.data() || {}) : {};
+                        const remoteParty = sharedData.carteParty || null;
 
-                partyDocRef.onSnapshot((snap) => {
-                    const sharedData = snap.exists ? (snap.data() || {}) : {};
-                    const remoteParty = sharedData.carteParty || null;
-                    applyLocalPartyState(remoteParty);
-                }, (error) => {
-                    console.error("Errore sincronizzazione Party Firestore:", error);
+                        if (remoteParty) {
+                            applyLocalPartyState(remoteParty);
+                        } else if (firstSnapshot && currentPartyState) {
+                            // Mantiene e pubblica il fallback locale solo se Firestore
+                            // non contiene ancora un Party condiviso.
+                            const localState = currentPartyState;
+                            applyLocalPartyState(localState);
+                            partyDocRef.set({
+                                carteParty: localState,
+                                cartePartyUpdatedAt: Date.now()
+                            }, { merge: true }).catch((error) => {
+                                console.error("Errore ripristino Party locale su Firestore:", error);
+                            });
+                        } else {
+                            applyLocalPartyState(null);
+                        }
+
+                        if (firstSnapshot) {
+                            firstSnapshot = false;
+                            resolve(true);
+                        }
+                    }, (error) => {
+                        console.error("Errore sincronizzazione Party Firestore:", error);
+                        partyDocRef = null;
+                        partyFirestore = null;
+                        resolve(false);
+                    });
+                } catch (error) {
+                    console.error("Impossibile inizializzare la sincronizzazione Party:", error);
                     partyDocRef = null;
                     partyFirestore = null;
-                });
-            } catch (error) {
-                console.error("Impossibile inizializzare la sincronizzazione Party:", error);
-                partyDocRef = null;
-                partyFirestore = null;
-            }
+                    resolve(false);
+                }
+            });
         }
 
         function savePartyState(newState) {
@@ -545,8 +563,17 @@ const STORAGE_KEYS = {
         // =========================================================
         // LOGICA INTERATTIVA PARTY
         // =========================================================
-        function handlePartyHeaderAction() {
+        async function handlePartyHeaderAction() {
+            if (partyActionInProgress) return;
+            partyActionInProgress = true;
             softVibrate(16);
+            try {
+                // Attende il controllo sessione e il primo snapshot Firestore:
+                // evita di creare un Party locale che venga subito sovrascritto.
+                await partySyncReady;
+            } catch (error) {
+                console.error("Preparazione Party non riuscita:", error);
+            }
             const me = getCurrentPlayerKey();
             const partner = me === 'andrea' ? 'emma' : 'andrea';
 
@@ -592,8 +619,8 @@ const STORAGE_KEYS = {
             if (currentPartyState.status === 'waiting' || currentPartyState.status === 'playing') {
                 partyVignetteWrap.classList.add('is-open');
                 renderPartyUI();
-                return;
             }
+            partyActionInProgress = false;
         }
 
         function submitPartyAnswer(answerValue) {
@@ -1747,12 +1774,20 @@ const STORAGE_KEYS = {
         // evita che la schermata mantenga una palette precedente dopo la navigazione.
         window.addEventListener('pageshow', syncThemeFromStorage);
         window.addEventListener('focus', syncThemeFromStorage);
+        window.addEventListener('message', (event) => {
+            if (event.origin === location.origin && event.data?.type === 'emma:theme-change') {
+                syncThemeFromStorage();
+            }
+        });
         document.addEventListener('visibilitychange', () => {
             if (!document.hidden) syncThemeFromStorage();
         });
-        window.LoveAuth.ensurePageAccess().then((allowed) => {
-            if (allowed) initFirebasePartySync();
-        });
+        partySyncReady = window.LoveAuth.ensurePageAccess()
+            .then((allowed) => allowed ? initFirebasePartySync() : false)
+            .catch((error) => {
+                console.error("Accesso/sincronizzazione Party non riusciti:", error);
+                return false;
+            });
         renderPartyUI();
         saveMltScores();
         updateMltVoteUI();
