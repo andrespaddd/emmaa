@@ -1757,3 +1757,9 @@
 }
 #partySummaryAllCards { max-height: min(52vh, 520px); overflow-y: auto; padding-right: 0.15rem; }
 #partyVignetteDismissBtn { min-width: 2rem; justify-content: center; font-size: 1rem; padding-inline: 0.55rem; }
+
+.party-summary-card { max-height: min(86vh, 760px); display:flex; flex-direction:column; }
+#partySummaryAllCards { overflow-y:auto; overscroll-behavior:contain; flex:1 1 auto; min-height:0; max-height:58vh; }
+.party-summary-entry { flex:0 0 auto; }
+#partySummaryOpenBtn { cursor:pointer; font-family:inherit; border:0; }
+.party-top-bar #partyVignetteDismissBtn { min-width:2rem; }
