@@ -712,7 +712,8 @@ const STORAGE_KEYS = {
             if (currentPartyState && currentPartyState.status === 'finished') {
                 partyHeaderBtn.classList.add('is-live');
                 partyHeaderBtnLabel.textContent = 'Nuovo Party';
-                partyVignetteWrap.classList.add('is-open');
+                if (localStorage.getItem('loveApp_partySummaryDismissed_v1') === '1') partyVignetteWrap.classList.remove('is-open');
+                else partyVignetteWrap.classList.add('is-open');
                 partyTopBadge.style.display = 'none';
                 partySummaryOpenBtn.style.display = 'inline-flex';
                 partyVignetteDismissBtn.style.display = 'inline-flex';
@@ -1661,7 +1662,7 @@ const STORAGE_KEYS = {
         });
         partySummaryClose.addEventListener('click', () => partySummaryBackdrop.classList.remove('is-open'));
         partySummaryOpenBtn.addEventListener('click', () => renderPartySummary(currentPartyState?.summary || currentPartyState?.lastPartySummary));
-        partyVignetteDismissBtn.addEventListener('click', () => partyVignetteWrap.classList.remove('is-open'));
+        partyVignetteDismissBtn.addEventListener('click', () => { partyVignetteWrap.classList.remove('is-open'); localStorage.setItem('loveApp_partySummaryDismissed_v1', '1'); });
         partySummaryBackdrop.addEventListener('click', (event) => {
             if (event.target === partySummaryBackdrop) partySummaryBackdrop.classList.remove('is-open');
         });
