@@ -454,6 +454,8 @@
 
             screen3.addEventListener('touchend', (e) => {
                 if (currentBookPage !== 3 || e.changedTouches.length === 0) return;
+                // Gli swipe verticali dentro il contenuto delle sezioni devono scorrere, non cambiare pacco.
+                if (e.target && e.target.closest && e.target.closest('#storySectionsContent')) return;
 
                 const dx = e.changedTouches[0].clientX - touchStartX;
                 const dy = e.changedTouches[0].clientY - touchStartY;
@@ -485,6 +487,8 @@
 
             screen3.addEventListener('wheel', (e) => {
                 if (currentBookPage !== 3 || currentGiftZone === 'hub') return;
+                // Lascia al contenitore delle sezioni lo scroll verticale del mouse/trackpad.
+                if (e.target && e.target.closest && e.target.closest('#storySectionsContent')) return;
 
                 if (currentGiftZone === 'top' && e.deltaY > 28) {
                     panSpatialCamera('hub');
