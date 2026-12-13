@@ -372,6 +372,8 @@ const STORAGE_KEYS = {
 
         function softVibrate(ms = 15) {
             try {
+                const prefs = JSON.parse(localStorage.getItem('loveMe_profilePreferences_v1') || '{}');
+                if (prefs.vibration === false) return;
                 if (navigator.vibrate) navigator.vibrate(ms);
             } catch (e) {}
         }
@@ -3135,11 +3137,11 @@ function openWidgetDoodleModal() {
           if(action==='show-activity'){renderProfileSection('info');}
           if(action==='show-trash'){const trash=readList(TRASH_NOTES_KEY);profileSettingsDetailTitle.textContent='Cestino note';profileSettingsDetailBody.innerHTML=trash.length?trash.map((n,i)=>`<div class="profile-setting-item"><span>${escapeHtmlText(n.text)}<br><small>${new Date(n.deletedAt).toLocaleString('it-IT')}</small></span><button data-profile-action="restore-note" data-index="${i}">Recupera</button></div>`).join(''):'<p class="profile-setting-note">Il cestino è vuoto.</p>';}
           if(action==='restore-note'){const trash=readList(TRASH_NOTES_KEY),item=trash.splice(Number(btn.dataset.index),1)[0];if(item){delete item.deletedAt;const notes=getSavedNotes();notes.unshift(item);setSavedNotes(notes);localStorage.setItem(TRASH_NOTES_KEY,JSON.stringify(trash));}renderProfileSection('management');}
-          if(action==='clear-profile-data'){if(!confirm('Vuoi davvero cancellare i dati locali di Love Me? Prima crea un backup se vuoi conservarli.'))return;for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.startsWith('loveApp_'))localStorage.removeItem(k);}alert('Dati locali Love Me cancellati. La pagina verrà ricaricata.');location.reload();}
+          if(action==='clear-profile-data'){if(!confirm('Vuoi davvero cancellare i dati locali di Love Me? Prima crea un backup se vuoi conservarli.'))return;for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&(k.startsWith('loveApp_')||k.startsWith('loveMe_')))localStorage.removeItem(k);}alert('Dati locali Love Me cancellati. La pagina verrà ricaricata.');location.reload();}
         });
         document.getElementById('profileRestoreInput').addEventListener('change',async(e)=>{
           const file=e.target.files&&e.target.files[0];if(!file)return;
-          try{const data=JSON.parse(await file.text());if(data.app!=='Love Me'||!data.localStorage||typeof data.localStorage!=='object')throw new Error('Backup non valido');if(!confirm('Il ripristino sostituirà i dati locali Love Me presenti su questo dispositivo. Continuare?'))return;Object.keys(data.localStorage).forEach(k=>{if(k.startsWith('loveApp_')||k.startsWith('loveMe_'))localStorage.setItem(k,data.localStorage[k]);});alert('Backup ripristinato. La pagina verrà ricaricata.');location.reload();}catch(err){alert('Impossibile leggere il backup: file non valido.');}finally{e.target.value='';}
+          try{const data=JSON.parse(await file.text());if(data.app!=='Love Me'||!data.localStorage||typeof data.localStorage!=='object')throw new Error('Backup non valido');if(!confirm('Il ripristino sovrascriverà i dati presenti nel backup; gli altri dati locali non inclusi nel file resteranno invariati. Continuare?'))return;Object.keys(data.localStorage).forEach(k=>{if(k.startsWith('loveApp_')||k.startsWith('loveMe_'))localStorage.setItem(k,data.localStorage[k]);});alert('Backup ripristinato. La pagina verrà ricaricata.');location.reload();}catch(err){alert('Impossibile leggere il backup: file non valido.');}finally{e.target.value='';}
         });
         applyProfileVisualPrefs();
         if (resetAppColorsBtn) resetAppColorsBtn.addEventListener('click', () => {
