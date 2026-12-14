@@ -168,10 +168,9 @@ body.has-open-overlay #emmaDock{display:none!important;visibility:hidden!importa
    } catch(error) { console.warn('Attendo conferma auth della pagina:',error); }
  }
  firstFrame.addEventListener('load',()=>{watchFrameOverlays(firstFrame);confirmFrameReady(firstFrame);});
- firstFrame.addEventListener('emma-spa-ready',()=>{
-   // Caricamento anticipato in background: le altre pagine saranno già pronte al tocco.
-   window.setTimeout(()=>{[1,2,3].forEach(index=>getFrame(index));},120);
- },{once:true});
+ // Su iPhone non precarichiamo le tre sezioni pesanti in iframe nascosti:
+ // vengono create soltanto quando l'utente apre davvero quella sezione.
+ firstFrame.addEventListener('emma-spa-ready',()=>{ syncDockOverlay(); },{once:true});
  // Su alcuni browser mobile le modifiche di visibilità dei popup non generano
  // una mutazione osservabile (es. classi applicate da script esterni): ricontrolla
  // periodicamente la sola iframe attiva come ulteriore garanzia.
