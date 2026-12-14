@@ -2621,18 +2621,20 @@ const STORAGE_KEYS = {
         }
 
         if (doodleStandardSwatches) {
-            doodleStandardSwatches.addEventListener('click', (e) => {
+            // Su iOS il click sintetico può perdersi nella griglia dentro
+            // il pannello ruotato. Gestiamo direttamente il rilascio del dito.
+            doodleStandardSwatches.addEventListener('pointerup', (e) => {
                 const pencilBtn = e.target.closest('#doodleOpenGradientPencilBtn');
                 if (pencilBtn) {
-                    e.stopPropagation();
+                    e.preventDefault(); e.stopPropagation();
                     const willOpen = !(doodleGradientCollapse && doodleGradientCollapse.classList.contains('is-open'));
                     setDoodleGradientMode(willOpen);
                     softVibrate(12);
                     return;
                 }
-
                 const rainbowTile = e.target.closest('#doodleRainbowColorBtn');
                 if (rainbowTile) {
+                    e.preventDefault(); e.stopPropagation();
                     doodleRainbowMode = true;
                     setDoodleGradientMode(false);
                     renderDoodleSwatchGrid();
@@ -2642,19 +2644,17 @@ const STORAGE_KEYS = {
                 }
                 const tile = e.target.closest('[data-doodle-color]');
                 if (tile) {
+                    e.preventDefault(); e.stopPropagation();
                     doodleRainbowMode = false;
-                    e.stopPropagation();
                     const chosen = tile.getAttribute('data-doodle-color');
                     doodleActiveColor = chosen;
                     doodleHsv = hexToHsv(chosen);
-                    if (doodleBrushType === 'eraser') {
-                        setDoodleBrush('pen');
-                    }
+                    if (doodleBrushType === 'eraser') setDoodleBrush('pen');
                     setDoodleGradientMode(false);
                     syncDoodleGradientPickerUi();
                     softVibrate(10);
                 }
-            });
+            }, { passive: false });
         }
 
         let draggingDoodleSv = false;
@@ -2784,13 +2784,28 @@ const STORAGE_KEYS = {
                 highlighterStrokePoints.push(toPt);
                 renderHighlighterStrokeSnapshot(ctx);
             } else if (doodleBrushType === 'eraser') {
+                // La dimensione dello slider è espressa in pixel visivi CSS:
+                // convertiamola nello spazio interno del canvas ad alta densità.
+                const rect = widgetDoodleBoard.getBoundingClientRect();
+                const scaleX = widgetDoodleBoard.width / Math.max(1, rect.width);
+                const scaleY = widgetDoodleBoard.height / Math.max(1, rect.height);
+                const canvasScale = (scaleX + scaleY) / 2;
+                const eraserRadius = Math.max(1, (doodleEraserSize * canvasScale) / 2);
                 ctx.globalCompositeOperation = 'destination-out';
                 ctx.globalAlpha = 1;
-                ctx.lineWidth = doodleEraserSize;
+                ctx.lineWidth = eraserRadius * 2;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
                 ctx.beginPath();
                 ctx.moveTo(fromPt.x, fromPt.y);
                 ctx.lineTo(toPt.x, toPt.y);
                 ctx.stroke();
+                // Un cerchio esplicito rende affidabile anche il primo tocco
+                // quando il dito è fermo e fromPt coincide con toPt.
+                ctx.beginPath();
+                ctx.arc(toPt.x, toPt.y, eraserRadius, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(0,0,0,1)';
+                ctx.fill();
             }
             ctx.restore();
         }
