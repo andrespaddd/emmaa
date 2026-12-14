@@ -253,6 +253,25 @@ const STORAGE_KEYS = {
                 firebaseRealtimeSyncUnsubs.push(unsubscribe);
             }
 
+            // Lavagna condivisa: riceve in tempo reale gli aggiornamenti dell'altro profilo.
+            const liveDoodleRef = firestoreDb.collection('loveAppShared').doc('canvasLive_v1');
+            const unsubscribeLiveDoodle = liveDoodleRef.onSnapshot((snap) => {
+                if (!snap.exists) return;
+                const data = snap.data() || {};
+                const ownUid = firebase.auth().currentUser && firebase.auth().currentUser.uid;
+                if (!data.image || data.authorUid === ownUid || isDoodleDrawing || !widgetDoodleBoard) return;
+                const liveImage = new Image();
+                liveImage.onload = () => {
+                    if (isDoodleDrawing) return;
+                    const ctx = widgetDoodleBoard.getContext('2d');
+                    if (!ctx) return;
+                    ctx.clearRect(0, 0, widgetDoodleBoard.width, widgetDoodleBoard.height);
+                    ctx.drawImage(liveImage, 0, 0, widgetDoodleBoard.width, widgetDoodleBoard.height);
+                };
+                liveImage.src = data.image;
+            }, (err) => console.warn('Listener lavagna condivisa:', err));
+            firebaseRealtimeSyncUnsubs.push(unsubscribeLiveDoodle);
+
             // Foto profilo ascoltate in documenti dedicati.
             ['Andrea', 'Emma'].forEach((profile) => {
                 const photoRef = firestoreDb.collection('loveAppShared').doc('profilePhoto_' + profile);
@@ -2778,6 +2797,29 @@ function openWidgetDoodleModal() {
             });
         }
 
+        let liveDoodlePublishTimer = null;
+        function publishLiveDoodleNow() {
+            if (!firestoreDb || !firebaseCloudReady || !hasLoggedUser ||
+                !window.LoveAuth || !window.LoveAuth.role || !firebase.auth().currentUser ||
+                !widgetDoodleBoard) return;
+            try {
+                const image = widgetDoodleBoard.toDataURL('image/png');
+                firestoreDb.collection('loveAppShared').doc('canvasLive_v1').set({
+                    image,
+                    authorUid: firebase.auth().currentUser.uid,
+                    authorRole: window.LoveAuth.role,
+                    updatedAt: Date.now()
+                }, { merge: true }).catch((err) => console.warn('Invio disegno in diretta non riuscito:', err));
+            } catch (err) { console.warn('Impossibile preparare il disegno live:', err); }
+        }
+        function scheduleLiveDoodlePublish(immediate = false) {
+            if (liveDoodlePublishTimer) clearTimeout(liveDoodlePublishTimer);
+            liveDoodlePublishTimer = setTimeout(() => {
+                liveDoodlePublishTimer = null;
+                publishLiveDoodleNow();
+            }, immediate ? 0 : 220);
+        }
+
         if (widgetDoodleBoard) {
             let activeDoodlePointerId = null;
             const getBoardCoords = (e) => {
@@ -2812,6 +2854,7 @@ function openWidgetDoodleModal() {
                 if (!ctx) return;
                 drawStrokeWithActiveBrush(ctx, lastDoodlePt, pt);
                 lastDoodlePt = pt;
+                scheduleLiveDoodlePublish();
             };
             const stopDoodleStroke = (e) => {
                 if (e && activeDoodlePointerId !== null && e.pointerId !== activeDoodlePointerId) return;
@@ -2820,6 +2863,7 @@ function openWidgetDoodleModal() {
                 lastDoodlePt = null;
                 highlighterStrokePoints = [];
                 highlighterBaseSnapshot = null;
+                scheduleLiveDoodlePublish(true);
             };
             widgetDoodleBoard.style.touchAction = 'none';
             widgetDoodleBoard.addEventListener('pointerdown', beginDoodleStroke, { passive: false });
@@ -2834,6 +2878,7 @@ function openWidgetDoodleModal() {
             clearWidgetDoodleBtn.addEventListener('click', () => {
                 const ctx = widgetDoodleBoard.getContext('2d');
                 ctx.clearRect(0, 0, widgetDoodleBoard.width, widgetDoodleBoard.height);
+                scheduleLiveDoodlePublish(true);
                 softVibrate(10);
             });
         }
@@ -2845,8 +2890,24 @@ function openWidgetDoodleModal() {
                     localStorage.setItem(STORAGE_KEYS.widgetCanvasData, dataUrl);
                 } catch (e) {}
                 renderWidgetCanvasPreview();
+                scheduleLiveDoodlePublish(true);
                 closeWidgetDoodleModal();
                 softVibrate(16);
+            });
+        }
+
+        const downloadWidgetDoodleBtn = document.getElementById('downloadWidgetDoodleBtn');
+        if (downloadWidgetDoodleBtn && widgetDoodleBoard) {
+            downloadWidgetDoodleBtn.addEventListener('click', () => {
+                try {
+                    const link = document.createElement('a');
+                    link.href = widgetDoodleBoard.toDataURL('image/png');
+                    link.download = 'love-me-disegno-' + new Date().toISOString().slice(0, 10) + '.png';
+                    document.body.appendChild(link);
+                    link.click();
+                    link.remove();
+                    softVibrate(16);
+                } catch (err) { alert('Non è stato possibile salvare il disegno. Riprova.'); }
             });
         }
 
