@@ -1068,20 +1068,49 @@ const STORAGE_KEYS = {
             }
         }
 
-        async function saveTodaySparkMessages(messages) {
+        async function saveTodaySparkMessages(messageOrMessages) {
             const today = getDateKeyOffset(0);
-            const serialized = JSON.stringify(messages);
-            localStorage.setItem(STORAGE_KEYS.sparkMessagesPrefix + today, serialized);
+            const incoming = Array.isArray(messageOrMessages)
+                ? messageOrMessages.filter(Boolean)
+                : [messageOrMessages].filter(Boolean);
+            if (!incoming.length) return;
             if (!firebaseCloudReady || !firestoreDb || !firebase.auth().currentUser ||
                 !window.LoveAuth || !window.LoveAuth.role || !hasLoggedUser) {
                 throw new Error('Sessione Firebase non attiva: messaggio salvato solo su questo dispositivo.');
             }
             const sparkRef = firestoreDb.collection('loveAppShared').doc('dailySpark_' + today);
-            await sparkRef.set({
-                messages,
-                updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
-                lastAuthor: window.LoveAuth.role
-            }, { merge: true });
+            // Merge transazionale: due telefoni non possono sovrascriversi a vicenda
+            // inviando liste locali non aggiornate.
+            await firestoreDb.runTransaction(async (tx) => {
+                const snap = await tx.get(sparkRef);
+                const remote = snap.exists && Array.isArray((snap.data() || {}).messages)
+                    ? (snap.data() || {}).messages : [];
+                const merged = [];
+                const seen = new Set();
+                remote.concat(incoming).forEach((item) => {
+                    if (!item || typeof item.text !== 'string') return;
+                    const key = String(item.sender || '') + '|' + String(item.ts || '') + '|' + item.text;
+                    if (seen.has(key)) return;
+                    seen.add(key);
+                    merged.push(item);
+                });
+                merged.sort((a, b) => (Number(a.ts) || 0) - (Number(b.ts) || 0));
+                tx.set(sparkRef, {
+                    messages: merged,
+                    updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+                    lastAuthor: window.LoveAuth.role
+                }, { merge: true });
+            });
+            // Conserva localmente la versione completa risultante dalla transazione.
+            const saved = await sparkRef.get({ source: 'server' });
+            const confirmed = saved.exists && Array.isArray((saved.data() || {}).messages)
+                ? saved.data().messages : incoming;
+            const serialized = JSON.stringify(confirmed);
+            isApplyingRemoteCloudUpdate = true;
+            try { _origSetItem(STORAGE_KEYS.sparkMessagesPrefix + today, serialized); }
+            finally { isApplyingRemoteCloudUpdate = false; }
+            renderDailySparkCard();
+            if (sparkChatModal && sparkChatModal.classList.contains('is-open')) renderSparkChatMessages();
         }
 
         function hasUserAnsweredSparkToday(userName) {
@@ -1238,7 +1267,7 @@ const STORAGE_KEYS = {
             softVibrate(18);
 
             try {
-                await saveTodaySparkMessages(msgs);
+                await saveTodaySparkMessages(msgs[msgs.length - 1]);
             } catch (err) {
                 console.error('Sincronizzazione Daily Spark non riuscita:', err);
                 alert('Messaggio salvato solo su questo dispositivo: Firebase non è riuscito a sincronizzarlo. ' +
