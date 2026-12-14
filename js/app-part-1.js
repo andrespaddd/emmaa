@@ -1109,8 +1109,10 @@ const STORAGE_KEYS = {
                         '. Verifica che il provider Accesso anonimo sia attivo in Firebase Authentication.');
                 }
             }
-            if (!auth.currentUser || !auth.currentUser.isAnonymous) {
-                throw new Error('Firebase non ha confermato una sessione anonima valida su questo dispositivo.');
+            const activeUser = auth.currentUser;
+            const expectedUid = window.LoveAuth.uidByRole && window.LoveAuth.uidByRole[window.LoveAuth.role];
+            if (!activeUser || (!activeUser.isAnonymous && activeUser.uid !== expectedUid)) {
+                throw new Error('Firebase non ha confermato l’account corretto per questo profilo.');
             }
             // La sincronizzazione non deve dipendere dal flag UI hasLoggedUser:
             // il profilo autenticato e la sessione Firebase sono i controlli effettivi.
