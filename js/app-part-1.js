@@ -2626,7 +2626,11 @@ const STORAGE_KEYS = {
             // Su iOS il click sintetico può perdersi nella griglia dentro
             // il pannello ruotato. Gestiamo direttamente il rilascio del dito.
             doodleStandardSwatches.addEventListener('pointerup', (e) => {
-                const pencilBtn = e.target.closest('#doodleOpenGradientPencilBtn');
+                // In workspace ruotato, recupera il vero elemento sotto il dito
+                // dalle coordinate viewport, evitando target incoerenti su iOS.
+                const hit = document.elementFromPoint(e.clientX, e.clientY);
+                const target = hit && doodleStandardSwatches.contains(hit) ? hit : e.target;
+                const pencilBtn = target.closest('#doodleOpenGradientPencilBtn');
                 if (pencilBtn) {
                     e.preventDefault(); e.stopPropagation();
                     const willOpen = !(doodleGradientCollapse && doodleGradientCollapse.classList.contains('is-open'));
@@ -2634,7 +2638,7 @@ const STORAGE_KEYS = {
                     softVibrate(12);
                     return;
                 }
-                const rainbowTile = e.target.closest('#doodleRainbowColorBtn');
+                const rainbowTile = target.closest('#doodleRainbowColorBtn');
                 if (rainbowTile) {
                     e.preventDefault(); e.stopPropagation();
                     doodleRainbowMode = true;
@@ -2644,7 +2648,7 @@ const STORAGE_KEYS = {
                     softVibrate(12);
                     return;
                 }
-                const tile = e.target.closest('[data-doodle-color]');
+                const tile = target.closest('[data-doodle-color]');
                 if (tile) {
                     e.preventDefault(); e.stopPropagation();
                     doodleRainbowMode = false;
@@ -2665,8 +2669,14 @@ const STORAGE_KEYS = {
         if (doodleSvArea) {
             const applyDoodleSv = (clientX, clientY) => {
                 const rect = doodleSvArea.getBoundingClientRect();
-                doodleHsv.s = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-                doodleHsv.v = Math.max(0, Math.min(1, 1 - (clientY - rect.top) / rect.height));
+                // Il pannello viene ruotato di 90° in portrait: il bounding rect
+                // è già assiale, quindi occorre invertire gli assi per ricavare
+                // le coordinate locali reali del selettore.
+                const rotated = Boolean(widgetDoodleModal && widgetDoodleModal.classList.contains('is-expanded') && window.matchMedia('(orientation: portrait)').matches);
+                const x = rotated ? (clientY - rect.top) / Math.max(1, rect.height) : (clientX - rect.left) / Math.max(1, rect.width);
+                const y = rotated ? (rect.right - clientX) / Math.max(1, rect.width) : (clientY - rect.top) / Math.max(1, rect.height);
+                doodleHsv.s = Math.max(0, Math.min(1, x));
+                doodleHsv.v = Math.max(0, Math.min(1, 1 - y));
                 syncDoodleGradientPickerUi();
             };
             doodleSvArea.addEventListener('pointerdown', (e) => {
@@ -2685,17 +2695,20 @@ const STORAGE_KEYS = {
         }
 
         if (doodleHueTrack) {
-            const applyDoodleHue = (clientX) => {
+            const applyDoodleHue = (clientX, clientY) => {
                 const rect = doodleHueTrack.getBoundingClientRect();
-                const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-                doodleHsv.h = Math.round(ratio * 360) % 360;
+                const rotated = Boolean(widgetDoodleModal && widgetDoodleModal.classList.contains('is-expanded') && window.matchMedia('(orientation: portrait)').matches);
+                const ratio = rotated
+                    ? (clientY - rect.top) / Math.max(1, rect.height)
+                    : (clientX - rect.left) / Math.max(1, rect.width);
+                doodleHsv.h = Math.round(Math.max(0, Math.min(1, ratio)) * 360) % 360;
                 syncDoodleGradientPickerUi();
             };
             doodleHueTrack.addEventListener('pointerdown', (e) => {
                 e.preventDefault();
                 draggingDoodleHue = true;
                 if (doodleHueTrack.setPointerCapture) try { doodleHueTrack.setPointerCapture(e.pointerId); } catch (err) {}
-                applyDoodleHue(e.clientX);
+                applyDoodleHue(e.clientX, e.clientY);
             });
             doodleHueTrack.addEventListener('pointermove', (e) => {
                 if (!draggingDoodleHue) return;
@@ -3344,7 +3357,7 @@ const STORAGE_KEYS = {
             return `<label class="profile-setting-label">Nome della ricorrenza<input id="specialDateName" class="profile-setting-input" maxlength="40" placeholder="Es. Primo viaggio insieme"></label><label class="profile-setting-label">Data<input id="specialDateValue" type="date" class="profile-setting-input"></label><button class="profile-setting-action" data-profile-action="add-special-date">＋ Aggiungi data speciale</button><div class="profile-setting-list">${dates.length?dates.map((d,i)=>`<div class="profile-setting-item"><span><strong>${escapeHtmlText(d.name)}</strong><br>${escapeHtmlText(d.date)}</span><button data-profile-action="remove-special-date" data-index="${i}">Rimuovi</button></div>`).join(''):'<p class="profile-setting-note">Non hai ancora aggiunto date speciali.</p>'}</div><p class="profile-setting-note">Puoi aggiungere tutte le ricorrenze che vuoi e rimuoverle quando preferisci.</p>`;
           }],
           info: ['Informazioni e attività', () => {
-            return `<div class="profile-setting-row"><span>Applicazione</span><strong>Love Me</strong></div><div class="profile-setting-row"><span>Versione installata</span><strong>1.00.23</strong></div><div class="profile-setting-row"><span>Lingua</span><strong>Italiano</strong></div><button class="profile-setting-action" data-profile-action="check-updates">Controlla aggiornamenti</button><p class="profile-setting-note">Il controllo verifica se è disponibile una nuova versione dell'app installata.</p>`;
+            return `<div class="profile-setting-row"><span>Applicazione</span><strong>Love Me</strong></div><div class="profile-setting-row"><span>Versione installata</span><strong>1.00.24</strong></div><div class="profile-setting-row"><span>Lingua</span><strong>Italiano</strong></div><button class="profile-setting-action" data-profile-action="check-updates">Controlla aggiornamenti</button><p class="profile-setting-note">Il controllo verifica se è disponibile una nuova versione dell'app installata.</p>`;
           }]
         };
         function applyProfileVisualPrefs(){
