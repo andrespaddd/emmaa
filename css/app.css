@@ -4417,3 +4417,83 @@ body.profile-reduce-motion *,body.profile-reduce-motion *::before,body.profile-r
 .profile-setting-color-pair .profile-setting-color-dot{grid-row:2;display:block;width:26px;height:26px;border-radius:50%;border:2px solid rgba(0,0,0,.12)}
 .profile-setting-color-pair strong{font-size:.82rem;letter-spacing:.02em}
 @media(max-width:420px){.profile-setting-color-pair{gap:7px}.profile-setting-color-pair>div{padding:8px}.profile-setting-color-pair strong{font-size:.74rem}}
+
+
+/* Canvas Doodle: tutti gli strumenti usano la stessa pillola bianca e arrotondata della gomma. */
+.widget-doodle-modal .doodle-brush-bar{
+  box-sizing:border-box!important;width:100%!important;max-width:100%!important;
+  min-width:0!important;gap:6px!important;padding:6px 8px!important;
+  border-radius:22px!important;background:rgba(255,255,255,.94)!important;
+  border:1px solid rgba(255,255,255,.98)!important;overflow:visible!important;
+}
+.widget-doodle-modal .doodle-brush-group-left{
+  min-width:0!important;flex:1 1 auto!important;gap:6px!important;
+}
+.widget-doodle-modal .doodle-brush-group-right{flex:0 0 auto!important}
+.widget-doodle-modal .doodle-brush-slot[data-brush-slot]{
+  box-sizing:border-box!important;min-width:40px!important;height:42px!important;
+  padding:4px!important;border-radius:24px!important;
+  background:rgba(255,255,255,.96)!important;
+  border:1px solid rgba(225,229,238,.95)!important;
+  box-shadow:0 2px 8px rgba(30,40,70,.09)!important;
+  overflow:hidden!important;
+}
+.widget-doodle-modal .doodle-brush-slot[data-brush-slot].is-size-open{
+  background:rgba(255,255,255,.98)!important;border-radius:24px!important;
+  box-shadow:0 4px 14px rgba(30,40,70,.14)!important;
+}
+.widget-doodle-modal .doodle-brush-slot[data-brush-slot] input[type="range"]{
+  border-radius:999px!important;background:transparent!important;
+  accent-color:#2878dc!important;
+}
+.widget-doodle-modal .doodle-brush-slot[data-brush-slot] input[type="range"]::-webkit-slider-runnable-track{
+  height:6px!important;border:0!important;border-radius:999px!important;
+  background:linear-gradient(90deg,#a9c8f2,#2878dc)!important;
+}
+.widget-doodle-modal .doodle-brush-slot[data-brush-slot] input[type="range"]::-webkit-slider-thumb{
+  -webkit-appearance:none!important;width:19px!important;height:19px!important;
+  margin-top:-6.5px!important;border-radius:50%!important;background:#2878dc!important;
+  border:3px solid #fff!important;box-shadow:0 1px 5px #0004!important;
+}
+.widget-doodle-modal .doodle-brush-slot[data-brush-slot] input[type="range"]::-moz-range-track{
+  height:6px!important;border:0!important;border-radius:999px!important;background:#a9c8f2!important;
+}
+.widget-doodle-modal .doodle-brush-slot[data-brush-slot] input[type="range"]::-moz-range-thumb{
+  width:13px!important;height:13px!important;border-radius:50%!important;
+  background:#2878dc!important;border:3px solid #fff!important;
+}
+
+/* Barra strumenti compatta nella vista normale: niente elementi tagliati fuori dallo schermo. */
+@media(max-width:520px){
+  .widget-doodle-modal:not(.is-expanded) .doodle-brush-bar{
+    gap:4px!important;padding:5px 6px!important;border-radius:18px!important;
+  }
+  .widget-doodle-modal:not(.is-expanded) .doodle-brush-group-left{gap:4px!important}
+  .widget-doodle-modal:not(.is-expanded) .doodle-brush-btn{
+    width:38px!important;height:38px!important;min-width:38px!important;
+  }
+  .widget-doodle-modal:not(.is-expanded) .doodle-brush-slot[data-brush-slot]{
+    min-width:38px!important;height:40px!important;padding:2px!important;
+  }
+  .widget-doodle-modal:not(.is-expanded) .doodle-brush-slot[data-brush-slot].is-size-open{
+    min-width:0!important;width:clamp(94px,29vw,132px)!important;
+  }
+  .widget-doodle-modal:not(.is-expanded) .doodle-brush-slot[data-brush-slot] .doodle-tool-inline-range,
+  .widget-doodle-modal:not(.is-expanded) .doodle-brush-slot[data-brush-slot] .doodle-eraser-inline-range{
+    min-width:0!important;flex:1 1 0!important;width:0!important;
+  }
+}
+
+/* Anche in modalità espansa i due controlli aperti restano compatti e contenuti nella colonna. */
+.widget-doodle-modal.is-expanded .doodle-brush-slot[data-brush-slot]{
+  background:rgba(255,255,255,.96)!important;border:1px solid rgba(225,229,238,.95)!important;
+  border-radius:24px!important;
+}
+.widget-doodle-modal.is-expanded .doodle-brush-slot[data-brush-slot].is-size-open{
+  width:clamp(112px,22vw,178px)!important;min-width:112px!important;
+  max-width:100%!important;padding:4px 7px!important;
+}
+.widget-doodle-modal.is-expanded .doodle-brush-slot[data-brush-slot].is-size-open .doodle-tool-inline-range,
+.widget-doodle-modal.is-expanded .doodle-brush-slot[data-brush-slot].is-size-open .doodle-eraser-inline-range{
+  flex:1 1 0!important;width:0!important;min-width:0!important;
+}
