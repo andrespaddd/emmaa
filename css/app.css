@@ -4794,3 +4794,11 @@ body.profile-reduce-motion *,body.profile-reduce-motion *::before,body.profile-r
  .doodle-memory-icon-btn{width:33px;height:33px;min-width:33px;border-radius:11px!important}
  .doodle-memory-icon-btn svg{width:17px;height:17px}
 }
+
+
+/* Modifica di un ricordo: nessun comando per creare un nuovo ricordo mentre si sta aggiornando quello esistente */
+.widget-doodle-modal.is-editing-memory .doodle-extra-btn{display:none!important}
+.doodle-memory-inline-editable{cursor:text;outline:none;border-radius:6px;transition:background .16s ease,box-shadow .16s ease}
+.doodle-memory-inline-editable:hover{background:rgba(248,225,235,.42)}
+.doodle-memory-inline-editable:focus{background:rgba(255,239,246,.9);box-shadow:0 0 0 2px rgba(221,145,176,.25);padding:3px 5px;margin-left:-5px}
+.doodle-memory-inline-editable.is-saving{opacity:.6}
