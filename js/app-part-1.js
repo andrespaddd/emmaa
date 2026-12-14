@@ -3261,6 +3261,10 @@ const STORAGE_KEYS = {
             return loveAuthLoadPromise;
         }
 
+        // Un solo tentativo di accesso alla volta: evita richieste Firebase
+        // concorrenti se vengono toccati rapidamente più pulsanti su iPhone.
+        let profileSignInInProgress = false;
+
         // Indicatore visibile mentre viene verificato e aperto il profilo.
         let profileLoadingIndicator = null;
         function showProfileLoading() {
@@ -3280,9 +3284,10 @@ const STORAGE_KEYS = {
 
         whoChoiceBtns.forEach((btn) => {
             btn.addEventListener('click', async () => {
-                if (btn.classList.contains('is-taken') || btn.disabled) return;
+                if (profileSignInInProgress || btn.classList.contains('is-taken') || btn.disabled) return;
                 const role = btn.dataset.user;
-                btn.disabled = true;
+                profileSignInInProgress = true;
+                whoChoiceBtns.forEach(choice => { choice.disabled = true; });
                 showProfileLoading();
                 try {
                     const loveAuth = await ensureLoveAuth();
@@ -3291,14 +3296,11 @@ const STORAGE_KEYS = {
                 } catch (error) {
                     console.error('Love Me profile entry error:', error);
                     const message = error && error.message ? error.message : 'Impossibile entrare. Controlla la connessione e riprova.';
-                    if (error && /è già in uso su un altro dispositivo/.test(error.message || '')) {
-                        alert(error.message);
-                    } else {
-                        alert(message);
-                    }
+                    alert(message);
                 } finally {
                     hideProfileLoading();
-                    btn.disabled = false;
+                    profileSignInInProgress = false;
+                    whoChoiceBtns.forEach(choice => { choice.disabled = false; });
                     syncWelcomeGateLocks();
                 }
             });
