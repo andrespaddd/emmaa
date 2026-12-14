@@ -2928,9 +2928,13 @@ const STORAGE_KEYS = {
             if (!widgetDoodleModal) return;
             if (doodleExpanded) toggleDoodleExpanded(false);
             widgetDoodleModal.classList.remove('is-open');
+            widgetDoodleModal.classList.remove('is-editing-memory');
             if (activeDoodleMemoryEditId) {
                 activeDoodleMemoryEditId = null;
-                if (saveWidgetDoodleBtn) saveWidgetDoodleBtn.textContent = 'Salva nel widget';
+                if (saveWidgetDoodleBtn) {
+                    saveWidgetDoodleBtn.textContent = 'Salva nel widget';
+                    delete saveWidgetDoodleBtn.dataset.memoryEditId;
+                }
             }
         }
         if (expandWidgetDoodleBtn) expandWidgetDoodleBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); toggleDoodleExpanded(); });
@@ -3114,8 +3118,9 @@ const STORAGE_KEYS = {
                         throw new Error('Il disegno è ancora troppo grande per essere salvato. Riduci i dettagli e riprova.');
                     }
 
-                    if (activeDoodleMemoryEditId) {
-                        const memoryRef = firestoreDb.collection('loveAppShared').doc(activeDoodleMemoryEditId);
+                    const editingMemoryId = (saveWidgetDoodleBtn && saveWidgetDoodleBtn.dataset.memoryEditId) || activeDoodleMemoryEditId;
+                    if (editingMemoryId) {
+                        const memoryRef = firestoreDb.collection('loveAppShared').doc(editingMemoryId);
                         await memoryRef.update({
                             image: dataUrl,
                             authorRole: window.LoveAuth.role,
@@ -3133,6 +3138,7 @@ const STORAGE_KEYS = {
                             updatedAt: firebase.firestore.FieldValue.serverTimestamp()
                         });
                         activeDoodleMemoryEditId = null;
+                        if (saveWidgetDoodleBtn) delete saveWidgetDoodleBtn.dataset.memoryEditId;
                     } else {
                         const savedRef = firestoreDb.collection('loveAppShared').doc('canvasSaved_v1');
                         await savedRef.set({
@@ -3159,7 +3165,7 @@ const STORAGE_KEYS = {
                     alert('Il disegno NON è stato salvato. ' + detail + code);
                 } finally {
                     saveWidgetDoodleBtn.disabled = false;
-                    saveWidgetDoodleBtn.textContent = activeDoodleMemoryEditId ? 'Aggiorna ricordo' : 'Salva nel widget';
+                    saveWidgetDoodleBtn.textContent = (activeDoodleMemoryEditId || saveWidgetDoodleBtn.dataset.memoryEditId) ? 'Aggiorna ricordo' : 'Salva nel widget';
                 }
             });
         }
@@ -3177,9 +3183,9 @@ const STORAGE_KEYS = {
 
         const openDoodleMemory = (event) => {
             event.preventDefault(); event.stopPropagation();
-            if (!doodleMemoryModal) return;
+            if (!doodleMemoryModal || activeDoodleMemoryEditId) return;
             doodleMemoryModal.classList.add('is-open');
-            if (doodleMemoryName) doodleMemoryName.focus();
+            // Non mettere automaticamente a fuoco i campi: la tastiera si apre solo al tocco.
         };
         // Delegazione: entrambi i pulsanti "+" (barra normale e modalità espansa)
         // aprono sempre la vignetta per conservare il disegno corrente.
@@ -3246,41 +3252,29 @@ const STORAGE_KEYS = {
                 };
                 const editDrawingBtn = makeIconButton('doodle-memory-edit-drawing-btn', 'Modifica disegno', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z" /></svg>');
                 editDrawingBtn.addEventListener('click', () => {
-                    if (!widgetDoodleBoard || !widgetDoodleModal) return;
+                    if (!widgetDoodleBoard || !widgetDoodleModal || !saveWidgetDoodleBtn) return;
                     activeDoodleMemoryEditId = item.id;
-                    isApplyingRemoteCloudUpdate = true;
-                    try { _origSetItem(STORAGE_KEYS.widgetCanvasData, item.image); }
-                    finally { isApplyingRemoteCloudUpdate = false; }
-                    if (saveWidgetDoodleBtn) saveWidgetDoodleBtn.textContent = 'Aggiorna ricordo';
+                    saveWidgetDoodleBtn.dataset.memoryEditId = item.id;
+                    saveWidgetDoodleBtn.textContent = 'Aggiorna ricordo';
+                    widgetDoodleModal.classList.add('is-editing-memory');
                     closeDoodleMemoriesArchive();
-                    openWidgetDoodleModal();
+                    // Carica direttamente il ricordo sul canvas, senza passare dalla vignetta "+".
                     const imageToLoad = new Image();
                     imageToLoad.onload = () => {
                         const ctx = widgetDoodleBoard.getContext('2d');
+                        if (!ctx) return;
                         ctx.clearRect(0, 0, widgetDoodleBoard.width, widgetDoodleBoard.height);
                         ctx.drawImage(imageToLoad, 0, 0, widgetDoodleBoard.width, widgetDoodleBoard.height);
+                        openWidgetDoodleModal();
+                        widgetDoodleModal.classList.add('is-editing-memory');
                     };
-                    imageToLoad.onerror = () => alert('Non è stato possibile aprire questo disegno nella lavagnetta.');
+                    imageToLoad.onerror = () => {
+                        activeDoodleMemoryEditId = null;
+                        delete saveWidgetDoodleBtn.dataset.memoryEditId;
+                        saveWidgetDoodleBtn.textContent = 'Salva nel widget';
+                        alert('Non è stato possibile aprire questo disegno nella lavagnetta.');
+                    };
                     imageToLoad.src = item.image;
-                });
-                const editTextBtn = makeIconButton('doodle-memory-edit-text-btn', 'Modifica titolo e descrizione', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l11-11a2.1 2.1 0 0 0-4-4L4 16Z" /><path d="M13.5 6.5 17.5 10.5" /></svg>');
-                editTextBtn.addEventListener('click', async () => {
-                    const newTitle = window.prompt('Modifica il titolo del ricordo:', item.title || '');
-                    if (newTitle === null) return;
-                    const newDescription = window.prompt('Modifica la descrizione del ricordo:', item.description || '');
-                    if (newDescription === null) return;
-                    editTextBtn.disabled = true;
-                    try {
-                        await firestoreDb.collection('loveAppShared').doc(item.id).update({
-                            title: newTitle.trim() || 'Un nostro disegno',
-                            description: newDescription.trim(),
-                            textUpdatedAt: firebase.firestore.FieldValue.serverTimestamp()
-                        });
-                        await loadDoodleMemories();
-                    } catch (err) {
-                        console.error('Modifica testo ricordo non riuscita:', err);
-                        alert('Non è stato possibile aggiornare titolo e descrizione. Riprova.');
-                    } finally { editTextBtn.disabled = false; }
                 });
                 const removeBtn = makeIconButton('doodle-memory-delete-btn', 'Rimuovi dai ricordi', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3" /></svg>');
                 removeBtn.addEventListener('click', async () => {
@@ -3300,7 +3294,46 @@ const STORAGE_KEYS = {
                         removeBtn.title = 'Rimuovi dai ricordi';
                     }
                 });
-                actions.append(editDrawingBtn, editTextBtn, removeBtn);
+                const makeInlineEditable = (element, field, fallback) => {
+                    element.classList.add('doodle-memory-inline-editable');
+                    element.contentEditable = 'true';
+                    element.setAttribute('role', 'textbox');
+                    element.setAttribute('aria-label', field === 'title' ? 'Modifica titolo' : 'Modifica descrizione');
+                    element.setAttribute('spellcheck', 'true');
+                    element.addEventListener('keydown', event => {
+                        if (field === 'title' && event.key === 'Enter') {
+                            event.preventDefault();
+                            element.blur();
+                        }
+                    });
+                    element.addEventListener('blur', async () => {
+                        const nextValue = element.textContent.trim();
+                        const normalized = nextValue || fallback;
+                        const previous = field === 'title' ? (item.title || fallback) : (item.description || '');
+                        if (normalized === previous) {
+                            element.textContent = previous;
+                            return;
+                        }
+                        element.classList.add('is-saving');
+                        try {
+                            await firestoreDb.collection('loveAppShared').doc(item.id).update({
+                                [field]: normalized,
+                                textUpdatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                            });
+                            item[field] = normalized;
+                            element.textContent = normalized;
+                        } catch (err) {
+                            console.error('Modifica testo ricordo non riuscita:', err);
+                            element.textContent = previous;
+                            alert('Non è stato possibile salvare la modifica. Riprova.');
+                        } finally {
+                            element.classList.remove('is-saving');
+                        }
+                    });
+                };
+                makeInlineEditable(title, 'title', 'Un nostro disegno');
+                makeInlineEditable(description, 'description', '');
+                actions.append(editDrawingBtn, removeBtn);
                 content.append(date, title, description, meta, actions);
                 card.append(photoWrap, content);
                 doodleMemoriesList.appendChild(card);
