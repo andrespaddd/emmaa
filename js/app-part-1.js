@@ -2721,7 +2721,8 @@ const STORAGE_KEYS = {
         let highlighterStrokePoints = [];
         let highlighterBaseSnapshot = null;
         let doodleLiveStrokePoints = [];
-        let doodleLiveStrokeBaseSnapshot = null;
+        let doodleLiveStrokeLastMidpoint = null;
+        let doodleLiveStrokeRenderedCount = 0;
 
         function drawSmoothDoodlePath(ctx, points) {
             if (!points || points.length < 2) return;
@@ -2746,9 +2747,7 @@ const STORAGE_KEYS = {
             ctx.quadraticCurveTo(last.x, last.y, last.x, last.y);
         }
 
-        function renderLiveSmoothDoodleStroke(ctx) {
-            if (!doodleLiveStrokeBaseSnapshot || doodleLiveStrokePoints.length === 0) return;
-            ctx.putImageData(doodleLiveStrokeBaseSnapshot, 0, 0);
+        function drawLiveDoodleSegment(ctx, start, control, end) {
             const rect = widgetDoodleBoard.getBoundingClientRect();
             const scaleX = widgetDoodleBoard.width / Math.max(1, rect.width);
             const scaleY = widgetDoodleBoard.height / Math.max(1, rect.height);
@@ -2756,6 +2755,7 @@ const STORAGE_KEYS = {
             const size = doodleBrushType === 'marker' ? doodleToolSizes.marker
                 : doodleBrushType === 'eraser' ? doodleToolSizes.eraser
                 : doodleToolSizes.pen;
+
             ctx.save();
             ctx.lineCap = 'round';
             ctx.lineJoin = 'round';
@@ -2767,19 +2767,62 @@ const STORAGE_KEYS = {
             } else {
                 ctx.globalCompositeOperation = 'source-over';
                 ctx.strokeStyle = doodleRainbowMode
-                    ? createDoodleRainbowGradient(ctx, doodleLiveStrokePoints[0], doodleLiveStrokePoints[doodleLiveStrokePoints.length - 1])
+                    ? createDoodleRainbowGradient(ctx, start, end)
                     : doodleActiveColor;
             }
-            if (doodleLiveStrokePoints.length === 1) {
+            ctx.beginPath();
+            ctx.moveTo(start.x, start.y);
+            ctx.quadraticCurveTo(control.x, control.y, end.x, end.y);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // Disegna solo il nuovo tratto arrivato: niente ripristino dell'intero
+        // canvas e niente ridisegno di tutti i punti ad ogni movimento.
+        function renderLiveSmoothDoodleStroke(ctx, finalize = false) {
+            const points = doodleLiveStrokePoints;
+            if (!points.length) return;
+
+            if (points.length === 1 && doodleLiveStrokeRenderedCount === 0) {
+                const rect = widgetDoodleBoard.getBoundingClientRect();
+                const scale = (widgetDoodleBoard.width / Math.max(1, rect.width)
+                    + widgetDoodleBoard.height / Math.max(1, rect.height)) / 2;
+                const size = doodleBrushType === 'marker' ? doodleToolSizes.marker
+                    : doodleBrushType === 'eraser' ? doodleToolSizes.eraser
+                    : doodleToolSizes.pen;
+                ctx.save();
+                ctx.globalAlpha = doodleBrushType === 'marker' ? 0.92 : 1;
+                ctx.globalCompositeOperation = doodleBrushType === 'eraser' ? 'destination-out' : 'source-over';
                 ctx.fillStyle = doodleBrushType === 'eraser' ? '#000000' : doodleActiveColor;
                 ctx.beginPath();
-                ctx.arc(doodleLiveStrokePoints[0].x, doodleLiveStrokePoints[0].y, ctx.lineWidth / 2, 0, Math.PI * 2);
+                ctx.arc(points[0].x, points[0].y, size * scale / 2, 0, Math.PI * 2);
                 ctx.fill();
-            } else {
-                drawSmoothDoodlePath(ctx, doodleLiveStrokePoints);
-                ctx.stroke();
+                ctx.restore();
+                doodleLiveStrokeRenderedCount = 1;
             }
-            ctx.restore();
+
+            if (points.length >= 3 && doodleLiveStrokeRenderedCount < points.length) {
+                const last = points.length - 1;
+                const previous = points[last - 1];
+                const current = points[last];
+                const midpoint = {
+                    x: (previous.x + current.x) / 2,
+                    y: (previous.y + current.y) / 2
+                };
+                const segmentStart = doodleLiveStrokeLastMidpoint || points[0];
+                drawLiveDoodleSegment(ctx, segmentStart, previous, midpoint);
+                doodleLiveStrokeLastMidpoint = midpoint;
+                doodleLiveStrokeRenderedCount = points.length;
+            }
+
+            if (finalize && points.length >= 2) {
+                if (points.length === 2) {
+                    drawLiveDoodleSegment(ctx, points[0], points[0], points[1]);
+                } else {
+                    const last = points[points.length - 1];
+                    drawLiveDoodleSegment(ctx, doodleLiveStrokeLastMidpoint || points[0], last, last);
+                }
+            }
         }
 
         function renderHighlighterStrokeSnapshot(ctx) {
@@ -3120,6 +3163,8 @@ const STORAGE_KEYS = {
                 lastDoodlePt = getBoardCoords(e);
                 lastDoodleCurveMidpoint = null;
                 doodleLiveStrokePoints = [lastDoodlePt];
+                doodleLiveStrokeLastMidpoint = null;
+                doodleLiveStrokeRenderedCount = 0;
                 doodleStrokeBefore = captureDoodleSnapshot();
                 updateDoodleUndoButtons();
                 try { widgetDoodleBoard.setPointerCapture(e.pointerId); } catch (err) {}
@@ -3130,7 +3175,6 @@ const STORAGE_KEYS = {
                     highlighterStrokePoints = [lastDoodlePt];
                     renderHighlighterStrokeSnapshot(ctx);
                 } else if (doodleBrushType === 'pen' || doodleBrushType === 'marker' || doodleBrushType === 'eraser') {
-                    doodleLiveStrokeBaseSnapshot = ctx.getImageData(0, 0, widgetDoodleBoard.width, widgetDoodleBoard.height);
                     renderLiveSmoothDoodleStroke(ctx);
                 } else drawStrokeWithActiveBrush(ctx, lastDoodlePt, lastDoodlePt);
             };
@@ -3163,7 +3207,7 @@ const STORAGE_KEYS = {
                 if (isDoodleDrawing) {
                     const ctx = widgetDoodleBoard.getContext('2d');
                     if (ctx && (doodleBrushType === 'pen' || doodleBrushType === 'marker' || doodleBrushType === 'eraser')) {
-                        renderLiveSmoothDoodleStroke(ctx);
+                        renderLiveSmoothDoodleStroke(ctx, true);
                     }
                 }
                 isDoodleDrawing = false;
@@ -3171,7 +3215,8 @@ const STORAGE_KEYS = {
                 lastDoodlePt = null;
                 lastDoodleCurveMidpoint = null;
                 doodleLiveStrokePoints = [];
-                doodleLiveStrokeBaseSnapshot = null;
+                doodleLiveStrokeLastMidpoint = null;
+                doodleLiveStrokeRenderedCount = 0;
                 highlighterStrokePoints = [];
                 highlighterBaseSnapshot = null;
                 if (doodleStrokeBefore) { doodleUndoStack.push(doodleStrokeBefore); if (doodleUndoStack.length > DOODLE_UNDO_LIMIT) doodleUndoStack.shift(); }
