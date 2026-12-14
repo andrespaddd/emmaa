@@ -1067,13 +1067,22 @@ const STORAGE_KEYS = {
         }
 
         const EMMA_AI_ENDPOINT='https://emma-ai.qyrorivolution.workers.dev';
-async function requestEmmaAiQuestion(section,history){
+async function requestEmmaAiQuestion(section,history,mode=''){
  if(!window.firebase||!firebase.auth)throw Error('Firebase Auth non disponibile.');const auth=firebase.auth();
  if(typeof auth.authStateReady==='function'){try{await auth.authStateReady();}catch(_){}}
  if(!auth.currentUser&&window.LoveAuth?.ensurePageAccess)await window.LoveAuth.ensurePageAccess();
  if(!auth.currentUser)throw Error('Sessione Firebase non disponibile.');const token=await auth.currentUser.getIdToken();
- const r=await fetch(EMMA_AI_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({section,history:(history||[]).slice(-80)})});
- const d=await r.json().catch(()=>({}));if(!r.ok||!d.success||typeof d.question!=='string')throw Error(d.error||'Generazione AI non disponibile.');return d.question.trim();
+ const r=await fetch(EMMA_AI_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({section,mode,history:(history||[]).slice(-100)})});
+ const d=await r.json().catch(()=>({}));
+ if(!r.ok||!d.success||typeof d.question!=='string'){const detail=typeof d.details==='string'?' — '+d.details:'';throw Error((d.error||'Generazione Cloudflare AI non disponibile.')+detail);}
+ return d.question.trim();
+}
+function markCloudflareAiQuestion(element){
+ if(!element||!element.parentElement)return;
+ element.parentElement.querySelectorAll('.cloudflare-ai-check').forEach(n=>n.remove());
+ const badge=document.createElement('span');badge.className='cloudflare-ai-check';badge.textContent='✓';badge.title='Generata da Cloudflare Workers AI';badge.setAttribute('aria-label','Generata da Cloudflare Workers AI');
+ badge.style.cssText='display:inline-flex;align-items:center;justify-content:center;margin-left:6px;width:13px;height:13px;border-radius:50%;background:#20a464;color:#fff;font-size:9px;font-weight:900;line-height:1;vertical-align:middle;flex:0 0 auto;';
+ element.insertAdjacentElement('afterend',badge);
 }
         function getTodaySparkMessages() {
             const today = getDateKeyOffset(0);
@@ -1193,6 +1202,7 @@ async function requestEmmaAiQuestion(section,history){
             if(dailySparkAiRequestDate===dateKey)return;dailySparkAiRequestDate=dateKey;
             const key='loveApp_dailySparkQuestion_'+dateKey,cached=localStorage.getItem(key);
             if(cached){sparkQuestionText.textContent=cached;sparkChatQuestionBanner.textContent=cached;}
+            else{sparkQuestionText.textContent='Sto preparando la domanda di oggi…';sparkChatQuestionBanner.textContent='Sto preparando la domanda di oggi…';}
             try{
                 const auth=firebase.auth();if(typeof auth.authStateReady==='function')await auth.authStateReady();
                 if(!auth.currentUser&&window.LoveAuth?.ensurePageAccess)await window.LoveAuth.ensurePageAccess();
@@ -1200,10 +1210,11 @@ async function requestEmmaAiQuestion(section,history){
                 const ref=firestoreDb.collection('loveAppShared').doc('dailySpark_'+dateKey),snap=await ref.get();
                 const remote=snap.exists&&snap.data()?.question;
                 if(remote){localStorage.setItem(key,remote);sparkQuestionText.textContent=remote;sparkChatQuestionBanner.textContent=remote;return;}
-                const question=await requestEmmaAiQuestion('daily-spark',[]);let finalQuestion=question;
-                await firestoreDb.runTransaction(async tx=>{const current=await tx.get(ref),existing=current.exists&&current.data()?.question;if(existing)finalQuestion=existing;else tx.set(ref,{question,questionGeneratedAt:Date.now()},{merge:true});});
+                const question=await requestEmmaAiQuestion('daily-spark',[],'Domanda del giorno per una coppia: originale, breve e coinvolgente');let finalQuestion=question,generatedHere=true;
+                await firestoreDb.runTransaction(async tx=>{const current=await tx.get(ref),existing=current.exists&&current.data()?.question;if(existing){finalQuestion=existing;generatedHere=false;}else tx.set(ref,{question,questionGeneratedAt:Date.now(),provider:'cloudflare-workers-ai'},{merge:true});});
                 localStorage.setItem(key,finalQuestion);sparkQuestionText.textContent=finalQuestion;sparkChatQuestionBanner.textContent=finalQuestion;
-            }catch(error){console.warn('Daily Spark AI non disponibile; uso domanda di riserva:',error);if(!cached){const fallback=getAiQuestionForDate(dateKey);localStorage.setItem(key,fallback);sparkQuestionText.textContent=fallback;sparkChatQuestionBanner.textContent=fallback;}}
+                if(generatedHere)markCloudflareAiQuestion(sparkQuestionText);
+            }catch(error){console.warn('Daily Spark Cloudflare AI non disponibile:',error);if(!cached){sparkQuestionText.textContent='Non riesco a caricare la domanda di oggi. Riprova tra poco.';sparkChatQuestionBanner.textContent='La domanda di oggi non è ancora disponibile.';}}
         }
 
         function renderDailySparkCard() {
@@ -1219,7 +1230,7 @@ async function requestEmmaAiQuestion(section,history){
             if (typeof renderWidgetsSection === 'function') renderWidgetsSection();
 
             const today = getDateKeyOffset(0);
-            const q = localStorage.getItem('loveApp_dailySparkQuestion_' + today) || getAiQuestionForDate(today);
+            const q = localStorage.getItem('loveApp_dailySparkQuestion_' + today) || 'Sto preparando la domanda di oggi…';
             ensureDailySparkAiQuestion(today);
             sparkQuestionText.textContent = q;
             sparkChatQuestionBanner.textContent = q;
