@@ -2851,7 +2851,7 @@ const STORAGE_KEYS = {
           const slot=doodleToolSlots[tool];if(!slot)return;
           const index=openDoodleToolSlots.indexOf(tool);
           if(!open){slot.classList.remove('is-size-open');if(index>=0)openDoodleToolSlots.splice(index,1);return;}
-          if(index<0){while(openDoodleToolSlots.length>=2){const oldest=openDoodleToolSlots.shift();doodleToolSlots[oldest]?.classList.remove('is-size-open');}openDoodleToolSlots.push(tool);}
+          if(index<0){closeAllDoodleToolSizePanels();openDoodleToolSlots.push(tool);}
           slot.classList.add('is-size-open');if(doodleToolRanges[tool])doodleToolRanges[tool].value=String(doodleToolSizes[tool]);
           if(tool!=='eraser')setDoodleGradientMode(false);
         }
