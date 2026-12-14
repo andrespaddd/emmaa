@@ -53,7 +53,7 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
   const isFirebaseSdk = url.origin === 'https://www.gstatic.com' &&
-    /\\/firebasejs\\/10\\.14\\.1\\/firebase-(app|firestore|auth)-compat\\.js$/.test(url.pathname);
+    /\/firebasejs\/10\.14\.1\/firebase-(app|firestore|auth)-compat\.js$/.test(url.pathname);
 
   // Le sole richieste cross-origin gestite sono gli SDK Firebase necessari
   // all'autenticazione e alla lettura locale offline. Le API restano escluse.
@@ -104,7 +104,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Cache-first solo per risorse statiche locali; mai cache per risposte API.
-  const isStaticAsset = /\\.(?:css|js|png|jpe?g|webp|svg|ico|woff2?)$/i.test(url.pathname);
+  const isStaticAsset = /\.(?:css|js|png|jpe?g|webp|svg|ico|woff2?)$/i.test(url.pathname);
   if (!isStaticAsset) return;
 
   event.respondWith((async () => {
