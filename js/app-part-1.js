@@ -2560,6 +2560,19 @@ const STORAGE_KEYS = {
             }).join('');
 
             const rainbowBtnHtml = `<button type="button" id="doodleRainbowColorBtn" class="doodle-brush-btn doodle-rainbow-tile ${doodleRainbowMode ? 'is-selected' : ''}" aria-label="Colore RGB animato" title="Colore RGB"><span>RGB</span></button>`;
+            if (!document.getElementById('doodleRgbLedStyle')) {
+                const style = document.createElement('style');
+                style.id = 'doodleRgbLedStyle';
+                style.textContent = `
+                    @keyframes doodleRgbLedCycle { 0%{filter:hue-rotate(0deg)} 100%{filter:hue-rotate(360deg)} }
+                    #doodleRainbowColorBtn { position:relative; overflow:hidden; isolation:isolate; }
+                    #doodleRainbowColorBtn::before { content:""; position:absolute; inset:2px; border-radius:inherit; background:linear-gradient(90deg,#ff1744,#ff9100,#ffea00,#00e676,#00b0ff,#651fff,#f500a8,#ff1744); background-size:300% 100%; animation:doodleRgbLedCycle 2.4s linear infinite; z-index:-1; }
+                    #doodleRainbowColorBtn span { position:relative; text-shadow:0 1px 3px rgba(0,0,0,.65); }
+                    #doodleRainbowColorBtn.is-selected { box-shadow:0 0 0 2px rgba(255,255,255,.9),0 0 12px rgba(0,220,255,.55); }
+                    @media (prefers-reduced-motion:reduce) { #doodleRainbowColorBtn::before { animation:none; } }
+                `;
+                document.head.appendChild(style);
+            }
             const pencilBtnHtml = `
                 <button type="button" id="doodleOpenGradientPencilBtn" class="doodle-pencil-picker-btn ${isGradOpen ? 'is-open' : ''}" aria-label="Sfumature colori esadecimali" title="Sfumature colori">
                     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
@@ -2720,6 +2733,8 @@ const STORAGE_KEYS = {
 
         let highlighterStrokePoints = [];
         let highlighterBaseSnapshot = null;
+        let highlighterLiveLastMidpoint = null;
+        let highlighterLiveRenderedCount = 0;
         let doodleLiveStrokePoints = [];
         let doodleLiveStrokeLastMidpoint = null;
         let doodleLiveStrokeRenderedCount = 0;
@@ -2752,6 +2767,7 @@ const STORAGE_KEYS = {
         function drawLiveDoodleSegment(ctx, start, control, end) {
             const canvasScale = doodleLiveCanvasScale;
             const size = doodleBrushType === 'marker' ? doodleToolSizes.marker
+                : doodleBrushType === 'highlighter' ? doodleToolSizes.highlighter
                 : doodleBrushType === 'eraser' ? doodleToolSizes.eraser
                 : doodleToolSizes.pen;
 
@@ -2759,14 +2775,15 @@ const STORAGE_KEYS = {
             ctx.lineCap = 'round';
             ctx.lineJoin = 'round';
             ctx.lineWidth = size * canvasScale;
-            ctx.globalAlpha = doodleBrushType === 'marker' ? 0.92 : 1;
+            ctx.globalAlpha = doodleBrushType === 'marker' ? 0.92
+                : doodleBrushType === 'highlighter' ? 0.34 : 1;
             if (doodleBrushType === 'eraser') {
                 ctx.globalCompositeOperation = 'destination-out';
                 ctx.strokeStyle = '#000000';
             } else {
                 ctx.globalCompositeOperation = 'source-over';
                 ctx.strokeStyle = doodleRainbowMode
-                    ? createDoodleRainbowGradient(ctx, start, end)
+                    ? `hsl(${Math.floor((performance.now() / 18) % 360)} 100% 55%)`
                     : doodleActiveColor;
             }
             ctx.beginPath();
@@ -3177,9 +3194,17 @@ const STORAGE_KEYS = {
                 const ctx = widgetDoodleBoard.getContext('2d');
                 if (!ctx) { isDoodleDrawing = false; activeDoodlePointerId = null; return; }
                 if (doodleBrushType === 'highlighter') {
-                    highlighterBaseSnapshot = ctx.getImageData(0, 0, widgetDoodleBoard.width, widgetDoodleBoard.height);
+                    highlighterBaseSnapshot = null;
                     highlighterStrokePoints = [lastDoodlePt];
-                    renderHighlighterStrokeSnapshot(ctx);
+                    highlighterLiveLastMidpoint = null;
+                    highlighterLiveRenderedCount = 0;
+                    doodleLiveStrokePoints = highlighterStrokePoints;
+                    doodleLiveStrokeLastMidpoint = null;
+                    doodleLiveStrokeRenderedCount = 0;
+                    renderLiveSmoothDoodleStroke(ctx);
+                    highlighterLiveLastMidpoint = doodleLiveStrokeLastMidpoint;
+                    highlighterLiveRenderedCount = doodleLiveStrokeRenderedCount;
+                    doodleLiveStrokePoints = [];
                 } else if (doodleBrushType === 'pen' || doodleBrushType === 'marker' || doodleBrushType === 'eraser') {
                     renderLiveSmoothDoodleStroke(ctx);
                 } else drawStrokeWithActiveBrush(ctx, lastDoodlePt, lastDoodlePt);
@@ -3198,8 +3223,10 @@ const STORAGE_KEYS = {
                             doodleLiveStrokePoints.push(pt);
                         }
                     } else if (doodleBrushType === 'highlighter') {
-                        highlighterStrokePoints.push(pt);
-                        renderHighlighterStrokeSnapshot(ctx);
+                        const previous = highlighterStrokePoints[highlighterStrokePoints.length - 1];
+                        if (!previous || Math.hypot(pt.x - previous.x, pt.y - previous.y) >= 0.5) {
+                            highlighterStrokePoints.push(pt);
+                        }
                     } else {
                         drawStrokeWithActiveBrush(ctx, lastDoodlePt, pt);
                     }
@@ -3207,6 +3234,16 @@ const STORAGE_KEYS = {
                 }
                 if (doodleBrushType === 'pen' || doodleBrushType === 'marker' || doodleBrushType === 'eraser') {
                     renderLiveSmoothDoodleStroke(ctx);
+                } else if (doodleBrushType === 'highlighter') {
+                    doodleLiveStrokePoints = highlighterStrokePoints;
+                    doodleLiveStrokeLastMidpoint = highlighterLiveLastMidpoint;
+                    doodleLiveStrokeRenderedCount = highlighterLiveRenderedCount;
+                    renderLiveSmoothDoodleStroke(ctx);
+                    highlighterLiveLastMidpoint = doodleLiveStrokeLastMidpoint;
+                    highlighterLiveRenderedCount = doodleLiveStrokeRenderedCount;
+                    doodleLiveStrokePoints = [];
+                    doodleLiveStrokeLastMidpoint = null;
+                    doodleLiveStrokeRenderedCount = 0;
                 }
                 scheduleLiveDoodlePublish();
             };
@@ -3214,7 +3251,12 @@ const STORAGE_KEYS = {
                 if (e && activeDoodlePointerId !== null && e.pointerId !== activeDoodlePointerId) return;
                 if (isDoodleDrawing) {
                     const ctx = widgetDoodleBoard.getContext('2d');
-                    if (ctx && (doodleBrushType === 'pen' || doodleBrushType === 'marker' || doodleBrushType === 'eraser')) {
+                    if (ctx && (doodleBrushType === 'pen' || doodleBrushType === 'marker' || doodleBrushType === 'eraser' || doodleBrushType === 'highlighter')) {
+                        if (doodleBrushType === 'highlighter') {
+                            doodleLiveStrokePoints = highlighterStrokePoints;
+                            doodleLiveStrokeLastMidpoint = highlighterLiveLastMidpoint;
+                            doodleLiveStrokeRenderedCount = highlighterLiveRenderedCount;
+                        }
                         renderLiveSmoothDoodleStroke(ctx, true);
                     }
                 }
@@ -3227,6 +3269,11 @@ const STORAGE_KEYS = {
                 doodleLiveStrokeRenderedCount = 0;
                 highlighterStrokePoints = [];
                 highlighterBaseSnapshot = null;
+                highlighterLiveLastMidpoint = null;
+                highlighterLiveRenderedCount = 0;
+                doodleLiveStrokePoints = [];
+                doodleLiveStrokeLastMidpoint = null;
+                doodleLiveStrokeRenderedCount = 0;
                 if (doodleStrokeBefore) { doodleUndoStack.push(doodleStrokeBefore); if (doodleUndoStack.length > DOODLE_UNDO_LIMIT) doodleUndoStack.shift(); }
                 doodleStrokeBefore = null;
                 updateDoodleUndoButtons();
