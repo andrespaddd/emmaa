@@ -2861,6 +2861,8 @@ const STORAGE_KEYS = {
             doodleExpanded = next;
             widgetDoodleModal.classList.toggle('is-expanded', next);
             resizeDoodleBoard(next);
+            // In modalità espansa mostra subito il selettore completo a destra.
+            setDoodleGradientMode(next);
             if (expandWidgetDoodleBtn) {
                 expandWidgetDoodleBtn.setAttribute('aria-label', next ? 'Riduci area di disegno' : 'Espandi area di disegno');
                 expandWidgetDoodleBtn.title = next ? 'Riduci area di disegno' : 'Espandi area di disegno';
