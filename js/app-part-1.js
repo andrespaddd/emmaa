@@ -2062,6 +2062,9 @@ const STORAGE_KEYS = {
         const clearWidgetDoodleBtn = document.getElementById('clearWidgetDoodleBtn');
         const saveWidgetDoodleBtn = document.getElementById('saveWidgetDoodleBtn');
         const savedDoodleGallery = document.getElementById('savedDoodleGallery');
+        const savedDoodlesModal = document.getElementById('savedDoodlesModal');
+        const openSavedDoodlesBtn = document.getElementById('openSavedDoodlesBtn');
+        const closeSavedDoodlesBtn = document.getElementById('closeSavedDoodlesBtn');
 
         const settingLocationStatus = document.getElementById('settingLocationStatus');
         const settingToggleLocationBtn = document.getElementById('settingToggleLocationBtn');
@@ -3023,6 +3026,23 @@ function renderSavedDoodleGallery(drawings) {
             });
         }
 
+        function openSavedDoodlesModal() {
+            if (!savedDoodlesModal) return;
+            savedDoodlesModal.classList.add('is-open');
+            savedDoodlesModal.setAttribute('aria-hidden', 'false');
+            softVibrate(10);
+        }
+        function closeSavedDoodlesModal() {
+            if (!savedDoodlesModal) return;
+            savedDoodlesModal.classList.remove('is-open');
+            savedDoodlesModal.setAttribute('aria-hidden', 'true');
+        }
+        if (openSavedDoodlesBtn) openSavedDoodlesBtn.addEventListener('click', openSavedDoodlesModal);
+        if (closeSavedDoodlesBtn) closeSavedDoodlesBtn.addEventListener('click', closeSavedDoodlesModal);
+        if (savedDoodlesModal) savedDoodlesModal.addEventListener('click', (event) => {
+            if (event.target === savedDoodlesModal) closeSavedDoodlesModal();
+        });
+
         if (savedDoodleGallery && widgetDoodleBoard) {
             savedDoodleGallery.addEventListener('click', async (event) => {
                 const item = event.target.closest('[data-saved-doodle-id]');
@@ -3034,6 +3054,7 @@ function renderSavedDoodleGallery(drawings) {
                     if (!data || !data.image) throw new Error('Disegno non disponibile');
                     const image = new Image();
                     image.onload = () => {
+                        closeSavedDoodlesModal();
                         const ctx = widgetDoodleBoard.getContext('2d');
                         if (!ctx) return;
                         ctx.clearRect(0, 0, widgetDoodleBoard.width, widgetDoodleBoard.height);
