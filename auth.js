@@ -9,6 +9,7 @@
     appId: "1:382176543301:web:ff13e15f8e680c4016592c"
   };
   const ROLES = ['Andrea', 'Emma'];
+  const UID_BY_ROLE = { Andrea: 'fB9YZ3R9JWeOBGJVLDsKenztLlC3', Emma: 'NyahwFc5KlYothMZw0w020SAvlC2' };
   const ROLE_KEY = "loveApp_authenticatedRole_v2";
   const dbKey = "loveApp_selectedUser_v1";
   const isLandingPage = () => location.pathname.endsWith("/") || location.pathname.endsWith("/index.html");
@@ -23,8 +24,17 @@
     try {
       await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
       let user = auth.currentUser;
-      if (user && !user.isAnonymous) { await auth.signOut(); user = null; }
-      if (!user) await auth.signInAnonymously();
+      // Non disconnettere mai l'account Firebase storico del profilo.
+      // L'UID identifica i dati cloud già esistenti di Andrea/Emma.
+      if (user && !user.isAnonymous) {
+        const expectedUid = UID_BY_ROLE[role];
+        if (expectedUid && user.uid !== expectedUid) {
+          throw new Error('Questo dispositivo è collegato a un account Firebase diverso. Non lo sostituisco automaticamente per non perdere i dati del profilo.');
+        }
+      } else if (!user) {
+        await auth.signInAnonymously();
+        user = auth.currentUser;
+      }
     } catch (error) {
       const code = error && error.code;
       const offline = !navigator.onLine || code === 'auth/network-request-failed';
@@ -51,7 +61,9 @@
     const role = localStorage.getItem(ROLE_KEY);
     if (!ROLES.includes(role)) return false;
     const user = auth.currentUser;
-    return !user || user.isAnonymous;
+    if (!user) return true;
+    if (user.isAnonymous) return true;
+    return UID_BY_ROLE[role] === user.uid;
   }
 
   function signalSpaPageReady() {
@@ -77,7 +89,7 @@
     return pageAccessPromise;
   }
   window.LoveAuth = {
-    auth, db, roles: ROLES, signIn, release, validateCurrentSession, guardPage, ensurePageAccess,
+    auth, db, roles: ROLES, uidByRole: UID_BY_ROLE, signIn, release, validateCurrentSession, guardPage, ensurePageAccess,
     get role() { return localStorage.getItem(ROLE_KEY); }
   };
   if (location.pathname.endsWith("/home.html")) signalSpaPageReady();
