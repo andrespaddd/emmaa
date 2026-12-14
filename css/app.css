@@ -4802,3 +4802,24 @@ body.profile-reduce-motion *,body.profile-reduce-motion *::before,body.profile-r
 .doodle-memory-inline-editable:hover{background:rgba(248,225,235,.42)}
 .doodle-memory-inline-editable:focus{background:rgba(255,239,246,.9);box-shadow:0 0 0 2px rgba(221,145,176,.25);padding:3px 5px;margin-left:-5px}
 .doodle-memory-inline-editable.is-saving{opacity:.6}
+
+
+/* Ricordi: apertura davvero a tutto schermo del disegno selezionato. */
+.doodle-memory-lightbox{padding:clamp(6px,1.5vw,20px)!important}
+.doodle-memory-lightbox-card{
+  width:min(98vw,1600px)!important;
+  height:min(96dvh,1100px)!important;
+  max-height:96dvh!important;
+  padding:clamp(8px,1.2vw,16px)!important;
+  gap:10px!important;
+}
+.doodle-memory-lightbox-card>img{
+  flex:1 1 auto!important;
+  min-height:0!important;
+  width:100%!important;
+  height:auto!important;
+  max-height:none!important;
+  object-fit:contain!important;
+}
+.widget-doodle-modal.is-editing-memory .doodle-extra-btn,
+.widget-doodle-modal.is-editing-memory .doodle-expanded-history .doodle-extra-btn{display:none!important}
