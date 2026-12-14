@@ -47,7 +47,7 @@
                     <span class="who-taken-badge">Già preso</span>
                 </button>
             </div>
-            <p class="welcome-version">Love Me · Versione 1.00.35</p>
+            <p class="welcome-version">Love Me · Versione 1.00.36</p>
         </div>
     </div>
 
@@ -525,13 +525,21 @@
 
     <div id="doodleMemoryModal" class="doodle-memory-modal" role="dialog" aria-modal="true" aria-labelledby="doodleMemoryTitle">
         <div class="doodle-memory-card">
-            <div class="vignette-header"><h2 id="doodleMemoryTitle" class="vignette-title">Lascia il disegno nei ricordi</h2><button type="button" id="closeDoodleMemoryBtn" class="vignette-close-btn" aria-label="Chiudi">✕</button></div>
-            <p class="doodle-memory-subtitle">Conservate questo disegno tra i vostri ricordi.</p>
+            <div class="vignette-header"><h2 id="doodleMemoryTitle" class="vignette-title">I nostri ricordi</h2><button type="button" id="closeDoodleMemoryBtn" class="vignette-close-btn" aria-label="Chiudi">✕</button></div>
+            <button type="button" id="saveDoodleMemoryBtn" class="popover-save-btn doodle-memory-save">Salva</button>
+            <p class="doodle-memory-subtitle">Lascia il disegno nei ricordi</p>
             <label class="doodle-memory-label" for="doodleMemoryName">Titolo</label>
             <input id="doodleMemoryName" class="doodle-memory-input" type="text" maxlength="70" placeholder="Dai un titolo al disegno">
             <label class="doodle-memory-label" for="doodleMemoryDescription">Descrizione</label>
             <textarea id="doodleMemoryDescription" class="doodle-memory-input doodle-memory-textarea" maxlength="500" rows="4" placeholder="Scrivi perché vuoi conservarlo..."></textarea>
-            <button type="button" id="saveDoodleMemoryBtn" class="popover-save-btn doodle-memory-save">Salva</button>
+            <button type="button" id="openDoodleMemoriesBtn" class="doodle-memory-archive-open">Tutti i disegni salvati</button>
+        </div>
+    </div>
+    <div id="doodleMemoriesArchive" class="doodle-memories-archive" role="dialog" aria-modal="true" aria-labelledby="doodleMemoriesArchiveTitle">
+        <div class="doodle-memories-sheet">
+            <div class="vignette-header"><h2 id="doodleMemoriesArchiveTitle" class="vignette-title">I nostri disegni</h2><button type="button" id="closeDoodleMemoriesArchiveBtn" class="vignette-close-btn" aria-label="Chiudi ricordi">✕</button></div>
+            <p class="doodle-memory-subtitle">Tutti i disegni che avete deciso di conservare.</p>
+            <div id="doodleMemoriesList" class="doodle-memories-list" aria-live="polite"></div>
         </div>
     </div>
 
@@ -701,6 +709,6 @@
     <script>
       window.addEventListener("emma:session-invalid",()=>document.documentElement.classList.remove("emma-session-restored"));
     </script>
-    <script src="./js/app-part-1.js?v=63"></script>
+    <script src="./js/app-part-1.js?v=64"></script>
 </body>
 </html>
