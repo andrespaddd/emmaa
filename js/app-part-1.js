@@ -74,7 +74,6 @@ const STORAGE_KEYS = {
                 key === STORAGE_KEYS.freezeProgressDays ||
                 key === STORAGE_KEYS.freezeLastProcessedDate ||
                 key === STORAGE_KEYS.streakHistoryMap ||
-                key === STORAGE_KEYS.widgetCanvasData ||
                 key.startsWith(STORAGE_KEYS.profilePhotoPrefix) ||
                 key.startsWith(STORAGE_KEYS.thoughtTextPrefix) ||
                 key.startsWith(STORAGE_KEYS.thoughtDatePrefix) ||
@@ -252,6 +251,21 @@ const STORAGE_KEYS = {
                 }, (err) => console.warn("Listener coupleState_v1:", err));
                 firebaseRealtimeSyncUnsubs.push(unsubscribe);
             }
+
+            // Disegno salvato: documento Firebase dedicato, condiviso tra Andrea ed Emma.
+            const savedDoodleRef = firestoreDb.collection('loveAppShared').doc('canvasSaved_v1');
+            const unsubscribeSavedDoodle = savedDoodleRef.onSnapshot((snap) => {
+                if (!snap.exists) return;
+                const savedImage = (snap.data() || {}).image;
+                if (typeof savedImage !== 'string' || !savedImage.startsWith('data:image/')) return;
+                if (localStorage.getItem(STORAGE_KEYS.widgetCanvasData) !== savedImage) {
+                    isApplyingRemoteCloudUpdate = true;
+                    try { _origSetItem(STORAGE_KEYS.widgetCanvasData, savedImage); }
+                    finally { isApplyingRemoteCloudUpdate = false; }
+                    renderWidgetCanvasPreview();
+                }
+            }, (err) => console.warn('Lettura disegno salvato da Firebase:', err));
+            firebaseRealtimeSyncUnsubs.push(unsubscribeSavedDoodle);
 
             // Lavagna condivisa: riceve in tempo reale gli aggiornamenti dell'altro profilo.
             const liveDoodleRef = firestoreDb.collection('loveAppShared').doc('canvasLive_v1');
@@ -2884,15 +2898,36 @@ function openWidgetDoodleModal() {
         }
 
         if (saveWidgetDoodleBtn && widgetDoodleBoard) {
-            saveWidgetDoodleBtn.addEventListener('click', () => {
+            saveWidgetDoodleBtn.addEventListener('click', async () => {
+                if (!firestoreDb || !firebaseCloudReady || !firebase.auth().currentUser ||
+                    !window.LoveAuth || !window.LoveAuth.role || !hasLoggedUser) {
+                    alert('Connessione a Firebase non disponibile. Il disegno non è stato salvato.');
+                    return;
+                }
+                saveWidgetDoodleBtn.disabled = true;
+                const originalLabel = saveWidgetDoodleBtn.textContent;
+                saveWidgetDoodleBtn.textContent = 'Salvataggio...';
                 try {
                     const dataUrl = widgetDoodleBoard.toDataURL('image/png');
-                    localStorage.setItem(STORAGE_KEYS.widgetCanvasData, dataUrl);
-                } catch (e) {}
-                renderWidgetCanvasPreview();
-                scheduleLiveDoodlePublish(true);
-                closeWidgetDoodleModal();
-                softVibrate(16);
+                    await firestoreDb.collection('loveAppShared').doc('canvasSaved_v1').set({
+                        image: dataUrl,
+                        authorRole: window.LoveAuth.role,
+                        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                    });
+                    isApplyingRemoteCloudUpdate = true;
+                    try { _origSetItem(STORAGE_KEYS.widgetCanvasData, dataUrl); }
+                    finally { isApplyingRemoteCloudUpdate = false; }
+                    renderWidgetCanvasPreview();
+                    scheduleLiveDoodlePublish(true);
+                    closeWidgetDoodleModal();
+                    softVibrate(16);
+                } catch (err) {
+                    console.error('Salvataggio del disegno su Firebase non riuscito:', err);
+                    alert('Non è stato possibile salvare il disegno su Firebase. Controlla la connessione e riprova.');
+                } finally {
+                    saveWidgetDoodleBtn.disabled = false;
+                    saveWidgetDoodleBtn.textContent = originalLabel;
+                }
             });
         }
 
