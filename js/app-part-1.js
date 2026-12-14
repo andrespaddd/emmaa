@@ -2982,11 +2982,21 @@ const STORAGE_KEYS = {
             let activeDoodlePointerId = null;
             const getBoardCoords = (e) => {
                 const rect = widgetDoodleBoard.getBoundingClientRect();
-                const scaleX = widgetDoodleBoard.width / Math.max(1, rect.width);
-                const scaleY = widgetDoodleBoard.height / Math.max(1, rect.height);
+                let localX, localY;
+                // In portrait il contenitore ruota di 90°: il bounding rect è
+                // scambiato rispetto alle coordinate reali del canvas. Invertiamo
+                // la rotazione prima di convertire i pixel CSS nei pixel canvas.
+                const rotatedPortrait = doodleExpanded && window.matchMedia('(orientation: portrait)').matches;
+                if (rotatedPortrait) {
+                    localX = (e.clientY - rect.top) / Math.max(1, rect.height) * widgetDoodleBoard.width;
+                    localY = (rect.right - e.clientX) / Math.max(1, rect.width) * widgetDoodleBoard.height;
+                } else {
+                    localX = (e.clientX - rect.left) / Math.max(1, rect.width) * widgetDoodleBoard.width;
+                    localY = (e.clientY - rect.top) / Math.max(1, rect.height) * widgetDoodleBoard.height;
+                }
                 return {
-                    x: Math.max(0, Math.min(widgetDoodleBoard.width, (e.clientX - rect.left) * scaleX)),
-                    y: Math.max(0, Math.min(widgetDoodleBoard.height, (e.clientY - rect.top) * scaleY))
+                    x: Math.max(0, Math.min(widgetDoodleBoard.width, localX)),
+                    y: Math.max(0, Math.min(widgetDoodleBoard.height, localY))
                 };
             };
             const beginDoodleStroke = (e) => {
