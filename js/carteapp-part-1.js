@@ -379,7 +379,7 @@ const STORAGE_KEYS = {
             const usedSet = new Set(usedTexts);
             const modes = ['domande', 'chitranoi', 'siono', 'flags'];
             const chosenMode = modes[(indexNumber - 1) % modes.length];
-            const modePrompt = {domande:'domanda generica e naturale, senza nomi propri, a cui entrambi possano rispondere; alterna relazione e curiosità su interessi, viaggi, musica, cinema, cibo, sport, scuola, tecnologia e vita quotidiana',chitranoi:'domanda generica che inizi con Chi tra i due... oppure Chi dei due..., senza nomi propri, su comportamenti, gusti, capacità, hobby o situazioni quotidiane',siono:'domanda generica, senza nomi propri, chiara e concreta, a cui entrambi possano rispondere solo sì o no',flags:'situazione concreta e comprensibile, senza nomi propri, che entrambi possano valutare autonomamente con Red Flag, Green Flag o Neutrale'}[chosenMode];
+            const modePrompt = {domande:'domanda generica e naturale, senza nomi propri, a cui entrambi possano rispondere; alterna relazione e curiosità su interessi, viaggi, musica, cinema, cibo, sport, scuola, tecnologia e vita quotidiana',chitranoi:'domanda di confronto che inizi obbligatoriamente con Chi tra i due... oppure Chi dei due..., così la risposta è Andrea o Emma; senza nomi propri nel testo',siono:'domanda chiusa che inizi con Ti..., Hai..., Sei..., Preferisci..., Vorresti..., Pensi... o Sai..., e a cui si possa rispondere soltanto Sì oppure No; non iniziare con quale, come, dove, quando o perché',flags:'descrivi una situazione concreta iniziando con Se... o Quando..., senza nomi propri, da valutare con Red Flag, Green Flag o Neutrale; termina con Per te è Red Flag, Green Flag o Neutrale?'}[chosenMode];
             const question = await pickAiCardQuestion('party', usedSet, modePrompt);
             if (!question) throw new Error('Cloudflare AI non disponibile: impossibile creare/avanzare il Party.');
             return {index:indexNumber,mode:chosenMode,modeLabel:{domande:'Domanda',chitranoi:'Chi tra noi due?',siono:'Sì o No?',flags:'Red flag · Green flag · Neutrale'}[chosenMode],question,generatedBy:'cloudflare-ai'};
@@ -917,9 +917,15 @@ async function requestEmmaAiQuestion(section,history,mode=''){
  }
  const question=d.question.trim();
  const forbiddenQuestion=/(carte|carta|schede|mazz[oi]|giocator[ei]|poker|tavolo da gioco|marito|moglie|coniugi|spos[oi]|fidanzat[oaie]|vostro|vostra|(^|[^a-z])voi([^a-z]|$))/i;
- const isFlagMode=/red flag|green flag|situazione red flag/i.test(mode);
- const flagFormat=/red flag/i.test(question)&&/green flag/i.test(question)&&/neutrale/i.test(question);
- if(forbiddenQuestion.test(question)||!question.includes('?')||(isFlagMode&&!flagFormat)||/(^|[^a-z])(andrea|emma)([^a-z]|$)/i.test(question))throw new Error('La domanda generata non rispetta il formato generico previsto. Riprova.');
+ const hasNames=/(^|[^a-z])(andrea|emma)([^a-z]|$)/i.test(question);
+ const m=String(mode||'').toLocaleLowerCase('it');
+ const isMlt=/chi tra noi due|chi tra i due|chi dei due/.test(m);
+ const isYesNo=/sì o no|si o no/.test(m);
+ const isFlag=/red flag|green flag|situazione red flag/.test(m);
+ const validMlt=/^chi (tra i due|dei due)\\b/i.test(question);
+ const validYesNo=/^(ti |hai |sei |sai |conosci |preferisci |vorresti |pensi |credi |saresti |avresti |è |e' |e\\s)/i.test(question);
+ const validFlag=/^(se |quando )/i.test(question)&&/red flag/i.test(question)&&/green flag/i.test(question)&&/neutrale/i.test(question);
+ if(forbiddenQuestion.test(question)||!question.includes('?')||hasNames||(isMlt&&!validMlt)||(isYesNo&&!validYesNo)||(isFlag&&!validFlag))throw new Error('La domanda generata non rispetta il tipo di risposta previsto. Riprova.');
  return question;
 }
 async function pickAiCardQuestion(section,used,mode=''){
@@ -1333,7 +1339,7 @@ function getSavedCards() {
             softVibrate(18);const saved=getSavedCards(),old=saved.filter(c=>c.gameType==='flags'),used=new Set(saved.map(item=>item.q).filter(Boolean));
             const q=await pickAiCardQuestion('carte',used,'situazione Red Flag Green Flag Neutrale');
             if(!q)return;
-            if(!/(^|[^a-z])andrea([^a-z]|$)/i.test(q)||!/(^|[^a-z])emma([^a-z]|$)/i.test(q)||!/red flag/i.test(q)||!/green flag/i.test(q)||!/neutrale/i.test(q)){alert('La situazione generata non è adatta a queste risposte. Riprova.');return;}
+            if(!/^(se |quando )/i.test(q)||/(^|[^a-z])(andrea|emma)([^a-z]|$)/i.test(q)||!/red flag/i.test(q)||!/green flag/i.test(q)||!/neutrale/i.test(q)){alert('La situazione generata non è adatta a queste risposte. Riprova.');return;}
             const entry={id:'flag_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),gameType:'flags',cat:'Red flag / Green flag',q,outcome:'',note:'',fav:false,createdAt:Date.now()};
             currentFlagsCardId=entry.id;[flagRedBtn,flagGreenBtn,flagNeutralBtn].forEach(b=>b.classList.remove('is-selected'));flagsVerdictBanner.classList.remove('is-visible');flagsVerdictBanner.textContent='';
             flagsVignetteWrap.classList.remove('is-open');void flagsVignetteWrap.offsetWidth;flagsCardCount.textContent='#'+(old.length+1);flagsQuestionText.textContent=q;markGeminiCloud(flagsQuestionText);flagsVignetteWrap.classList.add('is-open');
