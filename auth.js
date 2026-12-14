@@ -119,13 +119,6 @@
     }
   }
 
-  async function sendPasswordReset(role) {
-    const account = USERS[role];
-    if (!account) throw new Error('Profilo non valido.');
-    await auth.sendPasswordResetEmail(account.email);
-    return true;
-  }
-
   async function signIn(role, password) {
     const account = USERS[role];
     if (!account) throw new Error("Profilo non valido.");
@@ -255,7 +248,7 @@
     return pageAccessPromise;
   }
 
-  window.LoveAuth = { auth, db, users: USERS, signIn, sendPasswordReset, release, validateCurrentSession, guardPage, ensurePageAccess, get role() { return activeRole || localStorage.getItem(ROLE_KEY); } };
+  window.LoveAuth = { auth, db, users: USERS, signIn, release, validateCurrentSession, guardPage, ensurePageAccess, get role() { return activeRole || localStorage.getItem(ROLE_KEY); } };
   window.addEventListener("pagehide", () => {
     // Non cancellare il lock su pagehide: la navigazione tra pagine della PWA
     // deve mantenere la sessione. Il lease scade automaticamente in caso di crash.
