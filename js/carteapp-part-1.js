@@ -917,7 +917,10 @@ async function requestEmmaAiQuestion(section,history,mode=''){
  }
  const question=d.question.trim();
  const forbiddenQuestion=/(carte|carta|schede|mazz[oi]|giocator[ei]|poker|tavolo da gioco|marito|moglie|coniugi|spos[oi]|fidanzat[oaie]|vostro|vostra|(^|[^a-z])voi([^a-z]|$))/i;
-  if(!/(^|[^a-z])(andrea|emma)([^a-z]|$)/i.test(question)||forbiddenQuestion.test(question)||!question.includes('?'))throw new Error('La domanda generata non rispetta le regole di Emmaa. Riprova.');
+ const isFlagMode=/red flag|green flag|situazione red flag/i.test(mode);
+ const hasAndrea=/(^|[^a-z])andrea([^a-z]|$)/i.test(question),hasEmma=/(^|[^a-z])emma([^a-z]|$)/i.test(question);
+ const flagFormat=/red flag/i.test(question)&&/green flag/i.test(question)&&/neutrale/i.test(question);
+ if(forbiddenQuestion.test(question)||!question.includes('?')||(isFlagMode?!(hasAndrea&&hasEmma&&flagFormat):!(hasAndrea||hasEmma)))throw new Error('La domanda generata non rispetta il formato di risposta previsto. Riprova.');
  return question;
 }
 async function pickAiCardQuestion(section,used,mode=''){
@@ -1331,6 +1334,7 @@ function getSavedCards() {
             softVibrate(18);const saved=getSavedCards(),old=saved.filter(c=>c.gameType==='flags'),used=new Set(saved.map(item=>item.q).filter(Boolean));
             const q=await pickAiCardQuestion('carte',used,'situazione Red Flag Green Flag Neutrale');
             if(!q)return;
+            if(!/(^|[^a-z])andrea([^a-z]|$)/i.test(q)||!/(^|[^a-z])emma([^a-z]|$)/i.test(q)||!/red flag/i.test(q)||!/green flag/i.test(q)||!/neutrale/i.test(q)){alert('La situazione generata non è adatta a queste risposte. Riprova.');return;}
             const entry={id:'flag_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),gameType:'flags',cat:'Red flag / Green flag',q,outcome:'',note:'',fav:false,createdAt:Date.now()};
             currentFlagsCardId=entry.id;[flagRedBtn,flagGreenBtn,flagNeutralBtn].forEach(b=>b.classList.remove('is-selected'));flagsVerdictBanner.classList.remove('is-visible');flagsVerdictBanner.textContent='';
             flagsVignetteWrap.classList.remove('is-open');void flagsVignetteWrap.offsetWidth;flagsCardCount.textContent='#'+(old.length+1);flagsQuestionText.textContent=q;markGeminiCloud(flagsQuestionText);flagsVignetteWrap.classList.add('is-open');
