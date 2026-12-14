@@ -379,42 +379,10 @@ const STORAGE_KEYS = {
             const usedSet = new Set(usedTexts);
             const modes = ['domande', 'chitranoi', 'siono', 'flags'];
             const chosenMode = modes[(indexNumber - 1) % modes.length];
-
-            if (chosenMode === 'chitranoi') {
-                let text = pickFreshMltCard(usedSet);
-                const aiText = await pickAiCardQuestion('party', usedSet);
-                if (aiText && !usedSet.has(aiText)) text = aiText;
-                return {
-                    index: indexNumber,
-                    mode: 'chitranoi',
-                    modeLabel: 'Chi tra noi due?',
-                    question: text
-                };
-            } else if (chosenMode === 'siono') {
-                let text = pickFreshYnCard(usedSet);
-                const aiText = await pickAiCardQuestion('party', usedSet);
-                if (aiText && !usedSet.has(aiText)) text = aiText;
-                return {
-                    index: indexNumber,
-                    mode: 'siono',
-                    modeLabel: 'Sì o No?',
-                    question: text
-                };
-            } else if (chosenMode === 'flags') {
-                const available = FLAG_QUESTION_TEMPLATES.filter(q => !usedSet.has(q));
-                let text = available.length ? available[Math.floor(Math.random() * available.length)] : FLAG_QUESTION_TEMPLATES[Math.floor(Math.random() * FLAG_QUESTION_TEMPLATES.length)] + ' (nuovo punto di vista)';
-                const aiText = await pickAiCardQuestion('party', usedSet); if (aiText && !usedSet.has(aiText)) text = aiText;
-                return { index: indexNumber, mode: 'flags', modeLabel: 'Red flag · Green flag · Neutrale', question: text };
-            } else {
-                let picked = pickNeverRepeatedQuestion('tutte', usedSet);
-                const aiText = await pickAiCardQuestion('party', usedSet); if (aiText && !usedSet.has(aiText)) picked = { ...picked, q:aiText };
-                return {
-                    index: indexNumber,
-                    mode: 'domande',
-                    modeLabel: `Domanda · ${picked.cat}`,
-                    question: picked.q
-                };
-            }
+            const modePrompt = {domande:'domanda aperta originale per una coppia',chitranoi:'domanda Chi tra noi due, con due nomi/ruoli da confrontare',siono:'domanda breve a cui rispondere soltanto sì o no',flags:'situazione concreta da valutare come Red Flag, Green Flag o Neutrale'}[chosenMode];
+            const question = await pickAiCardQuestion('party', usedSet, modePrompt);
+            if (!question) throw new Error('Gemini non disponibile: impossibile creare/avanzare il Party.');
+            return {index:indexNumber,mode:chosenMode,modeLabel:{domande:'Domanda',chitranoi:'Chi tra noi due?',siono:'Sì o No?',flags:'Red flag · Green flag · Neutrale'}[chosenMode],question,generatedBy:'gemini-cloud'};
         }
 
         // Elementi DOM
@@ -866,6 +834,7 @@ const STORAGE_KEYS = {
                 partyCardModeLabel.textContent = card.modeLabel;
                 partyCardIndexLabel.textContent = `Carta #${card.index}`;
                 partyCardQuestionText.textContent = card.question;
+                if (card.generatedBy === 'gemini-cloud') markGeminiCloud(partyCardQuestionText);
 
                 // Mostra il controllo di risposta giusto in base al tipo di carta
                 partyMltChoices.style.display = card.mode === 'chitranoi' ? 'grid' : 'none';
@@ -933,16 +902,26 @@ const STORAGE_KEYS = {
         // STORAGE UNIFICATO PER TUTTE E 3 LE SEZIONI
         // =========================================================
         const EMMA_AI_ENDPOINT='https://emma-ai.qyrorivolution.workers.dev';
-async function requestEmmaAiQuestion(section,history){
+async function requestEmmaAiQuestion(section,history,mode=''){
  if(!window.firebase||!firebase.auth)throw Error('Firebase Auth non disponibile.');const auth=firebase.auth();
  if(typeof auth.authStateReady==='function'){try{await auth.authStateReady();}catch(_){}}
  if(!auth.currentUser&&window.LoveAuth?.ensurePageAccess)await window.LoveAuth.ensurePageAccess();
  if(!auth.currentUser)throw Error('Sessione Firebase non disponibile.');const token=await auth.currentUser.getIdToken();
- const r=await fetch(EMMA_AI_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({section,history:(history||[]).slice(-80)})});
- const d=await r.json().catch(()=>({}));if(!r.ok||!d.success||typeof d.question!=='string')throw Error(d.error||'Generazione AI non disponibile.');return d.question.trim();
+ const r=await fetch(EMMA_AI_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({section,mode,history:(history||[]).slice(-80)})});
+ const d=await r.json().catch(()=>({}));if(!r.ok||!d.success||typeof d.question!=='string')throw Error(d.error||'Generazione Gemini non disponibile.');return d.question.trim();
 }
-async function pickAiCardQuestion(section,used){try{return await requestEmmaAiQuestion(section,Array.from(used||[]));}catch(e){console.warn('Carte AI non disponibile; uso domanda locale:',e);return '';}}
-        function getSavedCards() {
+async function pickAiCardQuestion(section,used,mode=''){
+ try{return await requestEmmaAiQuestion(section,Array.from(used||[]),mode);}
+ catch(e){console.error('Generazione Gemini/Cloudflare non riuscita:',e);alert('Gemini non è disponibile in questo momento. Riprova tra poco.');return '';}
+}
+function markGeminiCloud(element){
+ if(!element||!element.parentElement)return;
+ element.parentElement.querySelectorAll('.gemini-cloud-check').forEach(n=>n.remove());
+ const badge=document.createElement('span');badge.className='gemini-cloud-check';badge.textContent='✓';badge.title='Generata da Gemini tramite Cloudflare';badge.setAttribute('aria-label','Generata da Gemini tramite Cloudflare');
+ badge.style.cssText='display:inline-flex;align-items:center;justify-content:center;margin-left:6px;width:13px;height:13px;border-radius:50%;background:#20a464;color:#fff;font-size:9px;font-weight:900;line-height:1;vertical-align:middle;flex:0 0 auto;';
+ element.insertAdjacentElement('afterend',badge);
+}
+function getSavedCards() {
             try {
                 const raw = localStorage.getItem(STORAGE_KEYS.answeredCards);
                 const parsed = raw ? JSON.parse(raw) : [];
@@ -1089,11 +1068,10 @@ async function pickAiCardQuestion(section,used){try{return await requestEmmaAiQu
             softVibrate(18);
             const saved = getSavedCards();
             const domandeSaved = saved.filter(c => c.gameType === 'domande');
-            const askedTexts = new Set(domandeSaved.map(item => item.q));
-
-            let chosen = pickNeverRepeatedQuestion(selectedMood, askedTexts);
-            const aiQuestion = await pickAiCardQuestion('carte', askedTexts);
-            if (aiQuestion && !askedTexts.has(aiQuestion)) chosen = { mood:selectedMood, q:aiQuestion };
+            const askedTexts = new Set(saved.map(item => item.q).filter(Boolean));
+            const aiQuestion = await pickAiCardQuestion('carte', askedTexts, 'domande ' + (selectedMood === 'tutte' ? 'di tutte le categorie' : 'categoria ' + selectedMood));
+            if (!aiQuestion) return;
+            const chosen = {mood:selectedMood,cat:selectedMood === 'tutte' ? 'Domande' : selectedMood,q:aiQuestion};
 
             const entry = {
                 id: 'dom_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
@@ -1114,6 +1092,7 @@ async function pickAiCardQuestion(section,used){try{return await requestEmmaAiQu
             vignetteCategory.textContent = chosen.cat;
             vignetteNumber.textContent = `#${domandeSaved.length + 1}`;
             vignetteQuestionText.textContent = chosen.q;
+            markGeminiCloud(vignetteQuestionText);
             questionVignetteWrap.classList.add('is-open');
 
             const updated = [entry, ...saved];
@@ -1179,11 +1158,9 @@ async function pickAiCardQuestion(section,used){try{return await requestEmmaAiQu
             softVibrate(18);
             const saved = getSavedCards();
             const mltSaved = saved.filter(c => c.gameType === 'chitranoi');
-            const askedTexts = new Set(mltSaved.map(item => item.q));
-
-            let text = pickFreshMltCard(askedTexts);
-            const aiQuestion = await pickAiCardQuestion('carte', askedTexts);
-            if (aiQuestion && !askedTexts.has(aiQuestion)) text = aiQuestion;
+            const askedTexts = new Set(saved.map(item => item.q).filter(Boolean));
+            const text = await pickAiCardQuestion('carte', askedTexts, 'Chi tra noi due');
+            if (!text) return;
             mltCurrentVote = 0;
             updateMltVoteUI();
 
@@ -1204,6 +1181,7 @@ async function pickAiCardQuestion(section,used){try{return await requestEmmaAiQu
             void mltVignetteWrap.offsetWidth;
             mltCardCount.textContent = `#${mltSaved.length + 1}`;
             mltQuestionText.textContent = text;
+            markGeminiCloud(mltQuestionText);
             mltVignetteWrap.classList.add('is-open');
 
             const updated = [entry, ...saved];
@@ -1277,11 +1255,9 @@ async function pickAiCardQuestion(section,used){try{return await requestEmmaAiQu
             softVibrate(18);
             const saved = getSavedCards();
             const tfSaved = saved.filter(c => c.gameType === 'verofalso');
-            const askedTexts = new Set(tfSaved.map(item => item.q));
-
-            let text = pickFreshYnCard(askedTexts);
-            const aiQuestion = await pickAiCardQuestion('carte', askedTexts);
-            if (aiQuestion && !askedTexts.has(aiQuestion)) text = aiQuestion;
+            const askedTexts = new Set(saved.map(item => item.q).filter(Boolean));
+            const text = await pickAiCardQuestion('carte', askedTexts, 'Sì o No');
+            if (!text) return;
 
             tfBtnSi.classList.remove('is-selected');
             tfBtnNo.classList.remove('is-selected');
@@ -1305,6 +1281,7 @@ async function pickAiCardQuestion(section,used){try{return await requestEmmaAiQu
             void tfVignetteWrap.offsetWidth;
             tfCardCount.textContent = `#${tfSaved.length + 1}`;
             tfQuestionText.textContent = text;
+            markGeminiCloud(tfQuestionText);
             tfVignetteWrap.classList.add('is-open');
 
             const updated = [entry, ...saved];
@@ -1330,12 +1307,12 @@ async function pickAiCardQuestion(section,used){try{return await requestEmmaAiQu
 
         // =========================================================
         async function drawNewFlagsCard(){
-            softVibrate(18);const saved=getSavedCards(),old=saved.filter(c=>c.gameType==='flags'),used=new Set(old.map(c=>c.q));
-            const avail=FLAG_QUESTION_TEMPLATES.filter(q=>!used.has(q));let q=avail.length?avail[Math.floor(Math.random()*avail.length)]:FLAG_QUESTION_TEMPLATES[Math.floor(Math.random()*FLAG_QUESTION_TEMPLATES.length)]+' (nuovo punto di vista)';
-            const aiQuestion=await pickAiCardQuestion('carte',used);if(aiQuestion&&!used.has(aiQuestion))q=aiQuestion;
+            softVibrate(18);const saved=getSavedCards(),old=saved.filter(c=>c.gameType==='flags'),used=new Set(saved.map(item=>item.q).filter(Boolean));
+            const q=await pickAiCardQuestion('carte',used,'situazione Red Flag Green Flag Neutrale');
+            if(!q)return;
             const entry={id:'flag_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),gameType:'flags',cat:'Red flag / Green flag',q,outcome:'',note:'',fav:false,createdAt:Date.now()};
             currentFlagsCardId=entry.id;[flagRedBtn,flagGreenBtn,flagNeutralBtn].forEach(b=>b.classList.remove('is-selected'));flagsVerdictBanner.classList.remove('is-visible');flagsVerdictBanner.textContent='';
-            flagsVignetteWrap.classList.remove('is-open');void flagsVignetteWrap.offsetWidth;flagsCardCount.textContent='#'+(old.length+1);flagsQuestionText.textContent=q;flagsVignetteWrap.classList.add('is-open');
+            flagsVignetteWrap.classList.remove('is-open');void flagsVignetteWrap.offsetWidth;flagsCardCount.textContent='#'+(old.length+1);flagsQuestionText.textContent=q;markGeminiCloud(flagsQuestionText);flagsVignetteWrap.classList.add('is-open');
             saveCardsList([entry,...saved]);syncAllCurrentFavButtons();renderAnsweredList();
         }
         function answerFlags(choice){
