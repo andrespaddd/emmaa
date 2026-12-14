@@ -2815,34 +2815,21 @@ const STORAGE_KEYS = {
         
         const ERASER_SIZE_STORAGE_KEY = 'loveApp_doodleEraserSize_v1';
         let doodleEraserSize = parseInt(localStorage.getItem(ERASER_SIZE_STORAGE_KEY) || '18', 10);
-        if (isNaN(doodleEraserSize) || doodleEraserSize < 6 || doodleEraserSize > 52) {
-            doodleEraserSize = 18;
-        }
+        if (isNaN(doodleEraserSize) || doodleEraserSize < 18 || doodleEraserSize > 52) doodleEraserSize = 18;
 
-        const doodleEraserSizePopover = document.getElementById('doodleEraserSizePopover');
         const doodleEraserSizeRange = document.getElementById('doodleEraserSizeRange');
-        const doodleEraserSizeLabel = document.getElementById('doodleEraserSizeLabel');
-        const doodleEraserSizeBadge = document.getElementById('doodleEraserSizeBadge');
-        const doodleEraserPreviewCircle = document.getElementById('doodleEraserPreviewCircle');
+        const eraserBrushBtn = document.querySelector('[data-brush="eraser"]');
+        const eraserBrushSlot = document.querySelector('[data-brush-slot="eraser"]');
 
         function syncEraserSizeUi() {
             if (doodleEraserSizeRange) doodleEraserSizeRange.value = String(doodleEraserSize);
-            if (doodleEraserSizeLabel) doodleEraserSizeLabel.textContent = `${doodleEraserSize} px`;
-            if (doodleEraserSizeBadge) doodleEraserSizeBadge.textContent = String(doodleEraserSize);
-            if (doodleEraserPreviewCircle) {
-                const visualSize = Math.max(4, Math.min(28, Math.round(doodleEraserSize * 0.54)));
-                doodleEraserPreviewCircle.style.width = `${visualSize}px`;
-                doodleEraserPreviewCircle.style.height = `${visualSize}px`;
-            }
         }
 
         function setEraserSizePopoverOpen(open) {
-            if (!doodleEraserSizePopover) return;
+            if (!eraserBrushSlot) return;
             const willOpen = Boolean(open);
-            if (willOpen) {
-                setDoodleGradientMode(false);
-            }
-            doodleEraserSizePopover.classList.toggle('is-open', willOpen);
+            eraserBrushSlot.classList.toggle('is-size-open', willOpen);
+            if (willOpen) setDoodleGradientMode(false);
             syncEraserSizeUi();
         }
 
@@ -2851,74 +2838,28 @@ const STORAGE_KEYS = {
                 e.stopPropagation();
                 const val = parseInt(doodleEraserSizeRange.value, 10);
                 if (!isNaN(val)) {
-                    doodleEraserSize = Math.max(6, Math.min(52, val));
+                    doodleEraserSize = Math.max(18, Math.min(52, val));
                     localStorage.setItem(ERASER_SIZE_STORAGE_KEY, String(doodleEraserSize));
-                    syncEraserSizeUi();
                 }
             });
-            doodleEraserSizeRange.addEventListener('pointerdown', (e) => e.stopPropagation());
+            ['pointerdown','pointerup','click','touchstart','touchend'].forEach(type =>
+                doodleEraserSizeRange.addEventListener(type, e => e.stopPropagation(), { passive: false })
+            );
         }
 
-        const eraserBrushBtn = document.querySelector('[data-brush="eraser"]');
         if (eraserBrushBtn) {
-            let eraserHoldTimer = null;
-            let eraserLongPressed = false;
-
-            const clearEraserHold = () => {
-                if (eraserHoldTimer !== null) {
-                    clearTimeout(eraserHoldTimer);
-                    eraserHoldTimer = null;
-                }
-                eraserBrushBtn.classList.remove('is-longpress-holding');
-            };
-
-            eraserBrushBtn.addEventListener('pointerdown', (e) => {
-                e.stopPropagation();
-                eraserLongPressed = false;
-                clearEraserHold();
-                eraserBrushBtn.classList.add('is-longpress-holding');
-                eraserHoldTimer = setTimeout(() => {
-                    eraserLongPressed = true;
-                    eraserBrushBtn.classList.remove('is-longpress-holding');
-                    setDoodleBrush('eraser');
-                    setEraserSizePopoverOpen(true);
-                    softVibrate(22);
-                }, 1000);
-            });
-
-            eraserBrushBtn.addEventListener('pointerup', (e) => {
-                e.stopPropagation();
-                const wasLong = eraserLongPressed;
-                clearEraserHold();
-                if (wasLong) {
-                    eraserLongPressed = false;
-                    return;
-                }
-                setDoodleBrush('eraser');
-                if (doodleEraserSizePopover && doodleEraserSizePopover.classList.contains('is-open')) {
-                    setEraserSizePopoverOpen(false);
-                }
-            });
-
-            eraserBrushBtn.addEventListener('pointercancel', () => {
-                clearEraserHold();
-                eraserLongPressed = false;
-            });
-
-            eraserBrushBtn.addEventListener('pointerleave', () => {
-                clearEraserHold();
-            });
-
             eraserBrushBtn.addEventListener('click', (e) => {
                 e.preventDefault();
                 e.stopPropagation();
+                const wasOpen = eraserBrushSlot && eraserBrushSlot.classList.contains('is-size-open');
+                setDoodleBrush('eraser');
+                setEraserSizePopoverOpen(!wasOpen);
+                softVibrate(12);
             });
         }
 
         document.querySelectorAll('[data-brush]:not([data-brush="eraser"])').forEach((otherBtn) => {
-            otherBtn.addEventListener('click', () => {
-                setEraserSizePopoverOpen(false);
-            });
+            otherBtn.addEventListener('click', () => setEraserSizePopoverOpen(false));
         });
 
         syncEraserSizeUi();
