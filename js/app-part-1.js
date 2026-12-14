@@ -1074,6 +1074,18 @@ const STORAGE_KEYS = {
                 ? messageOrMessages.filter(Boolean)
                 : [messageOrMessages].filter(Boolean);
             if (!incoming.length) return;
+            // Salvataggio locale immediato: la chat resta disponibile anche se la rete cade.
+            const localKey = STORAGE_KEYS.sparkMessagesPrefix + today;
+            const localMessages = getTodaySparkMessages();
+            const localSeen = new Set(localMessages.map((item) =>
+                String(item && item.sender || '') + '|' + String(item && item.ts || '') + '|' + String(item && item.text || '')
+            ));
+            incoming.forEach((item) => {
+                const key = String(item.sender || '') + '|' + String(item.ts || '') + '|' + item.text;
+                if (!localSeen.has(key)) { localSeen.add(key); localMessages.push(item); }
+            });
+            localMessages.sort((a, b) => (Number(a.ts) || 0) - (Number(b.ts) || 0));
+            localStorage.setItem(localKey, JSON.stringify(localMessages));
             if (!firebaseCloudReady || !firestoreDb || !firebase.auth().currentUser ||
                 !window.LoveAuth || !window.LoveAuth.role || !hasLoggedUser) {
                 throw new Error('Sessione Firebase non attiva: messaggio salvato solo su questo dispositivo.');
