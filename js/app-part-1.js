@@ -3139,15 +3139,19 @@ const STORAGE_KEYS = {
             });
         }
 
-        // Il pulsante + apre la scheda per conservare il disegno nei Ricordi condivisi.
+        // Ricordi condivisi: un solo gestore, archivio in tempo reale su Firebase.
         const doodleMemoryModal = document.getElementById('doodleMemoryModal');
         const doodleMemoryName = document.getElementById('doodleMemoryName');
         const doodleMemoryDescription = document.getElementById('doodleMemoryDescription');
         const saveDoodleMemoryBtn = document.getElementById('saveDoodleMemoryBtn');
         const closeDoodleMemoryBtn = document.getElementById('closeDoodleMemoryBtn');
+        const openDoodleMemoriesBtn = document.getElementById('openDoodleMemoriesBtn');
+        const doodleMemoriesArchive = document.getElementById('doodleMemoriesArchive');
+        const closeDoodleMemoriesArchiveBtn = document.getElementById('closeDoodleMemoriesArchiveBtn');
+        const doodleMemoriesList = document.getElementById('doodleMemoriesList');
+
         const openDoodleMemory = (event) => {
-            event.preventDefault();
-            event.stopPropagation();
+            event.preventDefault(); event.stopPropagation();
             if (!doodleMemoryModal) return;
             doodleMemoryModal.classList.add('is-open');
             if (doodleMemoryName) doodleMemoryName.focus();
@@ -3155,26 +3159,86 @@ const STORAGE_KEYS = {
         document.querySelectorAll('.doodle-extra-btn').forEach(btn => btn.addEventListener('click', openDoodleMemory));
         const closeDoodleMemory = () => { if (doodleMemoryModal) doodleMemoryModal.classList.remove('is-open'); };
         if (closeDoodleMemoryBtn) closeDoodleMemoryBtn.addEventListener('click', closeDoodleMemory);
-        if (doodleMemoryModal) doodleMemoryModal.addEventListener('click', event => {
-            if (event.target === doodleMemoryModal) closeDoodleMemory();
+        if (doodleMemoryModal) doodleMemoryModal.addEventListener('click', event => { if (event.target === doodleMemoryModal) closeDoodleMemory(); });
+
+        function renderDoodleMemories(items) {
+            if (!doodleMemoriesList) return;
+            doodleMemoriesList.replaceChildren();
+            if (!items.length) {
+                const empty = document.createElement('div');
+                empty.className = 'doodle-memories-empty';
+                empty.textContent = 'Non avete ancora salvato disegni. Il prossimo ricordo può iniziare da qui.';
+                doodleMemoriesList.appendChild(empty);
+                return;
+            }
+            items.forEach((item, index) => {
+                const card = document.createElement('article');
+                card.className = 'doodle-memory-entry';
+                const img = document.createElement('img');
+                img.className = 'doodle-memory-entry-image';
+                img.src = item.image;
+                img.alt = item.title || 'Disegno salvato';
+                const content = document.createElement('div');
+                content.className = 'doodle-memory-entry-content';
+                const title = document.createElement('h3');
+                title.textContent = item.title || 'Un nostro disegno';
+                const description = document.createElement('p');
+                description.textContent = item.description || 'Un ricordo da conservare insieme.';
+                const meta = document.createElement('span');
+                meta.className = 'doodle-memory-entry-meta';
+                meta.textContent = item.authorRole ? 'Salvato da ' + item.authorRole : 'Un vostro ricordo';
+                content.append(title, description, meta);
+                if (index % 2 === 0) card.append(img, content);
+                else card.append(content, img);
+                doodleMemoriesList.appendChild(card);
+            });
+        }
+        async function loadDoodleMemories() {
+            if (!doodleMemoriesList) return;
+            doodleMemoriesList.innerHTML = '<div class="doodle-memories-empty">Caricamento dei vostri ricordi…</div>';
+            if (!firestoreDb || !firebaseCloudReady || !window.LoveAuth || !window.LoveAuth.role || !hasLoggedUser) {
+                doodleMemoriesList.innerHTML = '<div class="doodle-memories-empty">Accedi al profilo per vedere i disegni salvati.</div>';
+                return;
+            }
+            try {
+                const snap = await firestoreDb.collection('loveAppShared').where('type', '==', 'drawingMemory').get();
+                const items = [];
+                snap.forEach(doc => {
+                    const data = doc.data() || {};
+                    if (typeof data.image === 'string' && data.image.startsWith('data:image/')) {
+                        const stamp = data.createdAt && typeof data.createdAt.toMillis === 'function' ? data.createdAt.toMillis() : Number(data.createdAt || 0);
+                        items.push({ id: doc.id, image: data.image, title: data.title, description: data.description, authorRole: data.authorRole, stamp });
+                    }
+                });
+                items.sort((a,b) => b.stamp - a.stamp);
+                renderDoodleMemories(items);
+            } catch (err) {
+                console.error('Lettura ricordi disegni non riuscita:', err);
+                doodleMemoriesList.innerHTML = '<div class="doodle-memories-empty">Non è stato possibile caricare i ricordi. Riprova tra poco.</div>';
+            }
+        }
+        if (openDoodleMemoriesBtn) openDoodleMemoriesBtn.addEventListener('click', async () => {
+            if (!doodleMemoriesArchive) return;
+            doodleMemoriesArchive.classList.add('is-open');
+            await loadDoodleMemories();
         });
+        const closeDoodleMemoriesArchive = () => { if (doodleMemoriesArchive) doodleMemoriesArchive.classList.remove('is-open'); };
+        if (closeDoodleMemoriesArchiveBtn) closeDoodleMemoriesArchiveBtn.addEventListener('click', closeDoodleMemoriesArchive);
+        if (doodleMemoriesArchive) doodleMemoriesArchive.addEventListener('click', event => { if (event.target === doodleMemoriesArchive) closeDoodleMemoriesArchive(); });
+
         if (saveDoodleMemoryBtn && widgetDoodleBoard) {
             saveDoodleMemoryBtn.addEventListener('click', async () => {
-                const authUser = window.LoveAuth && window.LoveAuth.auth
-                    ? window.LoveAuth.auth.currentUser
-                    : (window.firebase && firebase.auth ? firebase.auth().currentUser : null);
-                if (!firestoreDb || !firebaseCloudReady || !authUser ||
-                    !window.LoveAuth || !window.LoveAuth.role || !hasLoggedUser) {
+                const authUser = window.LoveAuth && window.LoveAuth.auth ? window.LoveAuth.auth.currentUser : (window.firebase && firebase.auth ? firebase.auth().currentUser : null);
+                if (!firestoreDb || !firebaseCloudReady || !authUser || !window.LoveAuth || !window.LoveAuth.role || !hasLoggedUser) {
                     alert('Salvataggio non disponibile: la sessione Firebase non è attiva. Esci dal profilo, rientra e riprova.');
                     return;
                 }
                 saveDoodleMemoryBtn.disabled = true;
                 const originalText = saveDoodleMemoryBtn.textContent;
-                saveDoodleMemoryBtn.textContent = 'Salvataggio...';
+                saveDoodleMemoryBtn.textContent = 'Salvataggio…';
                 try {
                     const compactCanvas = document.createElement('canvas');
-                    const sourceWidth = widgetDoodleBoard.width || 320;
-                    const sourceHeight = widgetDoodleBoard.height || 260;
+                    const sourceWidth = widgetDoodleBoard.width || 320, sourceHeight = widgetDoodleBoard.height || 260;
                     let image = '';
                     for (const scale of [1, 0.8, 0.65, 0.5, 0.4]) {
                         compactCanvas.width = Math.max(1, Math.round(sourceWidth * scale));
@@ -3189,18 +3253,14 @@ const STORAGE_KEYS = {
                     if (!image || image.length >= 700000) throw new Error('Il disegno è troppo grande. Riduci i dettagli e riprova.');
                     const memoryRef = firestoreDb.collection('loveAppShared').doc();
                     await memoryRef.set({
-                        type: 'drawingMemory',
-                        image,
+                        type: 'drawingMemory', image,
                         title: (doodleMemoryName && doodleMemoryName.value.trim()) || 'Un nostro disegno',
                         description: doodleMemoryDescription ? doodleMemoryDescription.value.trim() : '',
                         authorRole: window.LoveAuth.role,
                         createdAt: firebase.firestore.FieldValue.serverTimestamp()
                     });
-                    await memoryRef.get({ source: 'server' }).then(snap => {
-                        if (!snap.exists || (snap.data() || {}).type !== 'drawingMemory') {
-                            throw new Error('Firebase non ha confermato il ricordo.');
-                        }
-                    });
+                    const confirmed = await memoryRef.get({ source: 'server' });
+                    if (!confirmed.exists || (confirmed.data() || {}).type !== 'drawingMemory') throw new Error('Firebase non ha confermato il ricordo.');
                     closeDoodleMemory();
                     if (doodleMemoryName) doodleMemoryName.value = '';
                     if (doodleMemoryDescription) doodleMemoryDescription.value = '';
@@ -3216,64 +3276,6 @@ const STORAGE_KEYS = {
                 }
             });
         }
-
-        const doodleMemoryModal = document.getElementById('doodleMemoryModal');
-        const doodleMemoryName = document.getElementById('doodleMemoryName');
-        const doodleMemoryDescription = document.getElementById('doodleMemoryDescription');
-        const saveDoodleMemoryBtn = document.getElementById('saveDoodleMemoryBtn');
-        const closeDoodleMemoryBtn = document.getElementById('closeDoodleMemoryBtn');
-        const openDoodleMemory = (event) => {
-            event.preventDefault(); event.stopPropagation();
-            if (!doodleMemoryModal) return;
-            doodleMemoryModal.classList.add('is-open');
-            if (doodleMemoryName) doodleMemoryName.focus();
-        };
-        document.querySelectorAll('.doodle-extra-btn').forEach(btn => btn.addEventListener('click', openDoodleMemory));
-        const closeDoodleMemory = () => { if (doodleMemoryModal) doodleMemoryModal.classList.remove('is-open'); };
-        if (closeDoodleMemoryBtn) closeDoodleMemoryBtn.addEventListener('click', closeDoodleMemory);
-        if (doodleMemoryModal) doodleMemoryModal.addEventListener('click', event => { if (event.target === doodleMemoryModal) closeDoodleMemory(); });
-        if (saveDoodleMemoryBtn && widgetDoodleBoard) saveDoodleMemoryBtn.addEventListener('click', async () => {
-            const authUser = window.LoveAuth && window.LoveAuth.auth ? window.LoveAuth.auth.currentUser : (window.firebase && firebase.auth ? firebase.auth().currentUser : null);
-            if (!firestoreDb || !firebaseCloudReady || !authUser || !window.LoveAuth || !window.LoveAuth.role || !hasLoggedUser) {
-                alert('Salvataggio non disponibile: la sessione Firebase non è attiva. Esci dal profilo, rientra e riprova.'); return;
-            }
-            saveDoodleMemoryBtn.disabled = true;
-            const originalText = saveDoodleMemoryBtn.textContent; saveDoodleMemoryBtn.textContent = 'Salvataggio...';
-            try {
-                const compactCanvas = document.createElement('canvas');
-                const sourceWidth = widgetDoodleBoard.width || 320, sourceHeight = widgetDoodleBoard.height || 260;
-                let image = '';
-                for (const scale of [1, 0.8, 0.65, 0.5, 0.4]) {
-                    compactCanvas.width = Math.max(1, Math.round(sourceWidth * scale));
-                    compactCanvas.height = Math.max(1, Math.round(sourceHeight * scale));
-                    const ctx = compactCanvas.getContext('2d');
-                    if (!ctx) throw new Error('Canvas non disponibile su questo dispositivo.');
-                    ctx.clearRect(0, 0, compactCanvas.width, compactCanvas.height);
-                    ctx.drawImage(widgetDoodleBoard, 0, 0, compactCanvas.width, compactCanvas.height);
-                    image = compactCanvas.toDataURL('image/jpeg', 0.86);
-                    if (image.length < 650000) break;
-                }
-                if (!image || image.length >= 700000) throw new Error('Il disegno è troppo grande. Riduci i dettagli e riprova.');
-                const memoryRef = firestoreDb.collection('loveAppShared').doc();
-                await memoryRef.set({
-                    type: 'drawingMemory', image,
-                    title: (doodleMemoryName && doodleMemoryName.value.trim()) || 'Un nostro disegno',
-                    description: doodleMemoryDescription ? doodleMemoryDescription.value.trim() : '',
-                    authorRole: window.LoveAuth.role,
-                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
-                });
-                const confirmed = await memoryRef.get({source:'server'});
-                if (!confirmed.exists || (confirmed.data() || {}).type !== 'drawingMemory') throw new Error('Firebase non ha confermato il ricordo.');
-                closeDoodleMemory();
-                if (doodleMemoryName) doodleMemoryName.value = '';
-                if (doodleMemoryDescription) doodleMemoryDescription.value = '';
-                softVibrate(16); alert('Disegno aggiunto ai vostri ricordi!');
-            } catch (err) {
-                console.error('Salvataggio ricordo non riuscito:', err);
-                const code = err && err.code ? ' (' + err.code + ')' : '';
-                alert('Il disegno NON è stato salvato. ' + (err && err.message ? err.message : 'Errore sconosciuto.') + code);
-            } finally { saveDoodleMemoryBtn.disabled = false; saveDoodleMemoryBtn.textContent = originalText; }
-        });
 
         const downloadWidgetDoodleBtn = document.getElementById('downloadWidgetDoodleBtn');
         if (downloadWidgetDoodleBtn && widgetDoodleBoard) {
