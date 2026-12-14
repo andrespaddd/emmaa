@@ -2862,6 +2862,9 @@ const STORAGE_KEYS = {
         
         const expandWidgetDoodleBtn = document.getElementById('expandWidgetDoodleBtn');
         const doodleUndoBtns = [document.getElementById('doodleUndoBtn'), document.getElementById('doodleUndoExpandedBtn')].filter(Boolean);
+        const DOODLE_UNDO_LIMIT = 18;
+        const doodleUndoStack = [];
+        let doodleStrokeBefore = null;
         let doodleExpanded = false;
         function resizeDoodleBoard(expanded) {
             if (!widgetDoodleBoard) return;
@@ -2986,9 +2989,6 @@ const STORAGE_KEYS = {
                     y: Math.max(0, Math.min(widgetDoodleBoard.height, localY))
                 };
             };
-            const DOODLE_UNDO_LIMIT = 18;
-            const doodleUndoStack = [];
-            let doodleStrokeBefore = null;
             function updateDoodleUndoButtons() {
                 const available = doodleUndoStack.length > 0 || Boolean(doodleStrokeBefore);
                 doodleUndoBtns.forEach(btn => { btn.disabled = !available; });
