@@ -2881,6 +2881,10 @@ const STORAGE_KEYS = {
             // Espansione interna all'app: non usare Fullscreen API o blocco orientamento,
             // così il browser non mostra il proprio avviso di uscita dallo schermo intero.
             doodleExpanded = next;
+            // Le istantanee hanno dimensioni diverse tra area normale e larga.
+            doodleUndoStack.length = 0;
+            doodleStrokeBefore = null;
+            updateDoodleUndoButtons();
             widgetDoodleModal.classList.toggle('is-expanded', next);
             resizeDoodleBoard(next);
             // In modalità espansa mostra subito il selettore completo a destra.
