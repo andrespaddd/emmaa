@@ -927,7 +927,7 @@ function getAiQuestionFallback(mode,history=[]){
   'Se qualcuno incoraggia il partner a coltivare i propri interessi e le proprie amicizie, per te è Red Flag, Green Flag o Neutrale?'
  ];
  if(!pool)return '';
- const used=new Set((history||[]).map(x=>String(x).trim().toLocaleLowerCase('it')));
+ const used=new Set(Array.from(history||[]).map(x=>String(x).trim().toLocaleLowerCase('it')));
  return pool.find(q=>!used.has(q.toLocaleLowerCase('it')))||pool[Math.floor(Math.random()*pool.length)];
 }
 async function requestEmmaAiQuestion(section,history,mode=''){
