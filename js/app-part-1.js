@@ -3226,8 +3226,8 @@ const STORAGE_KEYS = {
                 meta.className = 'doodle-memory-entry-meta';
                 meta.textContent = item.authorRole ? 'Salvato da ' + item.authorRole : 'Un vostro ricordo';
 
-                const actions = document.createElement('div');
-                actions.className = 'doodle-memory-actions';
+                const drawingActions = document.createElement('div');
+                drawingActions.className = 'doodle-memory-actions doodle-memory-drawing-actions';
                 const editDrawingBtn = document.createElement('button');
                 editDrawingBtn.type = 'button';
                 editDrawingBtn.className = 'doodle-memory-edit-drawing-btn';
@@ -3251,6 +3251,8 @@ const STORAGE_KEYS = {
                     imageToLoad.onerror = () => alert('Non è stato possibile aprire questo disegno nella lavagnetta.');
                     imageToLoad.src = item.image;
                 });
+                const actions = document.createElement('div');
+                actions.className = 'doodle-memory-actions';
                 const editTextBtn = document.createElement('button');
                 editTextBtn.type = 'button';
                 editTextBtn.className = 'doodle-memory-edit-text-btn';
@@ -3292,8 +3294,9 @@ const STORAGE_KEYS = {
                         removeBtn.textContent = 'Rimuovi dai ricordi';
                     }
                 });
-                actions.append(editDrawingBtn, editTextBtn, removeBtn);
-                content.append(date, title, description, meta, actions);
+                drawingActions.append(editDrawingBtn);
+                actions.append(editTextBtn, removeBtn);
+                content.append(date, drawingActions, title, description, meta, actions);
                 card.append(photoWrap, content);
                 doodleMemoriesList.appendChild(card);
             });
