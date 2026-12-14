@@ -156,17 +156,17 @@ const STORAGE_KEYS = {
             }
         }
 
-        const _origSetItem = localStorage.setItem.bind(localStorage);
-        const _origRemoveItem = localStorage.removeItem.bind(localStorage);
-
-        localStorage.setItem = function(key, value) {
-            _origSetItem(key, value);
-            queueCloudKeySync(key, String(value));
+        // Safari/iOS PWA: patchare Storage.prototype, non la singola istanza
+        // localStorage (WebKit può ignorare o non rendere scrivibili i metodi istanza).
+        const _origSetItem = Storage.prototype.setItem;
+        const _origRemoveItem = Storage.prototype.removeItem;
+        Storage.prototype.setItem = function(key, value) {
+            _origSetItem.call(this, key, value);
+            if (this === window.localStorage) queueCloudKeySync(String(key), String(value));
         };
-
-        localStorage.removeItem = function(key) {
-            _origRemoveItem(key);
-            queueCloudKeySync(key, null);
+        Storage.prototype.removeItem = function(key) {
+            _origRemoveItem.call(this, key);
+            if (this === window.localStorage) queueCloudKeySync(String(key), null);
         };
 
         // Il vecchio sistema activeSessions_v1 è dismesso: il lock è gestito da auth.js.
@@ -1076,8 +1076,11 @@ const STORAGE_KEYS = {
         function saveTodaySparkMessages(messages) {
             const today = getDateKeyOffset(0);
             try {
-                localStorage.setItem(STORAGE_KEYS.sparkMessagesPrefix + today, JSON.stringify(messages));
-            } catch (e) {}
+                const key = STORAGE_KEYS.sparkMessagesPrefix + today;
+                const serialized = JSON.stringify(messages);
+                localStorage.setItem(key, serialized);
+                queueCloudKeySync(key, serialized);
+            } catch (e) { console.error('Salvataggio Daily Speak fallito:', e); }
         }
 
         function hasUserAnsweredSparkToday(userName) {
@@ -1815,8 +1818,10 @@ const STORAGE_KEYS = {
 
         function setSavedNotes(notesArr) {
             try {
-                localStorage.setItem(STORAGE_KEYS.savedNotesList, JSON.stringify(notesArr));
-            } catch (e) {}
+                const serialized = JSON.stringify(notesArr);
+                localStorage.setItem(STORAGE_KEYS.savedNotesList, serialized);
+                queueCloudKeySync(STORAGE_KEYS.savedNotesList, serialized);
+            } catch (e) { console.error('Salvataggio note fallito:', e); }
         }
 
         function formatNoteDateLabel(ts) {
