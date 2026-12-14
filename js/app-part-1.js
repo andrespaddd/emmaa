@@ -2440,7 +2440,7 @@ const STORAGE_KEYS = {
 
         // Lavagnetta Doodle professionale: tipi di pennello + colori standard + matita sfumature SV/Hue
         const DOODLE_STANDARD_COLORS = [
-            '#EF4444', '#F87171', '#F97316', '#FB923C', '#FBBF24', '#FACC15', '#A3E635', '#4ADE80',
+            '#EF4444', '#F97316', '#FB923C', '#FBBF24', '#FACC15', '#A3E635', '#4ADE80',
             '#10B981', '#6EE7B7', '#2DD4BF', '#38BDF8', '#3B82F6', '#818CF8', '#A855F7', '#EC4899',
             '#F472B6', '#D946EF', '#92400E', '#B45309', '#D6B48A', '#857A36', '#475569', '#94A3B8',
             '#4B5563', '#1F2937', '#FFFFFF', '#E5E7EB', '#CBD5E1', '#9CA3AF', '#64748B', '#334155',
@@ -2449,6 +2449,7 @@ const STORAGE_KEYS = {
 
         let doodleBrushType = 'pen'; // 'pen' | 'marker' | 'highlighter' | 'eraser'
         let doodleActiveColor = '#FF5C77';
+        let doodleRainbowMode = false;
         let doodleHsv = hexToHsv(doodleActiveColor);
         let isDoodleDrawing = false;
         let lastDoodlePt = null;
@@ -2490,6 +2491,7 @@ const STORAGE_KEYS = {
                 return `<button type="button" class="doodle-color-tile ${selected ? 'is-selected' : ''}" data-doodle-color="${hex}" style="background:${hex};" aria-label="Colore ${hex}"></button>`;
             }).join('');
 
+            const rainbowBtnHtml = `<button type="button" id="doodleRainbowColorBtn" class="doodle-rainbow-tile ${doodleRainbowMode ? 'is-selected' : ''}" aria-label="Colore RGB animato" title="Colore RGB"><span>RGB</span></button>`;
             const pencilBtnHtml = `
                 <button type="button" id="doodleOpenGradientPencilBtn" class="doodle-pencil-picker-btn ${isGradOpen ? 'is-open' : ''}" aria-label="Sfumature colori esadecimali" title="Sfumature colori">
                     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
@@ -2497,7 +2499,7 @@ const STORAGE_KEYS = {
                     </svg>
                 </button>
             `;
-            doodleStandardSwatches.innerHTML = tilesHtml + pencilBtnHtml;
+            doodleStandardSwatches.innerHTML = tilesHtml + rainbowBtnHtml + pencilBtnHtml;
         }
 
         function syncDoodleGradientPickerUi() {
@@ -2505,6 +2507,7 @@ const STORAGE_KEYS = {
             const hex = hsvToHex(doodleHsv.h, doodleHsv.s, doodleHsv.v);
             const pureHue = hsvToHex(doodleHsv.h, 1, 1);
             doodleActiveColor = hex;
+            doodleRainbowMode = false;
 
             const w = doodleSvArea.offsetWidth || 260;
             const h = doodleSvArea.offsetHeight || 108;
@@ -2561,8 +2564,18 @@ const STORAGE_KEYS = {
                     return;
                 }
 
+                const rainbowTile = e.target.closest('#doodleRainbowColorBtn');
+                if (rainbowTile) {
+                    doodleRainbowMode = true;
+                    setDoodleGradientMode(false);
+                    renderDoodleSwatchGrid();
+                    if (doodleBrushType === 'eraser') setDoodleBrush('pen');
+                    softVibrate(12);
+                    return;
+                }
                 const tile = e.target.closest('[data-doodle-color]');
                 if (tile) {
+                    doodleRainbowMode = false;
                     e.stopPropagation();
                     const chosen = tile.getAttribute('data-doodle-color');
                     doodleActiveColor = chosen;
@@ -2631,7 +2644,7 @@ const STORAGE_KEYS = {
             if (!highlighterBaseSnapshot || highlighterStrokePoints.length === 0) return;
             ctx.putImageData(highlighterBaseSnapshot, 0, 0);
             ctx.save();
-            ctx.strokeStyle = doodleActiveColor;
+            ctx.strokeStyle = doodleRainbowMode ? createDoodleRainbowGradient(ctx, highlighterStrokePoints[0], highlighterStrokePoints[highlighterStrokePoints.length - 1]) : doodleActiveColor;
             ctx.fillStyle = doodleActiveColor;
             ctx.globalAlpha = 0.34;
             ctx.globalCompositeOperation = 'source-over';
@@ -2655,9 +2668,17 @@ const STORAGE_KEYS = {
             ctx.restore();
         }
 
+        function createDoodleRainbowGradient(ctx, fromPt, toPt) {
+            const gradient = ctx.createLinearGradient(fromPt.x, fromPt.y, toPt.x, toPt.y);
+            gradient.addColorStop(0, '#ff1744'); gradient.addColorStop(0.17, '#ff9100');
+            gradient.addColorStop(0.34, '#ffea00'); gradient.addColorStop(0.51, '#00e676');
+            gradient.addColorStop(0.68, '#00b0ff'); gradient.addColorStop(0.84, '#651fff');
+            gradient.addColorStop(1, '#f500a8'); return gradient;
+        }
+
         function drawStrokeWithActiveBrush(ctx, fromPt, toPt) {
             ctx.save();
-            ctx.strokeStyle = doodleActiveColor;
+            ctx.strokeStyle = doodleRainbowMode && doodleBrushType !== 'eraser' ? createDoodleRainbowGradient(ctx, fromPt, toPt) : doodleActiveColor;
             ctx.fillStyle = doodleActiveColor;
             ctx.lineCap = 'round';
             ctx.lineJoin = 'round';
@@ -2818,8 +2839,42 @@ const STORAGE_KEYS = {
 
         syncEraserSizeUi();
 
-function openWidgetDoodleModal() {
+        const expandWidgetDoodleBtn = document.getElementById('expandWidgetDoodleBtn');
+        let doodleExpanded = false;
+        function resizeDoodleBoard(expanded) {
+            if (!widgetDoodleBoard) return;
+            const w = expanded ? 1200 : 320, h = expanded ? 600 : 260;
+            if (widgetDoodleBoard.width === w && widgetDoodleBoard.height === h) return;
+            const snapshot = document.createElement('canvas');
+            snapshot.width = widgetDoodleBoard.width; snapshot.height = widgetDoodleBoard.height;
+            snapshot.getContext('2d').drawImage(widgetDoodleBoard, 0, 0);
+            widgetDoodleBoard.width = w; widgetDoodleBoard.height = h;
+            const ctx = widgetDoodleBoard.getContext('2d');
+            ctx.clearRect(0, 0, w, h); ctx.drawImage(snapshot, 0, 0, w, h);
+            scheduleLiveDoodlePublish(true);
+        }
+        async function toggleDoodleExpanded(force) {
+            const next = typeof force === 'boolean' ? force : !doodleExpanded;
+            if (next === doodleExpanded || !widgetDoodleModal) return;
+            doodleExpanded = next;
+            widgetDoodleModal.classList.toggle('is-expanded', next);
+            if (expandWidgetDoodleBtn) {
+                expandWidgetDoodleBtn.textContent = next ? '↙' : '⛶';
+                expandWidgetDoodleBtn.setAttribute('aria-label', next ? 'Torna alla lavagnetta normale' : 'Apri lavagnetta grande');
+            }
+            resizeDoodleBoard(next);
+            if (next && screen.orientation && screen.orientation.lock) {
+                try { await screen.orientation.lock('landscape'); } catch (err) {}
+            } else if (!next && screen.orientation && screen.orientation.unlock) {
+                try { screen.orientation.unlock(); } catch (err) {}
+            }
+            requestAnimationFrame(syncDoodleGradientPickerUi);
+            softVibrate(10);
+        }
+
+        function openWidgetDoodleModal() {
             if (!widgetDoodleModal || !widgetDoodleBoard) return;
+            if (doodleExpanded) toggleDoodleExpanded(false);
             setDoodleGradientMode(false);
             const savedDataUrl = localStorage.getItem(STORAGE_KEYS.widgetCanvasData);
             if (savedDataUrl) {
@@ -2840,8 +2895,10 @@ function openWidgetDoodleModal() {
 
         function closeWidgetDoodleModal() {
             if (!widgetDoodleModal) return;
+            if (doodleExpanded) toggleDoodleExpanded(false);
             widgetDoodleModal.classList.remove('is-open');
         }
+        if (expandWidgetDoodleBtn) expandWidgetDoodleBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleDoodleExpanded(); });
 
         if (widgetCardCanvasItem) {
             widgetCardCanvasItem.addEventListener('click', openWidgetDoodleModal);
