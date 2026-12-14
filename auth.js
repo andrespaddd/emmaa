@@ -69,13 +69,33 @@
     try { await auth.signOut(); } catch (error) { console.warn('Sign-out Firebase non riuscito:', error); }
   }
 
-  async function validateCurrentSession() {
+  async function waitForRestoredAuthState() {
     if (typeof auth.authStateReady === "function") {
       try { await auth.authStateReady(); } catch (_) {}
     }
+    // Alcuni browser mobili completano il ripristino IndexedDB dopo il primo
+    // paint dell'iframe: attendi il primo evento Auth prima di mostrare il login.
+    if (auth.currentUser) return auth.currentUser;
+    return await new Promise((resolve) => {
+      let settled = false;
+      const finish = (user) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timeout);
+        if (unsubscribe) unsubscribe();
+        resolve(user || null);
+      };
+      const timeout = setTimeout(() => finish(auth.currentUser), 4500);
+      let unsubscribe = auth.onAuthStateChanged(
+        (user) => finish(user),
+        () => finish(null)
+      );
+    });
+  }
+  async function validateCurrentSession() {
     const role = localStorage.getItem(ROLE_KEY);
     if (!ROLES.includes(role)) return false;
-    const user = auth.currentUser;
+    const user = await waitForRestoredAuthState();
     return Boolean(user && !user.isAnonymous && UID_BY_ROLE[role] === user.uid);
   }
 
