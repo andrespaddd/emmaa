@@ -4555,3 +4555,38 @@ body.profile-reduce-motion *,body.profile-reduce-motion *::before,body.profile-r
   .widget-doodle-modal .doodle-brush-bar .doodle-brush-slot[data-brush-slot].is-size-open{flex:0 1 clamp(104px,30vw,142px)!important;width:clamp(104px,30vw,142px)!important;min-width:0!important;max-width:clamp(104px,30vw,142px)!important;padding:3px 5px!important}
   .widget-doodle-modal .doodle-brush-bar .doodle-brush-slot[data-brush-slot] [data-brush]{flex-basis:30px!important;width:30px!important;min-width:30px!important;height:30px!important}
 }
+
+
+/* Palette colori standard: contenimento nel widget esterno su schermi stretti. */
+@media (max-width: 600px) {
+  .widget-doodle-modal:not(.is-expanded) .doodle-swatch-collapse {
+    box-sizing: border-box!important;
+    width: 100%!important;
+    max-width: 100%!important;
+    min-width: 0!important;
+    overflow: hidden!important;
+  }
+  .widget-doodle-modal:not(.is-expanded) .doodle-swatch-collapse-inner {
+    box-sizing: border-box!important;
+    width: 100%!important;
+    max-width: 100%!important;
+    min-width: 0!important;
+    overflow-x: hidden!important;
+    overflow-y: auto!important;
+  }
+  .widget-doodle-modal:not(.is-expanded) .doodle-swatch-grid {
+    box-sizing: border-box!important;
+    width: 100%!important;
+    max-width: 100%!important;
+    min-width: 0!important;
+    grid-template-columns: repeat(6, minmax(0, 1fr))!important;
+    gap: 6px!important;
+    padding: 7px!important;
+  }
+  .widget-doodle-modal:not(.is-expanded) .doodle-color-tile,
+  .widget-doodle-modal:not(.is-expanded) .doodle-pencil-picker-btn {
+    box-sizing: border-box!important;
+    min-width: 0!important;
+    max-width: 100%!important;
+  }
+}
