@@ -4054,3 +4054,94 @@ body.profile-reduce-motion *,body.profile-reduce-motion *::before,body.profile-r
 
 /* Versione app in basso nella schermata di scelta del profilo. */
 .welcome-version{margin:18px 0 0!important;text-align:center;font-size:.72rem;line-height:1.2;font-weight:700;letter-spacing:.045em;color:var(--ink-soft);opacity:.78}
+
+
+/* Canvas Doodle: strumenti accanto al comando riduci e palette senza scroll. */
+@media (orientation:portrait){
+ .widget-doodle-modal.is-expanded .widget-doodle-card{
+  position:absolute!important;left:50%!important;top:50%!important;
+  width:100dvh!important;height:100vw!important;
+  transform:translate(-50%,-50%) rotate(90deg)!important;
+  transform-origin:center center!important;
+  grid-template-columns:minmax(0,1fr) clamp(150px,27vw,235px)!important;
+  grid-template-rows:42px minmax(0,1fr) auto!important;
+  grid-template-areas:"head head" "board picker" "board actions"!important;
+  gap:7px!important;padding:7px 10px!important;
+ }
+ .widget-doodle-modal.is-expanded .vignette-header{
+  grid-area:head!important;position:relative!important;min-height:42px!important;
+  display:flex!important;align-items:center!important;
+ }
+ .widget-doodle-modal.is-expanded .doodle-header-actions{
+  display:flex!important;align-items:center!important;gap:7px!important;
+ }
+ .widget-doodle-modal.is-expanded .doodle-brush-bar{
+  position:absolute!important;z-index:8!important;
+  top:4px!important;right:104px!important;
+  width:auto!important;min-height:34px!important;height:34px!important;
+  padding:0!important;gap:5px!important;background:transparent!important;
+  border:0!important;box-shadow:none!important;
+ }
+ .widget-doodle-modal.is-expanded .doodle-brush-group-left,
+ .widget-doodle-modal.is-expanded .doodle-brush-group-right{
+  display:flex!important;align-items:center!important;gap:4px!important;
+ }
+ .widget-doodle-modal.is-expanded .doodle-brush-slot{margin:0!important;padding:0!important}
+ .widget-doodle-modal.is-expanded .doodle-brush-btn{
+  width:34px!important;height:34px!important;min-width:34px!important;
+  min-height:34px!important;padding:0!important;
+ }
+ .widget-doodle-modal.is-expanded .doodle-brush-dot{display:none!important}
+ .widget-doodle-modal.is-expanded .doodle-gradient-collapse{
+  grid-area:picker!important;min-height:0!important;height:100%!important;
+  max-height:none!important;overflow:hidden!important;
+ }
+ .widget-doodle-modal.is-expanded .doodle-gradient-collapse-inner,
+ .widget-doodle-modal.is-expanded .doodle-gradient-panel{
+  height:100%!important;min-height:0!important;overflow:hidden!important;
+ }
+ .widget-doodle-modal.is-expanded .doodle-sv-area{
+  flex:1 1 auto!important;min-height:0!important;height:auto!important;
+ }
+ .widget-doodle-modal.is-expanded .doodle-swatch-collapse{
+  grid-area:picker!important;display:block!important;min-height:0!important;
+  height:100%!important;max-height:none!important;overflow:hidden!important;
+ }
+ .widget-doodle-modal.is-expanded .doodle-swatch-collapse-inner{
+  height:100%!important;overflow:hidden!important;
+ }
+ .widget-doodle-modal.is-expanded .doodle-swatch-grid{
+  display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  grid-template-rows:repeat(7,minmax(0,1fr))!important;
+  grid-auto-rows:minmax(0,1fr)!important;gap:5px!important;
+  height:100%!important;max-height:none!important;padding:4px!important;
+  overflow:hidden!important;
+ }
+ .widget-doodle-modal.is-expanded .doodle-color-tile,
+ .widget-doodle-modal.is-expanded .doodle-pencil-picker-btn{
+  width:100%!important;height:100%!important;min-height:0!important;
+  aspect-ratio:auto!important;border-radius:8px!important;
+ }
+ .widget-doodle-modal.is-expanded .widget-doodle-actions{
+  grid-area:actions!important;display:flex!important;gap:6px!important;
+ }
+}
+@media (orientation:landscape){
+ .widget-doodle-modal.is-expanded .doodle-brush-bar{
+  position:absolute!important;top:8px!important;right:104px!important;
+  z-index:8!important;width:auto!important;min-height:36px!important;height:36px!important;
+  padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;
+ }
+ .widget-doodle-modal.is-expanded .doodle-brush-btn{width:34px!important;height:34px!important;min-width:34px!important}
+ .widget-doodle-modal.is-expanded .doodle-brush-dot{display:none!important}
+ .widget-doodle-modal.is-expanded .doodle-gradient-collapse,
+ .widget-doodle-modal.is-expanded .doodle-gradient-collapse-inner,
+ .widget-doodle-modal.is-expanded .doodle-gradient-panel{overflow:hidden!important}
+ .widget-doodle-modal.is-expanded .doodle-sv-area{flex:1 1 auto!important;min-height:0!important}
+ .widget-doodle-modal.is-expanded .doodle-swatch-collapse{display:block!important;overflow:hidden!important}
+ .widget-doodle-modal.is-expanded .doodle-swatch-grid{
+  grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  grid-template-rows:repeat(7,minmax(0,1fr))!important;
+  height:100%!important;max-height:none!important;overflow:hidden!important;
+ }
+}
