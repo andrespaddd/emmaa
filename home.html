@@ -47,7 +47,7 @@
                     <span class="who-taken-badge">Già preso</span>
                 </button>
             </div>
-            <p class="welcome-version">Love Me · Versione 1.00.18</p>
+            <p class="welcome-version">Love Me · Versione 1.00.19</p>
         </div>
     </div>
 
@@ -476,7 +476,8 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M16.24 3.56l4.2 4.2a2 2 0 010 2.83l-8.49 8.49a2 2 0 01-1.41.58H6.59a2 2 0 01-1.42-.58l-1.61-1.61a2 2 0 010-2.83l9.85-9.85a2 2 0 012.83 0z"/>
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M8.5 11.5l4.5 4.5"/>
                             </svg>
-                        <span id="doodleEraserSizeBadge" class="doodle-eraser-size-badge">18</span></button>
+                        </button>
+                        <input type="range" id="doodleEraserSizeRange" class="doodle-eraser-inline-range" min="18" max="52" step="1" value="18" aria-label="Regola grandezza gomma">
                         <span class="doodle-brush-dot"></span>
                     </div>
                 </div>
@@ -511,21 +512,7 @@
                 </div>
             </div>
 
-                        <!-- Pannello grandezza gomma (aperto tenendo premuto 1 secondo sul tasto gomma) -->
-            <div id="doodleEraserSizePopover" class="doodle-eraser-size-popover" role="region" aria-label="Grandezza gomma">
-                <div class="doodle-eraser-size-top">
-                    <span class="doodle-eraser-size-title">Grandezza gomma</span>
-                    <span id="doodleEraserSizeLabel" class="doodle-eraser-size-val">18 px</span>
-                </div>
-                <div class="doodle-eraser-size-row">
-                    <input type="range" id="doodleEraserSizeRange" class="doodle-eraser-range" min="6" max="52" step="1" value="18" aria-label="Seleziona grandezza gomma">
-                    <div class="doodle-eraser-preview-dot" aria-hidden="true">
-                        <span id="doodleEraserPreviewCircle" class="doodle-eraser-preview-circle" style="width:18px;height:18px;"></span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="widget-doodle-actions">
+                        <div class="widget-doodle-actions">
                 <button type="button" id="clearWidgetDoodleBtn" class="bw-choice-btn" style="padding:0 14px;">Cancella</button>
                 <button type="button" id="saveWidgetDoodleBtn" class="popover-save-btn">Salva nel widget</button>
             </div>
@@ -599,7 +586,7 @@
         <div style="display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:14px;">
             <button type="button" id="switchUserBtn" class="bw-choice-btn" style="padding:0 16px;height:36px;font-size:0.78rem;">Cambia profilo (esci)</button>
             <p class="profile-swipe-caption">Trascina verso sinistra per chiudere</p>
-            <span style="font-size:0.72rem;font-weight:700;color:var(--ink-soft);opacity:0.75;letter-spacing:0.03em;">Love Me · Versione 1.00.12</span>
+            <span style="font-size:0.72rem;font-weight:700;color:var(--ink-soft);opacity:0.75;letter-spacing:0.03em;">Love Me · Versione 1.00.19</span>
         </div>
     </aside>
 
@@ -697,6 +684,6 @@
     <script>
       window.addEventListener("emma:session-invalid",()=>document.documentElement.classList.remove("emma-session-restored"));
     </script>
-    <script src="./js/app-part-1.js?v=56"></script>
+    <script src="./js/app-part-1.js?v=57"></script>
 </body>
 </html>
