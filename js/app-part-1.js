@@ -2944,8 +2944,8 @@ function openWidgetDoodleModal() {
                 } catch (error) {
                     console.error('Love Me profile entry error:', error);
                     const message = error && error.message ? error.message : 'Impossibile entrare. Controlla la connessione e riprova.';
-                    if (error && (error.code === 'auth/operation-not-allowed' || error.code === 'auth/admin-restricted-operation')) {
-                        alert('Per attivare l’accesso senza password occorre abilitare il provider “Anonimo” in Firebase Authentication.');
+                    if (error && /è già in uso su un altro dispositivo/.test(error.message || '')) {
+                        alert(error.message);
                     } else {
                         alert(message);
                     }
