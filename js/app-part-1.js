@@ -3101,24 +3101,26 @@ const STORAGE_KEYS = {
                 const originalLabel = saveWidgetDoodleBtn.textContent;
                 saveWidgetDoodleBtn.textContent = 'Salvataggio...';
                 try {
-                    // Firestore limita ogni documento a 1 MiB. Ridimensioniamo
-                    // preventivamente la lavagna per mantenere il PNG leggero,
-                    // preservando trasparenza e qualità del disegno.
+                    // Mantieni la risoluzione originale del disegno: riduci solo se
+                    // strettamente necessario per il limite di 1 MiB di Firestore.
+                    // La soglia più alta evita la forte perdita di dettaglio dei vecchi salvataggi.
                     const compactCanvas = document.createElement('canvas');
                     const sourceWidth = widgetDoodleBoard.width || 320;
                     const sourceHeight = widgetDoodleBoard.height || 260;
                     let dataUrl = '';
-                    for (const scale of [1, 0.8, 0.65, 0.5, 0.4]) {
+                    for (const scale of [1, 0.96, 0.92, 0.88, 0.84, 0.8, 0.75, 0.7, 0.65, 0.6, 0.55, 0.5]) {
                         compactCanvas.width = Math.max(1, Math.round(sourceWidth * scale));
                         compactCanvas.height = Math.max(1, Math.round(sourceHeight * scale));
                         const compactCtx = compactCanvas.getContext('2d');
                         if (!compactCtx) throw new Error('Canvas non disponibile su questo dispositivo.');
                         compactCtx.clearRect(0, 0, compactCanvas.width, compactCanvas.height);
+                        compactCtx.imageSmoothingEnabled = true;
+                        compactCtx.imageSmoothingQuality = 'high';
                         compactCtx.drawImage(widgetDoodleBoard, 0, 0, compactCanvas.width, compactCanvas.height);
                         dataUrl = compactCanvas.toDataURL('image/png');
-                        if (dataUrl.length < 700000) break;
+                        if (dataUrl.length < 900000) break;
                     }
-                    if (!dataUrl || dataUrl.length >= 700000) {
+                    if (!dataUrl || dataUrl.length >= 900000) {
                         throw new Error('Il disegno è ancora troppo grande per essere salvato. Riduci i dettagli e riprova.');
                     }
 
