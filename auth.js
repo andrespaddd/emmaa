@@ -8,10 +8,7 @@
     messagingSenderId: "382176543301",
     appId: "1:382176543301:web:ff13e15f8e680c4016592c"
   };
-  const USERS = {
-    Andrea: { email: "andre.spad.2007x@gmail.com", uid: "fB9YZ3R9JWeOBGJVLDsKenztLlC3" },
-    Emma: { email: "qyrorivolution@gmail.com", uid: "NyahwFc5KlYothMZw0w020SAvlC2" }
-  };
+  const ROLES = ['Andrea', 'Emma'];
   const LOCKS = "profileLocks_v1";
   const LEASE_MS = 90000;
   const HEARTBEAT_MS = 25000;
@@ -20,7 +17,6 @@
   const dbKey = "loveApp_selectedUser_v1";
   const isLandingPage = () => location.pathname.endsWith("/") || location.pathname.endsWith("/index.html");
   const isAppEntryPage = () => location.pathname.endsWith("/app.html") || location.pathname.endsWith("/home.html");
-  localStorage.removeItem(dbKey);
   const sessionId = (function () {
     let value = localStorage.getItem(SESSION_KEY);
     if (!value) {
@@ -119,39 +115,19 @@
     }
   }
 
-  async function signIn(role, password) {
-    const account = USERS[role];
-    if (!account) throw new Error("Profilo non valido.");
+  async function signIn(role) {
+    if (!ROLES.includes(role)) throw new Error('Profilo non valido.');
     await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
-    const credential = await auth.signInWithEmailAndPassword(account.email, password);
-    if (credential.user.uid !== account.uid) {
+    let user = auth.currentUser;
+    if (user && !user.isAnonymous) {
       await auth.signOut();
-      throw new Error("L'account Firebase selezionato non corrisponde al profilo " + role + ".");
+      user = null;
     }
-    try {
-      await acquire(role, credential.user.uid);
-    } catch (e) {
-      const errorText = String((e && e.message) || '').toLowerCase();
-      const firestoreQuotaExceeded = !!e && (
-        e.code === 'resource-exhausted' ||
-        e.code === 'quota-exceeded' ||
-        e.code === 'firestore/resource-exhausted' ||
-        errorText.includes('quota exceeded') ||
-        errorText.includes('quota-exceeded') ||
-        errorText.includes('resource exhausted')
-      );
-      if (!firestoreQuotaExceeded) {
-        await auth.signOut();
-        throw e;
-      }
-      // Firebase Authentication ha già verificato la password.
-      // Se Firestore ha esaurito la quota, consenti l'accesso locale
-      // senza il lock remoto; non avviare heartbeat che causerebbe logout.
-      activeRole = role;
-      localStorage.setItem(ROLE_KEY, role);
-      localStorage.removeItem(dbKey);
-      console.warn('Accesso consentito senza lock remoto: quota Firestore esaurita.', e);
+    if (!user) {
+      const credential = await auth.signInAnonymously();
+      user = credential.user;
     }
+    await acquire(role, user.uid);
     return role;
   }
 
@@ -184,13 +160,8 @@
     if (typeof auth.authStateReady === "function") await auth.authStateReady();
     await authReady;
     const user = auth.currentUser;
-    let role = localStorage.getItem(ROLE_KEY);
-    if (user && !USERS[role]) {
-      const restoredRole = Object.keys(USERS).find(name => USERS[name].uid === user.uid);
-      if (restoredRole) { role = restoredRole; localStorage.setItem(ROLE_KEY, restoredRole); }
-    }
-    const account = USERS[role];
-    if (!user || !account || user.uid !== account.uid) return false;
+    const role = localStorage.getItem(ROLE_KEY);
+    if (!user || !user.isAnonymous || !ROLES.includes(role)) return false;
 
     // Se Firebase Auth conserva già l'utente su questo dispositivo,
     // non chiediamo di nuovo la password. Online controlliamo il lock:
@@ -225,7 +196,7 @@
       if (!transient) throw e;
       // Offline: Firebase Auth deve aver già ripristinato l'utente persistito
       // e il ruolo locale deve corrispondere al suo UID.
-      if (user.uid !== account.uid || localStorage.getItem(ROLE_KEY) !== role) return false;
+      if (!user.isAnonymous || localStorage.getItem(ROLE_KEY) !== role) return false;
       console.warn("Sessione locale ripristinata offline:", role);
     }
 
@@ -266,7 +237,7 @@
     return pageAccessPromise;
   }
 
-  window.LoveAuth = { auth, db, users: USERS, signIn, release, validateCurrentSession, guardPage, ensurePageAccess, get role() { return activeRole || localStorage.getItem(ROLE_KEY); } };
+  window.LoveAuth = { auth, db, roles: ROLES, signIn, release, validateCurrentSession, guardPage, ensurePageAccess, get role() { return activeRole || localStorage.getItem(ROLE_KEY); } };
   window.addEventListener("pagehide", () => {
     // Non cancellare il lock su pagehide: la navigazione tra pagine della PWA
     // deve mantenere la sessione. Il lease scade automaticamente in caso di crash.
