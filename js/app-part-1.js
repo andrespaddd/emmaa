@@ -324,39 +324,27 @@ const STORAGE_KEYS = {
             }, (err) => console.warn('Listener lavagna condivisa:', err));
             firebaseRealtimeSyncUnsubs.push(unsubscribeLiveDoodle);
 
-            // Archivio condiviso: ogni disegno ha un documento separato, così non si sovrascrivono.
-            const savedDoodlesRef = firestoreDb.collection('loveAppShared')
-                .where('type', '==', 'savedDrawing').limit(50);
-            const unsubscribeSavedDoodles = savedDoodlesRef.onSnapshot((snap) => {
-                const drawings = [];
-                snap.forEach((doc) => drawings.push({ id: doc.id, ...doc.data() }));
-                drawings.sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
-                renderSavedDoodleGallery(drawings);
-                if (drawings.length && widgetCanvasPreview) {
-                    const previewImage = new Image();
-                    previewImage.onload = () => {
+            // Disegno salvato separatamente dal localStorage per non saturare lo spazio su iPhone.
+            const savedDoodleRef = firestoreDb.collection('loveAppShared').doc('canvasSaved_v1');
+            const unsubscribeSavedDoodle = savedDoodleRef.onSnapshot((snap) => {
+                if (!snap.exists) return;
+                const data = snap.data() || {};
+                if (!data.image) return;
+                const previewImage = new Image();
+                previewImage.onload = () => {
+                    if (widgetCanvasPreview) {
                         const previewCtx = widgetCanvasPreview.getContext('2d');
-                        if (!previewCtx) return;
-                        widgetCanvasPreview.width = previewImage.naturalWidth;
-                        widgetCanvasPreview.height = previewImage.naturalHeight;
-                        previewCtx.clearRect(0, 0, widgetCanvasPreview.width, widgetCanvasPreview.height);
-                        previewCtx.drawImage(previewImage, 0, 0);
-                    };
-                    previewImage.src = drawings[0].image;
-                }
-            }, (err) => console.error('Lettura archivio disegni fallita:', err));
-            firebaseRealtimeSyncUnsubs.push(unsubscribeSavedDoodles);
-
-            // Migra il vecchio disegno singolo nell'archivio senza perderlo.
-            firestoreDb.collection('loveAppShared').doc('canvasSaved_v1').get().then((legacySnap) => {
-                if (!legacySnap.exists) return;
-                const legacy = legacySnap.data() || {};
-                if (!legacy.image || legacy.type === 'savedDrawing') return;
-                return firestoreDb.collection('loveAppShared').doc('canvasSaved_v1').update({
-                    type: 'savedDrawing',
-                    updatedAt: Number(legacy.updatedAt) || Date.now()
-                });
-            }).catch((err) => console.warn('Migrazione vecchio disegno non riuscita:', err));
+                        if (previewCtx) {
+                            widgetCanvasPreview.width = previewImage.naturalWidth;
+                            widgetCanvasPreview.height = previewImage.naturalHeight;
+                            previewCtx.clearRect(0, 0, widgetCanvasPreview.width, widgetCanvasPreview.height);
+                            previewCtx.drawImage(previewImage, 0, 0);
+                        }
+                    }
+                };
+                previewImage.src = data.image;
+            }, (err) => console.error('Lettura disegno salvato fallita:', err));
+            firebaseRealtimeSyncUnsubs.push(unsubscribeSavedDoodle);
 
             // Foto profilo ascoltate in documenti dedicati.
             ['Andrea', 'Emma'].forEach((profile) => {
@@ -2061,10 +2049,6 @@ const STORAGE_KEYS = {
         const widgetDoodleBoard = document.getElementById('widgetDoodleBoard');
         const clearWidgetDoodleBtn = document.getElementById('clearWidgetDoodleBtn');
         const saveWidgetDoodleBtn = document.getElementById('saveWidgetDoodleBtn');
-        const savedDoodleGallery = document.getElementById('savedDoodleGallery');
-        const savedDoodlesModal = document.getElementById('savedDoodlesModal');
-        const openSavedDoodlesBtn = document.getElementById('openSavedDoodlesBtn');
-        const closeSavedDoodlesBtn = document.getElementById('closeSavedDoodlesBtn');
 
         const settingLocationStatus = document.getElementById('settingLocationStatus');
         const settingToggleLocationBtn = document.getElementById('settingToggleLocationBtn');
@@ -2855,25 +2839,7 @@ const STORAGE_KEYS = {
 
         syncEraserSizeUi();
 
-function renderSavedDoodleGallery(drawings) {
-            if (!savedDoodleGallery) return;
-            if (!drawings || !drawings.length) {
-                savedDoodleGallery.innerHTML = '<p class="saved-doodles-empty">Ancora nessun disegno salvato. Quando ne salvi uno, lo trovi qui.</p>';
-                return;
-            }
-            savedDoodleGallery.innerHTML = drawings.map((drawing) => {
-                const date = new Date(Number(drawing.updatedAt) || Date.now()).toLocaleString('it-IT', {
-                    day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'
-                });
-                const author = drawing.authorRole === 'Emma' ? 'Emma' : drawing.authorRole === 'Andrea' ? 'Andrea' : 'Disegno';
-                return '<button type="button" class="saved-doodle-item" data-saved-doodle-id="' +
-                    String(drawing.id).replace(/[^a-zA-Z0-9_-]/g, '') + '">' +
-                    '<img src="' + drawing.image + '" alt="Disegno salvato da ' + author + '">' +
-                    '<span><strong>' + author + '</strong><small>' + date + '</small></span></button>';
-            }).join('');
-        }
-
-        function openWidgetDoodleModal() {
+function openWidgetDoodleModal() {
             if (!widgetDoodleModal || !widgetDoodleBoard) return;
             setDoodleGradientMode(false);
             const savedDataUrl = localStorage.getItem(STORAGE_KEYS.widgetCanvasData);
@@ -3006,8 +2972,7 @@ function renderSavedDoodleGallery(drawings) {
                     if (!firestoreDb || !firebase.auth().currentUser) {
                         throw new Error('Connessione non disponibile: accedi e riprova.');
                     }
-                    await firestoreDb.collection('loveAppShared').doc().set({
-                        type: 'savedDrawing',
+                    await firestoreDb.collection('loveAppShared').doc('canvasSaved_v1').set({
                         image: dataUrl,
                         authorRole: window.LoveAuth && window.LoveAuth.role || '',
                         updatedAt: Date.now()
@@ -3026,47 +2991,18 @@ function renderSavedDoodleGallery(drawings) {
             });
         }
 
-        function openSavedDoodlesModal() {
-            if (!savedDoodlesModal) return;
-            savedDoodlesModal.classList.add('is-open');
-            savedDoodlesModal.setAttribute('aria-hidden', 'false');
-            softVibrate(10);
-        }
-        function closeSavedDoodlesModal() {
-            if (!savedDoodlesModal) return;
-            savedDoodlesModal.classList.remove('is-open');
-            savedDoodlesModal.setAttribute('aria-hidden', 'true');
-        }
-        if (openSavedDoodlesBtn) openSavedDoodlesBtn.addEventListener('click', openSavedDoodlesModal);
-        if (closeSavedDoodlesBtn) closeSavedDoodlesBtn.addEventListener('click', closeSavedDoodlesModal);
-        if (savedDoodlesModal) savedDoodlesModal.addEventListener('click', (event) => {
-            if (event.target === savedDoodlesModal) closeSavedDoodlesModal();
-        });
-
-        if (savedDoodleGallery && widgetDoodleBoard) {
-            savedDoodleGallery.addEventListener('click', async (event) => {
-                const item = event.target.closest('[data-saved-doodle-id]');
-                if (!item || !firestoreDb) return;
-                const id = item.getAttribute('data-saved-doodle-id');
+        const downloadWidgetDoodleBtn = document.getElementById('downloadWidgetDoodleBtn');
+        if (downloadWidgetDoodleBtn && widgetDoodleBoard) {
+            downloadWidgetDoodleBtn.addEventListener('click', () => {
                 try {
-                    const snap = await firestoreDb.collection('loveAppShared').doc(id).get();
-                    const data = snap.exists ? snap.data() : null;
-                    if (!data || !data.image) throw new Error('Disegno non disponibile');
-                    const image = new Image();
-                    image.onload = () => {
-                        closeSavedDoodlesModal();
-                        const ctx = widgetDoodleBoard.getContext('2d');
-                        if (!ctx) return;
-                        ctx.clearRect(0, 0, widgetDoodleBoard.width, widgetDoodleBoard.height);
-                        ctx.drawImage(image, 0, 0, widgetDoodleBoard.width, widgetDoodleBoard.height);
-                        softVibrate(10);
-                    };
-                    image.onerror = () => alert('Non riesco ad aprire questo disegno.');
-                    image.src = data.image;
-                } catch (err) {
-                    console.error('Apertura disegno salvato fallita:', err);
-                    alert('Non riesco ad aprire questo disegno. Riprova.');
-                }
+                    const link = document.createElement('a');
+                    link.href = widgetDoodleBoard.toDataURL('image/png');
+                    link.download = 'love-me-disegno-' + new Date().toISOString().slice(0, 10) + '.png';
+                    document.body.appendChild(link);
+                    link.click();
+                    link.remove();
+                    softVibrate(16);
+                } catch (err) { alert('Non è stato possibile salvare il disegno. Riprova.'); }
             });
         }
 
