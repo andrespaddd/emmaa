@@ -902,17 +902,35 @@ const STORAGE_KEYS = {
         // STORAGE UNIFICATO PER TUTTE E 3 LE SEZIONI
         // =========================================================
         const EMMA_AI_ENDPOINT='https://emma-ai.qyrorivolution.workers.dev';
+const emmaAiPendingRequests=new Map();
 async function requestEmmaAiQuestion(section,history,mode=''){
  if(!window.firebase||!firebase.auth)throw Error('Firebase Auth non disponibile.');const auth=firebase.auth();
  if(typeof auth.authStateReady==='function'){try{await auth.authStateReady();}catch(_){}}
  if(!auth.currentUser&&window.LoveAuth?.ensurePageAccess)await window.LoveAuth.ensurePageAccess();
  if(!auth.currentUser)throw Error('Sessione Firebase non disponibile.');const token=await auth.currentUser.getIdToken();
  const r=await fetch(EMMA_AI_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({section,mode,history:(history||[]).slice(-80)})});
- const d=await r.json().catch(()=>({}));if(!r.ok||!d.success||typeof d.question!=='string')throw Error(d.error||'Generazione Gemini non disponibile.');return d.question.trim();
+ const d=await r.json().catch(()=>({}));
+ if(!r.ok||!d.success||typeof d.question!=='string'){
+  const detail=typeof d.details==='string'?d.details:'';
+  const suffix=detail?(' — '+detail):'';
+  const err=new Error((d.error||'Generazione Gemini non disponibile.')+suffix);err.status=r.status;err.retryAfter=r.headers.get('Retry-After');throw err;
+ }
+ return d.question.trim();
 }
 async function pickAiCardQuestion(section,used,mode=''){
- try{return await requestEmmaAiQuestion(section,Array.from(used||[]),mode);}
- catch(e){console.error('Generazione Gemini/Cloudflare non riuscita:',e);alert('Gemini non è disponibile in questo momento. Riprova tra poco.');return '';}
+ const key=section+'|'+mode;
+ if(emmaAiPendingRequests.has(key))return emmaAiPendingRequests.get(key);
+ const pending=(async()=>{
+  try{return await requestEmmaAiQuestion(section,Array.from(used||[]),mode);}
+  catch(e){
+   console.error('Generazione Gemini/Cloudflare non riuscita:',e);
+   const msg=e.status===429
+    ?'Gemini ha raggiunto il limite di richieste o di quota. '+(e.message||'')+'\n\nAttendi qualche minuto e riprova.'
+    :'Gemini non è disponibile: '+(e.message||'Riprova tra poco.');
+   alert(msg);return '';
+  }finally{emmaAiPendingRequests.delete(key);}
+ })();
+ emmaAiPendingRequests.set(key,pending);return pending;
 }
 function markGeminiCloud(element){
  if(!element||!element.parentElement)return;
