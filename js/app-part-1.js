@@ -23,10 +23,6 @@ const STORAGE_KEYS = {
             widgetCanvasData: 'loveApp_widgetCanvasDoodle_v1'
         };
 
-        try { localStorage.removeItem(STORAGE_KEYS.widgetCanvasData); } catch (e) {
-            console.warn('Pulizia vecchia copia locale del disegno:', e);
-        }
-
         const THOUGHT_PREVIEW_MAX_CHARS = 24;
 
         // =====================================================================
@@ -78,7 +74,7 @@ const STORAGE_KEYS = {
                 key === STORAGE_KEYS.freezeProgressDays ||
                 key === STORAGE_KEYS.freezeLastProcessedDate ||
                 key === STORAGE_KEYS.streakHistoryMap ||
-
+                key === STORAGE_KEYS.widgetCanvasData ||
                 key.startsWith(STORAGE_KEYS.profilePhotoPrefix) ||
                 key.startsWith(STORAGE_KEYS.thoughtTextPrefix) ||
                 key.startsWith(STORAGE_KEYS.thoughtDatePrefix) ||
@@ -129,28 +125,26 @@ const STORAGE_KEYS = {
         let cloudRetryAttempt = 0;
 
         async function flushPendingCloudEntries() {
-            if (!firestoreDb || !hasLoggedUser || !firebase.auth().currentUser ||
+            const ref = getCloudSharedDocRef();
+            if (!ref || !hasLoggedUser || !firebase.auth().currentUser ||
                 !window.LoveAuth || !window.LoveAuth.role) return;
             const batch = pendingCloudEntries;
             pendingCloudEntries = {};
-            const entries = Object.entries(batch);
-            if (entries.length === 0) return;
+            const keys = Object.keys(batch);
+            if (keys.length === 0) return;
             try {
-                // Un documento per ogni chiave: note, Daily Speak e lavagna
-                // non possono più far crescere un unico documento oltre il limite Firestore.
-                await Promise.all(entries.map(([key, entry]) => {
-                    const docId = 'state_' + encodeURIComponent(key);
-                    return firestoreDb.collection('loveAppShared').doc(docId).set({
-                        key,
-                        value: entry.v,
-                        updatedAt: entry.t
-                    });
-                }));
+                await ref.set({
+                    entries: batch,
+                    updatedAt: Date.now()
+                }, { merge: true });
                 cloudRetryAttempt = 0;
             } catch (err) {
-                entries.forEach(([key, entry]) => {
+                // Re-queue failed entries without overwriting newer local edits.
+                Object.entries(batch).forEach(([key, entry]) => {
                     const newerEntry = pendingCloudEntries[key];
-                    if (!newerEntry || newerEntry.t < entry.t) pendingCloudEntries[key] = entry;
+                    if (!newerEntry || newerEntry.t < entry.t) {
+                        pendingCloudEntries[key] = entry;
+                    }
                 });
                 cloudRetryAttempt = Math.min(cloudRetryAttempt + 1, 5);
                 console.warn("Errore salvataggio Firestore; nuovo tentativo pianificato:", err);
@@ -160,17 +154,17 @@ const STORAGE_KEYS = {
             }
         }
 
-        // Safari/iOS PWA: patchare Storage.prototype, non la singola istanza
-        // localStorage (WebKit può ignorare o non rendere scrivibili i metodi istanza).
-        const _origSetItem = Storage.prototype.setItem;
-        const _origRemoveItem = Storage.prototype.removeItem;
-        Storage.prototype.setItem = function(key, value) {
-            _origSetItem.call(this, key, value);
-            if (this === window.localStorage) queueCloudKeySync(String(key), String(value));
+        const _origSetItem = localStorage.setItem.bind(localStorage);
+        const _origRemoveItem = localStorage.removeItem.bind(localStorage);
+
+        localStorage.setItem = function(key, value) {
+            _origSetItem(key, value);
+            queueCloudKeySync(key, String(value));
         };
-        Storage.prototype.removeItem = function(key) {
-            _origRemoveItem.call(this, key);
-            if (this === window.localStorage) queueCloudKeySync(String(key), null);
+
+        localStorage.removeItem = function(key) {
+            _origRemoveItem(key);
+            queueCloudKeySync(key, null);
         };
 
         // Il vecchio sistema activeSessions_v1 è dismesso: il lock è gestito da auth.js.
@@ -259,52 +253,6 @@ const STORAGE_KEYS = {
                 firebaseRealtimeSyncUnsubs.push(unsubscribe);
             }
 
-            // Sincronizzazione aggiornata: ascolta documenti separati per ogni dato condiviso.
-            const stateDocsRef = firestoreDb.collection('loveAppShared');
-            let migratedLocalStateToDocs = false;
-            const unsubscribeStateDocs = stateDocsRef.onSnapshot((snapshot) => {
-                let hasRemoteChanges = false;
-                if (!migratedLocalStateToDocs) {
-                    migratedLocalStateToDocs = true;
-                    const existingIds = new Set(snapshot.docs.map((docSnap) => docSnap.id));
-                    for (let i = 0; i < localStorage.length; i++) {
-                        const key = localStorage.key(i);
-                        if (!isSharedCloudKey(key)) continue;
-                        const docId = 'state_' + encodeURIComponent(key);
-                        if (!existingIds.has(docId)) {
-                            queueCloudKeySync(key, localStorage.getItem(key));
-                        }
-                    }
-                }
-                isApplyingRemoteCloudUpdate = true;
-                try {
-                    snapshot.docs.forEach((docSnap) => {
-                        if (!docSnap.id.startsWith('state_')) return;
-                        const item = docSnap.data() || {};
-                        const key = item.key;
-                        if (!isSharedCloudKey(key)) return;
-                        const remoteTs = Number(item.updatedAt) || 0;
-                        const localTs = Number(cloudKeyTimestamps[key]) || 0;
-                        if (remoteTs < localTs) return;
-                        cloudKeyTimestamps[key] = remoteTs;
-                        const currentValue = localStorage.getItem(key);
-                        if (item.value === null || item.value === undefined) {
-                            if (currentValue !== null) {
-                                _origRemoveItem(key);
-                                hasRemoteChanges = true;
-                            }
-                        } else if (currentValue !== String(item.value)) {
-                            _origSetItem(key, String(item.value));
-                            hasRemoteChanges = true;
-                        }
-                    });
-                } finally {
-                    isApplyingRemoteCloudUpdate = false;
-                }
-                if (hasRemoteChanges) refreshAllSharedUiFromLocal();
-            }, (err) => console.warn('Listener dati condivisi separati:', err));
-            firebaseRealtimeSyncUnsubs.push(unsubscribeStateDocs);
-
             // Lavagna condivisa: riceve in tempo reale gli aggiornamenti dell'altro profilo.
             const liveDoodleRef = firestoreDb.collection('loveAppShared').doc('canvasLive_v1');
             const unsubscribeLiveDoodle = liveDoodleRef.onSnapshot((snap) => {
@@ -323,28 +271,6 @@ const STORAGE_KEYS = {
                 liveImage.src = data.image;
             }, (err) => console.warn('Listener lavagna condivisa:', err));
             firebaseRealtimeSyncUnsubs.push(unsubscribeLiveDoodle);
-
-            // Disegno salvato separatamente dal localStorage per non saturare lo spazio su iPhone.
-            const savedDoodleRef = firestoreDb.collection('loveAppShared').doc('canvasSaved_v1');
-            const unsubscribeSavedDoodle = savedDoodleRef.onSnapshot((snap) => {
-                if (!snap.exists) return;
-                const data = snap.data() || {};
-                if (!data.image) return;
-                const previewImage = new Image();
-                previewImage.onload = () => {
-                    if (widgetCanvasPreview) {
-                        const previewCtx = widgetCanvasPreview.getContext('2d');
-                        if (previewCtx) {
-                            widgetCanvasPreview.width = previewImage.naturalWidth;
-                            widgetCanvasPreview.height = previewImage.naturalHeight;
-                            previewCtx.clearRect(0, 0, widgetCanvasPreview.width, widgetCanvasPreview.height);
-                            previewCtx.drawImage(previewImage, 0, 0);
-                        }
-                    }
-                };
-                previewImage.src = data.image;
-            }, (err) => console.error('Lettura disegno salvato fallita:', err));
-            firebaseRealtimeSyncUnsubs.push(unsubscribeSavedDoodle);
 
             // Foto profilo ascoltate in documenti dedicati.
             ['Andrea', 'Emma'].forEach((profile) => {
@@ -1102,11 +1028,8 @@ const STORAGE_KEYS = {
         function saveTodaySparkMessages(messages) {
             const today = getDateKeyOffset(0);
             try {
-                const key = STORAGE_KEYS.sparkMessagesPrefix + today;
-                const serialized = JSON.stringify(messages);
-                localStorage.setItem(key, serialized);
-                queueCloudKeySync(key, serialized);
-            } catch (e) { console.error('Salvataggio Daily Speak fallito:', e); alert('Non è stato possibile salvare il Daily Speak su questo dispositivo. Libera spazio e riprova.'); }
+                localStorage.setItem(STORAGE_KEYS.sparkMessagesPrefix + today, JSON.stringify(messages));
+            } catch (e) {}
         }
 
         function hasUserAnsweredSparkToday(userName) {
@@ -1844,10 +1767,8 @@ const STORAGE_KEYS = {
 
         function setSavedNotes(notesArr) {
             try {
-                const serialized = JSON.stringify(notesArr);
-                localStorage.setItem(STORAGE_KEYS.savedNotesList, serialized);
-                queueCloudKeySync(STORAGE_KEYS.savedNotesList, serialized);
-            } catch (e) { console.error('Salvataggio note fallito:', e); alert('Non è stato possibile salvare la nota su questo dispositivo. Libera spazio e riprova.'); }
+                localStorage.setItem(STORAGE_KEYS.savedNotesList, JSON.stringify(notesArr));
+            } catch (e) {}
         }
 
         function formatNoteDateLabel(ts) {
@@ -2963,31 +2884,15 @@ function openWidgetDoodleModal() {
         }
 
         if (saveWidgetDoodleBtn && widgetDoodleBoard) {
-            saveWidgetDoodleBtn.addEventListener('click', async () => {
-                const originalLabel = saveWidgetDoodleBtn.textContent;
-                saveWidgetDoodleBtn.disabled = true;
-                saveWidgetDoodleBtn.textContent = 'Salvataggio…';
+            saveWidgetDoodleBtn.addEventListener('click', () => {
                 try {
                     const dataUrl = widgetDoodleBoard.toDataURL('image/png');
-                    if (!firestoreDb || !firebase.auth().currentUser) {
-                        throw new Error('Connessione non disponibile: accedi e riprova.');
-                    }
-                    await firestoreDb.collection('loveAppShared').doc('canvasSaved_v1').set({
-                        image: dataUrl,
-                        authorRole: window.LoveAuth && window.LoveAuth.role || '',
-                        updatedAt: Date.now()
-                    });
-                    renderWidgetCanvasPreview();
-                    closeWidgetDoodleModal();
-                    softVibrate(16);
-                    alert('Disegno salvato!');
-                } catch (e) {
-                    console.error('Salvataggio disegno fallito:', e);
-                    alert('Non sono riuscito a salvare il disegno. Controlla la connessione e riprova.');
-                } finally {
-                    saveWidgetDoodleBtn.disabled = false;
-                    saveWidgetDoodleBtn.textContent = originalLabel;
-                }
+                    localStorage.setItem(STORAGE_KEYS.widgetCanvasData, dataUrl);
+                } catch (e) {}
+                renderWidgetCanvasPreview();
+                scheduleLiveDoodlePublish(true);
+                closeWidgetDoodleModal();
+                softVibrate(16);
             });
         }
 
