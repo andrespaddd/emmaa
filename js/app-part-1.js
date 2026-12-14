@@ -3224,7 +3224,7 @@ const STORAGE_KEYS = {
                 content.className = 'doodle-memory-entry-content';
                 const date = document.createElement('div');
                 date.className = 'doodle-memory-date';
-                date.textContent = item.stamp ? new Date(item.stamp).toLocaleString('it-IT', { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Data non disponibile';
+                date.textContent = item.stamp ? new Date(item.stamp).toLocaleDateString('it-IT', { day: '2-digit', month: 'long', year: 'numeric' }) : 'Data non disponibile';
                 const title = document.createElement('h3');
                 title.textContent = item.title || 'Un nostro disegno';
                 const description = document.createElement('p');
@@ -3233,13 +3233,18 @@ const STORAGE_KEYS = {
                 meta.className = 'doodle-memory-entry-meta';
                 meta.textContent = item.authorRole ? 'Salvato da ' + item.authorRole : 'Un vostro ricordo';
 
-                const drawingActions = document.createElement('div');
-                drawingActions.className = 'doodle-memory-actions doodle-memory-drawing-actions';
-                const editDrawingBtn = document.createElement('button');
-                editDrawingBtn.type = 'button';
-                editDrawingBtn.className = 'doodle-memory-edit-drawing-btn';
-                editDrawingBtn.textContent = 'Modifica disegno';
-                editDrawingBtn.title = 'Apri questo disegno nella lavagnetta per modificarlo';
+                const actions = document.createElement('div');
+                actions.className = 'doodle-memory-actions';
+                const makeIconButton = (className, label, icon) => {
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = 'doodle-memory-icon-btn liquid-glass-surface ' + className;
+                    button.setAttribute('aria-label', label);
+                    button.title = label;
+                    button.innerHTML = icon;
+                    return button;
+                };
+                const editDrawingBtn = makeIconButton('doodle-memory-edit-drawing-btn', 'Modifica disegno', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z" /></svg>');
                 editDrawingBtn.addEventListener('click', () => {
                     if (!widgetDoodleBoard || !widgetDoodleModal) return;
                     activeDoodleMemoryEditId = item.id;
@@ -3258,12 +3263,7 @@ const STORAGE_KEYS = {
                     imageToLoad.onerror = () => alert('Non è stato possibile aprire questo disegno nella lavagnetta.');
                     imageToLoad.src = item.image;
                 });
-                const actions = document.createElement('div');
-                actions.className = 'doodle-memory-actions';
-                const editTextBtn = document.createElement('button');
-                editTextBtn.type = 'button';
-                editTextBtn.className = 'doodle-memory-edit-text-btn';
-                editTextBtn.textContent = 'Modifica titolo e descrizione';
+                const editTextBtn = makeIconButton('doodle-memory-edit-text-btn', 'Modifica titolo e descrizione', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l11-11a2.1 2.1 0 0 0-4-4L4 16Z" /><path d="M13.5 6.5 17.5 10.5" /></svg>');
                 editTextBtn.addEventListener('click', async () => {
                     const newTitle = window.prompt('Modifica il titolo del ricordo:', item.title || '');
                     if (newTitle === null) return;
@@ -3282,14 +3282,12 @@ const STORAGE_KEYS = {
                         alert('Non è stato possibile aggiornare titolo e descrizione. Riprova.');
                     } finally { editTextBtn.disabled = false; }
                 });
-                const removeBtn = document.createElement('button');
-                removeBtn.type = 'button';
-                removeBtn.className = 'doodle-memory-delete-btn';
-                removeBtn.textContent = 'Rimuovi dai ricordi';
+                const removeBtn = makeIconButton('doodle-memory-delete-btn', 'Rimuovi dai ricordi', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3" /></svg>');
                 removeBtn.addEventListener('click', async () => {
                     if (!window.confirm('Sei sicuro di voler eliminare questo disegno dai ricordi? Questa azione non può essere annullata.')) return;
                     removeBtn.disabled = true;
-                    removeBtn.textContent = 'Eliminazione…';
+                    removeBtn.setAttribute('aria-label', 'Eliminazione in corso');
+                    removeBtn.title = 'Eliminazione in corso';
                     try {
                         await firestoreDb.collection('loveAppShared').doc(item.id).delete();
                         await loadDoodleMemories();
@@ -3298,12 +3296,12 @@ const STORAGE_KEYS = {
                         console.error('Eliminazione ricordo non riuscita:', err);
                         alert('Non è stato possibile eliminare il disegno. Riprova tra poco.');
                         removeBtn.disabled = false;
-                        removeBtn.textContent = 'Rimuovi dai ricordi';
+                        removeBtn.setAttribute('aria-label', 'Rimuovi dai ricordi');
+                        removeBtn.title = 'Rimuovi dai ricordi';
                     }
                 });
-                drawingActions.append(editDrawingBtn);
-                actions.append(editTextBtn, removeBtn);
-                content.append(date, drawingActions, title, description, meta, actions);
+                actions.append(editDrawingBtn, editTextBtn, removeBtn);
+                content.append(date, title, description, meta, actions);
                 card.append(photoWrap, content);
                 doodleMemoriesList.appendChild(card);
             });
