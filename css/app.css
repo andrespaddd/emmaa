@@ -3904,3 +3904,20 @@ body.profile-reduce-motion *,body.profile-reduce-motion *::before,body.profile-r
 @media (orientation:portrait){.widget-doodle-modal.is-expanded .widget-doodle-card{position:fixed;left:50%;top:50%;width:100dvh;height:100vw;max-height:none;transform:translate(-50%,-50%) rotate(90deg);transform-origin:center center;padding:8px 12px}}
 @media (orientation:landscape){.widget-doodle-modal.is-expanded .widget-doodle-card{transform:none}}
 @media (prefers-reduced-motion:reduce){.widget-doodle-card,.widget-doodle-board,.doodle-expand-btn{transition:none!important}}
+
+
+/* Canvas expansion: grow the drawing surface, not the color palette. */
+.doodle-header-actions .doodle-expand-btn{width:46px;height:46px;min-width:46px;padding:0;border-radius:50%;background:#fff;color:#1c1c1e;border:1.5px solid rgba(0,0,0,.08);box-shadow:0 3px 10px rgba(0,0,0,.08);display:flex;align-items:center;justify-content:center;transition:transform .2s cubic-bezier(.34,1.56,.64,1),box-shadow .2s ease,background .2s ease}
+.doodle-header-actions .doodle-expand-btn:active{transform:scale(.92)}
+.doodle-rainbow-tile.doodle-brush-btn{background:conic-gradient(#ff1744,#ff9100,#ffea00,#00e676,#00b0ff,#651fff,#f500a8,#ff1744);border:2px solid #fff;color:#fff}
+.doodle-rainbow-tile.doodle-brush-btn span{font-size:9px;font-weight:900;text-shadow:0 1px 3px rgba(0,0,0,.55)}
+.doodle-rainbow-tile.doodle-brush-btn.is-selected{outline:3px solid var(--secondary-color);outline-offset:2px}
+.widget-doodle-modal.is-expanded{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;max-height:none!important;padding:0!important;display:flex!important;align-items:stretch!important;justify-content:stretch!important;overflow:hidden!important;z-index:2147483000!important;background:rgba(20,12,22,.96)!important}
+.widget-doodle-modal.is-expanded .widget-doodle-card{position:relative!important;display:flex!important;flex-direction:column!important;width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;min-height:0!important;box-sizing:border-box!important;border:0!important;border-radius:0!important;padding:calc(8px + env(safe-area-inset-top,0px)) 12px calc(8px + env(safe-area-inset-bottom,0px))!important;gap:8px!important;overflow:hidden!important;transform:none!important}
+.widget-doodle-modal.is-expanded .widget-doodle-board{display:block!important;flex:1 1 0!important;min-height:0!important;max-height:none!important;width:100%!important;height:100%!important;aspect-ratio:auto!important;box-sizing:border-box!important;border-radius:18px!important;touch-action:none!important}
+.widget-doodle-modal.is-expanded .vignette-header,.widget-doodle-modal.is-expanded .doodle-brush-bar,.widget-doodle-modal.is-expanded .doodle-swatch-collapse,.widget-doodle-modal.is-expanded .doodle-gradient-collapse,.widget-doodle-modal.is-expanded .widget-doodle-actions{flex:0 0 auto!important}
+.widget-doodle-modal.is-expanded .widget-doodle-actions{padding-bottom:2px}
+.widget-doodle-modal.is-expanded .doodle-eraser-size-popover{z-index:5}
+.widget-doodle-card,.widget-doodle-board,.doodle-expand-btn{transition:all .32s cubic-bezier(.22,1,.36,1)}
+@media (orientation:landscape){.widget-doodle-modal.is-expanded .widget-doodle-board{min-height:0!important}}
+@media (prefers-reduced-motion:reduce){.widget-doodle-card,.widget-doodle-board,.doodle-expand-btn{transition:none!important}}
