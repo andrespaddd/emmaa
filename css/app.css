@@ -4665,3 +4665,29 @@ body.profile-reduce-motion *,body.profile-reduce-motion *::before,body.profile-r
   border-radius:12px!important;
  }
 }
+
+
+/* Love Me Canvas: la griglia usa tutta l'area colore in orizzontale. */
+@media (orientation:landscape){
+ .widget-doodle-modal.is-expanded .doodle-swatch-grid{
+  display:grid!important;
+  grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  grid-template-rows:repeat(4,minmax(0,1fr))!important;
+  grid-auto-rows:minmax(0,1fr)!important;
+  align-content:stretch!important;
+  justify-content:stretch!important;
+  width:100%!important;height:100%!important;max-height:none!important;
+  gap:clamp(7px,1.15vw,14px)!important;
+  padding:clamp(7px,1.15vw,14px)!important;
+  overflow:hidden!important;
+ }
+ .widget-doodle-modal.is-expanded .doodle-color-tile,
+ .widget-doodle-modal.is-expanded .doodle-rainbow-tile,
+ .widget-doodle-modal.is-expanded .doodle-pencil-picker-btn{
+  width:100%!important;height:100%!important;min-height:0!important;
+  aspect-ratio:auto!important;border-radius:12px!important;
+ }
+}
+/* Le vignette dei ricordi devono apparire SOPRA la lavagnetta espansa. */
+.doodle-memory-modal{z-index:2147483002!important}
+.doodle-memories-archive{z-index:2147483003!important}
