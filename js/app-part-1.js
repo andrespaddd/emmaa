@@ -3208,10 +3208,12 @@ const STORAGE_KEYS = {
                 doodleMemoriesList.appendChild(empty);
                 return;
             }
-            items.forEach((item) => {
+            items.forEach((item, index) => {
                 const card = document.createElement('article');
-                const memoryNumber = Number(item.memoryNumber) || 1;
-                card.className = 'doodle-memory-entry ' + (memoryNumber % 2 === 1 ? 'is-photo-left' : 'is-photo-right');
+                // L'alternanza dipende dall'ordine attuale: dopo una cancellazione
+                // tutte le schede si riallineano automaticamente senza lasciare buchi.
+                const displayNumber = index + 1;
+                card.className = 'doodle-memory-entry ' + (displayNumber % 2 === 1 ? 'is-photo-left' : 'is-photo-right');
                 const photoWrap = document.createElement('div');
                 photoWrap.className = 'doodle-memory-photo-wrap';
                 const img = document.createElement('img');
@@ -3253,18 +3255,23 @@ const STORAGE_KEYS = {
                 const editDrawingBtn = makeIconButton('doodle-memory-edit-drawing-btn', 'Modifica disegno', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z" /></svg>');
                 editDrawingBtn.addEventListener('click', () => {
                     if (!widgetDoodleBoard || !widgetDoodleModal || !saveWidgetDoodleBtn) return;
-                    activeDoodleMemoryEditId = item.id;
-                    saveWidgetDoodleBtn.dataset.memoryEditId = item.id;
-                    saveWidgetDoodleBtn.textContent = 'Aggiorna ricordo';
-                    widgetDoodleModal.classList.add('is-editing-memory');
+                    // Chiude ogni vignetta dell'archivio e apre direttamente la lavagnetta.
+                    if (doodleMemoryModal) doodleMemoryModal.classList.remove('is-open');
                     closeDoodleMemoriesArchive();
-                    // Imposta il ricordo come canvas corrente e riapre direttamente la lavagnetta.
-                    // La lavagnetta ricarica il contenuto da localStorage senza passare dalla vignetta "+".
                     isApplyingRemoteCloudUpdate = true;
                     try { _origSetItem(STORAGE_KEYS.widgetCanvasData, item.image); }
                     finally { isApplyingRemoteCloudUpdate = false; }
                     openWidgetDoodleModal();
+                    // Imposta l'ID dopo l'apertura: il salvataggio aggiornerà questo documento,
+                    // senza creare un nuovo ricordo. Nasconde anche entrambi i pulsanti "+".
+                    activeDoodleMemoryEditId = item.id;
+                    saveWidgetDoodleBtn.dataset.memoryEditId = item.id;
+                    saveWidgetDoodleBtn.textContent = 'Salva modifiche';
                     widgetDoodleModal.classList.add('is-editing-memory');
+                    widgetDoodleModal.querySelectorAll('.doodle-extra-btn').forEach(button => {
+                        button.hidden = true;
+                        button.setAttribute('aria-hidden', 'true');
+                    });
                 });
                 const removeBtn = makeIconButton('doodle-memory-delete-btn', 'Rimuovi dai ricordi', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3" /></svg>');
                 removeBtn.addEventListener('click', async () => {
