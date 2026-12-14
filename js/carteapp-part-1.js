@@ -381,8 +381,8 @@ const STORAGE_KEYS = {
             const chosenMode = modes[(indexNumber - 1) % modes.length];
             const modePrompt = {domande:'domanda aperta originale per una coppia',chitranoi:'domanda Chi tra noi due, con due nomi/ruoli da confrontare',siono:'domanda breve a cui rispondere soltanto sì o no',flags:'situazione concreta da valutare come Red Flag, Green Flag o Neutrale'}[chosenMode];
             const question = await pickAiCardQuestion('party', usedSet, modePrompt);
-            if (!question) throw new Error('Gemini non disponibile: impossibile creare/avanzare il Party.');
-            return {index:indexNumber,mode:chosenMode,modeLabel:{domande:'Domanda',chitranoi:'Chi tra noi due?',siono:'Sì o No?',flags:'Red flag · Green flag · Neutrale'}[chosenMode],question,generatedBy:'gemini-cloud'};
+            if (!question) throw new Error('Cloudflare AI non disponibile: impossibile creare/avanzare il Party.');
+            return {index:indexNumber,mode:chosenMode,modeLabel:{domande:'Domanda',chitranoi:'Chi tra noi due?',siono:'Sì o No?',flags:'Red flag · Green flag · Neutrale'}[chosenMode],question,generatedBy:'cloudflare-ai'};
         }
 
         // Elementi DOM
@@ -834,7 +834,7 @@ const STORAGE_KEYS = {
                 partyCardModeLabel.textContent = card.modeLabel;
                 partyCardIndexLabel.textContent = `Carta #${card.index}`;
                 partyCardQuestionText.textContent = card.question;
-                if (card.generatedBy === 'gemini-cloud') markGeminiCloud(partyCardQuestionText);
+                if (card.generatedBy === 'cloudflare-ai') markGeminiCloud(partyCardQuestionText);
 
                 // Mostra il controllo di risposta giusto in base al tipo di carta
                 partyMltChoices.style.display = card.mode === 'chitranoi' ? 'grid' : 'none';
@@ -913,7 +913,7 @@ async function requestEmmaAiQuestion(section,history,mode=''){
  if(!r.ok||!d.success||typeof d.question!=='string'){
   const detail=typeof d.details==='string'?d.details:'';
   const suffix=detail?(' — '+detail):'';
-  const err=new Error((d.error||'Generazione Gemini non disponibile.')+suffix);err.status=r.status;err.retryAfter=r.headers.get('Retry-After');throw err;
+  const err=new Error((d.error||'Generazione Cloudflare AI non disponibile.')+suffix);err.status=r.status;err.retryAfter=r.headers.get('Retry-After');throw err;
  }
  return d.question.trim();
 }
@@ -923,10 +923,10 @@ async function pickAiCardQuestion(section,used,mode=''){
  const pending=(async()=>{
   try{return await requestEmmaAiQuestion(section,Array.from(used||[]),mode);}
   catch(e){
-   console.error('Generazione Gemini/Cloudflare non riuscita:',e);
+   console.error('Generazione Cloudflare AI non riuscita:',e);
    const msg=e.status===429
-    ?'Gemini ha raggiunto il limite di richieste o di quota. '+(e.message||'')+'\n\nAttendi qualche minuto e riprova.'
-    :'Gemini non è disponibile: '+(e.message||'Riprova tra poco.');
+    ?'Cloudflare AI ha raggiunto il limite gratuito giornaliero. '+(e.message||'')+'\n\nAttendi qualche minuto e riprova.'
+    :'Cloudflare AI non è disponibile: '+(e.message||'Riprova tra poco.');
    alert(msg);return '';
   }finally{emmaAiPendingRequests.delete(key);}
  })();
@@ -934,8 +934,8 @@ async function pickAiCardQuestion(section,used,mode=''){
 }
 function markGeminiCloud(element){
  if(!element||!element.parentElement)return;
- element.parentElement.querySelectorAll('.gemini-cloud-check').forEach(n=>n.remove());
- const badge=document.createElement('span');badge.className='gemini-cloud-check';badge.textContent='✓';badge.title='Generata da Gemini tramite Cloudflare';badge.setAttribute('aria-label','Generata da Gemini tramite Cloudflare');
+ element.parentElement.querySelectorAll('.cloudflare-ai-check').forEach(n=>n.remove());
+ const badge=document.createElement('span');badge.className='cloudflare-ai-check';badge.textContent='✓';badge.title='Generata da Cloudflare Workers AI';badge.setAttribute('aria-label','Generata da Cloudflare Workers AI');
  badge.style.cssText='display:inline-flex;align-items:center;justify-content:center;margin-left:6px;width:13px;height:13px;border-radius:50%;background:#20a464;color:#fff;font-size:9px;font-weight:900;line-height:1;vertical-align:middle;flex:0 0 auto;';
  element.insertAdjacentElement('afterend',badge);
 }
