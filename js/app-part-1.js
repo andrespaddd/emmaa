@@ -2491,7 +2491,7 @@ const STORAGE_KEYS = {
                 return `<button type="button" class="doodle-color-tile ${selected ? 'is-selected' : ''}" data-doodle-color="${hex}" style="background:${hex};" aria-label="Colore ${hex}"></button>`;
             }).join('');
 
-            const rainbowBtnHtml = `<button type="button" id="doodleRainbowColorBtn" class="doodle-rainbow-tile ${doodleRainbowMode ? 'is-selected' : ''}" aria-label="Colore RGB animato" title="Colore RGB"><span>RGB</span></button>`;
+            const rainbowBtnHtml = `<button type="button" id="doodleRainbowColorBtn" class="doodle-brush-btn doodle-rainbow-tile ${doodleRainbowMode ? 'is-selected' : ''}" aria-label="Colore RGB animato" title="Colore RGB"><span>RGB</span></button>`;
             const pencilBtnHtml = `
                 <button type="button" id="doodleOpenGradientPencilBtn" class="doodle-pencil-picker-btn ${isGradOpen ? 'is-open' : ''}" aria-label="Sfumature colori esadecimali" title="Sfumature colori">
                     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
@@ -2856,19 +2856,32 @@ const STORAGE_KEYS = {
         async function toggleDoodleExpanded(force) {
             const next = typeof force === 'boolean' ? force : !doodleExpanded;
             if (next === doodleExpanded || !widgetDoodleModal) return;
-            doodleExpanded = next;
-            widgetDoodleModal.classList.toggle('is-expanded', next);
+            if (next) {
+                if (!document.fullscreenElement && widgetDoodleModal.requestFullscreen) {
+                    try { await widgetDoodleModal.requestFullscreen(); } catch (err) {}
+                }
+                widgetDoodleModal.classList.add('is-expanded');
+                doodleExpanded = true;
+                resizeDoodleBoard(true);
+                if (screen.orientation && screen.orientation.lock) {
+                    try { await screen.orientation.lock('landscape'); } catch (err) {}
+                }
+            } else {
+                doodleExpanded = false;
+                widgetDoodleModal.classList.remove('is-expanded');
+                resizeDoodleBoard(false);
+                if (screen.orientation && screen.orientation.unlock) {
+                    try { screen.orientation.unlock(); } catch (err) {}
+                }
+                if (document.fullscreenElement && document.exitFullscreen) {
+                    try { await document.exitFullscreen(); } catch (err) {}
+                }
+            }
             if (expandWidgetDoodleBtn) {
-                expandWidgetDoodleBtn.textContent = next ? '↙' : '⛶';
-                expandWidgetDoodleBtn.setAttribute('aria-label', next ? 'Torna alla lavagnetta normale' : 'Apri lavagnetta grande');
+                expandWidgetDoodleBtn.setAttribute('aria-label', next ? 'Riduci tavolozza' : 'Espandi tavolozza');
+                expandWidgetDoodleBtn.title = next ? 'Riduci tavolozza' : 'Espandi tavolozza';
             }
-            resizeDoodleBoard(next);
-            if (next && screen.orientation && screen.orientation.lock) {
-                try { await screen.orientation.lock('landscape'); } catch (err) {}
-            } else if (!next && screen.orientation && screen.orientation.unlock) {
-                try { screen.orientation.unlock(); } catch (err) {}
-            }
-            requestAnimationFrame(syncDoodleGradientPickerUi);
+            requestAnimationFrame(() => { syncDoodleGradientPickerUi(); if (widgetDoodleBoard) widgetDoodleBoard.getBoundingClientRect(); });
             softVibrate(10);
         }
 
@@ -2898,7 +2911,7 @@ const STORAGE_KEYS = {
             if (doodleExpanded) toggleDoodleExpanded(false);
             widgetDoodleModal.classList.remove('is-open');
         }
-        if (expandWidgetDoodleBtn) expandWidgetDoodleBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleDoodleExpanded(); });
+        if (expandWidgetDoodleBtn) expandWidgetDoodleBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); toggleDoodleExpanded(); });
 
         if (widgetCardCanvasItem) {
             widgetCardCanvasItem.addEventListener('click', openWidgetDoodleModal);
