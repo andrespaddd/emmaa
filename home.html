@@ -21,7 +21,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-    <script src="./auth.js?v=35"></script>
+    <script src="./auth.js?v=36"></script>
 </head>
 <body>
 
@@ -50,17 +50,6 @@
         </div>
     </div>
 
-    <dialog id="passwordDialog" class="password-dialog" aria-labelledby="passwordDialogTitle">
-        <form id="passwordForm">
-            <h2 id="passwordDialogTitle">Accedi</h2>
-            <p>Inserisci la password del tuo account Firebase.</p>
-            <input id="passwordInput" name="password" type="password" autocomplete="current-password"
-                required placeholder="Password" aria-label="Password account"><div class="password-dialog-actions">
-                <button type="button" id="passwordCancelBtn" class="password-dialog-cancel">Annulla</button>
-                <button type="submit" class="password-dialog-submit">Entra</button>
-            </div>
-        </form>
-    </dialog>
 
     <!-- Sfondo morbido per rifrazione vetro -->
     <div class="ambient-bg" aria-hidden="true">
@@ -707,6 +696,6 @@
     <script>
       window.addEventListener("emma:session-invalid",()=>document.documentElement.classList.remove("emma-session-restored"));
     </script>
-    <script src="./js/app-part-1.js?v=36"></script>
+    <script src="./js/app-part-1.js?v=37"></script>
 </body>
 </html>
