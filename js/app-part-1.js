@@ -2779,48 +2779,55 @@ function openWidgetDoodleModal() {
         }
 
         if (widgetDoodleBoard) {
+            let activeDoodlePointerId = null;
             const getBoardCoords = (e) => {
                 const rect = widgetDoodleBoard.getBoundingClientRect();
+                const scaleX = widgetDoodleBoard.width / Math.max(1, rect.width);
+                const scaleY = widgetDoodleBoard.height / Math.max(1, rect.height);
                 return {
-                    x: ((e.clientX - rect.left) / rect.width) * widgetDoodleBoard.width,
-                    y: ((e.clientY - rect.top) / rect.height) * widgetDoodleBoard.height
+                    x: Math.max(0, Math.min(widgetDoodleBoard.width, (e.clientX - rect.left) * scaleX)),
+                    y: Math.max(0, Math.min(widgetDoodleBoard.height, (e.clientY - rect.top) * scaleY))
                 };
             };
-
-            widgetDoodleBoard.addEventListener('pointerdown', (e) => {
+            const beginDoodleStroke = (e) => {
+                if (e.pointerType === 'mouse' && e.button !== 0) return;
                 e.preventDefault();
+                activeDoodlePointerId = e.pointerId;
                 isDoodleDrawing = true;
                 lastDoodlePt = getBoardCoords(e);
-                if (widgetDoodleBoard.setPointerCapture) {
-                    try { widgetDoodleBoard.setPointerCapture(e.pointerId); } catch (err) {}
-                }
+                try { widgetDoodleBoard.setPointerCapture(e.pointerId); } catch (err) {}
                 const ctx = widgetDoodleBoard.getContext('2d');
+                if (!ctx) { isDoodleDrawing = false; activeDoodlePointerId = null; return; }
                 if (doodleBrushType === 'highlighter') {
                     highlighterBaseSnapshot = ctx.getImageData(0, 0, widgetDoodleBoard.width, widgetDoodleBoard.height);
                     highlighterStrokePoints = [lastDoodlePt];
                     renderHighlighterStrokeSnapshot(ctx);
-                } else {
-                    drawStrokeWithActiveBrush(ctx, lastDoodlePt, lastDoodlePt);
-                }
-            });
-
-            widgetDoodleBoard.addEventListener('pointermove', (e) => {
-                if (!isDoodleDrawing || !lastDoodlePt) return;
+                } else drawStrokeWithActiveBrush(ctx, lastDoodlePt, lastDoodlePt);
+            };
+            const moveDoodleStroke = (e) => {
+                if (!isDoodleDrawing || !lastDoodlePt || e.pointerId !== activeDoodlePointerId) return;
                 e.preventDefault();
                 const pt = getBoardCoords(e);
                 const ctx = widgetDoodleBoard.getContext('2d');
+                if (!ctx) return;
                 drawStrokeWithActiveBrush(ctx, lastDoodlePt, pt);
                 lastDoodlePt = pt;
-            });
-
-            const stopDoodle = () => {
+            };
+            const stopDoodleStroke = (e) => {
+                if (e && activeDoodlePointerId !== null && e.pointerId !== activeDoodlePointerId) return;
                 isDoodleDrawing = false;
+                activeDoodlePointerId = null;
                 lastDoodlePt = null;
                 highlighterStrokePoints = [];
                 highlighterBaseSnapshot = null;
             };
-            widgetDoodleBoard.addEventListener('pointerup', stopDoodle);
-            widgetDoodleBoard.addEventListener('pointercancel', stopDoodle);
+            widgetDoodleBoard.style.touchAction = 'none';
+            widgetDoodleBoard.addEventListener('pointerdown', beginDoodleStroke, { passive: false });
+            widgetDoodleBoard.addEventListener('pointermove', moveDoodleStroke, { passive: false });
+            widgetDoodleBoard.addEventListener('pointerup', stopDoodleStroke);
+            widgetDoodleBoard.addEventListener('pointercancel', stopDoodleStroke);
+            widgetDoodleBoard.addEventListener('lostpointercapture', stopDoodleStroke);
+            widgetDoodleBoard.addEventListener('contextmenu', (e) => e.preventDefault());
         }
 
         if (clearWidgetDoodleBtn && widgetDoodleBoard) {
