@@ -1086,10 +1086,36 @@ const STORAGE_KEYS = {
             });
             localMessages.sort((a, b) => (Number(a.ts) || 0) - (Number(b.ts) || 0));
             localStorage.setItem(localKey, JSON.stringify(localMessages));
-            if (!firebaseCloudReady || !firestoreDb || !firebase.auth().currentUser ||
-                !window.LoveAuth || !window.LoveAuth.role || !hasLoggedUser) {
-                throw new Error('Sessione Firebase non attiva: messaggio salvato solo su questo dispositivo.');
+            if (!firebaseCloudReady || !firestoreDb || !window.firebase || !window.LoveAuth || !window.LoveAuth.role) {
+                throw new Error('Configurazione Firebase o profilo non disponibile su questo dispositivo.');
             }
+
+            // Su iOS la persistenza Auth può ripristinarsi dopo il caricamento della schermata.
+            // Attendi il ripristino e, se manca la sessione, crea una sessione anonima valida.
+            const auth = firebase.auth();
+            if (typeof auth.authStateReady === 'function') {
+                try { await auth.authStateReady(); } catch (authReadyError) {
+                    console.warn('Ripristino sessione Firebase Daily Spark:', authReadyError);
+                }
+            }
+            if (!auth.currentUser) {
+                try {
+                    await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+                    await auth.signInAnonymously();
+                } catch (authError) {
+                    const code = authError && authError.code ? authError.code : 'auth/unknown';
+                    const detail = authError && authError.message ? authError.message : String(authError);
+                    throw new Error('Accesso Firebase non riuscito (' + code + '): ' + detail +
+                        '. Verifica che il provider Accesso anonimo sia attivo in Firebase Authentication.');
+                }
+            }
+            if (!auth.currentUser || !auth.currentUser.isAnonymous) {
+                throw new Error('Firebase non ha confermato una sessione anonima valida su questo dispositivo.');
+            }
+            // La sincronizzazione non deve dipendere dal flag UI hasLoggedUser:
+            // il profilo autenticato e la sessione Firebase sono i controlli effettivi.
+            if (typeof startFirebaseRealtimeSync === 'function') startFirebaseRealtimeSync();
+
             const sparkRef = firestoreDb.collection('loveAppShared').doc('dailySpark_' + today);
             // Merge transazionale: due telefoni non possono sovrascriversi a vicenda
             // inviando liste locali non aggiornate.
