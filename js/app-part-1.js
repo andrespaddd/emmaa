@@ -3188,6 +3188,10 @@ const STORAGE_KEYS = {
         const openDoodleMemory = (event) => {
             event.preventDefault(); event.stopPropagation();
             if (!doodleMemoryModal || activeDoodleMemoryEditId) return;
+            // Una sola vignetta dei ricordi alla volta: chiudi sempre quella precedente.
+            closeDoodleMemoriesArchive();
+            closeDoodleMemoryLightbox();
+            closeWidgetDoodleModal();
             doodleMemoryModal.classList.add('is-open');
             // Non mettere automaticamente a fuoco i campi: la tastiera si apre solo al tocco.
         };
@@ -3346,6 +3350,10 @@ const STORAGE_KEYS = {
         const closeDoodleMemoryLightboxBtn = document.getElementById('closeDoodleMemoryLightboxBtn');
         function openDoodleMemoryLightbox(image, title) {
             if (!doodleMemoryLightbox || !doodleMemoryLightboxImage) return;
+            // L'immagine ingrandita sostituisce l'archivio: non deve restare sotto.
+            closeDoodleMemoriesArchive();
+            closeDoodleMemory();
+            closeWidgetDoodleModal();
             doodleMemoryLightboxImage.src = image;
             doodleMemoryLightboxImage.alt = title;
             if (doodleMemoryLightboxTitle) doodleMemoryLightboxTitle.textContent = title;
@@ -3390,6 +3398,9 @@ const STORAGE_KEYS = {
         }
         if (openDoodleMemoriesBtn) openDoodleMemoriesBtn.addEventListener('click', async () => {
             if (!doodleMemoriesArchive) return;
+            closeDoodleMemory();
+            closeDoodleMemoryLightbox();
+            closeWidgetDoodleModal();
             doodleMemoriesArchive.classList.add('is-open');
             await loadDoodleMemories();
         });
