@@ -2929,6 +2929,10 @@ const STORAGE_KEYS = {
             if (doodleExpanded) toggleDoodleExpanded(false);
             widgetDoodleModal.classList.remove('is-open');
             widgetDoodleModal.classList.remove('is-editing-memory');
+            widgetDoodleModal.querySelectorAll('.doodle-extra-btn').forEach(button => {
+                button.hidden = false;
+                button.removeAttribute('aria-hidden');
+            });
             if (activeDoodleMemoryEditId) {
                 activeDoodleMemoryEditId = null;
                 if (saveWidgetDoodleBtn) {
@@ -3165,7 +3169,7 @@ const STORAGE_KEYS = {
                     alert('Il disegno NON è stato salvato. ' + detail + code);
                 } finally {
                     saveWidgetDoodleBtn.disabled = false;
-                    saveWidgetDoodleBtn.textContent = (activeDoodleMemoryEditId || saveWidgetDoodleBtn.dataset.memoryEditId) ? 'Aggiorna ricordo' : 'Salva nel widget';
+                    saveWidgetDoodleBtn.textContent = (activeDoodleMemoryEditId || saveWidgetDoodleBtn.dataset.memoryEditId) ? 'Salva modifiche' : 'Salva nel widget';
                 }
             });
         }
