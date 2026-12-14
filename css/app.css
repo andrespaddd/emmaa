@@ -4691,3 +4691,55 @@ body.profile-reduce-motion *,body.profile-reduce-motion *::before,body.profile-r
 /* Le vignette dei ricordi devono apparire SOPRA la lavagnetta espansa. */
 .doodle-memory-modal{z-index:2147483002!important}
 .doodle-memories-archive{z-index:2147483003!important}
+
+
+/* Canvas Doodle: in orizzontale la tavolozza deve occupare lo spazio disponibile,
+   senza lasciare una fascia vuota sotto o accanto al selettore. */
+@media (orientation:landscape) and (max-height:700px){
+  .widget-doodle-modal.is-expanded .doodle-gradient-collapse{
+    order:3!important;
+    display:block!important;
+    flex:0 0 34vh!important;
+    height:34vh!important;
+    min-height:150px!important;
+    max-height:34vh!important;
+    overflow:hidden!important;
+  }
+  .widget-doodle-modal.is-expanded .doodle-gradient-collapse.is-open{
+    flex:0 0 34vh!important;
+    height:34vh!important;
+    max-height:34vh!important;
+  }
+  .widget-doodle-modal.is-expanded .doodle-gradient-collapse-inner,
+  .widget-doodle-modal.is-expanded .doodle-gradient-panel{
+    height:100%!important;
+    min-height:0!important;
+  }
+  .widget-doodle-modal.is-expanded .doodle-sv-area{
+    flex:1 1 auto!important;
+    min-height:105px!important;
+    height:auto!important;
+  }
+  .widget-doodle-modal.is-expanded .doodle-hue-track{
+    flex:0 0 18px!important;
+    height:18px!important;
+  }
+  .widget-doodle-modal.is-expanded .doodle-swatch-collapse:not(.is-collapsed){
+    flex:0 0 27vh!important;
+    height:27vh!important;
+    max-height:27vh!important;
+  }
+  .widget-doodle-modal.is-expanded .doodle-swatch-grid{
+    height:100%!important;
+    max-height:none!important;
+    grid-template-columns:repeat(9,minmax(0,1fr))!important;
+    grid-template-rows:repeat(3,minmax(0,1fr))!important;
+    gap:7px!important;
+    padding:6px!important;
+  }
+  .widget-doodle-modal.is-expanded .doodle-color-tile,
+  .widget-doodle-modal.is-expanded .doodle-pencil-picker-btn{
+    min-height:0!important;
+    border-radius:10px!important;
+  }
+}
