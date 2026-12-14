@@ -3886,7 +3886,3 @@ body.profile-reduce-motion *,body.profile-reduce-motion *::before,body.profile-r
 .profile-loading-indicator.is-visible{opacity:1;visibility:visible;transform:translate(-50%,0)}
 .profile-loading-spinner{width:25px;height:25px;border:3px solid rgba(229,107,154,.22);border-top-color:var(--secondary-color,#E56B9A);border-radius:50%;animation:profile-loading-spin .72s linear infinite}
 @keyframes profile-loading-spin{to{transform:rotate(360deg)}}
-
-/* Azioni lavagna: pulsanti adattabili su schermi piccoli */
-.widget-doodle-actions{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px}
-.widget-doodle-actions button{min-height:40px}
