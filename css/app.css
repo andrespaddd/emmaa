@@ -4050,3 +4050,7 @@ body.profile-reduce-motion *,body.profile-reduce-motion *::before,body.profile-r
  }
  .widget-doodle-modal.is-expanded .doodle-sv-area{min-height:90px!important}
 }
+
+
+/* Versione app in basso nella schermata di scelta del profilo. */
+.welcome-version{margin:18px 0 0!important;text-align:center;font-size:.72rem;line-height:1.2;font-weight:700;letter-spacing:.045em;color:var(--ink-soft);opacity:.78}
