@@ -4889,3 +4889,37 @@ body.profile-reduce-motion *,body.profile-reduce-motion *::before,body.profile-r
     width:96vw!important;height:88dvh!important;max-height:88dvh!important;padding:9px!important;border-radius:16px!important
   }
 }
+
+
+/* Lavagnetta espansa su telefono: separa i comandi RGB e matita dalla barra strumenti. */
+@media (max-width: 700px) {
+  .widget-doodle-modal.is-expanded .doodle-swatch-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    grid-template-rows: repeat(4, minmax(0, 1fr)) !important;
+    grid-auto-rows: minmax(0, 1fr) !important;
+    align-content: stretch !important;
+    gap: 5px !important;
+    padding: 5px !important;
+  }
+  .widget-doodle-modal.is-expanded .doodle-color-tile,
+  .widget-doodle-modal.is-expanded .doodle-pencil-picker-btn,
+  .widget-doodle-modal.is-expanded .doodle-rainbow-tile {
+    min-width: 0 !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    aspect-ratio: auto !important;
+    transform: none !important;
+  }
+}
+@media (max-width: 700px) and (orientation: landscape) {
+  /* La barra strumenti resta sopra la lavagna, senza invadere la colonna colori. */
+  .widget-doodle-modal.is-expanded .doodle-brush-bar {
+    right: calc(clamp(132px, 25vw, 250px) + 14px) !important;
+    max-width: calc(100% - clamp(132px, 25vw, 250px) - 28px) !important;
+    gap: 3px !important;
+  }
+  .widget-doodle-modal.is-expanded .doodle-brush-group-left {
+    gap: 3px !important;
+  }
+}
