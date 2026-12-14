@@ -63,12 +63,15 @@ service cloud.firestore {
     // autenticata. L'esclusività del profilo resta applicata ai documenti
     // profileLocks_v1; non blocchiamo la sincronizzazione se il lock scade
     // durante una richiesta o se le regole non riescono a leggerlo.
+    // I dati condivisi dell'app (incluso canvasSaved_v1) sono accessibili
+    // a qualsiasi utente Firebase autenticato. I controlli sui profili
+    // restano separati e continuano a usare signedIn()/validProfileUid().
     match /loveAppShared/{docId} {
-      allow read, write: if signedIn();
+      allow read, write: if request.auth != null;
     }
 
     match /loveGiftShared/{docId} {
-      allow read, write: if signedIn();
+      allow read, write: if request.auth != null;
     }
 
     match /{document=**} {
