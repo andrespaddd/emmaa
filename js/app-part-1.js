@@ -2994,7 +2994,7 @@ function openWidgetDoodleModal() {
                 } catch (e) {
                     console.error('Love Me login error:', e);
                     const code = e && e.code;
-                    if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') alert('Email o password non riconosciute da Firebase. Controlla di aver scelto il profilo corretto oppure usa “Password dimenticata?” per ricevere un link di recupero.');
+                    if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') { const accountEmail = window.LoveAuth && window.LoveAuth.users && window.LoveAuth.users[role] ? window.LoveAuth.users[role].email : ''; console.warn('Credenziali rifiutate per il profilo:', role, 'email:', accountEmail, 'codice:', code); alert('Firebase ha rifiutato la password per il profilo ' + role + (accountEmail ? ' (' + accountEmail + ')' : '') + '. Non è un errore grafico: verifica di aver scelto il profilo giusto. Se succede anche scegliendo l’altro profilo, la password salvata in Firebase va reimpostata dal proprietario del progetto.'); }
                     else if (code === 'auth/too-many-requests') alert('Troppi tentativi di accesso. Attendi qualche minuto e riprova.');
                     else if (code === 'auth/network-request-failed') alert('Connessione non disponibile. Controlla Internet e riprova.');
                     else alert(e && e.message ? e.message : 'Accesso non riuscito. Controlla email, password e connessione.');
