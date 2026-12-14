@@ -3921,3 +3921,38 @@ body.profile-reduce-motion *,body.profile-reduce-motion *::before,body.profile-r
 .widget-doodle-card,.widget-doodle-board,.doodle-expand-btn{transition:all .32s cubic-bezier(.22,1,.36,1)}
 @media (orientation:landscape){.widget-doodle-modal.is-expanded .widget-doodle-board{min-height:0!important}}
 @media (prefers-reduced-motion:reduce){.widget-doodle-card,.widget-doodle-board,.doodle-expand-btn{transition:none!important}}
+
+
+/* Canvas Doodle expanded: palette compatta e area di disegno sempre visibile. */
+.widget-doodle-modal.is-expanded .widget-doodle-card{
+  display:flex!important;flex-direction:column!important;gap:7px!important;
+}
+.widget-doodle-modal.is-expanded .widget-doodle-board{
+  display:block!important;order:1!important;flex:1 1 0!important;
+  width:100%!important;min-height:130px!important;height:0!important;
+  max-height:none!important;aspect-ratio:auto!important;
+  background:#fff!important;border-radius:14px!important;
+}
+.widget-doodle-modal.is-expanded .doodle-brush-bar{order:2!important;min-height:58px!important;padding:5px 10px!important}
+.widget-doodle-modal.is-expanded .doodle-swatch-collapse{order:3!important;max-height:clamp(76px,16vh,112px)!important;overflow:hidden!important}
+.widget-doodle-modal.is-expanded .doodle-swatch-collapse-inner{height:100%!important;overflow:hidden!important}
+.widget-doodle-modal.is-expanded .doodle-swatch-grid{
+  display:grid!important;grid-template-columns:repeat(9,minmax(0,1fr))!important;
+  grid-auto-rows:clamp(26px,5.2vh,40px)!important;gap:4px!important;
+  height:auto!important;max-height:100%!important;padding:5px!important;
+  overflow:hidden!important;
+}
+.widget-doodle-modal.is-expanded .doodle-color-tile,
+.widget-doodle-modal.is-expanded .doodle-pencil-picker-btn{
+  width:100%!important;height:100%!important;min-height:0!important;
+  aspect-ratio:auto!important;border-radius:7px!important;
+}
+.widget-doodle-modal.is-expanded .doodle-gradient-collapse{order:3!important;max-height:clamp(110px,22vh,190px)!important;overflow:auto!important}
+.widget-doodle-modal.is-expanded .doodle-eraser-size-popover{order:4!important}
+.widget-doodle-modal.is-expanded .widget-doodle-actions{order:5!important;min-height:42px!important}
+@media (orientation:portrait){
+  .widget-doodle-modal.is-expanded .widget-doodle-card{
+    left:auto!important;top:auto!important;width:100vw!important;height:100dvh!important;
+    transform:none!important;position:relative!important;
+  }
+}
