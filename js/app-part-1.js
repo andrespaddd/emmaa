@@ -2979,11 +2979,21 @@ function openWidgetDoodleModal() {
                 try {
                     const password = await askForProfilePassword(role);
                     if (!password) return;
-                    const loveAuth = await ensureLoveAuth();
-                    await loveAuth.signIn(role, password);
-                    enterAppAsUser(role, true);
+                    const submitBtn = passwordForm.querySelector('button[type="submit"]');
+                    const originalLabel = submitBtn ? submitBtn.textContent : 'Entra';
+                    if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Accesso in corso...'; }
+                    passwordInput.disabled = true;
+                    try {
+                        const loveAuth = await ensureLoveAuth();
+                        await Promise.race([loveAuth.signIn(role, password), new Promise((_, reject) => setTimeout(() => reject(new Error('Il server non risponde. Controlla la connessione e riprova.')), 25000))]);
+                        enterAppAsUser(role, true);
+                    } finally {
+                        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = originalLabel; }
+                        passwordInput.disabled = false;
+                    }
                 } catch (e) {
-                    alert(e && e.message ? e.message : "Accesso non riuscito. Controlla email, password e connessione.");
+                    console.error('Love Me login error:', e);
+                    alert(e && e.message ? e.message : 'Accesso non riuscito. Controlla email, password e connessione.');
                 } finally {
                     btn.disabled = false;
                     syncWelcomeGateLocks();
