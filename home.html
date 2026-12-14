@@ -48,18 +48,8 @@
                 </button>
             </div>
         </div>
-        <div id="savedDoodlesModal" class="saved-doodles-modal" role="dialog" aria-modal="true" aria-labelledby="savedDoodlesTitle" aria-hidden="true">
-            <div class="saved-doodles-card">
-                <div class="vignette-header">
-                    <h2 id="savedDoodlesTitle" class="vignette-title">Disegni salvati</h2>
-                    <button type="button" id="closeSavedDoodlesBtn" class="vignette-close-btn" aria-label="Chiudi archivio">✕</button>
-                </div>
-                <div id="savedDoodleGallery" class="saved-doodle-gallery" aria-live="polite">
-                    <p class="saved-doodles-empty">Caricamento disegni salvati…</p>
-                </div>
-            </div>
-        </div>
     </div>
+
 
     <!-- Sfondo morbido per rifrazione vetro -->
     <div class="ambient-bg" aria-hidden="true">
@@ -444,10 +434,7 @@
         <div class="widget-doodle-card" style="max-height:90dvh;overflow-y:auto;">
             <div class="vignette-header">
                 <h2 id="widgetDoodleTitle" class="vignette-title">Canvas Doodle</h2>
-                <div class="doodle-header-actions">
-                    <button type="button" id="openSavedDoodlesBtn" class="doodle-saved-open-btn" aria-label="Apri disegni salvati" title="Disegni salvati">▧</button>
-                    <button type="button" id="closeWidgetDoodleBtn" class="vignette-close-btn" aria-label="Chiudi lavagnetta">✕</button>
-                </div>
+                <button type="button" id="closeWidgetDoodleBtn" class="vignette-close-btn" aria-label="Chiudi lavagnetta">✕</button>
             </div>
 
             <canvas id="widgetDoodleBoard" class="widget-doodle-board" width="320" height="260" style="aspect-ratio:auto;height:215px;"></canvas>
@@ -539,7 +526,8 @@
 
             <div class="widget-doodle-actions">
                 <button type="button" id="clearWidgetDoodleBtn" class="bw-choice-btn" style="padding:0 14px;">Cancella</button>
-                <button type="button" id="saveWidgetDoodleBtn" class="popover-save-btn">Salva del tutto</button>
+                <button type="button" id="downloadWidgetDoodleBtn" class="bw-choice-btn" style="padding:0 14px;">Scarica disegno</button>
+                <button type="button" id="saveWidgetDoodleBtn" class="popover-save-btn">Salva nel widget</button>
             </div>
         </div>
     </div>
@@ -709,6 +697,6 @@
     <script>
       window.addEventListener("emma:session-invalid",()=>document.documentElement.classList.remove("emma-session-restored"));
     </script>
-    <script src="./js/app-part-1.js?v=46"></script>
+    <script src="./js/app-part-1.js?v=47"></script>
 </body>
 </html>
