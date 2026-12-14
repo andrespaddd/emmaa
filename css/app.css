@@ -4231,3 +4231,53 @@ body.profile-reduce-motion *,body.profile-reduce-motion *::before,body.profile-r
 }
 .widget-doodle-modal.is-expanded .doodle-eraser-size-badge,
 .widget-doodle-modal.is-expanded .doodle-eraser-size-popover{display:none!important}
+
+
+/* Slider gomma: resa sempre visibile e realmente trascinabile quando la vignetta si allunga. */
+.widget-doodle-modal.is-expanded .doodle-brush-slot[data-brush-slot="eraser"].is-size-open{
+  width:clamp(150px,30vw,210px)!important;
+  min-width:150px!important;
+  padding:4px 9px 4px 4px!important;
+  gap:8px!important;
+}
+.widget-doodle-modal.is-expanded .doodle-brush-slot[data-brush-slot="eraser"].is-size-open input#doodleEraserSizeRange,
+.widget-doodle-modal.is-expanded input#doodleEraserSizeRange{
+  -webkit-appearance:none!important;
+  appearance:none!important;
+  display:block!important;
+  box-sizing:border-box!important;
+  flex:1 1 100px!important;
+  width:100px!important;
+  min-width:88px!important;
+  max-width:100%!important;
+  height:30px!important;
+  margin:0!important;
+  padding:0!important;
+  opacity:1!important;
+  visibility:visible!important;
+  pointer-events:auto!important;
+  position:relative!important;
+  z-index:5!important;
+  background:transparent!important;
+  accent-color:#2878dc!important;
+  touch-action:pan-x!important;
+  cursor:pointer!important;
+}
+.widget-doodle-modal.is-expanded input#doodleEraserSizeRange::-webkit-slider-runnable-track{
+  height:6px!important;border-radius:99px!important;
+  background:linear-gradient(90deg,#9bbff2,#2878dc)!important;
+  border:0!important;
+}
+.widget-doodle-modal.is-expanded input#doodleEraserSizeRange::-webkit-slider-thumb{
+  -webkit-appearance:none!important;
+  width:19px!important;height:19px!important;margin-top:-6.5px!important;
+  border-radius:50%!important;background:#2878dc!important;
+  border:3px solid #fff!important;box-shadow:0 1px 5px #0003!important;
+}
+.widget-doodle-modal.is-expanded input#doodleEraserSizeRange::-moz-range-track{
+  height:6px!important;border-radius:99px!important;background:#9bbff2!important;border:0!important;
+}
+.widget-doodle-modal.is-expanded input#doodleEraserSizeRange::-moz-range-thumb{
+  width:14px!important;height:14px!important;border-radius:50%!important;
+  background:#2878dc!important;border:3px solid #fff!important;
+}
