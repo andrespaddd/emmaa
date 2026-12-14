@@ -257,8 +257,21 @@ const STORAGE_KEYS = {
 
             // Sincronizzazione aggiornata: ascolta documenti separati per ogni dato condiviso.
             const stateDocsRef = firestoreDb.collection('loveAppShared');
+            let migratedLocalStateToDocs = false;
             const unsubscribeStateDocs = stateDocsRef.onSnapshot((snapshot) => {
                 let hasRemoteChanges = false;
+                if (!migratedLocalStateToDocs) {
+                    migratedLocalStateToDocs = true;
+                    const existingIds = new Set(snapshot.docs.map((docSnap) => docSnap.id));
+                    for (let i = 0; i < localStorage.length; i++) {
+                        const key = localStorage.key(i);
+                        if (!isSharedCloudKey(key)) continue;
+                        const docId = 'state_' + encodeURIComponent(key);
+                        if (!existingIds.has(docId)) {
+                            queueCloudKeySync(key, localStorage.getItem(key));
+                        }
+                    }
+                }
                 isApplyingRemoteCloudUpdate = true;
                 try {
                     snapshot.docs.forEach((docSnap) => {
