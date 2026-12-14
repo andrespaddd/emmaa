@@ -3156,7 +3156,13 @@ const STORAGE_KEYS = {
             doodleMemoryModal.classList.add('is-open');
             if (doodleMemoryName) doodleMemoryName.focus();
         };
-        document.querySelectorAll('.doodle-extra-btn').forEach(btn => btn.addEventListener('click', openDoodleMemory));
+        // Delegazione: entrambi i pulsanti "+" (barra normale e modalità espansa)
+        // aprono sempre la vignetta per conservare il disegno corrente.
+        document.addEventListener('click', (event) => {
+            const trigger = event.target.closest('.doodle-extra-btn');
+            if (!trigger) return;
+            openDoodleMemory(event);
+        });
         const closeDoodleMemory = () => { if (doodleMemoryModal) doodleMemoryModal.classList.remove('is-open'); };
         if (closeDoodleMemoryBtn) closeDoodleMemoryBtn.addEventListener('click', closeDoodleMemory);
         if (doodleMemoryModal) doodleMemoryModal.addEventListener('click', event => { if (event.target === doodleMemoryModal) closeDoodleMemory(); });
