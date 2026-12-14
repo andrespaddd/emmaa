@@ -131,8 +131,26 @@
     try {
       await acquire(role, credential.user.uid);
     } catch (e) {
-      await auth.signOut();
-      throw e;
+      const errorText = String((e && e.message) || '').toLowerCase();
+      const firestoreQuotaExceeded = !!e && (
+        e.code === 'resource-exhausted' ||
+        e.code === 'quota-exceeded' ||
+        e.code === 'firestore/resource-exhausted' ||
+        errorText.includes('quota exceeded') ||
+        errorText.includes('quota-exceeded') ||
+        errorText.includes('resource exhausted')
+      );
+      if (!firestoreQuotaExceeded) {
+        await auth.signOut();
+        throw e;
+      }
+      // Firebase Authentication ha già verificato la password.
+      // Se Firestore ha esaurito la quota, consenti l'accesso locale
+      // senza il lock remoto; non avviare heartbeat che causerebbe logout.
+      activeRole = role;
+      localStorage.setItem(ROLE_KEY, role);
+      localStorage.removeItem(dbKey);
+      console.warn('Accesso consentito senza lock remoto: quota Firestore esaurita.', e);
     }
     return role;
   }
