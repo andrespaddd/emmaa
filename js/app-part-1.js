@@ -125,26 +125,28 @@ const STORAGE_KEYS = {
         let cloudRetryAttempt = 0;
 
         async function flushPendingCloudEntries() {
-            const ref = getCloudSharedDocRef();
-            if (!ref || !hasLoggedUser || !firebase.auth().currentUser ||
+            if (!firestoreDb || !hasLoggedUser || !firebase.auth().currentUser ||
                 !window.LoveAuth || !window.LoveAuth.role) return;
             const batch = pendingCloudEntries;
             pendingCloudEntries = {};
-            const keys = Object.keys(batch);
-            if (keys.length === 0) return;
+            const entries = Object.entries(batch);
+            if (entries.length === 0) return;
             try {
-                await ref.set({
-                    entries: batch,
-                    updatedAt: Date.now()
-                }, { merge: true });
+                // Un documento per ogni chiave: note, Daily Speak e lavagna
+                // non possono più far crescere un unico documento oltre il limite Firestore.
+                await Promise.all(entries.map(([key, entry]) => {
+                    const docId = 'state_' + encodeURIComponent(key);
+                    return firestoreDb.collection('loveAppShared').doc(docId).set({
+                        key,
+                        value: entry.v,
+                        updatedAt: entry.t
+                    });
+                }));
                 cloudRetryAttempt = 0;
             } catch (err) {
-                // Re-queue failed entries without overwriting newer local edits.
-                Object.entries(batch).forEach(([key, entry]) => {
+                entries.forEach(([key, entry]) => {
                     const newerEntry = pendingCloudEntries[key];
-                    if (!newerEntry || newerEntry.t < entry.t) {
-                        pendingCloudEntries[key] = entry;
-                    }
+                    if (!newerEntry || newerEntry.t < entry.t) pendingCloudEntries[key] = entry;
                 });
                 cloudRetryAttempt = Math.min(cloudRetryAttempt + 1, 5);
                 console.warn("Errore salvataggio Firestore; nuovo tentativo pianificato:", err);
@@ -252,6 +254,39 @@ const STORAGE_KEYS = {
                 }, (err) => console.warn("Listener coupleState_v1:", err));
                 firebaseRealtimeSyncUnsubs.push(unsubscribe);
             }
+
+            // Sincronizzazione aggiornata: ascolta documenti separati per ogni dato condiviso.
+            const stateDocsRef = firestoreDb.collection('loveAppShared');
+            const unsubscribeStateDocs = stateDocsRef.onSnapshot((snapshot) => {
+                let hasRemoteChanges = false;
+                isApplyingRemoteCloudUpdate = true;
+                try {
+                    snapshot.docs.forEach((docSnap) => {
+                        if (!docSnap.id.startsWith('state_')) return;
+                        const item = docSnap.data() || {};
+                        const key = item.key;
+                        if (!isSharedCloudKey(key)) return;
+                        const remoteTs = Number(item.updatedAt) || 0;
+                        const localTs = Number(cloudKeyTimestamps[key]) || 0;
+                        if (remoteTs < localTs) return;
+                        cloudKeyTimestamps[key] = remoteTs;
+                        const currentValue = localStorage.getItem(key);
+                        if (item.value === null || item.value === undefined) {
+                            if (currentValue !== null) {
+                                _origRemoveItem(key);
+                                hasRemoteChanges = true;
+                            }
+                        } else if (currentValue !== String(item.value)) {
+                            _origSetItem(key, String(item.value));
+                            hasRemoteChanges = true;
+                        }
+                    });
+                } finally {
+                    isApplyingRemoteCloudUpdate = false;
+                }
+                if (hasRemoteChanges) refreshAllSharedUiFromLocal();
+            }, (err) => console.warn('Listener dati condivisi separati:', err));
+            firebaseRealtimeSyncUnsubs.push(unsubscribeStateDocs);
 
             // Lavagna condivisa: riceve in tempo reale gli aggiornamenti dell'altro profilo.
             const liveDoodleRef = firestoreDb.collection('loveAppShared').doc('canvasLive_v1');
