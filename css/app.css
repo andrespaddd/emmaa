@@ -4770,3 +4770,27 @@ body.profile-reduce-motion *,body.profile-reduce-motion *::before,body.profile-r
 .doodle-memory-lightbox-header h2{margin:0;color:#523747;font-size:18px}
 .doodle-memory-lightbox-card>img{display:block;width:100%;height:min(78dvh,800px);object-fit:contain;background:#171717;border-radius:12px}
 @media(max-width:520px){.doodle-memory-photo-wrap{flex-basis:40%;width:40%}.doodle-memory-date{font-size:10px}.doodle-memory-actions{gap:5px}.doodle-memory-actions button{font-size:10px;padding:6px 8px}.doodle-memory-lightbox{padding:8px}.doodle-memory-lightbox-card{padding:9px}}
+
+
+/* Ricordi: layout e controlli compatti in stile app */
+.doodle-memory-photo-wrap{flex:0 0 48%;width:48%;max-width:340px}
+.doodle-memory-photo-wrap .doodle-memory-entry-image{width:100%;height:clamp(160px,26vw,250px);max-width:none;object-fit:contain}
+.doodle-memory-entry-content{min-width:0;gap:0}
+.doodle-memory-entry-content p{font-size:clamp(11px,1.15vw,13px);line-height:1.38}
+.doodle-memory-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:10px}
+.doodle-memory-entry.is-photo-left .doodle-memory-actions{justify-content:flex-end}
+.doodle-memory-entry.is-photo-right .doodle-memory-actions{justify-content:flex-start}
+.doodle-memory-icon-btn{width:38px;height:38px;min-width:38px;padding:0!important;margin:0!important;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(220,166,190,.65)!important;border-radius:13px!important;background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(255,239,246,.9))!important;color:#89536c!important;box-shadow:0 4px 12px rgba(120,65,90,.10);cursor:pointer;transition:transform .18s ease,box-shadow .18s ease}
+.doodle-memory-icon-btn:hover{transform:translateY(-2px);box-shadow:0 7px 16px rgba(120,65,90,.16)}
+.doodle-memory-icon-btn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.doodle-memory-icon-btn.doodle-memory-edit-drawing-btn{background:linear-gradient(145deg,#fff,#f8efff)!important;color:#79569c!important}
+.doodle-memory-icon-btn.doodle-memory-delete-btn{background:linear-gradient(145deg,#fff,#fff0f4)!important;color:#b24c70!important}
+.doodle-memory-icon-btn:disabled{opacity:.5;cursor:wait}
+@media(max-width:520px){
+ .doodle-memory-photo-wrap{flex-basis:46%;width:46%}
+ .doodle-memory-photo-wrap .doodle-memory-entry-image{height:clamp(145px,40vw,190px)}
+ .doodle-memory-entry-content p{font-size:11px;line-height:1.32}
+ .doodle-memory-actions{gap:5px;padding-top:8px}
+ .doodle-memory-icon-btn{width:33px;height:33px;min-width:33px;border-radius:11px!important}
+ .doodle-memory-icon-btn svg{width:17px;height:17px}
+}
