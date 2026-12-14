@@ -2509,11 +2509,9 @@ const STORAGE_KEYS = {
 
         // Lavagnetta Doodle professionale: tipi di pennello + colori standard + matita sfumature SV/Hue
         const DOODLE_STANDARD_COLORS = [
-            '#EF4444', '#F97316', '#FB923C', '#FBBF24', '#FACC15', '#A3E635', '#4ADE80',
-            '#10B981', '#6EE7B7', '#2DD4BF', '#38BDF8', '#3B82F6', '#818CF8', '#A855F7', '#EC4899',
-            '#F472B6', '#D946EF', '#92400E', '#B45309', '#D6B48A', '#857A36', '#475569', '#94A3B8',
-            '#4B5563', '#1F2937', '#FFFFFF', '#E5E7EB', '#CBD5E1', '#9CA3AF', '#64748B', '#334155',
-            '#111827', '#FFE4E6', '#FDE68A'
+            '#EF4444', '#F97316', '#FACC15', '#84CC16', '#22C55E', '#14B8A6',
+            '#06B6D4', '#3B82F6', '#6366F1', '#A855F7', '#EC4899', '#F9A8D4',
+            '#92400E', '#D6A06B', '#000000', '#6B7280', '#D1D5DB', '#FFFFFF'
         ];
 
         let doodleBrushType = 'pen'; // 'pen' | 'marker' | 'highlighter' | 'eraser'
