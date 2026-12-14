@@ -916,8 +916,8 @@ async function requestEmmaAiQuestion(section,history,mode=''){
   const err=new Error((d.error||'Generazione Cloudflare AI non disponibile.')+suffix);err.status=r.status;err.retryAfter=r.headers.get('Retry-After');throw err;
  }
  const question=d.question.trim();
- const forbiddenQuestion=/(carte|carta|schede|mazz[oi]|giocator[ei]|poker|tavolo da gioco|marito|moglie|coniugi|spos[oi]|fidanzat[oaie]|vostro|vostra|\\bvoi\\b)/i;
- if(!/\\b(andrea|emma)\\b/i.test(question)||forbiddenQuestion.test(question)||!question.includes('?'))throw new Error('La domanda generata non rispetta le regole di Emmaa. Riprova.');
+ const forbiddenQuestion=/(carte|carta|schede|mazz[oi]|giocator[ei]|poker|tavolo da gioco|marito|moglie|coniugi|spos[oi]|fidanzat[oaie]|vostro|vostra|(^|[^a-z])voi([^a-z]|$))/i;
+  if(!/(^|[^a-z])(andrea|emma)([^a-z]|$)/i.test(question)||forbiddenQuestion.test(question)||!question.includes('?'))throw new Error('La domanda generata non rispetta le regole di Emmaa. Riprova.');
  return question;
 }
 async function pickAiCardQuestion(section,used,mode=''){
