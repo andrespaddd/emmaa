@@ -949,8 +949,8 @@ async function requestEmmaAiQuestion(section,history,mode=''){
  const isMlt=/chi tra noi due|chi tra i due|chi dei due/.test(m);
  const isYesNo=/sì o no|si o no/.test(m);
  const isFlag=/red flag|green flag|situazione red flag/.test(m);
- const validMlt=/^chi (tra i due|dei due)\\b/i.test(question);
- const validYesNo=/^(ti |hai |sei |sai |conosci |preferisci |vorresti |pensi |credi |saresti |avresti |è |e' |e\\s)/i.test(question);
+ const validMlt=/^chi (tra i due|dei due)\b/i.test(question);
+ const validYesNo=/^(ti |hai |sei |sai |conosci |preferisci |vorresti |pensi |credi |saresti |avresti |è |e' |e\s)/i.test(question);
  const validFlag=/^(se |quando )/i.test(question)&&/red flag/i.test(question)&&/green flag/i.test(question)&&/neutrale/i.test(question);
  if(forbiddenQuestion.test(question)||!question.includes('?')||hasNames||(isMlt&&!validMlt)||(isYesNo&&!validYesNo)||(isFlag&&!validFlag)){const fallback=getAiQuestionFallback(mode,history);if(fallback)return fallback;throw new Error('La domanda generata non rispetta il tipo di risposta previsto. Riprova.');}
  return question;
