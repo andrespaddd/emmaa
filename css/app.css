@@ -4281,3 +4281,56 @@ body.profile-reduce-motion *,body.profile-reduce-motion *::before,body.profile-r
   width:14px!important;height:14px!important;border-radius:50%!important;
   background:#2878dc!important;border:3px solid #fff!important;
 }
+
+
+/* Fuori dalla modalità ingrandita la gomma torna al pulsante compatto originale. */
+.doodle-eraser-inline-range{display:none!important}
+.doodle-eraser-size-badge{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  min-width:19px!important;height:19px!important;padding:0 4px!important;
+  margin-left:-7px!important;margin-top:-22px!important;
+  border-radius:999px!important;background:#2878dc!important;color:#fff!important;
+  font-size:10px!important;font-weight:800!important;line-height:1!important;
+  box-shadow:0 2px 5px #0002!important;pointer-events:none!important;
+}
+.widget-doodle-modal.is-expanded .doodle-eraser-size-badge{display:none!important}
+
+/* Slider gomma SOLO nella toolbar del canvas ingrandito, entro lo spazio utile. */
+.widget-doodle-modal.is-expanded .doodle-brush-slot[data-brush-slot="eraser"]{
+  width:36px!important;min-width:36px!important;height:36px!important;
+  display:flex!important;align-items:center!important;gap:5px!important;
+  overflow:hidden!important;transition:width .2s ease!important;
+}
+.widget-doodle-modal.is-expanded .doodle-brush-slot[data-brush-slot="eraser"].is-size-open{
+  width:clamp(112px,19vw,158px)!important;
+  min-width:112px!important;padding:2px 7px 2px 2px!important;
+}
+.widget-doodle-modal.is-expanded .doodle-brush-slot[data-brush-slot="eraser"] [data-brush="eraser"]{
+  flex:0 0 32px!important;width:32px!important;height:32px!important;
+}
+.widget-doodle-modal.is-expanded input#doodleEraserSizeRange{
+  display:block!important;visibility:visible!important;opacity:0!important;
+  pointer-events:none!important;flex:1 1 80px!important;width:0!important;
+  min-width:0!important;max-width:100%!important;height:28px!important;
+  margin:0!important;padding:0!important;position:relative!important;z-index:6!important;
+  -webkit-appearance:none!important;appearance:none!important;background:transparent!important;
+  accent-color:#2878dc!important;touch-action:pan-x!important;
+}
+.widget-doodle-modal.is-expanded .doodle-brush-slot[data-brush-slot="eraser"].is-size-open input#doodleEraserSizeRange{
+  width:auto!important;min-width:65px!important;opacity:1!important;pointer-events:auto!important;
+}
+.widget-doodle-modal.is-expanded input#doodleEraserSizeRange::-webkit-slider-runnable-track{
+  height:6px!important;border-radius:99px!important;background:#a9c8f2!important;border:0!important;
+}
+.widget-doodle-modal.is-expanded input#doodleEraserSizeRange::-webkit-slider-thumb{
+  -webkit-appearance:none!important;width:18px!important;height:18px!important;
+  margin-top:-6px!important;border-radius:50%!important;background:#2878dc!important;
+  border:3px solid #fff!important;box-shadow:0 1px 5px #0004!important;
+}
+.widget-doodle-modal.is-expanded input#doodleEraserSizeRange::-moz-range-track{
+  height:6px!important;border-radius:99px!important;background:#a9c8f2!important;border:0!important;
+}
+.widget-doodle-modal.is-expanded input#doodleEraserSizeRange::-moz-range-thumb{
+  width:13px!important;height:13px!important;border-radius:50%!important;
+  background:#2878dc!important;border:3px solid #fff!important;
+}
