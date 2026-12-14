@@ -3258,23 +3258,13 @@ const STORAGE_KEYS = {
                     saveWidgetDoodleBtn.textContent = 'Aggiorna ricordo';
                     widgetDoodleModal.classList.add('is-editing-memory');
                     closeDoodleMemoriesArchive();
-                    // Carica direttamente il ricordo sul canvas, senza passare dalla vignetta "+".
-                    const imageToLoad = new Image();
-                    imageToLoad.onload = () => {
-                        const ctx = widgetDoodleBoard.getContext('2d');
-                        if (!ctx) return;
-                        ctx.clearRect(0, 0, widgetDoodleBoard.width, widgetDoodleBoard.height);
-                        ctx.drawImage(imageToLoad, 0, 0, widgetDoodleBoard.width, widgetDoodleBoard.height);
-                        openWidgetDoodleModal();
-                        widgetDoodleModal.classList.add('is-editing-memory');
-                    };
-                    imageToLoad.onerror = () => {
-                        activeDoodleMemoryEditId = null;
-                        delete saveWidgetDoodleBtn.dataset.memoryEditId;
-                        saveWidgetDoodleBtn.textContent = 'Salva nel widget';
-                        alert('Non è stato possibile aprire questo disegno nella lavagnetta.');
-                    };
-                    imageToLoad.src = item.image;
+                    // Imposta il ricordo come canvas corrente e riapre direttamente la lavagnetta.
+                    // La lavagnetta ricarica il contenuto da localStorage senza passare dalla vignetta "+".
+                    isApplyingRemoteCloudUpdate = true;
+                    try { _origSetItem(STORAGE_KEYS.widgetCanvasData, item.image); }
+                    finally { isApplyingRemoteCloudUpdate = false; }
+                    openWidgetDoodleModal();
+                    widgetDoodleModal.classList.add('is-editing-memory');
                 });
                 const removeBtn = makeIconButton('doodle-memory-delete-btn', 'Rimuovi dai ricordi', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3" /></svg>');
                 removeBtn.addEventListener('click', async () => {
