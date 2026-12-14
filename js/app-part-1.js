@@ -2897,45 +2897,6 @@ function openWidgetDoodleModal() {
             }
         }
 
-        const passwordDialog = document.getElementById('passwordDialog');
-        const passwordForm = document.getElementById('passwordForm');
-        const passwordInput = document.getElementById('passwordInput');
-        const passwordDialogTitle = document.getElementById('passwordDialogTitle');
-        const passwordCancelBtn = document.getElementById('passwordCancelBtn');
-        let resolvePasswordDialog = null;
-
-        function askForProfilePassword(role) {
-            return new Promise((resolve) => {
-                resolvePasswordDialog = resolve;
-                passwordDialogTitle.textContent = 'Accedi come ' + role;
-                passwordInput.value = '';
-                passwordDialog.showModal();
-                setTimeout(() => passwordInput.focus(), 0);
-            });
-        }
-
-        function closePasswordDialog(value) {
-            if (passwordDialog.open) passwordDialog.close();
-            passwordInput.value = '';
-            const resolve = resolvePasswordDialog;
-            resolvePasswordDialog = null;
-            if (resolve) resolve(value);
-        }
-
-        passwordForm.addEventListener('submit', (event) => {
-            event.preventDefault();
-            const value = passwordInput.value;
-            if (!value) return;
-            closePasswordDialog(value);
-        });
-        passwordCancelBtn.addEventListener('click', () => closePasswordDialog(null));
-        passwordDialog.addEventListener('cancel', () => {
-            passwordInput.value = '';
-            const resolve = resolvePasswordDialog;
-            resolvePasswordDialog = null;
-            if (resolve) resolve(null);
-        });
-
         // Ripristina l'autenticazione se il browser non ha caricato auth.js o gli SDK Firebase.
         let loveAuthLoadPromise = null;
         function loadLoginScript(src) {
@@ -2977,27 +2938,17 @@ function openWidgetDoodleModal() {
                 const role = btn.dataset.user;
                 btn.disabled = true;
                 try {
-                    const password = await askForProfilePassword(role);
-                    if (!password) return;
-                    const submitBtn = passwordForm.querySelector('button[type="submit"]');
-                    const originalLabel = submitBtn ? submitBtn.textContent : 'Entra';
-                    if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Accesso in corso...'; }
-                    passwordInput.disabled = true;
-                    try {
-                        const loveAuth = await ensureLoveAuth();
-                        await Promise.race([loveAuth.signIn(role, password), new Promise((_, reject) => setTimeout(() => reject(new Error('Il server non risponde. Controlla la connessione e riprova.')), 25000))]);
-                        enterAppAsUser(role, true);
-                    } finally {
-                        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = originalLabel; }
-                        passwordInput.disabled = false;
+                    const loveAuth = await ensureLoveAuth();
+                    await loveAuth.signIn(role);
+                    enterAppAsUser(role, true);
+                } catch (error) {
+                    console.error('Love Me profile entry error:', error);
+                    const message = error && error.message ? error.message : 'Impossibile entrare. Controlla la connessione e riprova.';
+                    if (error && (error.code === 'auth/operation-not-allowed' || error.code === 'auth/admin-restricted-operation')) {
+                        alert('Per attivare l’accesso senza password occorre abilitare il provider “Anonimo” in Firebase Authentication.');
+                    } else {
+                        alert(message);
                     }
-                } catch (e) {
-                    console.error('Love Me login error:', e);
-                    const code = e && e.code;
-                    if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') { const accountEmail = window.LoveAuth && window.LoveAuth.users && window.LoveAuth.users[role] ? window.LoveAuth.users[role].email : ''; console.warn('Credenziali rifiutate per il profilo:', role, 'email:', accountEmail, 'codice:', code); alert('Firebase ha rifiutato la password per il profilo ' + role + (accountEmail ? ' (' + accountEmail + ')' : '') + '. Non è un errore grafico: verifica di aver scelto il profilo giusto. Se succede anche scegliendo l’altro profilo, la password salvata in Firebase va reimpostata dal proprietario del progetto.'); }
-                    else if (code === 'auth/too-many-requests') alert('Troppi tentativi di accesso. Attendi qualche minuto e riprova.');
-                    else if (code === 'auth/network-request-failed') alert('Connessione non disponibile. Controlla Internet e riprova.');
-                    else alert(e && e.message ? e.message : 'Accesso non riuscito. Controlla email, password e connessione.');
                 } finally {
                     btn.disabled = false;
                     syncWelcomeGateLocks();
