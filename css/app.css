@@ -4750,3 +4750,23 @@ body.profile-reduce-motion *,body.profile-reduce-motion *::before,body.profile-r
 .doodle-memory-delete-btn{display:inline-flex;align-items:center;justify-content:center;margin-top:12px;padding:8px 12px;border:1px solid #e8b9c9;border-radius:999px;background:#fff3f7;color:#9b365d;font:inherit;font-size:12px;font-weight:700;cursor:pointer;transition:background .18s ease,opacity .18s ease}
 .doodle-memory-delete-btn:hover{background:#ffe3ed}
 .doodle-memory-delete-btn:disabled{opacity:.55;cursor:wait}
+
+/* Archivio ricordi: data, comandi di modifica e visualizzazione ingrandita. */
+.doodle-memory-entry{position:relative;align-items:stretch}
+.doodle-memory-photo-wrap{flex:0 0 42%;width:42%;max-width:280px;display:flex;align-items:center}
+.doodle-memory-photo-wrap .doodle-memory-entry-image{width:100%;max-width:none;cursor:zoom-in;transition:transform .18s ease,box-shadow .18s ease}
+.doodle-memory-photo-wrap .doodle-memory-entry-image:hover{transform:scale(1.025);box-shadow:0 8px 24px rgba(40,20,30,.2)}
+.doodle-memory-entry-content{display:flex;flex-direction:column;align-items:stretch}
+.doodle-memory-date{align-self:flex-end;margin:0 0 10px;color:#987b89;font-size:11px;font-weight:700;text-align:right}
+.doodle-memory-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.doodle-memory-actions button{border:1px solid #e8cbd8;border-radius:999px;padding:7px 10px;background:#fff7fa;color:#74465b;font:inherit;font-size:11px;font-weight:700;cursor:pointer}
+.doodle-memory-actions button:hover{background:#ffeaf2}
+.doodle-memory-actions button:disabled{opacity:.55;cursor:wait}
+.doodle-memory-edit-drawing-btn{background:#f4efff!important;border-color:#d9c9f4!important;color:#684a91!important}
+.doodle-memory-lightbox{position:fixed;inset:0;z-index:10080;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(18,12,17,.88);backdrop-filter:blur(8px)}
+.doodle-memory-lightbox.is-open{display:flex}
+.doodle-memory-lightbox-card{width:min(96vw,1100px);max-height:94dvh;display:flex;flex-direction:column;gap:12px;padding:14px;border:1px solid rgba(255,255,255,.2);border-radius:20px;background:#fffafd;box-shadow:0 20px 70px rgba(0,0,0,.35)}
+.doodle-memory-lightbox-header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.doodle-memory-lightbox-header h2{margin:0;color:#523747;font-size:18px}
+.doodle-memory-lightbox-card>img{display:block;width:100%;height:min(78dvh,800px);object-fit:contain;background:#171717;border-radius:12px}
+@media(max-width:520px){.doodle-memory-photo-wrap{flex-basis:40%;width:40%}.doodle-memory-date{font-size:10px}.doodle-memory-actions{gap:5px}.doodle-memory-actions button{font-size:10px;padding:6px 8px}.doodle-memory-lightbox{padding:8px}.doodle-memory-lightbox-card{padding:9px}}
