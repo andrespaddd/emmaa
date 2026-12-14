@@ -4590,3 +4590,15 @@ body.profile-reduce-motion *,body.profile-reduce-motion *::before,body.profile-r
     max-width: 100%!important;
   }
 }
+
+/* Posizione dei comandi annulla e funzione futura nella lavagnetta. */
+.doodle-header-actions{gap:7px}
+.doodle-history-btn:disabled{opacity:.35;cursor:default;box-shadow:none}
+.doodle-history-btn:not(:disabled){color:#1A73E8}
+.doodle-extra-btn{color:#8B7B83;opacity:.72}
+.doodle-expanded-history{display:none;align-items:center;gap:7px;margin-left:6px}
+.widget-doodle-modal.is-expanded .doodle-header-actions #doodleUndoBtn,.widget-doodle-modal.is-expanded .doodle-header-actions .doodle-extra-btn{display:none}
+.widget-doodle-modal.is-expanded .doodle-expanded-history{display:flex}
+.widget-doodle-modal.is-expanded .doodle-brush-group-right{display:flex;align-items:center;gap:7px}
+.widget-doodle-modal.is-expanded .doodle-expanded-history .doodle-brush-btn{width:42px;height:42px;min-width:42px}
+@media(max-width:420px){.doodle-header-actions{gap:5px}.widget-doodle-modal.is-expanded .doodle-expanded-history{gap:5px;margin-left:2px}.widget-doodle-modal.is-expanded .doodle-expanded-history .doodle-brush-btn{width:38px;height:38px;min-width:38px}}
