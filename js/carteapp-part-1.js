@@ -379,7 +379,7 @@ const STORAGE_KEYS = {
             const usedSet = new Set(usedTexts);
             const modes = ['domande', 'chitranoi', 'siono', 'flags'];
             const chosenMode = modes[(indexNumber - 1) % modes.length];
-            const modePrompt = {domande:'domanda aperta per una coppia su argomenti davvero vari: interessi, passioni, viaggi, musica, cinema, cibo, sport, scuola, tecnologia, vita quotidiana e relazione; alterna gli argomenti e non parlare del gioco delle carte',chitranoi:'domanda che inizi con Chi tra noi due e confronti Andrea ed Emma su comportamenti, gusti, capacità, hobby o situazioni quotidiane di argomenti diversi, non soltanto romantici',siono:'domanda chiara e concreta a cui si possa rispondere soltanto sì o no, su argomenti vari della vita quotidiana, interessi e relazione',flags:'situazione concreta e comprensibile di comportamento nella coppia, amicizia o vita quotidiana da valutare come Red Flag, Green Flag o Neutrale'}[chosenMode];
+            const modePrompt = {domande:'domanda rivolta direttamente ad Andrea o Emma, chiamandoli per nome e dando del tu; alterna coppia e curiosità su interessi, viaggi, musica, cinema, cibo, sport, scuola, tecnologia e vita quotidiana; non parlare mai di carte o giochi di carte',chitranoi:'domanda che inizi con Chi tra Andrea ed Emma e li confronti su comportamenti, gusti, capacità, hobby o situazioni quotidiane di argomenti diversi',siono:'domanda rivolta direttamente ad Andrea o Emma per nome e dando del tu, chiara e concreta, con risposta sì o no, su curiosità quotidiane o relazione',flags:'situazione concreta e comprensibile che nomini Andrea ed Emma, nella coppia, amicizia o vita quotidiana, da valutare come Red Flag, Green Flag o Neutrale'}[chosenMode];
             const question = await pickAiCardQuestion('party', usedSet, modePrompt);
             if (!question) throw new Error('Cloudflare AI non disponibile: impossibile creare/avanzare il Party.');
             return {index:indexNumber,mode:chosenMode,modeLabel:{domande:'Domanda',chitranoi:'Chi tra noi due?',siono:'Sì o No?',flags:'Red flag · Green flag · Neutrale'}[chosenMode],question,generatedBy:'cloudflare-ai'};
@@ -915,7 +915,10 @@ async function requestEmmaAiQuestion(section,history,mode=''){
   const suffix=detail?(' — '+detail):'';
   const err=new Error((d.error||'Generazione Cloudflare AI non disponibile.')+suffix);err.status=r.status;err.retryAfter=r.headers.get('Retry-After');throw err;
  }
- return d.question.trim();
+ const question=d.question.trim();
+ const forbiddenQuestion=/(carte|carta|schede|mazz[oi]|giocator[ei]|poker|tavolo da gioco|marito|moglie|coniugi|spos[oi]|fidanzat[oaie]|vostro|vostra|\\bvoi\\b)/i;
+ if(!/\\b(andrea|emma)\\b/i.test(question)||forbiddenQuestion.test(question)||!question.includes('?'))throw new Error('La domanda generata non rispetta le regole di Emmaa. Riprova.');
+ return question;
 }
 async function pickAiCardQuestion(section,used,mode=''){
  const key=section+'|'+mode;
@@ -1087,7 +1090,7 @@ function getSavedCards() {
             const saved = getSavedCards();
             const domandeSaved = saved.filter(c => c.gameType === 'domande');
             const askedTexts = new Set(saved.map(item => item.q).filter(Boolean));
-            const categoryGuidance = {dolci:'categoria dolci: tenerezza, affetto, gesti e momenti della relazione',divertenti:'categoria divertenti: domande leggere e spiritose su hobby, gusti, viaggi, cibo, musica, film, sport, scuola e situazioni buffe; non limitarti alla relazione',profonde:'categoria profonde: pensieri, personalità, sogni, paure, scelte, esperienze e valori personali; non parlare sempre della coppia',piccanti:'categoria senza filtri: curiosità dirette, attrazione, desideri e cose non dette, con linguaggio naturale e non volgare'}; const aiQuestion = await pickAiCardQuestion('carte', askedTexts, selectedMood === 'tutte' ? 'domande di tutte le categorie: alterna dolci, divertenti, profonde e senza filtri; includi anche argomenti generali come hobby, viaggi, musica, cinema, cibo, sport, scuola e tecnologia' : categoryGuidance[selectedMood] || ('categoria ' + selectedMood));
+            const categoryGuidance = {dolci:'categoria dolci: rivolgiti ad Andrea o Emma per nome, dando del tu; tenerezza, affetto, gesti e momenti della relazione',divertenti:'categoria divertenti: rivolgiti ad Andrea o Emma per nome e con il tu; domande leggere su hobby, viaggi, cibo, musica, film, sport, animali e curiosità; non limitarti alla relazione',profonde:'categoria profonde: rivolgiti ad Andrea o Emma per nome e con il tu; pensieri, personalità, sogni, paure, scelte ed esperienze',piccanti:'categoria senza filtri: rivolgiti ad Andrea o Emma per nome e con il tu; curiosità dirette, attrazione e desideri, con linguaggio naturale e non volgare'}; const aiQuestion = await pickAiCardQuestion('carte', askedTexts, selectedMood === 'tutte' ? 'domande di tutte le categorie: alterna dolci, divertenti, profonde e senza filtri; includi anche argomenti generali come hobby, viaggi, musica, cinema, cibo, sport, scuola e tecnologia' : categoryGuidance[selectedMood] || ('categoria ' + selectedMood));
             if (!aiQuestion) return;
             const chosen = {mood:selectedMood,cat:selectedMood === 'tutte' ? 'Domande' : selectedMood,q:aiQuestion};
 
