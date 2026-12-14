@@ -379,7 +379,7 @@ const STORAGE_KEYS = {
             const usedSet = new Set(usedTexts);
             const modes = ['domande', 'chitranoi', 'siono', 'flags'];
             const chosenMode = modes[(indexNumber - 1) % modes.length];
-            const modePrompt = {domande:'domanda aperta originale per una coppia',chitranoi:'domanda Chi tra noi due, con due nomi/ruoli da confrontare',siono:'domanda breve a cui rispondere soltanto sì o no',flags:'situazione concreta da valutare come Red Flag, Green Flag o Neutrale'}[chosenMode];
+            const modePrompt = {domande:'domanda aperta per una coppia su argomenti davvero vari: interessi, passioni, viaggi, musica, cinema, cibo, sport, scuola, tecnologia, vita quotidiana e relazione; alterna gli argomenti e non parlare del gioco delle carte',chitranoi:'domanda che inizi con Chi tra noi due e confronti Andrea ed Emma su comportamenti, gusti, capacità, hobby o situazioni quotidiane di argomenti diversi, non soltanto romantici',siono:'domanda chiara e concreta a cui si possa rispondere soltanto sì o no, su argomenti vari della vita quotidiana, interessi e relazione',flags:'situazione concreta e comprensibile di comportamento nella coppia, amicizia o vita quotidiana da valutare come Red Flag, Green Flag o Neutrale'}[chosenMode];
             const question = await pickAiCardQuestion('party', usedSet, modePrompt);
             if (!question) throw new Error('Cloudflare AI non disponibile: impossibile creare/avanzare il Party.');
             return {index:indexNumber,mode:chosenMode,modeLabel:{domande:'Domanda',chitranoi:'Chi tra noi due?',siono:'Sì o No?',flags:'Red flag · Green flag · Neutrale'}[chosenMode],question,generatedBy:'cloudflare-ai'};
@@ -1087,7 +1087,7 @@ function getSavedCards() {
             const saved = getSavedCards();
             const domandeSaved = saved.filter(c => c.gameType === 'domande');
             const askedTexts = new Set(saved.map(item => item.q).filter(Boolean));
-            const aiQuestion = await pickAiCardQuestion('carte', askedTexts, 'domande ' + (selectedMood === 'tutte' ? 'di tutte le categorie' : 'categoria ' + selectedMood));
+            const categoryGuidance = {dolci:'categoria dolci: tenerezza, affetto, gesti e momenti della relazione',divertenti:'categoria divertenti: domande leggere e spiritose su hobby, gusti, viaggi, cibo, musica, film, sport, scuola e situazioni buffe; non limitarti alla relazione',profonde:'categoria profonde: pensieri, personalità, sogni, paure, scelte, esperienze e valori personali; non parlare sempre della coppia',piccanti:'categoria senza filtri: curiosità dirette, attrazione, desideri e cose non dette, con linguaggio naturale e non volgare'}; const aiQuestion = await pickAiCardQuestion('carte', askedTexts, selectedMood === 'tutte' ? 'domande di tutte le categorie: alterna dolci, divertenti, profonde e senza filtri; includi anche argomenti generali come hobby, viaggi, musica, cinema, cibo, sport, scuola e tecnologia' : categoryGuidance[selectedMood] || ('categoria ' + selectedMood));
             if (!aiQuestion) return;
             const chosen = {mood:selectedMood,cat:selectedMood === 'tutte' ? 'Domande' : selectedMood,q:aiQuestion};
 
