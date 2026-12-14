@@ -2923,6 +2923,8 @@ const STORAGE_KEYS = {
             widgetDoodleModal.classList.remove('is-open');
         }
         if (expandWidgetDoodleBtn) expandWidgetDoodleBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); toggleDoodleExpanded(); });
+        const expandWidgetDoodleInlineBtn = document.getElementById('expandWidgetDoodleInlineBtn');
+        if (expandWidgetDoodleInlineBtn) expandWidgetDoodleInlineBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); toggleDoodleExpanded(false); });
 
         if (widgetCardCanvasItem) {
             widgetCardCanvasItem.addEventListener('click', openWidgetDoodleModal);
