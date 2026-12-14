@@ -48,12 +48,16 @@ service cloud.firestore {
         resource.data.uid == request.auth.uid;
     }
 
+    // I documenti condivisi sono accessibili a qualsiasi sessione anonima
+    // autenticata. L'esclusività del profilo resta applicata ai documenti
+    // profileLocks_v1; non blocchiamo la sincronizzazione se il lock scade
+    // durante una richiesta o se le regole non riescono a leggerlo.
     match /loveAppShared/{docId} {
-      allow read, write: if signedIn() && hasActiveProfileLock();
+      allow read, write: if signedIn();
     }
 
     match /loveGiftShared/{docId} {
-      allow read, write: if signedIn() && hasActiveProfileLock();
+      allow read, write: if signedIn();
     }
 
     match /{document=**} {
