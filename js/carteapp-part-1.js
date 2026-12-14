@@ -903,6 +903,33 @@ const STORAGE_KEYS = {
         // =========================================================
         const EMMA_AI_ENDPOINT='https://emma-ai.qyrorivolution.workers.dev';
 const emmaAiPendingRequests=new Map();
+function getAiQuestionFallback(mode,history=[]){
+ const m=String(mode||'').toLocaleLowerCase('it');
+ let pool=null;
+ if(/chi tra noi due|chi tra i due|chi dei due/.test(m))pool=[
+  'Chi tra i due si orienterebbe meglio in una città sconosciuta?',
+  'Chi tra i due proverebbe per primo un’attività completamente nuova?',
+  'Chi tra i due sceglierebbe più facilmente la meta di un viaggio?',
+  'Chi tra i due ricorderebbe meglio le indicazioni dopo averle ascoltate?',
+  'Chi tra i due inizierebbe più facilmente una conversazione con uno sconosciuto?'
+ ];
+ else if(/sì o no|si o no/.test(m))pool=[
+  'Ti piacerebbe vivere per un anno in un altro Paese?',
+  'Hai mai provato uno sport completamente nuovo?',
+  'Preferisci organizzare un viaggio nei minimi dettagli?',
+  'Vorresti imparare una lingua nuova nei prossimi mesi?',
+  'Pensi che riusciresti a stare una settimana senza social?'
+ ];
+ else if(/red flag|green flag|situazione red flag/.test(m))pool=[
+  'Se una persona ascolta con attenzione il partner quando racconta una giornata difficile, per te è Red Flag, Green Flag o Neutrale?',
+  'Se qualcuno controlla di nascosto il telefono del partner senza permesso, per te è Red Flag, Green Flag o Neutrale?',
+  'Se una persona annulla spesso gli impegni all’ultimo momento senza avvisare, per te è Red Flag, Green Flag o Neutrale?',
+  'Se qualcuno incoraggia il partner a coltivare i propri interessi e le proprie amicizie, per te è Red Flag, Green Flag o Neutrale?'
+ ];
+ if(!pool)return '';
+ const used=new Set((history||[]).map(x=>String(x).trim().toLocaleLowerCase('it')));
+ return pool.find(q=>!used.has(q.toLocaleLowerCase('it')))||pool[Math.floor(Math.random()*pool.length)];
+}
 async function requestEmmaAiQuestion(section,history,mode=''){
  if(!window.firebase||!firebase.auth)throw Error('Firebase Auth non disponibile.');const auth=firebase.auth();
  if(typeof auth.authStateReady==='function'){try{await auth.authStateReady();}catch(_){}}
@@ -925,7 +952,7 @@ async function requestEmmaAiQuestion(section,history,mode=''){
  const validMlt=/^chi (tra i due|dei due)\\b/i.test(question);
  const validYesNo=/^(ti |hai |sei |sai |conosci |preferisci |vorresti |pensi |credi |saresti |avresti |è |e' |e\\s)/i.test(question);
  const validFlag=/^(se |quando )/i.test(question)&&/red flag/i.test(question)&&/green flag/i.test(question)&&/neutrale/i.test(question);
- if(forbiddenQuestion.test(question)||!question.includes('?')||hasNames||(isMlt&&!validMlt)||(isYesNo&&!validYesNo)||(isFlag&&!validFlag))throw new Error('La domanda generata non rispetta il tipo di risposta previsto. Riprova.');
+ if(forbiddenQuestion.test(question)||!question.includes('?')||hasNames||(isMlt&&!validMlt)||(isYesNo&&!validYesNo)||(isFlag&&!validFlag)){const fallback=getAiQuestionFallback(mode,history);if(fallback)return fallback;throw new Error('La domanda generata non rispetta il tipo di risposta previsto. Riprova.');}
  return question;
 }
 async function pickAiCardQuestion(section,used,mode=''){
@@ -935,6 +962,8 @@ async function pickAiCardQuestion(section,used,mode=''){
   try{return await requestEmmaAiQuestion(section,Array.from(used||[]),mode);}
   catch(e){
    console.error('Generazione Cloudflare AI non riuscita:',e);
+   const fallback=getAiQuestionFallback(mode,used);
+   if(fallback)return fallback;
    const msg=e.status===429
     ?'Cloudflare AI ha raggiunto il limite gratuito giornaliero. '+(e.message||'')+'\n\nAttendi qualche minuto e riprova.'
     :'Cloudflare AI non è disponibile: '+(e.message||'Riprova tra poco.');
