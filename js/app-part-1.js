@@ -2861,6 +2861,7 @@ const STORAGE_KEYS = {
         Object.entries(DOODLE_TOOL_SIZE_CONFIG).forEach(([tool])=>{if(doodleToolRanges[tool])doodleToolRanges[tool].value=String(doodleToolSizes[tool]);});
         
         const expandWidgetDoodleBtn = document.getElementById('expandWidgetDoodleBtn');
+        const doodleUndoBtns = [document.getElementById('doodleUndoBtn'), document.getElementById('doodleUndoExpandedBtn')].filter(Boolean);
         let doodleExpanded = false;
         function resizeDoodleBoard(expanded) {
             if (!widgetDoodleBoard) return;
@@ -2979,12 +2980,42 @@ const STORAGE_KEYS = {
                     y: Math.max(0, Math.min(widgetDoodleBoard.height, localY))
                 };
             };
+            const DOODLE_UNDO_LIMIT = 18;
+            const doodleUndoStack = [];
+            let doodleStrokeBefore = null;
+            function updateDoodleUndoButtons() {
+                const available = doodleUndoStack.length > 0 || Boolean(doodleStrokeBefore);
+                doodleUndoBtns.forEach(btn => { btn.disabled = !available; });
+            }
+            function captureDoodleSnapshot() {
+                const ctx = widgetDoodleBoard.getContext('2d');
+                return ctx ? ctx.getImageData(0, 0, widgetDoodleBoard.width, widgetDoodleBoard.height) : null;
+            }
+            function restoreDoodleSnapshot(snapshot) {
+                if (!snapshot) return;
+                const ctx = widgetDoodleBoard.getContext('2d');
+                if (ctx) { ctx.putImageData(snapshot, 0, 0); scheduleLiveDoodlePublish(true); }
+            }
+            function undoDoodleAction() {
+                if (isDoodleDrawing && doodleStrokeBefore) {
+                    restoreDoodleSnapshot(doodleStrokeBefore);
+                    doodleStrokeBefore = captureDoodleSnapshot();
+                } else {
+                    const previous = doodleUndoStack.pop();
+                    if (previous) restoreDoodleSnapshot(previous);
+                }
+                updateDoodleUndoButtons();
+            }
+            doodleUndoBtns.forEach(btn => btn.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); undoDoodleAction(); softVibrate(10); }));
+            updateDoodleUndoButtons();
             const beginDoodleStroke = (e) => {
                 if (e.pointerType === 'mouse' && e.button !== 0) return;
                 e.preventDefault();
                 activeDoodlePointerId = e.pointerId;
                 isDoodleDrawing = true;
                 lastDoodlePt = getBoardCoords(e);
+                doodleStrokeBefore = captureDoodleSnapshot();
+                updateDoodleUndoButtons();
                 try { widgetDoodleBoard.setPointerCapture(e.pointerId); } catch (err) {}
                 const ctx = widgetDoodleBoard.getContext('2d');
                 if (!ctx) { isDoodleDrawing = false; activeDoodlePointerId = null; return; }
@@ -3011,6 +3042,9 @@ const STORAGE_KEYS = {
                 lastDoodlePt = null;
                 highlighterStrokePoints = [];
                 highlighterBaseSnapshot = null;
+                if (doodleStrokeBefore) { doodleUndoStack.push(doodleStrokeBefore); if (doodleUndoStack.length > DOODLE_UNDO_LIMIT) doodleUndoStack.shift(); }
+                doodleStrokeBefore = null;
+                updateDoodleUndoButtons();
                 scheduleLiveDoodlePublish(true);
             };
             widgetDoodleBoard.style.touchAction = 'none';
@@ -3026,6 +3060,9 @@ const STORAGE_KEYS = {
             clearWidgetDoodleBtn.addEventListener('click', () => {
                 const ctx = widgetDoodleBoard.getContext('2d');
                 ctx.clearRect(0, 0, widgetDoodleBoard.width, widgetDoodleBoard.height);
+                doodleUndoStack.length = 0;
+                doodleStrokeBefore = null;
+                updateDoodleUndoButtons();
                 scheduleLiveDoodlePublish(true);
                 softVibrate(10);
             });
