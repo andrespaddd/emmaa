@@ -2732,12 +2732,12 @@ const STORAGE_KEYS = {
             ctx.globalCompositeOperation = 'source-over';
             ctx.lineCap = 'round';
             ctx.lineJoin = 'round';
-            ctx.lineWidth = 16;
+            ctx.lineWidth = doodleToolSizes.highlighter;
 
             if (highlighterStrokePoints.length === 1) {
                 const p = highlighterStrokePoints[0];
                 ctx.beginPath();
-                ctx.arc(p.x, p.y, 8, 0, Math.PI * 2);
+                ctx.arc(p.x, p.y, doodleToolSizes.highlighter / 2, 0, Math.PI * 2);
                 ctx.fill();
             } else {
                 ctx.beginPath();
@@ -2767,14 +2767,14 @@ const STORAGE_KEYS = {
 
             if (doodleBrushType === 'pen') {
                 ctx.globalAlpha = 1;
-                ctx.lineWidth = 4;
+                ctx.lineWidth = doodleToolSizes.pen;
                 ctx.beginPath();
                 ctx.moveTo(fromPt.x, fromPt.y);
                 ctx.lineTo(toPt.x, toPt.y);
                 ctx.stroke();
             } else if (doodleBrushType === 'marker') {
                 ctx.globalAlpha = 0.92;
-                ctx.lineWidth = 11;
+                ctx.lineWidth = doodleToolSizes.marker;
                 ctx.beginPath();
                 ctx.moveTo(fromPt.x, fromPt.y);
                 ctx.lineTo(toPt.x, toPt.y);
@@ -2826,59 +2826,38 @@ const STORAGE_KEYS = {
         }
 
         
-        const ERASER_SIZE_STORAGE_KEY = 'loveApp_doodleEraserSize_v1';
-        let doodleEraserSize = parseInt(localStorage.getItem(ERASER_SIZE_STORAGE_KEY) || '18', 10);
-        if (isNaN(doodleEraserSize) || doodleEraserSize < 18 || doodleEraserSize > 52) doodleEraserSize = 18;
-
-        const doodleEraserSizeRange = document.getElementById('doodleEraserSizeRange');
-        const eraserBrushBtn = document.querySelector('[data-brush="eraser"]');
-        const eraserBrushSlot = document.querySelector('[data-brush-slot="eraser"]');
-
-        const doodleEraserSizeBadge = document.getElementById('doodleEraserSizeBadge');
-        function syncEraserSizeUi() {
-            if (doodleEraserSizeRange) doodleEraserSizeRange.value = String(doodleEraserSize);
-            if (doodleEraserSizeBadge) doodleEraserSizeBadge.textContent = String(doodleEraserSize);
-        }
-
-        function setEraserSizePopoverOpen(open) {
-            if (!eraserBrushSlot) return;
-            const willOpen = Boolean(open);
-            eraserBrushSlot.classList.toggle('is-size-open', willOpen);
-            if (willOpen) setDoodleGradientMode(false);
-            syncEraserSizeUi();
-        }
-
-        if (doodleEraserSizeRange) {
-            doodleEraserSizeRange.addEventListener('input', (e) => {
-                e.stopPropagation();
-                const val = parseInt(doodleEraserSizeRange.value, 10);
-                if (!isNaN(val)) {
-                    doodleEraserSize = Math.max(18, Math.min(52, val));
-                    localStorage.setItem(ERASER_SIZE_STORAGE_KEY, String(doodleEraserSize));
-                }
-            });
-            ['pointerdown','pointerup','click','touchstart','touchend'].forEach(type =>
-                doodleEraserSizeRange.addEventListener(type, e => e.stopPropagation(), { passive: false })
-            );
-        }
-
-        if (eraserBrushBtn) {
-            eraserBrushBtn.addEventListener('click', (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                const wasOpen = eraserBrushSlot && eraserBrushSlot.classList.contains('is-size-open');
-                setDoodleBrush('eraser');
-                setEraserSizePopoverOpen(!wasOpen);
-                softVibrate(12);
-            });
-        }
-
-        document.querySelectorAll('[data-brush]:not([data-brush="eraser"])').forEach((otherBtn) => {
-            otherBtn.addEventListener('click', () => setEraserSizePopoverOpen(false));
+        const DOODLE_TOOL_SIZE_CONFIG = {
+          pen:{key:'loveApp_doodlePenSize_v1',min:1,max:16,initial:4,input:'doodlePenSizeRange'},
+          marker:{key:'loveApp_doodleMarkerSize_v1',min:2,max:30,initial:11,input:'doodleMarkerSizeRange'},
+          highlighter:{key:'loveApp_doodleHighlighterSize_v1',min:4,max:40,initial:16,input:'doodleHighlighterSizeRange'},
+          eraser:{key:'loveApp_doodleEraserSize_v1',min:18,max:52,initial:18,input:'doodleEraserSizeRange'}
+        };
+        const doodleToolSizes={},doodleToolRanges={},doodleToolSlots={},openDoodleToolSlots=[];
+        Object.entries(DOODLE_TOOL_SIZE_CONFIG).forEach(([tool,c])=>{
+          const saved=parseInt(localStorage.getItem(c.key)||String(c.initial),10);
+          doodleToolSizes[tool]=Number.isFinite(saved)?Math.max(c.min,Math.min(c.max,saved)):c.initial;
+          doodleToolRanges[tool]=document.getElementById(c.input);
+          doodleToolSlots[tool]=document.querySelector('[data-brush-slot="'+tool+'"]');
+          const range=doodleToolRanges[tool];if(!range)return;
+          range.value=String(doodleToolSizes[tool]);
+          range.addEventListener('input',e=>{e.stopPropagation();const v=parseInt(range.value,10);if(Number.isFinite(v)){doodleToolSizes[tool]=Math.max(c.min,Math.min(c.max,v));localStorage.setItem(c.key,String(doodleToolSizes[tool]));}});
+          ['pointerdown','pointerup','pointercancel','click','touchstart','touchend'].forEach(t=>range.addEventListener(t,e=>e.stopPropagation(),{passive:false}));
         });
-
-        syncEraserSizeUi();
-
+        function setDoodleToolSizeOpen(tool,open){
+          const slot=doodleToolSlots[tool];if(!slot)return;
+          const index=openDoodleToolSlots.indexOf(tool);
+          if(!open){slot.classList.remove('is-size-open');if(index>=0)openDoodleToolSlots.splice(index,1);return;}
+          if(index<0){while(openDoodleToolSlots.length>=2){const oldest=openDoodleToolSlots.shift();doodleToolSlots[oldest]?.classList.remove('is-size-open');}openDoodleToolSlots.push(tool);}
+          slot.classList.add('is-size-open');if(doodleToolRanges[tool])doodleToolRanges[tool].value=String(doodleToolSizes[tool]);
+          if(tool!=='eraser')setDoodleGradientMode(false);
+        }
+        document.querySelectorAll('[data-brush]').forEach(btn=>btn.addEventListener('click',e=>{
+          e.preventDefault();e.stopPropagation();const tool=btn.getAttribute('data-brush');
+          const wasOpen=Boolean(doodleToolSlots[tool]?.classList.contains('is-size-open'));
+          setDoodleBrush(tool);setDoodleToolSizeOpen(tool,!wasOpen);softVibrate(12);
+        }));
+        Object.entries(DOODLE_TOOL_SIZE_CONFIG).forEach(([tool])=>{if(doodleToolRanges[tool])doodleToolRanges[tool].value=String(doodleToolSizes[tool]);});
+        
         const expandWidgetDoodleBtn = document.getElementById('expandWidgetDoodleBtn');
         let doodleExpanded = false;
         function resizeDoodleBoard(expanded) {
@@ -3337,8 +3316,9 @@ const STORAGE_KEYS = {
             return `<label class="profile-setting-label">Nome visualizzato<input class="profile-setting-input" id="profileAliasInput" maxlength="28" value="${escapeHtmlText(alias)}"></label><button class="profile-setting-action" data-profile-action="save-alias">Salva nome</button><div class="profile-setting-row"><span>Profilo attivo</span><strong>${escapeHtmlText(currentUser||'—')}</strong></div><div class="profile-setting-row"><span>Email account</span><strong>${escapeHtmlText(email)}</strong></div><div class="profile-setting-row"><span>Account creato</span><strong>${created}</strong></div><p class="profile-setting-note">La foto si modifica toccando l'immagine in alto. Il nome visualizzato non cambia le credenziali di accesso.</p>`;
           }],
           appearance: ["Aspetto dell'app", () => {
-            const p=readProfilePrefs(); const ink=localStorage.getItem(STORAGE_KEYS.inkMode)||'default';
-            return `<div><div class="profile-setting-label">Colore del testo</div><div class="profile-ink-options"><button type="button" data-profile-ink="white" class="${ink==='white'?'is-selected':''}">Testo bianco</button><button type="button" data-profile-ink="black" class="${ink==='black'?'is-selected':''}">Testo nero</button></div></div><label class="profile-setting-label">Dimensione del testo<select id="profileFontScale" class="profile-setting-select"><option value="0.9">Piccolo</option><option value="1">Normale</option><option value="1.1">Grande</option><option value="1.2">Molto grande</option></select></label><label class="profile-setting-label">Stile dei pulsanti<select id="profileButtonStyle" class="profile-setting-select"><option value="rounded">Arrotondati</option><option value="soft">Morbidi</option><option value="square">Squadrati</option></select></label><label class="profile-setting-row"><span>Riduci animazioni</span><input type="checkbox" id="profileReduceMotion" ${p.reduceMotion?'checked':''}></label><p class="profile-setting-note">Il pannello segue automaticamente il colore principale dell'app.</p>`;
+            const p=readProfilePrefs(),ink=localStorage.getItem(STORAGE_KEYS.inkMode)||'default';
+            const primary=localStorage.getItem(STORAGE_KEYS.primaryColor)||'#F4A8C4',secondary=localStorage.getItem(STORAGE_KEYS.secondaryColor)||'#E56B9A';
+            return `<div class="profile-setting-color-pair"><div><span class="profile-setting-label">Colore primario</span><span class="profile-setting-color-dot" style="background:${primary}"></span><strong>${primary}</strong></div><div><span class="profile-setting-label">Colore secondario</span><span class="profile-setting-color-dot" style="background:${secondary}"></span><strong>${secondary}</strong></div></div><button type="button" class="profile-setting-action" data-profile-action="open-app-colors">🎨 Personalizza i colori dell'app</button><div><div class="profile-setting-label">Colore del testo</div><div class="profile-ink-options"><button type="button" data-profile-ink="white" class="${ink==='white'?'is-selected':''}">Testo bianco</button><button type="button" data-profile-ink="black" class="${ink==='black'?'is-selected':''}">Testo nero</button></div></div><label class="profile-setting-label">Dimensione del testo<select id="profileFontScale" class="profile-setting-select"><option value="0.9">Piccolo</option><option value="1">Normale</option><option value="1.1">Grande</option><option value="1.2">Molto grande</option></select></label><label class="profile-setting-label">Stile dei pulsanti<select id="profileButtonStyle" class="profile-setting-select"><option value="rounded">Arrotondati</option><option value="soft">Morbidi</option><option value="square">Squadrati</option></select></label><label class="profile-setting-row"><span>Riduci animazioni</span><input type="checkbox" id="profileReduceMotion" ${p.reduceMotion?'checked':''}></label><p class="profile-setting-note">Il colore primario modifica sfondo e superfici; quello secondario dettagli e contorni. Le modifiche vengono salvate su questo dispositivo.</p>`;
           }],
           notifications: ['Notifiche e promemoria', () => {
             const p=readProfilePrefs();
@@ -3357,7 +3337,7 @@ const STORAGE_KEYS = {
             return `<label class="profile-setting-label">Nome della ricorrenza<input id="specialDateName" class="profile-setting-input" maxlength="40" placeholder="Es. Primo viaggio insieme"></label><label class="profile-setting-label">Data<input id="specialDateValue" type="date" class="profile-setting-input"></label><button class="profile-setting-action" data-profile-action="add-special-date">＋ Aggiungi data speciale</button><div class="profile-setting-list">${dates.length?dates.map((d,i)=>`<div class="profile-setting-item"><span><strong>${escapeHtmlText(d.name)}</strong><br>${escapeHtmlText(d.date)}</span><button data-profile-action="remove-special-date" data-index="${i}">Rimuovi</button></div>`).join(''):'<p class="profile-setting-note">Non hai ancora aggiunto date speciali.</p>'}</div><p class="profile-setting-note">Puoi aggiungere tutte le ricorrenze che vuoi e rimuoverle quando preferisci.</p>`;
           }],
           info: ['Informazioni e attività', () => {
-            return `<div class="profile-setting-row"><span>Applicazione</span><strong>Love Me</strong></div><div class="profile-setting-row"><span>Versione installata</span><strong>1.00.24</strong></div><div class="profile-setting-row"><span>Lingua</span><strong>Italiano</strong></div><button class="profile-setting-action" data-profile-action="check-updates">Controlla aggiornamenti</button><p class="profile-setting-note">Il controllo verifica se è disponibile una nuova versione dell'app installata.</p>`;
+            return `<div class="profile-setting-row"><span>Applicazione</span><strong>Love Me</strong></div><div class="profile-setting-row"><span>Versione installata</span><strong>1.00.25</strong></div><div class="profile-setting-row"><span>Lingua</span><strong>Italiano</strong></div><button class="profile-setting-action" data-profile-action="check-updates">Controlla aggiornamenti</button><p class="profile-setting-note">Il controllo verifica se è disponibile una nuova versione dell'app installata.</p>`;
           }]
         };
         function applyProfileVisualPrefs(){
@@ -3391,6 +3371,11 @@ const STORAGE_KEYS = {
         profileSettingsDetailBody.addEventListener('click',async(e)=>{
           const btn=e.target.closest('[data-profile-action]');if(!btn)return;
           const action=btn.dataset.profileAction;
+          if(action==='open-app-colors'&&appColorVignette){
+            appColorVignette.classList.add('is-open');
+            requestAnimationFrame(()=>{if(svColorArea)cachedSvRect=svColorArea.getBoundingClientRect();if(hueSliderTrack)cachedHueRect=hueSliderTrack.getBoundingClientRect();syncCustomPickerUiOnly();cachedSvRect=null;cachedHueRect=null;});
+            softVibrate(14);
+          }
           if(action==='save-alias'){const v=(document.getElementById('profileAliasInput').value||'').trim();if(!v)return;localStorage.setItem('loveMe_displayName_'+currentUser,v);profileDisplayName.textContent=v;}
           if(action==='enable-notifications'){await promptBrowserNotificationsNow(true);renderProfileSection('notifications');}
           if(action==='enable-location'){const r=await promptBrowserGeolocationNow(true);if(r==='granted')ensureLocationWatcherStarted();await syncWidgetPermissionsUi();renderProfileSection('privacy');}
