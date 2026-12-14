@@ -1,11 +1,19 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() { return request.auth != null; }
-    function validProfileUid(profile) {
-      return (profile == 'Andrea' && request.auth.uid == 'fB9YZ3R9JWeOBGJVLDsKenztLlC3') ||
-             (profile == 'Emma' && request.auth.uid == 'NyahwFc5KlYothMZw0w020SAvlC2');
+    function signedIn() {
+      return request.auth != null &&
+        request.auth.token.firebase.sign_in_provider == 'anonymous';
     }
+
+    function validLease(data) {
+      return data.uid == request.auth.uid &&
+        data.sessionId is string &&
+        data.leaseUntil is timestamp &&
+        data.leaseUntil > request.time &&
+        data.leaseUntil <= request.time + duration.value(120, 's');
+    }
+
     function hasActiveProfileLock() {
       let andreaPath = /databases/$(database)/documents/profileLocks_v1/Andrea;
       let emmaPath = /databases/$(database)/documents/profileLocks_v1/Emma;
@@ -16,20 +24,17 @@ service cloud.firestore {
           get(emmaPath).data.uid == request.auth.uid &&
           get(emmaPath).data.leaseUntil > request.time);
     }
+
     match /profileLocks_v1/{profile} {
-      allow read: if signedIn() && validProfileUid(profile);
-      allow create: if signedIn() && validProfileUid(profile) &&
-        request.resource.data.uid == request.auth.uid &&
-        request.resource.data.sessionId is string &&
-        request.resource.data.leaseUntil is timestamp &&
-        request.resource.data.leaseUntil > request.time &&
-        request.resource.data.leaseUntil <= request.time + duration.value(120, 's');
-      allow update: if signedIn() && validProfileUid(profile) &&
-        request.resource.data.uid == request.auth.uid &&
-        request.resource.data.sessionId is string &&
-        request.resource.data.leaseUntil is timestamp &&
-        request.resource.data.leaseUntil > request.time &&
-        request.resource.data.leaseUntil <= request.time + duration.value(120, 's') &&
+      allow read: if signedIn() && profile in ['Andrea', 'Emma'];
+
+      allow create: if signedIn() &&
+        profile in ['Andrea', 'Emma'] &&
+        validLease(request.resource.data);
+
+      allow update: if signedIn() &&
+        profile in ['Andrea', 'Emma'] &&
+        validLease(request.resource.data) &&
         (
           resource.data.leaseUntil <= request.time ||
           (
@@ -37,24 +42,20 @@ service cloud.firestore {
             request.resource.data.sessionId == resource.data.sessionId
           )
         );
-      allow delete: if signedIn() && validProfileUid(profile) &&
+
+      allow delete: if signedIn() &&
+        profile in ['Andrea', 'Emma'] &&
         resource.data.uid == request.auth.uid;
     }
 
     match /loveAppShared/{docId} {
-      allow read, write: if signedIn() && hasActiveProfileLock() &&
-        request.auth.uid in [
-          'fB9YZ3R9JWeOBGJVLDsKenztLlC3',
-          'NyahwFc5KlYothMZw0w020SAvlC2'
-        ];
+      allow read, write: if signedIn() && hasActiveProfileLock();
     }
+
     match /loveGiftShared/{docId} {
-      allow read, write: if signedIn() && hasActiveProfileLock() &&
-        request.auth.uid in [
-          'fB9YZ3R9JWeOBGJVLDsKenztLlC3',
-          'NyahwFc5KlYothMZw0w020SAvlC2'
-        ];
+      allow read, write: if signedIn() && hasActiveProfileLock();
     }
+
     match /{document=**} {
       allow read, write: if false;
     }
