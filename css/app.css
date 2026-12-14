@@ -3879,3 +3879,10 @@ body.profile-reduce-motion *,body.profile-reduce-motion *::before,body.profile-r
 
 /* Fix touch drawing on the Canvas widget */
 .widget-doodle-board{touch-action:none!important;-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none;pointer-events:auto;}
+
+
+/* Rotellina di caricamento durante l'accesso ai profili */
+.profile-loading-indicator{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translate(-50%,12px);width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.92);box-shadow:0 5px 22px rgba(80,35,55,.18);z-index:10000;opacity:0;visibility:hidden;transition:opacity .16s ease,transform .16s ease,visibility .16s ease;pointer-events:none}
+.profile-loading-indicator.is-visible{opacity:1;visibility:visible;transform:translate(-50%,0)}
+.profile-loading-spinner{width:25px;height:25px;border:3px solid rgba(229,107,154,.22);border-top-color:var(--secondary-color,#E56B9A);border-radius:50%;animation:profile-loading-spin .72s linear infinite}
+@keyframes profile-loading-spin{to{transform:rotate(360deg)}}
