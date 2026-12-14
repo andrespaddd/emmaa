@@ -4033,3 +4033,20 @@ body.profile-reduce-motion *,body.profile-reduce-motion *::before,body.profile-r
   width:100vw!important;height:100dvh!important;transform:none!important;
  }
 }
+
+
+/* In portrait il workspace viene ruotato: area utile realmente orizzontale. */
+@media (orientation:portrait){
+ .widget-doodle-modal.is-expanded .widget-doodle-card{
+  position:absolute!important;
+  left:50%!important;top:50%!important;
+  width:100dvh!important;height:100vw!important;
+  max-width:none!important;max-height:none!important;
+  transform:translate(-50%,-50%) rotate(90deg)!important;
+  transform-origin:center center!important;
+ }
+ .widget-doodle-modal.is-expanded .widget-doodle-card>.vignette-header{
+  min-height:34px!important;
+ }
+ .widget-doodle-modal.is-expanded .doodle-sv-area{min-height:90px!important}
+}
