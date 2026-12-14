@@ -926,6 +926,16 @@ const STORAGE_KEYS = {
         // =========================================================
         // STORAGE UNIFICATO PER TUTTE E 3 LE SEZIONI
         // =========================================================
+        const EMMA_AI_ENDPOINT='https://emma-ai.qyrorivolution.workers.dev';
+async function requestEmmaAiQuestion(section,history){
+ if(!window.firebase||!firebase.auth)throw Error('Firebase Auth non disponibile.');const auth=firebase.auth();
+ if(typeof auth.authStateReady==='function'){try{await auth.authStateReady();}catch(_){}}
+ if(!auth.currentUser&&window.LoveAuth?.ensurePageAccess)await window.LoveAuth.ensurePageAccess();
+ if(!auth.currentUser)throw Error('Sessione Firebase non disponibile.');const token=await auth.currentUser.getIdToken();
+ const r=await fetch(EMMA_AI_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({section,history:(history||[]).slice(-80)})});
+ const d=await r.json().catch(()=>({}));if(!r.ok||!d.success||typeof d.question!=='string')throw Error(d.error||'Generazione AI non disponibile.');return d.question.trim();
+}
+async function pickAiCardQuestion(section,used){try{return await requestEmmaAiQuestion(section,Array.from(used||[]));}catch(e){console.warn('Carte AI non disponibile; uso domanda locale:',e);return '';}}
         function getSavedCards() {
             try {
                 const raw = localStorage.getItem(STORAGE_KEYS.answeredCards);
@@ -1069,13 +1079,15 @@ const STORAGE_KEYS = {
             };
         }
 
-        function drawNewQuestionCard() {
+        async function drawNewQuestionCard() {
             softVibrate(18);
             const saved = getSavedCards();
             const domandeSaved = saved.filter(c => c.gameType === 'domande');
             const askedTexts = new Set(domandeSaved.map(item => item.q));
 
-            const chosen = pickNeverRepeatedQuestion(selectedMood, askedTexts);
+            let chosen = pickNeverRepeatedQuestion(selectedMood, askedTexts);
+            const aiQuestion = await pickAiCardQuestion('carte', askedTexts);
+            if (aiQuestion && !askedTexts.has(aiQuestion)) chosen = { mood:selectedMood, cat:'Domanda AI', q:aiQuestion };
 
             const entry = {
                 id: 'dom_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
@@ -1307,9 +1319,10 @@ const STORAGE_KEYS = {
         }
 
         // =========================================================
-        function drawNewFlagsCard(){
+        async function drawNewFlagsCard(){
             softVibrate(18);const saved=getSavedCards(),old=saved.filter(c=>c.gameType==='flags'),used=new Set(old.map(c=>c.q));
             const avail=FLAG_QUESTION_TEMPLATES.filter(q=>!used.has(q));let q=avail.length?avail[Math.floor(Math.random()*avail.length)]:FLAG_QUESTION_TEMPLATES[Math.floor(Math.random()*FLAG_QUESTION_TEMPLATES.length)]+' (nuovo punto di vista)';
+            const aiQuestion=await pickAiCardQuestion('carte',used);if(aiQuestion&&!used.has(aiQuestion))q=aiQuestion;
             const entry={id:'flag_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),gameType:'flags',cat:'Red flag / Green flag',q,outcome:'',note:'',fav:false,createdAt:Date.now()};
             currentFlagsCardId=entry.id;[flagRedBtn,flagGreenBtn,flagNeutralBtn].forEach(b=>b.classList.remove('is-selected'));flagsVerdictBanner.classList.remove('is-visible');flagsVerdictBanner.textContent='';
             flagsVignetteWrap.classList.remove('is-open');void flagsVignetteWrap.offsetWidth;flagsCardCount.textContent='#'+(old.length+1);flagsQuestionText.textContent=q;flagsVignetteWrap.classList.add('is-open');
