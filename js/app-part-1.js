@@ -2520,6 +2520,7 @@ const STORAGE_KEYS = {
         let doodleHsv = hexToHsv(doodleActiveColor);
         let isDoodleDrawing = false;
         let lastDoodlePt = null;
+        let lastDoodleCurveMidpoint = null;
 
         const doodleSwatchCollapse = document.getElementById('doodleSwatchCollapse');
         const doodleStandardSwatches = document.getElementById('doodleStandardSwatches');
@@ -2744,8 +2745,22 @@ const STORAGE_KEYS = {
             } else {
                 ctx.beginPath();
                 ctx.moveTo(highlighterStrokePoints[0].x, highlighterStrokePoints[0].y);
-                for (let i = 1; i < highlighterStrokePoints.length; i++) {
-                    ctx.lineTo(highlighterStrokePoints[i].x, highlighterStrokePoints[i].y);
+                const first = highlighterStrokePoints[0];
+                ctx.moveTo(first.x, first.y);
+                if (highlighterStrokePoints.length === 2) {
+                    const last = highlighterStrokePoints[1];
+                    const mid = { x: (first.x + last.x) / 2, y: (first.y + last.y) / 2 };
+                    ctx.quadraticCurveTo(first.x, first.y, mid.x, mid.y);
+                    ctx.quadraticCurveTo(last.x, last.y, last.x, last.y);
+                } else {
+                    for (let i = 1; i < highlighterStrokePoints.length - 1; i++) {
+                        const current = highlighterStrokePoints[i];
+                        const next = highlighterStrokePoints[i + 1];
+                        const mid = { x: (current.x + next.x) / 2, y: (current.y + next.y) / 2 };
+                        ctx.quadraticCurveTo(current.x, current.y, mid.x, mid.y);
+                    }
+                    const last = highlighterStrokePoints[highlighterStrokePoints.length - 1];
+                    ctx.quadraticCurveTo(last.x, last.y, last.x, last.y);
                 }
                 ctx.stroke();
             }
@@ -2760,7 +2775,7 @@ const STORAGE_KEYS = {
             gradient.addColorStop(1, '#f500a8'); return gradient;
         }
 
-        function drawStrokeWithActiveBrush(ctx, fromPt, toPt) {
+        function drawStrokeWithActiveBrush(ctx, fromPt, toPt, curveStart = fromPt, curveEnd = toPt) {
             const boardRect = widgetDoodleBoard.getBoundingClientRect();
             const scaleX = widgetDoodleBoard.width / Math.max(1, boardRect.width);
             const scaleY = widgetDoodleBoard.height / Math.max(1, boardRect.height);
@@ -2775,15 +2790,15 @@ const STORAGE_KEYS = {
                 ctx.globalAlpha = 1;
                 ctx.lineWidth = doodleToolSizes.pen * canvasScale;
                 ctx.beginPath();
-                ctx.moveTo(fromPt.x, fromPt.y);
-                ctx.lineTo(toPt.x, toPt.y);
+                ctx.moveTo(curveStart.x, curveStart.y);
+                ctx.quadraticCurveTo(fromPt.x, fromPt.y, curveEnd.x, curveEnd.y);
                 ctx.stroke();
             } else if (doodleBrushType === 'marker') {
                 ctx.globalAlpha = 0.92;
                 ctx.lineWidth = doodleToolSizes.marker * canvasScale;
                 ctx.beginPath();
-                ctx.moveTo(fromPt.x, fromPt.y);
-                ctx.lineTo(toPt.x, toPt.y);
+                ctx.moveTo(curveStart.x, curveStart.y);
+                ctx.quadraticCurveTo(fromPt.x, fromPt.y, curveEnd.x, curveEnd.y);
                 ctx.stroke();
             } else if (doodleBrushType === 'airbrush') {
                 const dist = Math.hypot(toPt.x - fromPt.x, toPt.y - fromPt.y);
@@ -2819,8 +2834,8 @@ const STORAGE_KEYS = {
                 ctx.lineCap = 'round';
                 ctx.lineJoin = 'round';
                 ctx.beginPath();
-                ctx.moveTo(fromPt.x, fromPt.y);
-                ctx.lineTo(toPt.x, toPt.y);
+                ctx.moveTo(curveStart.x, curveStart.y);
+                ctx.quadraticCurveTo(fromPt.x, fromPt.y, curveEnd.x, curveEnd.y);
                 ctx.stroke();
                 // Un cerchio esplicito rende affidabile anche il primo tocco
                 // quando il dito è fermo e fromPt coincide con toPt.
@@ -3042,6 +3057,7 @@ const STORAGE_KEYS = {
                 activeDoodlePointerId = e.pointerId;
                 isDoodleDrawing = true;
                 lastDoodlePt = getBoardCoords(e);
+                lastDoodleCurveMidpoint = null;
                 doodleStrokeBefore = captureDoodleSnapshot();
                 updateDoodleUndoButtons();
                 try { widgetDoodleBoard.setPointerCapture(e.pointerId); } catch (err) {}
@@ -3059,15 +3075,22 @@ const STORAGE_KEYS = {
                 const pt = getBoardCoords(e);
                 const ctx = widgetDoodleBoard.getContext('2d');
                 if (!ctx) return;
-                drawStrokeWithActiveBrush(ctx, lastDoodlePt, pt);
+                const midpoint = { x: (lastDoodlePt.x + pt.x) / 2, y: (lastDoodlePt.y + pt.y) / 2 };
+                drawStrokeWithActiveBrush(ctx, lastDoodlePt, pt, lastDoodleCurveMidpoint || lastDoodlePt, midpoint);
+                lastDoodleCurveMidpoint = midpoint;
                 lastDoodlePt = pt;
                 scheduleLiveDoodlePublish();
             };
             const stopDoodleStroke = (e) => {
                 if (e && activeDoodlePointerId !== null && e.pointerId !== activeDoodlePointerId) return;
+                if (isDoodleDrawing && lastDoodlePt && lastDoodleCurveMidpoint && doodleBrushType !== 'airbrush' && doodleBrushType !== 'highlighter') {
+                    const ctx = widgetDoodleBoard.getContext('2d');
+                    if (ctx) drawStrokeWithActiveBrush(ctx, lastDoodlePt, lastDoodlePt, lastDoodleCurveMidpoint, lastDoodlePt);
+                }
                 isDoodleDrawing = false;
                 activeDoodlePointerId = null;
                 lastDoodlePt = null;
+                lastDoodleCurveMidpoint = null;
                 highlighterStrokePoints = [];
                 highlighterBaseSnapshot = null;
                 if (doodleStrokeBefore) { doodleUndoStack.push(doodleStrokeBefore); if (doodleUndoStack.length > DOODLE_UNDO_LIMIT) doodleUndoStack.shift(); }
