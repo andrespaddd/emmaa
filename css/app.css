@@ -4176,3 +4176,26 @@ body.profile-reduce-motion *,body.profile-reduce-motion *::before,body.profile-r
   pointer-events:auto!important;
  }
 }
+
+
+/* Touch affidabile su gomma e tavolozza in modalità orizzontale. */
+.widget-doodle-modal.is-expanded .doodle-swatch-grid,
+.widget-doodle-modal.is-expanded .doodle-swatch-collapse,
+.widget-doodle-modal.is-expanded .doodle-color-tile,
+.widget-doodle-modal.is-expanded .doodle-pencil-picker-btn,
+.widget-doodle-modal.is-expanded .doodle-rainbow-tile{
+  touch-action: manipulation!important;
+  pointer-events:auto!important;
+}
+.widget-doodle-modal.is-expanded .doodle-color-tile,
+.widget-doodle-modal.is-expanded .doodle-pencil-picker-btn,
+.widget-doodle-modal.is-expanded .doodle-rainbow-tile{
+  position:relative!important;
+  z-index:12!important;
+  -webkit-tap-highlight-color:transparent;
+}
+.widget-doodle-modal.is-expanded .doodle-eraser-size-popover,
+.widget-doodle-modal.is-expanded .doodle-eraser-size-popover input[type="range"]{
+  touch-action:none!important;
+  pointer-events:auto!important;
+}
