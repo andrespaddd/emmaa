@@ -379,7 +379,7 @@ const STORAGE_KEYS = {
             const usedSet = new Set(usedTexts);
             const modes = ['domande', 'chitranoi', 'siono', 'flags'];
             const chosenMode = modes[(indexNumber - 1) % modes.length];
-            const modePrompt = {domande:'domanda rivolta direttamente ad Andrea o Emma, chiamandoli per nome e dando del tu; alterna coppia e curiosità su interessi, viaggi, musica, cinema, cibo, sport, scuola, tecnologia e vita quotidiana; non parlare mai di carte o giochi di carte',chitranoi:'domanda che inizi con Chi tra Andrea ed Emma e li confronti su comportamenti, gusti, capacità, hobby o situazioni quotidiane di argomenti diversi',siono:'domanda rivolta direttamente ad Andrea o Emma per nome e dando del tu, chiara e concreta, con risposta sì o no, su curiosità quotidiane o relazione',flags:'situazione concreta e comprensibile che nomini Andrea ed Emma, nella coppia, amicizia o vita quotidiana, da valutare come Red Flag, Green Flag o Neutrale'}[chosenMode];
+            const modePrompt = {domande:'domanda generica e naturale, senza nomi propri, a cui entrambi possano rispondere; alterna relazione e curiosità su interessi, viaggi, musica, cinema, cibo, sport, scuola, tecnologia e vita quotidiana',chitranoi:'domanda generica che inizi con Chi tra i due... oppure Chi dei due..., senza nomi propri, su comportamenti, gusti, capacità, hobby o situazioni quotidiane',siono:'domanda generica, senza nomi propri, chiara e concreta, a cui entrambi possano rispondere solo sì o no',flags:'situazione concreta e comprensibile, senza nomi propri, che entrambi possano valutare autonomamente con Red Flag, Green Flag o Neutrale'}[chosenMode];
             const question = await pickAiCardQuestion('party', usedSet, modePrompt);
             if (!question) throw new Error('Cloudflare AI non disponibile: impossibile creare/avanzare il Party.');
             return {index:indexNumber,mode:chosenMode,modeLabel:{domande:'Domanda',chitranoi:'Chi tra noi due?',siono:'Sì o No?',flags:'Red flag · Green flag · Neutrale'}[chosenMode],question,generatedBy:'cloudflare-ai'};
@@ -918,9 +918,8 @@ async function requestEmmaAiQuestion(section,history,mode=''){
  const question=d.question.trim();
  const forbiddenQuestion=/(carte|carta|schede|mazz[oi]|giocator[ei]|poker|tavolo da gioco|marito|moglie|coniugi|spos[oi]|fidanzat[oaie]|vostro|vostra|(^|[^a-z])voi([^a-z]|$))/i;
  const isFlagMode=/red flag|green flag|situazione red flag/i.test(mode);
- const hasAndrea=/(^|[^a-z])andrea([^a-z]|$)/i.test(question),hasEmma=/(^|[^a-z])emma([^a-z]|$)/i.test(question);
  const flagFormat=/red flag/i.test(question)&&/green flag/i.test(question)&&/neutrale/i.test(question);
- if(forbiddenQuestion.test(question)||!question.includes('?')||(isFlagMode?!(hasAndrea&&hasEmma&&flagFormat):!(hasAndrea||hasEmma)))throw new Error('La domanda generata non rispetta il formato di risposta previsto. Riprova.');
+ if(forbiddenQuestion.test(question)||!question.includes('?')||(isFlagMode&&!flagFormat)||/(^|[^a-z])(andrea|emma)([^a-z]|$)/i.test(question))throw new Error('La domanda generata non rispetta il formato generico previsto. Riprova.');
  return question;
 }
 async function pickAiCardQuestion(section,used,mode=''){
@@ -1093,7 +1092,7 @@ function getSavedCards() {
             const saved = getSavedCards();
             const domandeSaved = saved.filter(c => c.gameType === 'domande');
             const askedTexts = new Set(saved.map(item => item.q).filter(Boolean));
-            const categoryGuidance = {dolci:'categoria dolci: rivolgiti ad Andrea o Emma per nome, dando del tu; tenerezza, affetto, gesti e momenti della relazione',divertenti:'categoria divertenti: rivolgiti ad Andrea o Emma per nome e con il tu; domande leggere su hobby, viaggi, cibo, musica, film, sport, animali e curiosità; non limitarti alla relazione',profonde:'categoria profonde: rivolgiti ad Andrea o Emma per nome e con il tu; pensieri, personalità, sogni, paure, scelte ed esperienze',piccanti:'categoria senza filtri: rivolgiti ad Andrea o Emma per nome e con il tu; curiosità dirette, attrazione e desideri, con linguaggio naturale e non volgare'}; const aiQuestion = await pickAiCardQuestion('carte', askedTexts, selectedMood === 'tutte' ? 'domande di tutte le categorie: alterna dolci, divertenti, profonde e senza filtri; includi anche argomenti generali come hobby, viaggi, musica, cinema, cibo, sport, scuola e tecnologia' : categoryGuidance[selectedMood] || ('categoria ' + selectedMood));
+            const categoryGuidance = {dolci:'categoria dolci: domande generiche e tenere su affetto, gesti e momenti della relazione, senza nomi propri e adatte a entrambi',divertenti:'categoria divertenti: domande generiche e leggere su hobby, viaggi, cibo, musica, film, sport, animali e curiosità; senza nomi propri e adatte a entrambi',profonde:'categoria profonde: domande generiche su pensieri, personalità, sogni, paure, scelte ed esperienze; senza nomi propri e adatte a entrambi',piccanti:'categoria senza filtri: domande generiche e dirette su attrazione e desideri, con linguaggio naturale e non volgare, senza nomi propri'}; const aiQuestion = await pickAiCardQuestion('carte', askedTexts, selectedMood === 'tutte' ? 'domande di tutte le categorie: alterna dolci, divertenti, profonde e senza filtri; includi anche argomenti generali come hobby, viaggi, musica, cinema, cibo, sport, scuola e tecnologia' : categoryGuidance[selectedMood] || ('categoria ' + selectedMood));
             if (!aiQuestion) return;
             const chosen = {mood:selectedMood,cat:selectedMood === 'tutte' ? 'Domande' : selectedMood,q:aiQuestion};
 
