@@ -2821,8 +2821,10 @@ const STORAGE_KEYS = {
         const eraserBrushBtn = document.querySelector('[data-brush="eraser"]');
         const eraserBrushSlot = document.querySelector('[data-brush-slot="eraser"]');
 
+        const doodleEraserSizeBadge = document.getElementById('doodleEraserSizeBadge');
         function syncEraserSizeUi() {
             if (doodleEraserSizeRange) doodleEraserSizeRange.value = String(doodleEraserSize);
+            if (doodleEraserSizeBadge) doodleEraserSizeBadge.textContent = String(doodleEraserSize);
         }
 
         function setEraserSizePopoverOpen(open) {
