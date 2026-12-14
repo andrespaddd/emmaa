@@ -2730,12 +2730,16 @@ const STORAGE_KEYS = {
             ctx.globalCompositeOperation = 'source-over';
             ctx.lineCap = 'round';
             ctx.lineJoin = 'round';
-            ctx.lineWidth = doodleToolSizes.highlighter;
+            const rect = widgetDoodleBoard.getBoundingClientRect();
+            const scaleX = widgetDoodleBoard.width / Math.max(1, rect.width);
+            const scaleY = widgetDoodleBoard.height / Math.max(1, rect.height);
+            const canvasScale = (scaleX + scaleY) / 2;
+            ctx.lineWidth = doodleToolSizes.highlighter * canvasScale;
 
             if (highlighterStrokePoints.length === 1) {
                 const p = highlighterStrokePoints[0];
                 ctx.beginPath();
-                ctx.arc(p.x, p.y, doodleToolSizes.highlighter / 2, 0, Math.PI * 2);
+                ctx.arc(p.x, p.y, (doodleToolSizes.highlighter * canvasScale) / 2, 0, Math.PI * 2);
                 ctx.fill();
             } else {
                 ctx.beginPath();
@@ -2757,6 +2761,10 @@ const STORAGE_KEYS = {
         }
 
         function drawStrokeWithActiveBrush(ctx, fromPt, toPt) {
+            const boardRect = widgetDoodleBoard.getBoundingClientRect();
+            const scaleX = widgetDoodleBoard.width / Math.max(1, boardRect.width);
+            const scaleY = widgetDoodleBoard.height / Math.max(1, boardRect.height);
+            const canvasScale = (scaleX + scaleY) / 2;
             ctx.save();
             ctx.strokeStyle = doodleRainbowMode && doodleBrushType !== 'eraser' ? createDoodleRainbowGradient(ctx, fromPt, toPt) : doodleActiveColor;
             ctx.fillStyle = doodleActiveColor;
@@ -2765,32 +2773,33 @@ const STORAGE_KEYS = {
 
             if (doodleBrushType === 'pen') {
                 ctx.globalAlpha = 1;
-                ctx.lineWidth = doodleToolSizes.pen;
+                ctx.lineWidth = doodleToolSizes.pen * canvasScale;
                 ctx.beginPath();
                 ctx.moveTo(fromPt.x, fromPt.y);
                 ctx.lineTo(toPt.x, toPt.y);
                 ctx.stroke();
             } else if (doodleBrushType === 'marker') {
                 ctx.globalAlpha = 0.92;
-                ctx.lineWidth = doodleToolSizes.marker;
+                ctx.lineWidth = doodleToolSizes.marker * canvasScale;
                 ctx.beginPath();
                 ctx.moveTo(fromPt.x, fromPt.y);
                 ctx.lineTo(toPt.x, toPt.y);
                 ctx.stroke();
             } else if (doodleBrushType === 'airbrush') {
                 const dist = Math.hypot(toPt.x - fromPt.x, toPt.y - fromPt.y);
-                const steps = Math.max(1, Math.ceil(dist / 3));
+                const airbrushRadius = 14 * canvasScale;
+                const steps = Math.max(1, Math.ceil(dist / (3 * canvasScale)));
                 for (let i = 0; i <= steps; i++) {
                     const t = i / steps;
                     const cx = fromPt.x + (toPt.x - fromPt.x) * t;
                     const cy = fromPt.y + (toPt.y - fromPt.y) * t;
-                    const grad = ctx.createRadialGradient(cx, cy, 1, cx, cy, 14);
+                    const grad = ctx.createRadialGradient(cx, cy, Math.max(1, canvasScale), cx, cy, airbrushRadius);
                     grad.addColorStop(0, doodleActiveColor);
                     grad.addColorStop(1, 'rgba(255,255,255,0)');
                     ctx.globalAlpha = 0.26;
                     ctx.fillStyle = grad;
                     ctx.beginPath();
-                    ctx.arc(cx, cy, 14, 0, Math.PI * 2);
+                    ctx.arc(cx, cy, airbrushRadius, 0, Math.PI * 2);
                     ctx.fill();
                 }
             } else if (doodleBrushType === 'highlighter') {
@@ -2868,7 +2877,8 @@ const STORAGE_KEYS = {
         let doodleExpanded = false;
         function resizeDoodleBoard(expanded) {
             if (!widgetDoodleBoard) return;
-            const w = expanded ? 1200 : 320, h = expanded ? 600 : 260;
+            // Canvas ad alta densità: 3 pixel reali per ogni pixel CSS.
+            const w = expanded ? 2400 : 960, h = expanded ? 1200 : 780;
             if (widgetDoodleBoard.width === w && widgetDoodleBoard.height === h) return;
             const snapshot = document.createElement('canvas');
             snapshot.width = widgetDoodleBoard.width; snapshot.height = widgetDoodleBoard.height;
@@ -3117,7 +3127,9 @@ const STORAGE_KEYS = {
                         compactCtx.imageSmoothingEnabled = true;
                         compactCtx.imageSmoothingQuality = 'high';
                         compactCtx.drawImage(widgetDoodleBoard, 0, 0, compactCanvas.width, compactCanvas.height);
-                        dataUrl = compactCanvas.toDataURL('image/png');
+                        // WebP mantiene bordi molto più puliti con file leggeri, adatti al limite Firestore.
+                        dataUrl = compactCanvas.toDataURL('image/webp', 0.96);
+                        if (!dataUrl.startsWith('data:image/webp')) dataUrl = compactCanvas.toDataURL('image/png');
                         if (dataUrl.length < 900000) break;
                     }
                     if (!dataUrl || dataUrl.length >= 900000) {
