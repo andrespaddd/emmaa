@@ -375,7 +375,7 @@ const STORAGE_KEYS = {
             });
         }
 
-        function buildRandomPartyCard(indexNumber, usedTexts = []) {
+        async function buildRandomPartyCard(indexNumber, usedTexts = []) {
             const usedSet = new Set(usedTexts);
             const modes = ['domande', 'chitranoi', 'siono', 'flags'];
             const chosenMode = modes[(indexNumber - 1) % modes.length];
@@ -398,10 +398,12 @@ const STORAGE_KEYS = {
                 };
             } else if (chosenMode === 'flags') {
                 const available = FLAG_QUESTION_TEMPLATES.filter(q => !usedSet.has(q));
-                const text = available.length ? available[Math.floor(Math.random() * available.length)] : FLAG_QUESTION_TEMPLATES[Math.floor(Math.random() * FLAG_QUESTION_TEMPLATES.length)] + ' (nuovo punto di vista)';
+                let text = available.length ? available[Math.floor(Math.random() * available.length)] : FLAG_QUESTION_TEMPLATES[Math.floor(Math.random() * FLAG_QUESTION_TEMPLATES.length)] + ' (nuovo punto di vista)';
+                const aiText = await pickAiCardQuestion('party', usedSet); if (aiText && !usedSet.has(aiText)) text = aiText;
                 return { index: indexNumber, mode: 'flags', modeLabel: 'Red flag · Green flag · Neutrale', question: text };
             } else {
-                const picked = pickNeverRepeatedQuestion('tutte', usedSet);
+                let picked = pickNeverRepeatedQuestion('tutte', usedSet);
+                const aiText = await pickAiCardQuestion('party', usedSet); if (aiText && !usedSet.has(aiText)) picked = { ...picked, cat:'Domanda AI', q:aiText };
                 return {
                     index: indexNumber,
                     mode: 'domande',
@@ -576,7 +578,7 @@ const STORAGE_KEYS = {
 
             // Nessun party attivo -> Crea un nuovo Party
             if (!currentPartyState || currentPartyState.status === 'closed' || currentPartyState.status === 'finished') {
-                const firstCard = buildRandomPartyCard(1, []);
+                const firstCard = await buildRandomPartyCard(1, []);
                 const newParty = {
                     partyId: 'party_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
                     createdAt: Date.now(),
@@ -641,7 +643,7 @@ const STORAGE_KEYS = {
             savePartyState(updatedParty);
         }
 
-        function togglePartyNextReady(readyValue) {
+        async function togglePartyNextReady(readyValue) {
             if (!currentPartyState || currentPartyState.status !== 'playing') return;
             softVibrate(16);
             const me = getCurrentPlayerKey();
@@ -658,7 +660,7 @@ const STORAGE_KEYS = {
 
                 const nextIdx = (currentPartyState.cardIndex || 1) + 1;
                 const used = Array.isArray(currentPartyState.usedQuestions) ? currentPartyState.usedQuestions : [];
-                const nextCard = buildRandomPartyCard(nextIdx, used);
+                const nextCard = await buildRandomPartyCard(nextIdx, used);
 
                 const advancedParty = {
                     ...currentPartyState,
