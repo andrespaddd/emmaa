@@ -4923,3 +4923,31 @@ body.profile-reduce-motion *,body.profile-reduce-motion *::before,body.profile-r
     gap: 3px !important;
   }
 }
+
+
+/* Impostazioni profilo: una sola schermata visibile alla volta + transizione */
+.profile-settings-list[hidden],
+.profile-settings-detail[hidden] {
+  display: none !important;
+}
+.profile-settings-list:not([hidden]) {
+  animation: profileSettingsMenuEnter .28s cubic-bezier(.22,.75,.25,1) both;
+}
+.profile-settings-detail:not([hidden]) {
+  animation: profileSettingsPageEnter .32s cubic-bezier(.22,.75,.25,1) both;
+  will-change: opacity, transform;
+}
+@keyframes profileSettingsPageEnter {
+  from { opacity:  0; transform: translateX(22px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes profileSettingsMenuEnter {
+  from { opacity: 0; transform: translateX(-14px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .profile-settings-list:not([hidden]),
+  .profile-settings-detail:not([hidden]) {
+    animation: none !important;
+  }
+}
