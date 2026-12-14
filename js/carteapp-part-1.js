@@ -381,7 +381,9 @@ const STORAGE_KEYS = {
             const chosenMode = modes[(indexNumber - 1) % modes.length];
 
             if (chosenMode === 'chitranoi') {
-                const text = pickFreshMltCard(usedSet);
+                let text = pickFreshMltCard(usedSet);
+                const aiText = await pickAiCardQuestion('party', usedSet);
+                if (aiText && !usedSet.has(aiText)) text = aiText;
                 return {
                     index: indexNumber,
                     mode: 'chitranoi',
@@ -389,7 +391,9 @@ const STORAGE_KEYS = {
                     question: text
                 };
             } else if (chosenMode === 'siono') {
-                const text = pickFreshYnCard(usedSet);
+                let text = pickFreshYnCard(usedSet);
+                const aiText = await pickAiCardQuestion('party', usedSet);
+                if (aiText && !usedSet.has(aiText)) text = aiText;
                 return {
                     index: indexNumber,
                     mode: 'siono',
@@ -403,7 +407,7 @@ const STORAGE_KEYS = {
                 return { index: indexNumber, mode: 'flags', modeLabel: 'Red flag · Green flag · Neutrale', question: text };
             } else {
                 let picked = pickNeverRepeatedQuestion('tutte', usedSet);
-                const aiText = await pickAiCardQuestion('party', usedSet); if (aiText && !usedSet.has(aiText)) picked = { ...picked, cat:'Domanda AI', q:aiText };
+                const aiText = await pickAiCardQuestion('party', usedSet); if (aiText && !usedSet.has(aiText)) picked = { ...picked, q:aiText };
                 return {
                     index: indexNumber,
                     mode: 'domande',
@@ -1089,7 +1093,7 @@ async function pickAiCardQuestion(section,used){try{return await requestEmmaAiQu
 
             let chosen = pickNeverRepeatedQuestion(selectedMood, askedTexts);
             const aiQuestion = await pickAiCardQuestion('carte', askedTexts);
-            if (aiQuestion && !askedTexts.has(aiQuestion)) chosen = { mood:selectedMood, cat:'Domanda AI', q:aiQuestion };
+            if (aiQuestion && !askedTexts.has(aiQuestion)) chosen = { mood:selectedMood, q:aiQuestion };
 
             const entry = {
                 id: 'dom_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
@@ -1171,13 +1175,15 @@ async function pickAiCardQuestion(section,used){try{return await requestEmmaAiQu
             return MLT_CARDS[Math.floor(Math.random() * MLT_CARDS.length)];
         }
 
-        function drawNewMltCard() {
+        async function drawNewMltCard() {
             softVibrate(18);
             const saved = getSavedCards();
             const mltSaved = saved.filter(c => c.gameType === 'chitranoi');
             const askedTexts = new Set(mltSaved.map(item => item.q));
 
-            const text = pickFreshMltCard(askedTexts);
+            let text = pickFreshMltCard(askedTexts);
+            const aiQuestion = await pickAiCardQuestion('carte', askedTexts);
+            if (aiQuestion && !askedTexts.has(aiQuestion)) text = aiQuestion;
             mltCurrentVote = 0;
             updateMltVoteUI();
 
@@ -1267,13 +1273,15 @@ async function pickAiCardQuestion(section,used){try{return await requestEmmaAiQu
             return YES_NO_CARDS[Math.floor(Math.random() * YES_NO_CARDS.length)];
         }
 
-        function drawNewTfCard() {
+        async function drawNewTfCard() {
             softVibrate(18);
             const saved = getSavedCards();
             const tfSaved = saved.filter(c => c.gameType === 'verofalso');
             const askedTexts = new Set(tfSaved.map(item => item.q));
 
-            const text = pickFreshYnCard(askedTexts);
+            let text = pickFreshYnCard(askedTexts);
+            const aiQuestion = await pickAiCardQuestion('carte', askedTexts);
+            if (aiQuestion && !askedTexts.has(aiQuestion)) text = aiQuestion;
 
             tfBtnSi.classList.remove('is-selected');
             tfBtnNo.classList.remove('is-selected');
@@ -1648,7 +1656,11 @@ async function pickAiCardQuestion(section,used){try{return await requestEmmaAiQu
         }
 
         // Event Listeners Party
-        partyHeaderBtn.addEventListener('click', handlePartyHeaderAction);
+        partyHeaderBtn.addEventListener('click', async () => {
+            if (partyHeaderInProgress) return;
+            partyHeaderInProgress = true;
+            try { await handlePartyHeaderAction(); } finally { partyHeaderInProgress = false; }
+        });
 
         partyChoiceAndrea.addEventListener('click', () => submitPartyAnswer('Andrea'));
         partyChoiceEmma.addEventListener('click', () => submitPartyAnswer('Emma'));
@@ -1662,8 +1674,16 @@ async function pickAiCardQuestion(section,used){try{return await requestEmmaAiQu
             submitPartyAnswer(partyOpenInput.value);
         });
 
-        partyNextBtn.addEventListener('click', () => togglePartyNextReady(true));
-        partyUndoNextBtn.addEventListener('click', () => togglePartyNextReady(false));
+        partyNextBtn.addEventListener('click', async () => {
+            if (partyNextInProgress) return;
+            partyNextInProgress = true;
+            try { await togglePartyNextReady(true); } finally { partyNextInProgress = false; }
+        });
+        partyUndoNextBtn.addEventListener('click', async () => {
+            if (partyNextInProgress) return;
+            partyNextInProgress = true;
+            try { await togglePartyNextReady(false); } finally { partyNextInProgress = false; }
+        });
 
         partyStopBtn.addEventListener('click', () => {
             softVibrate(14);
@@ -1694,6 +1714,16 @@ async function pickAiCardQuestion(section,used){try{return await requestEmmaAiQu
             }
         });
 
+        // Evita richieste duplicate: una sola generazione per ogni pressione del pulsante.
+        const cardDrawInProgress = new Set();
+        async function drawCardOnce(key, drawFn) {
+            if (cardDrawInProgress.has(key)) return;
+            cardDrawInProgress.add(key);
+            try { await drawFn(); } finally { cardDrawInProgress.delete(key); }
+        }
+        let partyNextInProgress = false;
+        let partyHeaderInProgress = false;
+
         // Event Listeners Domande & Modalità Singole
         moodChips.forEach((chip) => {
             chip.addEventListener('click', () => {
@@ -1707,9 +1737,9 @@ async function pickAiCardQuestion(section,used){try{return await requestEmmaAiQu
         segBtnAll.addEventListener('click', () => switchSegment('all'));
         segBtnAnswered.addEventListener('click', () => switchSegment('answered'));
 
-        drawCardBanner.addEventListener('click', drawNewQuestionCard);
-        drawMltBanner.addEventListener('click', drawNewMltCard);
-        drawTfBanner.addEventListener('click', drawNewTfCard);
+        drawCardBanner.addEventListener('click', () => drawCardOnce('domande', drawNewQuestionCard));
+        drawMltBanner.addEventListener('click', () => drawCardOnce('chitranoi', drawNewMltCard));
+        drawTfBanner.addEventListener('click', () => drawCardOnce('siono', drawNewTfCard));
 
         currentFavBtn.addEventListener('click', () => {
             if (currentDisplayedCardId) toggleFavoriteById(currentDisplayedCardId);
@@ -1737,7 +1767,7 @@ async function pickAiCardQuestion(section,used){try{return await requestEmmaAiQu
 
         tfBtnSi.addEventListener('click', () => answerYesNo('si'));
         tfBtnNo.addEventListener('click', () => answerYesNo('no'));
-        drawFlagsBanner.addEventListener('click',drawNewFlagsCard);
+        drawFlagsBanner.addEventListener('click', () => drawCardOnce('flags', drawNewFlagsCard));
         flagRedBtn.addEventListener('click',()=>answerFlags('red'));flagGreenBtn.addEventListener('click',()=>answerFlags('green'));flagNeutralBtn.addEventListener('click',()=>answerFlags('neutral'));
         flagsFavBtn.addEventListener('click',()=>{if(currentFlagsCardId)toggleFavoriteById(currentFlagsCardId);});
 
