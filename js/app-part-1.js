@@ -2928,29 +2928,6 @@ function openWidgetDoodleModal() {
             if (!value) return;
             closePasswordDialog(value);
         });
-        const passwordResetBtn = document.getElementById('passwordResetBtn');
-        if (passwordResetBtn) passwordResetBtn.addEventListener('click', async () => {
-            const role = (passwordDialogTitle.textContent || '').replace('Accedi come ', '').trim();
-            if (!role) return;
-            if (!confirm('Inviare un link per reimpostare la password all’email associata al profilo ' + role + '?')) return;
-            passwordResetBtn.disabled = true;
-            const oldText = passwordResetBtn.textContent;
-            passwordResetBtn.textContent = 'Invio in corso…';
-            try {
-                const loveAuth = await ensureLoveAuth();
-                if (typeof loveAuth.sendPasswordReset !== 'function') throw new Error('Recupero password non disponibile. Ricarica l’app.');
-                await loveAuth.sendPasswordReset(role);
-                alert('Email di recupero inviata. Controlla la posta in arrivo e anche Spam.');
-            } catch (error) {
-                console.error('Love Me password recovery error:', error);
-                const code = error && error.code;
-                if (code === 'auth/invalid-email' || code === 'auth/user-not-found') alert('Non è stato possibile trovare l’account associato a questo profilo.');
-                else alert(error && error.message ? error.message : 'Invio non riuscito. Controlla la connessione.');
-            } finally {
-                passwordResetBtn.disabled = false;
-                passwordResetBtn.textContent = oldText;
-            }
-        });
         passwordCancelBtn.addEventListener('click', () => closePasswordDialog(null));
         passwordDialog.addEventListener('cancel', () => {
             passwordInput.value = '';
