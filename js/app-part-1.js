@@ -2853,35 +2853,22 @@ const STORAGE_KEYS = {
             ctx.clearRect(0, 0, w, h); ctx.drawImage(snapshot, 0, 0, w, h);
             scheduleLiveDoodlePublish(true);
         }
-        async function toggleDoodleExpanded(force) {
+        function toggleDoodleExpanded(force) {
             const next = typeof force === 'boolean' ? force : !doodleExpanded;
             if (next === doodleExpanded || !widgetDoodleModal) return;
-            if (next) {
-                if (!document.fullscreenElement && widgetDoodleModal.requestFullscreen) {
-                    try { await widgetDoodleModal.requestFullscreen(); } catch (err) {}
-                }
-                widgetDoodleModal.classList.add('is-expanded');
-                doodleExpanded = true;
-                resizeDoodleBoard(true);
-                if (screen.orientation && screen.orientation.lock) {
-                    try { await screen.orientation.lock('landscape'); } catch (err) {}
-                }
-            } else {
-                doodleExpanded = false;
-                widgetDoodleModal.classList.remove('is-expanded');
-                resizeDoodleBoard(false);
-                if (screen.orientation && screen.orientation.unlock) {
-                    try { screen.orientation.unlock(); } catch (err) {}
-                }
-                if (document.fullscreenElement && document.exitFullscreen) {
-                    try { await document.exitFullscreen(); } catch (err) {}
-                }
-            }
+            // Espansione interna all'app: non usare Fullscreen API o blocco orientamento,
+            // così il browser non mostra il proprio avviso di uscita dallo schermo intero.
+            doodleExpanded = next;
+            widgetDoodleModal.classList.toggle('is-expanded', next);
+            resizeDoodleBoard(next);
             if (expandWidgetDoodleBtn) {
-                expandWidgetDoodleBtn.setAttribute('aria-label', next ? 'Riduci tavolozza' : 'Espandi tavolozza');
-                expandWidgetDoodleBtn.title = next ? 'Riduci tavolozza' : 'Espandi tavolozza';
+                expandWidgetDoodleBtn.setAttribute('aria-label', next ? 'Riduci area di disegno' : 'Espandi area di disegno');
+                expandWidgetDoodleBtn.title = next ? 'Riduci area di disegno' : 'Espandi area di disegno';
             }
-            requestAnimationFrame(() => { syncDoodleGradientPickerUi(); if (widgetDoodleBoard) widgetDoodleBoard.getBoundingClientRect(); });
+            requestAnimationFrame(() => {
+                syncDoodleGradientPickerUi();
+                if (widgetDoodleBoard) widgetDoodleBoard.getBoundingClientRect();
+            });
             softVibrate(10);
         }
 
