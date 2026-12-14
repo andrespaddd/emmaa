@@ -4743,3 +4743,10 @@ body.profile-reduce-motion *,body.profile-reduce-motion *::before,body.profile-r
     border-radius:10px!important;
   }
 }
+
+/* I lati dei ricordi dipendono dal numero permanente, non dalla posizione nella lista. */
+.doodle-memory-entry.is-photo-left{flex-direction:row!important}
+.doodle-memory-entry.is-photo-right{flex-direction:row-reverse!important}
+.doodle-memory-delete-btn{display:inline-flex;align-items:center;justify-content:center;margin-top:12px;padding:8px 12px;border:1px solid #e8b9c9;border-radius:999px;background:#fff3f7;color:#9b365d;font:inherit;font-size:12px;font-weight:700;cursor:pointer;transition:background .18s ease,opacity .18s ease}
+.doodle-memory-delete-btn:hover{background:#ffe3ed}
+.doodle-memory-delete-btn:disabled{opacity:.55;cursor:wait}
