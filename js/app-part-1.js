@@ -3177,9 +3177,10 @@ const STORAGE_KEYS = {
                 doodleMemoriesList.appendChild(empty);
                 return;
             }
-            items.forEach((item, index) => {
+            items.forEach((item) => {
                 const card = document.createElement('article');
-                card.className = 'doodle-memory-entry';
+                const memoryNumber = Number(item.memoryNumber) || 1;
+                card.className = 'doodle-memory-entry ' + (memoryNumber % 2 === 1 ? 'is-photo-left' : 'is-photo-right');
                 const img = document.createElement('img');
                 img.className = 'doodle-memory-entry-image';
                 img.src = item.image;
@@ -3193,9 +3194,27 @@ const STORAGE_KEYS = {
                 const meta = document.createElement('span');
                 meta.className = 'doodle-memory-entry-meta';
                 meta.textContent = item.authorRole ? 'Salvato da ' + item.authorRole : 'Un vostro ricordo';
-                content.append(title, description, meta);
-                if (index % 2 === 0) card.append(img, content);
-                else card.append(content, img);
+                const removeBtn = document.createElement('button');
+                removeBtn.type = 'button';
+                removeBtn.className = 'doodle-memory-delete-btn';
+                removeBtn.textContent = 'Rimuovi dai ricordi';
+                removeBtn.addEventListener('click', async () => {
+                    if (!window.confirm('Sei sicuro di voler eliminare questo disegno dai ricordi? Questa azione non può essere annullata.')) return;
+                    removeBtn.disabled = true;
+                    removeBtn.textContent = 'Eliminazione…';
+                    try {
+                        await firestoreDb.collection('loveAppShared').doc(item.id).delete();
+                        await loadDoodleMemories();
+                        softVibrate(16);
+                    } catch (err) {
+                        console.error('Eliminazione ricordo non riuscita:', err);
+                        alert('Non è stato possibile eliminare il disegno. Riprova tra poco.');
+                        removeBtn.disabled = false;
+                        removeBtn.textContent = 'Rimuovi dai ricordi';
+                    }
+                });
+                content.append(title, description, meta, removeBtn);
+                card.append(img, content);
                 doodleMemoriesList.appendChild(card);
             });
         }
@@ -3213,9 +3232,16 @@ const STORAGE_KEYS = {
                     const data = doc.data() || {};
                     if (typeof data.image === 'string' && data.image.startsWith('data:image/')) {
                         const stamp = data.createdAt && typeof data.createdAt.toMillis === 'function' ? data.createdAt.toMillis() : Number(data.createdAt || 0);
-                        items.push({ id: doc.id, image: data.image, title: data.title, description: data.description, authorRole: data.authorRole, stamp });
+                        items.push({ id: doc.id, image: data.image, title: data.title, description: data.description, authorRole: data.authorRole, memoryNumber: Number(data.memoryNumber) || 0, stamp });
                     }
                 });
+                // Assegna un numero permanente anche ai ricordi creati prima di questa modifica.
+                let nextNumber = items.reduce((max, item) => Math.max(max, item.memoryNumber), 0) + 1;
+                const legacyItems = items.filter(item => !item.memoryNumber).sort((a, b) => a.stamp - b.stamp);
+                for (const item of legacyItems) {
+                    item.memoryNumber = nextNumber++;
+                    await firestoreDb.collection('loveAppShared').doc(item.id).update({ memoryNumber: item.memoryNumber });
+                }
                 items.sort((a,b) => b.stamp - a.stamp);
                 renderDoodleMemories(items);
             } catch (err) {
@@ -3257,16 +3283,20 @@ const STORAGE_KEYS = {
                         if (image.length < 650000) break;
                     }
                     if (!image || image.length >= 700000) throw new Error('Il disegno è troppo grande. Riduci i dettagli e riprova.');
+                    const existing = await firestoreDb.collection('loveAppShared').where('type', '==', 'drawingMemory').get();
+                    let memoryNumber = 0;
+                    existing.forEach(doc => { memoryNumber = Math.max(memoryNumber, Number((doc.data() || {}).memoryNumber) || 0); });
+                    memoryNumber += 1;
                     const memoryRef = firestoreDb.collection('loveAppShared').doc();
                     await memoryRef.set({
-                        type: 'drawingMemory', image,
+                        type: 'drawingMemory', image, memoryNumber,
                         title: (doodleMemoryName && doodleMemoryName.value.trim()) || 'Un nostro disegno',
                         description: doodleMemoryDescription ? doodleMemoryDescription.value.trim() : '',
                         authorRole: window.LoveAuth.role,
                         createdAt: firebase.firestore.FieldValue.serverTimestamp()
                     });
                     const confirmed = await memoryRef.get({ source: 'server' });
-                    if (!confirmed.exists || (confirmed.data() || {}).type !== 'drawingMemory') throw new Error('Firebase non ha confermato il ricordo.');
+                    if (!confirmed.exists || (confirmed.data() || {}).type !== 'drawingMemory' || Number((confirmed.data() || {}).memoryNumber) !== memoryNumber) throw new Error('Firebase non ha confermato il ricordo.');
                     closeDoodleMemory();
                     if (doodleMemoryName) doodleMemoryName.value = '';
                     if (doodleMemoryDescription) doodleMemoryDescription.value = '';
@@ -3282,7 +3312,6 @@ const STORAGE_KEYS = {
                 }
             });
         }
-
         const downloadWidgetDoodleBtn = document.getElementById('downloadWidgetDoodleBtn');
         if (downloadWidgetDoodleBtn && widgetDoodleBoard) {
             downloadWidgetDoodleBtn.addEventListener('click', () => {
