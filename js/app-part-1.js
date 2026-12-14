@@ -3125,6 +3125,13 @@ const STORAGE_KEYS = {
                         if (!confirmedMemory.exists || (confirmedMemory.data() || {}).image !== dataUrl) {
                             throw new Error('Firebase non ha confermato l’aggiornamento del ricordo.');
                         }
+                        // Mantiene aggiornato anche il disegno principale del widget, senza creare un nuovo ricordo.
+                        const widgetSavedRef = firestoreDb.collection('loveAppShared').doc('canvasSaved_v1');
+                        await widgetSavedRef.set({
+                            image: dataUrl,
+                            authorRole: window.LoveAuth.role,
+                            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                        });
                         activeDoodleMemoryEditId = null;
                     } else {
                         const savedRef = firestoreDb.collection('loveAppShared').doc('canvasSaved_v1');
