@@ -78,7 +78,6 @@ const STORAGE_KEYS = {
                 key.startsWith(STORAGE_KEYS.thoughtTextPrefix) ||
                 key.startsWith(STORAGE_KEYS.thoughtDatePrefix) ||
                 key.startsWith(STORAGE_KEYS.thoughtReactionsPrefix) ||
-                key.startsWith(STORAGE_KEYS.sparkMessagesPrefix) ||
                 key.startsWith(STORAGE_KEYS.widgetLocationPrefix)
             );
         }
@@ -266,6 +265,36 @@ const STORAGE_KEYS = {
                 }
             }, (err) => console.warn('Lettura disegno salvato da Firebase:', err));
             firebaseRealtimeSyncUnsubs.push(unsubscribeSavedDoodle);
+
+            // Daily Spark: conversazione del giorno in un documento Firebase dedicato,
+            // indipendente dal documento generale coupleState_v1.
+            const sparkCloudRef = firestoreDb.collection('loveAppShared').doc('dailySpark_' + getDateKeyOffset(0));
+            const unsubscribeDailySpark = sparkCloudRef.onSnapshot((snap) => {
+                if (!snap.exists) {
+                    const localMessages = getTodaySparkMessages();
+                    if (localMessages.length) {
+                        sparkCloudRef.set({
+                            messages: localMessages,
+                            updatedAt: Date.now(),
+                            migratedFromLocal: true
+                        }, { merge: true }).catch((err) => console.warn('Migrazione Daily Spark su Firebase:', err));
+                    }
+                    return;
+                }
+                const remoteMessages = (snap.data() || {}).messages;
+                if (!Array.isArray(remoteMessages)) return;
+                const localKey = STORAGE_KEYS.sparkMessagesPrefix + getDateKeyOffset(0);
+                const serialized = JSON.stringify(remoteMessages);
+                if (localStorage.getItem(localKey) !== serialized) {
+                    isApplyingRemoteCloudUpdate = true;
+                    try { _origSetItem(localKey, serialized); }
+                    finally { isApplyingRemoteCloudUpdate = false; }
+                    renderDailySparkCard();
+                    if (sparkChatModal && sparkChatModal.classList.contains('is-open')) renderSparkChatMessages();
+                    evaluateStreakIntegrity(false);
+                }
+            }, (err) => console.warn('Lettura Daily Spark da Firebase:', err));
+            firebaseRealtimeSyncUnsubs.push(unsubscribeDailySpark);
 
             // Lavagna condivisa: riceve in tempo reale gli aggiornamenti dell'altro profilo.
             const liveDoodleRef = firestoreDb.collection('loveAppShared').doc('canvasLive_v1');
@@ -1039,11 +1068,20 @@ const STORAGE_KEYS = {
             }
         }
 
-        function saveTodaySparkMessages(messages) {
+        async function saveTodaySparkMessages(messages) {
             const today = getDateKeyOffset(0);
-            try {
-                localStorage.setItem(STORAGE_KEYS.sparkMessagesPrefix + today, JSON.stringify(messages));
-            } catch (e) {}
+            const serialized = JSON.stringify(messages);
+            localStorage.setItem(STORAGE_KEYS.sparkMessagesPrefix + today, serialized);
+            if (!firebaseCloudReady || !firestoreDb || !firebase.auth().currentUser ||
+                !window.LoveAuth || !window.LoveAuth.role || !hasLoggedUser) {
+                throw new Error('Sessione Firebase non attiva: messaggio salvato solo su questo dispositivo.');
+            }
+            const sparkRef = firestoreDb.collection('loveAppShared').doc('dailySpark_' + today);
+            await sparkRef.set({
+                messages,
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+                lastAuthor: window.LoveAuth.role
+            }, { merge: true });
         }
 
         function hasUserAnsweredSparkToday(userName) {
@@ -1176,7 +1214,7 @@ const STORAGE_KEYS = {
             if (e.target === sparkChatModal) closeSparkChatModal();
         });
 
-        sparkChatForm.addEventListener('submit', (e) => {
+        sparkChatForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             if (!hasLoggedUser) return;
             const text = sparkChatInput.value.trim();
@@ -1193,13 +1231,19 @@ const STORAGE_KEYS = {
                 time: `${hh}:${mm}`,
                 ts: now.getTime()
             });
-            saveTodaySparkMessages(msgs);
             sparkChatInput.value = '';
-
             renderDailySparkCard();
             renderSparkChatMessages();
             evaluateStreakIntegrity(true);
             softVibrate(18);
+
+            try {
+                await saveTodaySparkMessages(msgs);
+            } catch (err) {
+                console.error('Sincronizzazione Daily Spark non riuscita:', err);
+                alert('Messaggio salvato solo su questo dispositivo: Firebase non è riuscito a sincronizzarlo. ' +
+                    (err && err.code ? err.code : (err && err.message ? err.message : 'Controlla la connessione.')));
+            }
         });
 
         function renderCoupleAvatars() {
