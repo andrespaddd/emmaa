@@ -2747,11 +2747,10 @@ const STORAGE_KEYS = {
             ctx.quadraticCurveTo(last.x, last.y, last.x, last.y);
         }
 
+        let doodleLiveCanvasScale = 1;
+
         function drawLiveDoodleSegment(ctx, start, control, end) {
-            const rect = widgetDoodleBoard.getBoundingClientRect();
-            const scaleX = widgetDoodleBoard.width / Math.max(1, rect.width);
-            const scaleY = widgetDoodleBoard.height / Math.max(1, rect.height);
-            const canvasScale = (scaleX + scaleY) / 2;
+            const canvasScale = doodleLiveCanvasScale;
             const size = doodleBrushType === 'marker' ? doodleToolSizes.marker
                 : doodleBrushType === 'eraser' ? doodleToolSizes.eraser
                 : doodleToolSizes.pen;
@@ -2801,10 +2800,12 @@ const STORAGE_KEYS = {
                 doodleLiveStrokeRenderedCount = 1;
             }
 
-            if (points.length >= 3 && doodleLiveStrokeRenderedCount < points.length) {
-                const last = points.length - 1;
-                const previous = points[last - 1];
-                const current = points[last];
+            // Elabora tutti i campioni accumulati in un'unica chiamata:
+            // ogni curva viene disegnata una sola volta, senza misurare il canvas
+            // o ridisegnare la cronologia a ogni singolo evento touch.
+            for (let i = Math.max(2, doodleLiveStrokeRenderedCount); i < points.length; i++) {
+                const previous = points[i - 1];
+                const current = points[i];
                 const midpoint = {
                     x: (previous.x + current.x) / 2,
                     y: (previous.y + current.y) / 2
@@ -2812,8 +2813,8 @@ const STORAGE_KEYS = {
                 const segmentStart = doodleLiveStrokeLastMidpoint || points[0];
                 drawLiveDoodleSegment(ctx, segmentStart, previous, midpoint);
                 doodleLiveStrokeLastMidpoint = midpoint;
-                doodleLiveStrokeRenderedCount = points.length;
             }
+            doodleLiveStrokeRenderedCount = Math.max(doodleLiveStrokeRenderedCount, points.length);
 
             if (finalize && points.length >= 2) {
                 if (points.length === 2) {
@@ -3165,6 +3166,11 @@ const STORAGE_KEYS = {
                 doodleLiveStrokePoints = [lastDoodlePt];
                 doodleLiveStrokeLastMidpoint = null;
                 doodleLiveStrokeRenderedCount = 0;
+                const boardRect = widgetDoodleBoard.getBoundingClientRect();
+                doodleLiveCanvasScale = (
+                    widgetDoodleBoard.width / Math.max(1, boardRect.width) +
+                    widgetDoodleBoard.height / Math.max(1, boardRect.height)
+                ) / 2;
                 doodleStrokeBefore = captureDoodleSnapshot();
                 updateDoodleUndoButtons();
                 try { widgetDoodleBoard.setPointerCapture(e.pointerId); } catch (err) {}
@@ -3191,7 +3197,6 @@ const STORAGE_KEYS = {
                         if (!previous || Math.hypot(pt.x - previous.x, pt.y - previous.y) >= 0.5) {
                             doodleLiveStrokePoints.push(pt);
                         }
-                        renderLiveSmoothDoodleStroke(ctx);
                     } else if (doodleBrushType === 'highlighter') {
                         highlighterStrokePoints.push(pt);
                         renderHighlighterStrokeSnapshot(ctx);
@@ -3199,6 +3204,9 @@ const STORAGE_KEYS = {
                         drawStrokeWithActiveBrush(ctx, lastDoodlePt, pt);
                     }
                     lastDoodlePt = pt;
+                }
+                if (doodleBrushType === 'pen' || doodleBrushType === 'marker' || doodleBrushType === 'eraser') {
+                    renderLiveSmoothDoodleStroke(ctx);
                 }
                 scheduleLiveDoodlePublish();
             };
