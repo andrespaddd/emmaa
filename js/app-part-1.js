@@ -1057,6 +1057,15 @@ const STORAGE_KEYS = {
             return `${AI_SPARK_OPENERS[oIdx]} ${AI_SPARK_SCENARIOS[sIdx]} ${AI_SPARK_CLOSERS[cIdx]}`;
         }
 
+        const EMMA_AI_ENDPOINT='https://emma-ai.qyrorivolution.workers.dev';
+async function requestEmmaAiQuestion(section,history){
+ if(!window.firebase||!firebase.auth)throw Error('Firebase Auth non disponibile.');const auth=firebase.auth();
+ if(typeof auth.authStateReady==='function'){try{await auth.authStateReady();}catch(_){}}
+ if(!auth.currentUser&&window.LoveAuth?.ensurePageAccess)await window.LoveAuth.ensurePageAccess();
+ if(!auth.currentUser)throw Error('Sessione Firebase non disponibile.');const token=await auth.currentUser.getIdToken();
+ const r=await fetch(EMMA_AI_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({section,history:(history||[]).slice(-80)})});
+ const d=await r.json().catch(()=>({}));if(!r.ok||!d.success||typeof d.question!=='string')throw Error(d.error||'Generazione AI non disponibile.');return d.question.trim();
+}
         function getTodaySparkMessages() {
             const today = getDateKeyOffset(0);
             try {
@@ -1170,6 +1179,24 @@ const STORAGE_KEYS = {
             if (sparkChatTimerMini) sparkChatTimerMini.textContent = formatted;
         }
 
+        let dailySparkAiRequestDate='';
+        async function ensureDailySparkAiQuestion(dateKey){
+            if(dailySparkAiRequestDate===dateKey)return;dailySparkAiRequestDate=dateKey;
+            const key='loveApp_dailySparkQuestion_'+dateKey,cached=localStorage.getItem(key);
+            if(cached){sparkQuestionText.textContent=cached;sparkChatQuestionBanner.textContent=cached;}
+            try{
+                const auth=firebase.auth();if(typeof auth.authStateReady==='function')await auth.authStateReady();
+                if(!auth.currentUser&&window.LoveAuth?.ensurePageAccess)await window.LoveAuth.ensurePageAccess();
+                if(!auth.currentUser||!firestoreDb)throw Error('Firebase non pronto.');
+                const ref=firestoreDb.collection('loveAppShared').doc('dailySpark_'+dateKey),snap=await ref.get();
+                const remote=snap.exists&&snap.data()?.question;
+                if(remote){localStorage.setItem(key,remote);sparkQuestionText.textContent=remote;sparkChatQuestionBanner.textContent=remote;return;}
+                const question=await requestEmmaAiQuestion('daily-spark',[]);let finalQuestion=question;
+                await firestoreDb.runTransaction(async tx=>{const current=await tx.get(ref),existing=current.exists&&current.data()?.question;if(existing)finalQuestion=existing;else tx.set(ref,{question,questionGeneratedAt:Date.now()},{merge:true});});
+                localStorage.setItem(key,finalQuestion);sparkQuestionText.textContent=finalQuestion;sparkChatQuestionBanner.textContent=finalQuestion;
+            }catch(error){console.warn('Daily Spark AI non disponibile; uso domanda di riserva:',error);if(!cached){const fallback=getAiQuestionForDate(dateKey);localStorage.setItem(key,fallback);sparkQuestionText.textContent=fallback;sparkChatQuestionBanner.textContent=fallback;}}
+        }
+
         function renderDailySparkCard() {
             if (!dailySparkSection) return;
             if (!hasLoggedUser) {
@@ -1183,7 +1210,8 @@ const STORAGE_KEYS = {
             if (typeof renderWidgetsSection === 'function') renderWidgetsSection();
 
             const today = getDateKeyOffset(0);
-            const q = getAiQuestionForDate(today);
+            const q = localStorage.getItem('loveApp_dailySparkQuestion_' + today) || getAiQuestionForDate(today);
+            ensureDailySparkAiQuestion(today);
             sparkQuestionText.textContent = q;
             sparkChatQuestionBanner.textContent = q;
 
