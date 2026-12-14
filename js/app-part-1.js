@@ -2939,11 +2939,29 @@ function openWidgetDoodleModal() {
             return loveAuthLoadPromise;
         }
 
+        // Indicatore visibile mentre viene verificato e aperto il profilo.
+        let profileLoadingIndicator = null;
+        function showProfileLoading() {
+            if (!profileLoadingIndicator) {
+                profileLoadingIndicator = document.createElement('div');
+                profileLoadingIndicator.className = 'profile-loading-indicator';
+                profileLoadingIndicator.setAttribute('role', 'status');
+                profileLoadingIndicator.setAttribute('aria-label', 'Accesso in corso');
+                profileLoadingIndicator.innerHTML = '<span class="profile-loading-spinner"></span>';
+                document.body.appendChild(profileLoadingIndicator);
+            }
+            profileLoadingIndicator.classList.add('is-visible');
+        }
+        function hideProfileLoading() {
+            if (profileLoadingIndicator) profileLoadingIndicator.classList.remove('is-visible');
+        }
+
         whoChoiceBtns.forEach((btn) => {
             btn.addEventListener('click', async () => {
                 if (btn.classList.contains('is-taken') || btn.disabled) return;
                 const role = btn.dataset.user;
                 btn.disabled = true;
+                showProfileLoading();
                 try {
                     const loveAuth = await ensureLoveAuth();
                     await loveAuth.signIn(role);
@@ -2957,6 +2975,7 @@ function openWidgetDoodleModal() {
                         alert(message);
                     }
                 } finally {
+                    hideProfileLoading();
                     btn.disabled = false;
                     syncWelcomeGateLocks();
                 }
