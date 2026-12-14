@@ -281,7 +281,16 @@ const STORAGE_KEYS = {
                     }
                     return;
                 }
-                const remoteMessages = (snap.data() || {}).messages;
+                const remoteData = snap.data() || {};
+                if (typeof remoteData.question === 'string' && remoteData.question.trim()) {
+                    const questionKey = 'loveApp_dailySparkQuestion_' + getDateKeyOffset(0);
+                    if (localStorage.getItem(questionKey) !== remoteData.question) {
+                        localStorage.setItem(questionKey, remoteData.question);
+                        if (sparkQuestionText) sparkQuestionText.textContent = remoteData.question;
+                        if (sparkChatQuestionBanner) sparkChatQuestionBanner.textContent = remoteData.question;
+                    }
+                }
+                const remoteMessages = remoteData.messages;
                 if (!Array.isArray(remoteMessages)) return;
                 const localKey = STORAGE_KEYS.sparkMessagesPrefix + getDateKeyOffset(0);
                 const serialized = JSON.stringify(remoteMessages);
