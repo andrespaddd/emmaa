@@ -117,17 +117,47 @@
 
   async function signIn(role) {
     if (!ROLES.includes(role)) throw new Error('Profilo non valido.');
-    await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+    // L'utente sceglie soltanto il profilo: Firebase anonimo e il lock
+    // sono servizi invisibili, mai una schermata o una credenziale richiesta.
     let user = auth.currentUser;
-    if (user && !user.isAnonymous) {
-      await auth.signOut();
-      user = null;
+    try {
+      await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+      if (user && !user.isAnonymous) {
+        await auth.signOut();
+        user = null;
+      }
+      if (!user) {
+        const credential = await auth.signInAnonymously();
+        user = credential.user;
+      }
+      try {
+        await acquire(role, user.uid);
+      } catch (lockError) {
+        const msg = String((lockError && lockError.message) || '').toLowerCase();
+        const quota = lockError && (
+          lockError.code === 'resource-exhausted' ||
+          lockError.code === 'quota-exceeded' ||
+          lockError.code === 'firestore/resource-exhausted' ||
+          msg.includes('quota exceeded') ||
+          msg.includes('resource exhausted')
+        );
+        if (!quota && !(!navigator.onLine || (lockError && ['unavailable','deadline-exceeded','network-request-failed'].includes(lockError.code)))) {
+          throw lockError;
+        }
+        console.warn('Lock remoto non disponibile: accesso locale al profilo.', lockError);
+        activeRole = role;
+        localStorage.setItem(ROLE_KEY, role);
+      }
+    } catch (authError) {
+      const code = authError && authError.code;
+      const noAnonymousProvider = code === 'auth/operation-not-allowed' || code === 'auth/admin-restricted-operation';
+      const offline = !navigator.onLine || code === 'auth/network-request-failed';
+      if (!noAnonymousProvider && !offline) throw authError;
+      // Modalità locale: un tocco sul profilo basta, senza password né provider Firebase.
+      activeRole = role;
+      localStorage.setItem(ROLE_KEY, role);
+      console.warn('Accesso locale senza autenticazione Firebase:', authError);
     }
-    if (!user) {
-      const credential = await auth.signInAnonymously();
-      user = credential.user;
-    }
-    await acquire(role, user.uid);
     return role;
   }
 
@@ -161,7 +191,13 @@
     await authReady;
     const user = auth.currentUser;
     const role = localStorage.getItem(ROLE_KEY);
-    if (!user || !user.isAnonymous || !ROLES.includes(role)) return false;
+    if (!ROLES.includes(role)) return false;
+    // Se il dispositivo era entrato in modalità locale, ripristina direttamente il profilo.
+    if (!user) {
+      activeRole = role;
+      return true;
+    }
+    if (!user.isAnonymous) return false;
 
     // Se Firebase Auth conserva già l'utente su questo dispositivo,
     // non chiediamo di nuovo la password. Online controlliamo il lock:
