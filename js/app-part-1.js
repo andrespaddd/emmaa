@@ -2899,21 +2899,50 @@ function openWidgetDoodleModal() {
 
         if (saveWidgetDoodleBtn && widgetDoodleBoard) {
             saveWidgetDoodleBtn.addEventListener('click', async () => {
-                if (!firestoreDb || !firebaseCloudReady || !firebase.auth().currentUser ||
+                const authUser = window.LoveAuth && window.LoveAuth.auth
+                    ? window.LoveAuth.auth.currentUser
+                    : (window.firebase && firebase.auth ? firebase.auth().currentUser : null);
+                if (!firestoreDb || !firebaseCloudReady || !authUser ||
                     !window.LoveAuth || !window.LoveAuth.role || !hasLoggedUser) {
-                    alert('Connessione a Firebase non disponibile. Il disegno non è stato salvato.');
+                    alert('Salvataggio non disponibile: la sessione Firebase non è attiva. Esci dal profilo, rientra e riprova.');
                     return;
                 }
                 saveWidgetDoodleBtn.disabled = true;
                 const originalLabel = saveWidgetDoodleBtn.textContent;
                 saveWidgetDoodleBtn.textContent = 'Salvataggio...';
                 try {
-                    const dataUrl = widgetDoodleBoard.toDataURL('image/png');
-                    await firestoreDb.collection('loveAppShared').doc('canvasSaved_v1').set({
+                    // Firestore limita ogni documento a 1 MiB. Ridimensioniamo
+                    // preventivamente la lavagna per mantenere il PNG leggero,
+                    // preservando trasparenza e qualità del disegno.
+                    const compactCanvas = document.createElement('canvas');
+                    const sourceWidth = widgetDoodleBoard.width || 320;
+                    const sourceHeight = widgetDoodleBoard.height || 260;
+                    let dataUrl = '';
+                    for (const scale of [1, 0.8, 0.65, 0.5, 0.4]) {
+                        compactCanvas.width = Math.max(1, Math.round(sourceWidth * scale));
+                        compactCanvas.height = Math.max(1, Math.round(sourceHeight * scale));
+                        const compactCtx = compactCanvas.getContext('2d');
+                        if (!compactCtx) throw new Error('Canvas non disponibile su questo dispositivo.');
+                        compactCtx.clearRect(0, 0, compactCanvas.width, compactCanvas.height);
+                        compactCtx.drawImage(widgetDoodleBoard, 0, 0, compactCanvas.width, compactCanvas.height);
+                        dataUrl = compactCanvas.toDataURL('image/png');
+                        if (dataUrl.length < 700000) break;
+                    }
+                    if (!dataUrl || dataUrl.length >= 700000) {
+                        throw new Error('Il disegno è ancora troppo grande per essere salvato. Riduci i dettagli e riprova.');
+                    }
+
+                    const savedRef = firestoreDb.collection('loveAppShared').doc('canvasSaved_v1');
+                    await savedRef.set({
                         image: dataUrl,
                         authorRole: window.LoveAuth.role,
                         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
                     });
+                    // Conferma la scrittura sul server prima di mostrare il salvataggio come riuscito.
+                    const confirmed = await savedRef.get({ source: 'server' });
+                    if (!confirmed.exists || (confirmed.data() || {}).image !== dataUrl) {
+                        throw new Error('Firebase non ha confermato il disegno salvato.');
+                    }
                     isApplyingRemoteCloudUpdate = true;
                     try { _origSetItem(STORAGE_KEYS.widgetCanvasData, dataUrl); }
                     finally { isApplyingRemoteCloudUpdate = false; }
@@ -2923,7 +2952,9 @@ function openWidgetDoodleModal() {
                     softVibrate(16);
                 } catch (err) {
                     console.error('Salvataggio del disegno su Firebase non riuscito:', err);
-                    alert('Non è stato possibile salvare il disegno su Firebase. Controlla la connessione e riprova.');
+                    const code = err && err.code ? ' (' + err.code + ')' : '';
+                    const detail = err && err.message ? err.message : 'Errore sconosciuto.';
+                    alert('Il disegno NON è stato salvato. ' + detail + code);
                 } finally {
                     saveWidgetDoodleBtn.disabled = false;
                     saveWidgetDoodleBtn.textContent = originalLabel;
