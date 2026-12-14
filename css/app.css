@@ -4199,3 +4199,35 @@ body.profile-reduce-motion *,body.profile-reduce-motion *::before,body.profile-r
   touch-action:none!important;
   pointer-events:auto!important;
 }
+
+
+/* Gomma: vignetta estensibile con slider integrato, senza popup né numeri. */
+.widget-doodle-modal.is-expanded .doodle-brush-group-right{
+  display:flex!important;align-items:center!important;justify-content:flex-end!important;
+}
+.widget-doodle-modal.is-expanded .doodle-brush-slot[data-brush-slot="eraser"]{
+  display:flex!important;align-items:center!important;justify-content:flex-start!important;
+  gap:7px!important;width:36px!important;max-width:calc(100vw - 24px)!important;
+  min-width:36px!important;height:40px!important;padding:3px!important;
+  border-radius:24px!important;background:rgba(255,255,255,.92)!important;
+  border:1px solid rgba(255,255,255,.98)!important;overflow:hidden!important;
+  transition:width .22s ease,background .22s ease,box-shadow .22s ease!important;
+}
+.widget-doodle-modal.is-expanded .doodle-brush-slot[data-brush-slot="eraser"].is-size-open{
+  width:clamp(126px,22vw,190px)!important;
+  box-shadow:0 4px 14px rgba(30,40,70,.14)!important;
+}
+.widget-doodle-modal.is-expanded .doodle-brush-slot[data-brush-slot="eraser"] [data-brush="eraser"]{
+  flex:0 0 34px!important;width:34px!important;height:34px!important;
+}
+.widget-doodle-modal.is-expanded .doodle-eraser-inline-range{
+  display:block!important;flex:1 1 auto!important;width:0!important;min-width:0!important;
+  height:24px!important;margin:0 5px 0 0!important;padding:0!important;
+  opacity:0!important;pointer-events:none!important;accent-color:#2878dc!important;
+  touch-action:pan-x!important;transition:opacity .16s ease!important;
+}
+.widget-doodle-modal.is-expanded .doodle-brush-slot[data-brush-slot="eraser"].is-size-open .doodle-eraser-inline-range{
+  width:auto!important;opacity:1!important;pointer-events:auto!important;
+}
+.widget-doodle-modal.is-expanded .doodle-eraser-size-badge,
+.widget-doodle-modal.is-expanded .doodle-eraser-size-popover{display:none!important}
