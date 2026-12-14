@@ -2617,7 +2617,7 @@ const STORAGE_KEYS = {
             doodleBackToSwatchesBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
                 setDoodleGradientMode(false);
-            setEraserSizePopoverOpen(false);
+            closeAllDoodleToolSizePanels();
                 softVibrate(10);
             });
         }
@@ -2805,7 +2805,7 @@ const STORAGE_KEYS = {
                 const scaleX = widgetDoodleBoard.width / Math.max(1, rect.width);
                 const scaleY = widgetDoodleBoard.height / Math.max(1, rect.height);
                 const canvasScale = (scaleX + scaleY) / 2;
-                const eraserRadius = Math.max(1, (doodleEraserSize * canvasScale) / 2);
+                const eraserRadius = Math.max(1, (doodleToolSizes.eraser * canvasScale) / 2);
                 ctx.globalCompositeOperation = 'destination-out';
                 ctx.globalAlpha = 1;
                 ctx.lineWidth = eraserRadius * 2;
@@ -2843,6 +2843,10 @@ const STORAGE_KEYS = {
           range.addEventListener('input',e=>{e.stopPropagation();const v=parseInt(range.value,10);if(Number.isFinite(v)){doodleToolSizes[tool]=Math.max(c.min,Math.min(c.max,v));localStorage.setItem(c.key,String(doodleToolSizes[tool]));}});
           ['pointerdown','pointerup','pointercancel','click','touchstart','touchend'].forEach(t=>range.addEventListener(t,e=>e.stopPropagation(),{passive:false}));
         });
+        function closeAllDoodleToolSizePanels(){
+          Object.values(doodleToolSlots).forEach(slot=>slot&&slot.classList.remove('is-size-open'));
+          openDoodleToolSlots.length=0;
+        }
         function setDoodleToolSizeOpen(tool,open){
           const slot=doodleToolSlots[tool];if(!slot)return;
           const index=openDoodleToolSlots.indexOf(tool);
