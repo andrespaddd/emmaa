@@ -4823,3 +4823,69 @@ body.profile-reduce-motion *,body.profile-reduce-motion *::before,body.profile-r
 }
 .widget-doodle-modal.is-editing-memory .doodle-extra-btn,
 .widget-doodle-modal.is-editing-memory .doodle-expanded-history .doodle-extra-btn{display:none!important}
+
+
+/* Lightbox ricordi: vignetta centrata, immagine grande e chiusura sempre visibile. */
+#doodleMemoryLightbox{
+  position:fixed!important;
+  inset:0!important;
+  z-index:2147483000!important;
+  display:none!important;
+  align-items:center!important;
+  justify-content:center!important;
+  padding:16px!important;
+  background:rgba(15,10,14,.82)!important;
+  backdrop-filter:blur(7px)!important;
+  -webkit-backdrop-filter:blur(7px)!important;
+}
+#doodleMemoryLightbox.is-open{display:flex!important}
+#doodleMemoryLightbox .doodle-memory-lightbox-card{
+  position:relative!important;
+  display:flex!important;
+  flex-direction:column!important;
+  width:min(94vw,1100px)!important;
+  height:min(90dvh,900px)!important;
+  max-width:1100px!important;
+  max-height:90dvh!important;
+  margin:auto!important;
+  padding:14px!important;
+  overflow:hidden!important;
+  border-radius:20px!important;
+  background:#fffafd!important;
+  box-shadow:0 24px 80px rgba(0,0,0,.42)!important;
+}
+#doodleMemoryLightbox .doodle-memory-lightbox-header{
+  flex:0 0 auto!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:12px!important;
+}
+#doodleMemoryLightbox .doodle-memory-lightbox-header .vignette-close-btn{
+  flex:0 0 38px!important;
+  width:38px!important;
+  height:38px!important;
+  display:grid!important;
+  place-items:center!important;
+  z-index:2!important;
+}
+#doodleMemoryLightbox #doodleMemoryLightboxImage{
+  display:block!important;
+  flex:1 1 auto!important;
+  min-width:0!important;
+  min-height:0!important;
+  width:100%!important;
+  height:100%!important;
+  max-width:100%!important;
+  max-height:none!important;
+  margin:0!important;
+  object-fit:contain!important;
+  background:#211b20!important;
+  border-radius:12px!important;
+}
+@media(max-width:600px){
+  #doodleMemoryLightbox{padding:8px!important}
+  #doodleMemoryLightbox .doodle-memory-lightbox-card{
+    width:96vw!important;height:88dvh!important;max-height:88dvh!important;padding:9px!important;border-radius:16px!important
+  }
+}
