@@ -2928,6 +2928,10 @@ const STORAGE_KEYS = {
             if (!widgetDoodleModal) return;
             if (doodleExpanded) toggleDoodleExpanded(false);
             widgetDoodleModal.classList.remove('is-open');
+            if (activeDoodleMemoryEditId) {
+                activeDoodleMemoryEditId = null;
+                if (saveWidgetDoodleBtn) saveWidgetDoodleBtn.textContent = 'Salva nel widget';
+            }
         }
         if (expandWidgetDoodleBtn) expandWidgetDoodleBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); toggleDoodleExpanded(); });
         const expandWidgetDoodleInlineBtn = document.getElementById('expandWidgetDoodleInlineBtn');
