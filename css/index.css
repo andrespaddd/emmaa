@@ -83,10 +83,16 @@
             justify-content: center; border-radius: 8px; color: #9E0B3D; background: #F8D9E3; font-size: 10px;
         }
         .story-remove-btn {
-            width: 30px; height: 30px; flex: 0 0 auto; border-radius: 9px; color: #A12B4D; background: #F9DDE6;
-            transition: background 0.2s ease, transform 0.2s ease;
+            min-width: 34px; width: 34px; height: 34px; padding: 0 8px; flex: 0 0 auto; border-radius: 9px;
+            color: #A12B4D; background: #F9DDE6; display: inline-flex; align-items: center; justify-content: center;
+            font-size: 11px; font-weight: 900; white-space: nowrap;
+            transition: width .22s ease, min-width .22s ease, background .2s ease, transform .2s ease;
         }
-        .story-remove-btn:active { transform: scale(0.9); }
+        .story-remove-btn:active { transform: scale(0.96); }
+        .story-remove-btn.story-remove-confirm {
+            width: 104px; min-width: 104px; height: 36px; color: #fff; background: #9E0B3D;
+            box-shadow: 0 5px 14px rgba(158,11,61,.24);
+        }
         .story-add-btn {
             width: 100%; min-height: 39px; display: flex; align-items: center; justify-content: center;
             gap: 8px; border-radius: 12px; color: white; background: #9E0B3D; font-size: 11px;
