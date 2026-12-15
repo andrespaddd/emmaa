@@ -2550,47 +2550,32 @@
                 imgWrap.appendChild(img);
 
                 const capBar = document.createElement('div');
-                capBar.className = 'w-full h-11 min-h-[44px] px-1.5 flex items-center justify-between gap-2 shrink-0 bg-white relative z-20';
-                const makeSwapSideButton = (sideLabel) => {
-                    const button = document.createElement('button');
-                    button.type = 'button';
-                    button.className = 'shrink-0 w-9 h-9 min-w-[36px] rounded-full bg-[#FFF1F5] border-2 border-[#9E0B3D] text-[#9E0B3D] shadow-md flex items-center justify-center text-xl font-black leading-none cursor-pointer';
-                    button.style.cssText = 'display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;';
-                    button.textContent = '↔';
-                    button.title = selectedPhotoSwapIndex === i ? 'Annulla selezione' : 'Seleziona questo ricordo per spostarlo';
-                    button.setAttribute('aria-label', button.title);
-                    button.addEventListener('click', async (e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        if (selectedPhotoSwapIndex === null) {
-                            selectedPhotoSwapIndex = i;
-                            renderAlbumPage();
-                            showToast('Ricordo selezionato: premi una freccia su un altro ricordo per scambiarli.');
-                        } else if (selectedPhotoSwapIndex === i) {
-                            selectedPhotoSwapIndex = null;
-                            renderAlbumPage();
-                            showToast('Spostamento annullato.');
-                        } else {
-                            await swapAlbumPhotoPositions(selectedPhotoSwapIndex, i);
-                        }
-                    });
-                    return button;
-                };
-                const leftSwapBtn = makeSwapSideButton('left');
-                const rightSwapBtn = makeSwapSideButton('right');
-                if (selectedPhotoSwapIndex === i) {
-                    leftSwapBtn.classList.add('bg-[#9E0B3D]', 'text-white');
-                    rightSwapBtn.classList.add('bg-[#9E0B3D]', 'text-white');
-                    leftSwapBtn.textContent = '✓';
-                    rightSwapBtn.textContent = '✓';
-                }
+                capBar.className = 'w-full min-h-8 pt-0.5 px-1 flex items-center justify-center shrink-0 bg-white relative z-10';
                 const capText = document.createElement('span');
                 capText.className = 'min-w-0 flex-1 text-center font-caveat text-sm sm:text-base font-bold text-[#6E1E3B] leading-none truncate';
                 capText.textContent = slotObj.caption && slotObj.caption.trim() ? slotObj.caption : '♥';
-                capBar.appendChild(leftSwapBtn);
                 capBar.appendChild(capText);
-                capBar.appendChild(rightSwapBtn);
 
+                // Comando sovrapposto alla foto: dispari in alto a destra, pari in alto a sinistra.
+                const swapButton = document.createElement('button');
+                swapButton.type = 'button';
+                swapButton.className = 'album-memory-move-button absolute top-2 z-[60] w-10 h-10 min-w-[40px] rounded-full bg-white border-[3px] border-[#9E0B3D] text-[#9E0B3D] shadow-lg flex items-center justify-center text-2xl font-black leading-none cursor-pointer';
+                swapButton.style.cssText = 'display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;touch-action:manipulation;position:absolute;top:8px;';
+                if (i % 2 === 0) swapButton.style.right = '8px'; else swapButton.style.left = '8px';
+                swapButton.textContent = selectedPhotoSwapIndex === i ? '✓' : '↔';
+                if (selectedPhotoSwapIndex === i) { swapButton.style.backgroundColor = '#9E0B3D'; swapButton.style.color = '#FFFFFF'; }
+                swapButton.title = selectedPhotoSwapIndex === i ? 'Annulla selezione' : 'Sposta questo ricordo scambiandolo con un altro';
+                swapButton.setAttribute('aria-label', swapButton.title);
+                swapButton.addEventListener('click', async (e) => {
+                    e.preventDefault(); e.stopPropagation();
+                    if (selectedPhotoSwapIndex === null) {
+                        selectedPhotoSwapIndex = i; renderAlbumPage();
+                        showToast('Ricordo selezionato: premi il comando su un altro ricordo per scambiarli.');
+                    } else if (selectedPhotoSwapIndex === i) {
+                        selectedPhotoSwapIndex = null; renderAlbumPage(); showToast('Spostamento annullato.');
+                    } else { await swapAlbumPhotoPositions(selectedPhotoSwapIndex, i); }
+                });
+                frame.appendChild(swapButton);
                 frame.appendChild(imgWrap);
                 frame.appendChild(capBar);
 
