@@ -2413,25 +2413,70 @@
             });
         }
 
-        async function swapAlbumPhotoPositions(firstIndex, secondIndex) {
+        async function moveAlbumPhotoPosition(fromIndex, toIndex) {
+            if (fromIndex === toIndex) return;
             const pageToEdit = albumData.pages[currentAlbumPageIdx];
             if (!pageToEdit || !Array.isArray(pageToEdit.slots)) return;
-            const photoSlots = pageToEdit.slots
-                .map((slot, slotIndex) => ({ slot, slotIndex }))
-                .filter(item => item.slot && item.slot.src);
-            const firstSlot = photoSlots[firstIndex];
-            const secondSlot = photoSlots[secondIndex];
-            if (!firstSlot || !secondSlot) return;
+            const occupied = pageToEdit.slots.map((slot, slotIndex) => ({ slot, slotIndex })).filter(item => item.slot && item.slot.src);
+            if (!occupied[fromIndex] || !occupied[toIndex]) return;
             const previousPositions = captureAlbumMemoryPositions();
-            const temp = pageToEdit.slots[firstSlot.slotIndex];
-            pageToEdit.slots[firstSlot.slotIndex] = pageToEdit.slots[secondSlot.slotIndex];
-            pageToEdit.slots[secondSlot.slotIndex] = temp;
+            const orderedPhotos = occupied.map(item => item.slot);
+            const [movingPhoto] = orderedPhotos.splice(fromIndex, 1);
+            orderedPhotos.splice(toIndex, 0, movingPhoto);
+            occupied.forEach((item, index) => { pageToEdit.slots[item.slotIndex] = orderedPhotos[index]; });
             selectedPhotoSwapIndex = null;
             renderAlbumPage();
             animateAlbumMemoryReorder(previousPositions);
-            showToast('Ricordi scambiati! Salvataggio in corso…');
             await persistAlbumChanges(true);
-            showToast('Ordine dei ricordi salvato.');
+            showToast('Ricordi riordinati e salvati.');
+        }
+
+        function bindAlbumMemoryDrag(handle, index) {
+            let startX = 0, startY = 0, currentTarget = index, dragging = false;
+            const clearDrag = () => {
+                document.querySelectorAll('.album-photo-frame').forEach(el => {
+                    el.style.removeProperty('opacity');
+                    el.style.removeProperty('box-shadow');
+                    el.style.removeProperty('outline');
+                    el.style.removeProperty('transform');
+                    el.style.removeProperty('z-index');
+                });
+            };
+            handle.addEventListener('pointerdown', (event) => {
+                event.preventDefault(); event.stopPropagation();
+                startX = event.clientX; startY = event.clientY; currentTarget = index; dragging = true;
+                handle.setPointerCapture?.(event.pointerId);
+                const frame = handle.closest('.album-photo-frame');
+                if (frame) { frame.style.opacity = '.72'; frame.style.transform = 'scale(.96) rotate(-2deg)'; frame.style.zIndex = '40'; frame.style.boxShadow = '0 18px 35px rgba(158,11,61,.28)'; }
+            });
+            handle.addEventListener('pointermove', (event) => {
+                if (!dragging) return;
+                event.preventDefault();
+                if (Math.abs(event.clientX - startX) + Math.abs(event.clientY - startY) < 5) return;
+                const under = document.elementFromPoint(event.clientX, event.clientY);
+                const targetFrame = under?.closest?.('.album-photo-frame');
+                const frames = Array.from(albumPhotosGrid.querySelectorAll('.album-photo-frame'));
+                const nextIndex = targetFrame ? frames.indexOf(targetFrame) : -1;
+                if (nextIndex >= 0) {
+                    currentTarget = nextIndex;
+                    frames.forEach((el, idx) => {
+                        if (idx === nextIndex && idx !== index) { el.style.outline = '3px dashed #9E0B3D'; el.style.transform = 'scale(1.035)'; }
+                        else if (el !== handle.closest('.album-photo-frame')) { el.style.removeProperty('outline'); el.style.removeProperty('transform'); }
+                    });
+                }
+            });
+            const finish = async (event) => {
+                if (!dragging) return;
+                dragging = false;
+                const under = document.elementFromPoint(event.clientX, event.clientY);
+                const targetFrame = under?.closest?.('.album-photo-frame');
+                const frames = Array.from(albumPhotosGrid.querySelectorAll('.album-photo-frame'));
+                const targetIndex = targetFrame ? frames.indexOf(targetFrame) : currentTarget;
+                clearDrag();
+                if (targetIndex >= 0 && targetIndex !== index) await moveAlbumPhotoPosition(index, targetIndex);
+            };
+            handle.addEventListener('pointerup', finish);
+            handle.addEventListener('pointercancel', () => { dragging = false; clearDrag(); });
         }
 
         function renderAlbumPage() {
@@ -2550,34 +2595,20 @@
                 imgWrap.appendChild(img);
 
                 const capBar = document.createElement('div');
-                capBar.className = 'w-full min-h-8 pt-0.5 px-1 flex items-center justify-center shrink-0 bg-white relative z-10';
+                capBar.className = 'w-full min-h-9 px-1.5 flex items-center gap-1 shrink-0 bg-white relative z-10';
                 const capText = document.createElement('span');
                 capText.className = 'min-w-0 flex-1 text-center font-caveat text-sm sm:text-base font-bold text-[#6E1E3B] leading-none truncate';
                 capText.textContent = slotObj.caption && slotObj.caption.trim() ? slotObj.caption : '♥';
-                capBar.appendChild(capText);
-
-                // Comando sovrapposto alla foto: dispari in alto a destra, pari in alto a sinistra.
-                const swapButton = document.createElement('button');
-                swapButton.type = 'button';
-                swapButton.className = 'album-memory-move-button absolute top-2 z-[60] w-10 h-10 min-w-[40px] rounded-full bg-white border-[3px] border-[#9E0B3D] text-[#9E0B3D] shadow-lg flex items-center justify-center text-2xl font-black leading-none cursor-pointer';
-                swapButton.style.cssText = 'display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;touch-action:manipulation;position:absolute;top:8px;';
-                if (i % 2 === 0) swapButton.style.right = '8px'; else swapButton.style.left = '8px';
-                swapButton.textContent = selectedPhotoSwapIndex === i ? '✓' : '↔';
-                if (selectedPhotoSwapIndex === i) { swapButton.style.backgroundColor = '#9E0B3D'; swapButton.style.color = '#FFFFFF'; }
-                swapButton.title = selectedPhotoSwapIndex === i ? 'Annulla selezione' : 'Sposta questo ricordo scambiandolo con un altro';
-                swapButton.setAttribute('aria-label', swapButton.title);
-                swapButton.addEventListener('click', async (e) => {
-                    e.preventDefault(); e.stopPropagation();
-                    if (selectedPhotoSwapIndex === null) {
-                        selectedPhotoSwapIndex = i; renderAlbumPage();
-                        showToast('Ricordo selezionato: premi il comando su un altro ricordo per scambiarli.');
-                    } else if (selectedPhotoSwapIndex === i) {
-                        selectedPhotoSwapIndex = null; renderAlbumPage(); showToast('Spostamento annullato.');
-                    } else { await swapAlbumPhotoPositions(selectedPhotoSwapIndex, i); }
-                });
-                frame.appendChild(swapButton);
-                frame.appendChild(imgWrap);
-                frame.appendChild(capBar);
+                const dragHandle = document.createElement('button');
+                dragHandle.type = 'button';
+                dragHandle.className = 'album-memory-drag-handle shrink-0 w-8 h-8 min-w-[32px] rounded-lg border-2 border-[#9E0B3D] bg-[#FFF1F5] text-[#9E0B3D] shadow-md flex items-center justify-center text-lg font-black cursor-grab active:cursor-grabbing';
+                dragHandle.innerHTML = '<i class="fa-solid fa-grip-lines" aria-hidden="true"></i>';
+                dragHandle.title = 'Tieni premuto e trascina per riordinare i ricordi';
+                dragHandle.setAttribute('aria-label', dragHandle.title);
+                dragHandle.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); });
+                bindAlbumMemoryDrag(dragHandle, i);
+                capBar.appendChild(capText); capBar.appendChild(dragHandle);
+                frame.appendChild(imgWrap); frame.appendChild(capBar);
 
                 frame.addEventListener('click', async (e) => {
                     e.stopPropagation();
