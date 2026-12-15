@@ -2152,6 +2152,7 @@ function markCloudflareAiQuestion(element){
         const settingToggleNotifBtn = document.getElementById('settingToggleNotifBtn');
 
         let locationWatchId = null;
+        let locationWatchUser = null;
 
         function computeHaversineKm(lat1, lon1, lat2, lon2) {
             const toRad = (deg) => (deg * Math.PI) / 180;
@@ -2174,18 +2175,22 @@ function markCloudflareAiQuestion(element){
             return `${Math.round(km)} km di distanza`;
         }
 
-        const MAX_ACCEPTED_LOCATION_ACCURACY_METERS = 150;
-        const MAX_LOCATION_AGE_MS = 10 * 60 * 1000;
+        // Accettiamo solo fix GPS recenti e con un margine d'errore contenuto.
+        const MAX_ACCEPTED_LOCATION_ACCURACY_METERS = 75;
+        const MAX_LOCATION_AGE_MS = 5 * 60 * 1000;
 
         function getSavedUserCoords(userName) {
             try {
                 const raw = localStorage.getItem(STORAGE_KEYS.widgetLocationPrefix + userName);
                 const parsed = raw ? JSON.parse(raw) : null;
-                if (!parsed || typeof parsed.lat !== 'number' || typeof parsed.lng !== 'number') return null;
+                if (!parsed || typeof parsed.lat !== 'number' || typeof parsed.lng !== 'number' ||
+                    typeof parsed.accuracy !== 'number' || typeof parsed.updatedAt !== 'number') return null;
                 if (!Number.isFinite(parsed.lat) || !Number.isFinite(parsed.lng) ||
                     parsed.lat < -90 || parsed.lat > 90 || parsed.lng < -180 || parsed.lng > 180) return null;
-                if (parsed.updatedAt && Date.now() - parsed.updatedAt > MAX_LOCATION_AGE_MS) return null;
-                if (typeof parsed.accuracy === 'number' && parsed.accuracy > MAX_ACCEPTED_LOCATION_ACCURACY_METERS) return null;
+                const age = Date.now() - parsed.updatedAt;
+                if (!Number.isFinite(age) || age < 0 || age > MAX_LOCATION_AGE_MS) return null;
+                if (!Number.isFinite(parsed.accuracy) || parsed.accuracy <= 0 ||
+                    parsed.accuracy > MAX_ACCEPTED_LOCATION_ACCURACY_METERS) return null;
                 return parsed;
             } catch (e) { return null; }
         }
@@ -2226,14 +2231,14 @@ function markCloudflareAiQuestion(element){
             }
         }
 
-        function handleLocationPosition(position) {
+        function handleLocationPosition(position, userName = currentUser) {
             localStorage.setItem(STORAGE_KEYS.widgetLocationPerm, 'granted');
-            if (!hasLoggedUser || !currentUser) return false;
-            const saved = saveUserCoords(currentUser, position);
+            if (!hasLoggedUser || !userName || userName !== currentUser) return false;
+            const saved = saveUserCoords(userName, position);
             updateLiveDistanceWidgetUi();
             if (!saved) {
                 const subEl = document.getElementById('widgetsPermissionSub');
-                if (subEl) subEl.textContent = 'Segnale GPS impreciso: attendi qualche secondo o prova vicino a una finestra. Non useremo una posizione approssimativa.';
+                if (subEl) subEl.textContent = 'Precisione GPS ancora insufficiente (serve un errore massimo di 75 m). Sto aspettando un rilevamento migliore: tieni attiva la Posizione e, se possibile, avvicinati a una finestra.';
             }
             return saved;
         }
@@ -2248,7 +2253,10 @@ function markCloudflareAiQuestion(element){
                 navigator.geolocation.getCurrentPosition(
                     (pos) => {
                         const saved = handleLocationPosition(pos);
-                        resolve(saved ? 'granted' : 'prompt');
+                        // Anche un primo fix poco preciso conferma il permesso: il watcher
+                        // continua a cercare un rilevamento migliore senza salvare stime grossolane.
+                        if (hasLoggedUser && currentUser) ensureLocationWatcherStarted();
+                        resolve('granted');
                     },
                     (err) => {
                         const isDenied = err && err.code === 1;
@@ -2264,28 +2272,42 @@ function markCloudflareAiQuestion(element){
                         updateLiveDistanceWidgetUi();
                         resolve(isDenied ? 'denied' : 'prompt');
                     },
-                    { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }
+                    { enableHighAccuracy: true, timeout: 45000, maximumAge: 0 }
                 );
             });
         }
 
         function ensureLocationWatcherStarted() {
-            if (!('geolocation' in navigator) || locationWatchId !== null) return;
+            if (!('geolocation' in navigator) || !hasLoggedUser || !currentUser) return;
+            if (locationWatchId !== null && locationWatchUser === currentUser) return;
+            if (locationWatchId !== null) {
+                try { navigator.geolocation.clearWatch(locationWatchId); } catch (e) {}
+                locationWatchId = null;
+                locationWatchUser = null;
+            }
+            const watchUser = currentUser;
             try {
                 locationWatchId = navigator.geolocation.watchPosition(
                     (pos) => {
-                        const saved = handleLocationPosition(pos);
+                        // Ignora callback rimaste in coda dopo un cambio profilo.
+                        if (currentUser !== watchUser || !hasLoggedUser) return;
+                        const saved = handleLocationPosition(pos, watchUser);
                         if (saved) syncWidgetPermissionsUi();
                     },
                     (err) => {
+                        if (currentUser !== watchUser) return;
                         if (err && err.code === 1) {
                             localStorage.setItem(STORAGE_KEYS.widgetLocationPerm, 'denied');
                             syncWidgetPermissionsUi();
                         }
                     },
-                    { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }
+                    { enableHighAccuracy: true, timeout: 45000, maximumAge: 0 }
                 );
-            } catch (e) {}
+                locationWatchUser = watchUser;
+            } catch (e) {
+                locationWatchId = null;
+                locationWatchUser = null;
+            }
         }
 
         async function promptBrowserNotificationsNow(showBlockedHint = false) {
