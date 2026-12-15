@@ -1919,6 +1919,8 @@
         let currentAlbumPageIdx = 0;
         let pendingUploadSlot = null;
         let selectedPhotoDetail = null;
+        // Selezione temporanea per scambiare l'ordine di due ricordi nella stessa pagina.
+        let selectedPhotoSwapIndex = null;
 
         let cloudSyncQueue = Promise.resolve();
         let pendingSyncCount = 0;
@@ -2482,7 +2484,57 @@
                     ? 'w-[74%] max-w-[225px] aspect-square'
                     : (photoCount === 2 ? 'w-full aspect-square max-h-[175px]' : 'w-full h-full min-h-0');
 
-                frame.className = `album-photo-frame ${sizeClass} ${tilts[i % tilts.length]} flex flex-col cursor-pointer overflow-hidden`;
+                frame.className = `album-photo-frame ${sizeClass} ${tilts[i % tilts.length]} flex flex-col cursor-pointer overflow-hidden relative`;
+                if (selectedPhotoSwapIndex === i) {
+                    frame.style.outline = '3px solid #9E0B3D';
+                    frame.style.outlineOffset = '2px';
+                    frame.style.transform = 'scale(1.025)';
+                }
+
+                const swapBtn = document.createElement('button');
+                swapBtn.type = 'button';
+                swapBtn.className = 'absolute top-1.5 right-1.5 z-10 w-9 h-9 rounded-full bg-white/95 border border-[#E6B8C6] text-[#9E0B3D] shadow-md flex items-center justify-center text-lg font-black';
+                swapBtn.title = selectedPhotoSwapIndex === i ? 'Annulla selezione' : 'Scambia posizione con un altro ricordo';
+                swapBtn.setAttribute('aria-label', swapBtn.title);
+                swapBtn.textContent = selectedPhotoSwapIndex === i ? '✓' : '⇄';
+                swapBtn.addEventListener('click', async (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (selectedPhotoSwapIndex === null) {
+                        selectedPhotoSwapIndex = i;
+                        renderAlbumPage();
+                        showToast('Ricordo selezionato: tocca ⇄ su un altro ricordo per scambiarli.');
+                        return;
+                    }
+                    if (selectedPhotoSwapIndex === i) {
+                        selectedPhotoSwapIndex = null;
+                        renderAlbumPage();
+                        showToast('Spostamento annullato.');
+                        return;
+                    }
+                    const firstIndex = selectedPhotoSwapIndex;
+                    const pageToEdit = albumData.pages[currentAlbumPageIdx];
+                    if (!pageToEdit || !Array.isArray(pageToEdit.slots)) return;
+                    const photoSlots = pageToEdit.slots
+                        .map((slot, slotIndex) => ({ slot, slotIndex }))
+                        .filter(item => item.slot && item.slot.src);
+                    const firstSlot = photoSlots[firstIndex];
+                    const secondSlot = photoSlots[i];
+                    if (!firstSlot || !secondSlot) {
+                        selectedPhotoSwapIndex = null;
+                        renderAlbumPage();
+                        return;
+                    }
+                    const temp = pageToEdit.slots[firstSlot.slotIndex];
+                    pageToEdit.slots[firstSlot.slotIndex] = pageToEdit.slots[secondSlot.slotIndex];
+                    pageToEdit.slots[secondSlot.slotIndex] = temp;
+                    selectedPhotoSwapIndex = null;
+                    renderAlbumPage();
+                    showToast('Ricordi scambiati! Salvataggio in corso…');
+                    await persistAlbumChanges(true);
+                    showToast('Ordine dei ricordi salvato.');
+                });
+                frame.appendChild(swapBtn);
 
                 const imgWrap = document.createElement('div');
                 imgWrap.className = 'relative w-full flex-1 min-h-0 overflow-hidden rounded-[2px] bg-[#FDF5F7]';
@@ -2505,6 +2557,30 @@
 
                 frame.addEventListener('click', (e) => {
                     e.stopPropagation();
+                    if (selectedPhotoSwapIndex !== null) {
+                        const firstIndex = selectedPhotoSwapIndex;
+                        if (firstIndex === i) {
+                            selectedPhotoSwapIndex = null;
+                            renderAlbumPage();
+                            showToast('Spostamento annullato.');
+                        } else {
+                            const pageToEdit = albumData.pages[currentAlbumPageIdx];
+                            const photoSlots = (pageToEdit.slots || [])
+                                .map((slot, slotIndex) => ({ slot, slotIndex }))
+                                .filter(item => item.slot && item.slot.src);
+                            const firstSlot = photoSlots[firstIndex];
+                            const secondSlot = photoSlots[i];
+                            if (firstSlot && secondSlot) {
+                                const temp = pageToEdit.slots[firstSlot.slotIndex];
+                                pageToEdit.slots[firstSlot.slotIndex] = pageToEdit.slots[secondSlot.slotIndex];
+                                pageToEdit.slots[secondSlot.slotIndex] = temp;
+                                selectedPhotoSwapIndex = null;
+                                renderAlbumPage();
+                                persistAlbumChanges(true).then(() => showToast('Ricordi scambiati e salvati!'));
+                            }
+                        }
+                        return;
+                    }
                     openPhotoDetailModal(currentAlbumPageIdx, i);
                 });
 
@@ -2517,6 +2593,7 @@
         let isFlippingAlbumPage = false;
         function flipAlbumSheet(direction, targetIdx) {
             if (isFlippingAlbumPage) return;
+            selectedPhotoSwapIndex = null;
             if (targetIdx < 0 || targetIdx >= albumData.pages.length) return;
             if (!albumPageSheet) {
                 currentAlbumPageIdx = targetIdx;
