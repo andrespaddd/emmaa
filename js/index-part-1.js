@@ -3118,25 +3118,62 @@
             }
             function attachStoryDragHandles() {
                 content.querySelectorAll('[data-story-drag]').forEach(handle => {
-                    let dragging = false; let targetIndex = -1;
-                    handle.addEventListener('pointerdown', event => { event.preventDefault(); event.stopPropagation(); dragging=true; targetIndex=Number(handle.dataset.storyDrag); handle.setPointerCapture?.(event.pointerId); const card=handle.closest('.story-section-card'); if(card) card.classList.add('story-section-dragging'); });
+                    let dragging = false; let targetIndex = -1; let pointerX = 0; let pointerY = 0; let autoScrollFrame = 0;
+                    const dragCard = () => handle.closest('.story-section-card');
+                    const clearTargets = () => content.querySelectorAll('.story-section-card').forEach(card => card.classList.remove('story-section-dragging','story-section-drop-target'));
+                    const updateDropTarget = () => {
+                        const under = document.elementFromPoint(pointerX, pointerY);
+                        const target = under && under.closest ? under.closest('.story-section-card[data-story-section]') : null;
+                        if (!target) return;
+                        targetIndex = Number(target.dataset.storySection);
+                        content.querySelectorAll('.story-section-card').forEach(card => card.classList.toggle('story-section-drop-target', card === target && card !== dragCard()));
+                    };
+                    const autoScroll = () => {
+                        if (!dragging) { autoScrollFrame = 0; return; }
+                        const rect = content.getBoundingClientRect();
+                        const edge = Math.min(110, Math.max(64, rect.height * 0.18));
+                        let delta = 0;
+                        if (pointerY < rect.top + edge) {
+                            const intensity = Math.min(1, (rect.top + edge - pointerY) / edge);
+                            delta = -Math.ceil(3 + intensity * 17);
+                        } else if (pointerY > rect.bottom - edge) {
+                            const intensity = Math.min(1, (pointerY - (rect.bottom - edge)) / edge);
+                            delta = Math.ceil(3 + intensity * 17);
+                        }
+                        if (delta) {
+                            const before = content.scrollTop;
+                            content.scrollTop += delta;
+                            if (content.scrollTop !== before) updateDropTarget();
+                        }
+                        autoScrollFrame = requestAnimationFrame(autoScroll);
+                    };
+                    handle.addEventListener('pointerdown', event => {
+                        event.preventDefault(); event.stopPropagation();
+                        dragging = true; pointerX = event.clientX; pointerY = event.clientY; targetIndex = Number(handle.dataset.storyDrag);
+                        handle.setPointerCapture?.(event.pointerId);
+                        const card = dragCard(); if (card) card.classList.add('story-section-dragging');
+                        if (!autoScrollFrame) autoScrollFrame = requestAnimationFrame(autoScroll);
+                    });
                     handle.addEventListener('pointermove', event => {
-                        if(!dragging) return; event.preventDefault();
-                        const under=document.elementFromPoint(event.clientX,event.clientY); const target=under && under.closest ? under.closest('.story-section-card[data-story-section]') : null;
-                        if(!target) return; targetIndex=Number(target.dataset.storySection);
-                        content.querySelectorAll('.story-section-card').forEach(card => card.classList.toggle('story-section-drop-target',card===target && card!==handle.closest('.story-section-card')));
+                        if (!dragging) return; event.preventDefault();
+                        pointerX = event.clientX; pointerY = event.clientY; updateDropTarget();
                     });
                     const finish = event => {
-                        if(!dragging) return; dragging=false;
-                        const under=document.elementFromPoint(event.clientX,event.clientY); const target=under && under.closest ? under.closest('.story-section-card[data-story-section]') : null;
-                        if(target) targetIndex=Number(target.dataset.storySection);
-                        const fromIndex=Number(handle.dataset.storyDrag);
-                        content.querySelectorAll('.story-section-card').forEach(card=>card.classList.remove('story-section-dragging','story-section-drop-target'));
-                        if(Number.isInteger(targetIndex) && targetIndex>=0 && targetIndex<sections.length && targetIndex!==fromIndex) reorderStorySections(fromIndex,targetIndex);
+                        if (!dragging) return; dragging = false;
+                        pointerX = event.clientX; pointerY = event.clientY; updateDropTarget();
+                        if (autoScrollFrame) { cancelAnimationFrame(autoScrollFrame); autoScrollFrame = 0; }
+                        const fromIndex = Number(handle.dataset.storyDrag);
+                        clearTargets();
+                        if (Number.isInteger(targetIndex) && targetIndex >= 0 && targetIndex < sections.length && targetIndex !== fromIndex) reorderStorySections(fromIndex, targetIndex);
                     };
-                    handle.addEventListener('pointerup',finish);
-                    handle.addEventListener('pointercancel',()=>{dragging=false;content.querySelectorAll('.story-section-card').forEach(card=>card.classList.remove('story-section-dragging','story-section-drop-target'));});
-                    handle.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();});
+                    handle.addEventListener('pointerup', finish);
+                    handle.addEventListener('pointercancel', () => {
+                        dragging = false; if (autoScrollFrame) { cancelAnimationFrame(autoScrollFrame); autoScrollFrame = 0; } clearTargets();
+                    });
+                    handle.addEventListener('lostpointercapture', () => {
+                        if (!dragging) return; dragging = false; if (autoScrollFrame) { cancelAnimationFrame(autoScrollFrame); autoScrollFrame = 0; } clearTargets();
+                    });
+                    handle.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); });
                 });
             }
             function renderSections() {
