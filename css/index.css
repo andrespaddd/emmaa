@@ -160,6 +160,11 @@
             min-width: 0; display: flex; flex-direction: column; justify-content: center;
             gap: 11px; padding: clamp(14px,3vw,28px);
         }
+        .story-section-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; }
+        .story-section-drag-handle { flex:0 0 auto; display:inline-flex!important; visibility:visible!important; opacity:1!important; align-items:center; justify-content:center; width:38px; height:38px; border-radius:12px; border:2px solid #9E0B3D; background:linear-gradient(145deg,#fff,#FCE8EF); color:#9E0B3D; box-shadow:0 5px 14px rgba(110,30,59,.18); font-size:17px; cursor:grab; touch-action:none; -webkit-tap-highlight-color:transparent; transition:transform .2s ease, box-shadow .2s ease; }
+        .story-section-drag-handle:active { cursor:grabbing; transform:scale(1.08); box-shadow:0 8px 20px rgba(110,30,59,.24); }
+        .story-section-dragging { opacity:.72; z-index:20; box-shadow:0 22px 45px rgba(110,30,59,.24)!important; }
+        .story-section-drop-target { outline:3px dashed #9E0B3D; outline-offset:4px; transform:scale(1.025); transition:transform .2s ease; }
         .story-section-number { color: #B36A83; font-size: 9px; font-weight: 900; letter-spacing: 0.16em; }
         .story-title-input, .story-description-input {
             width: 100%; min-width: 0; color: #6E1E3B; background: transparent; border: 0; outline: none;
