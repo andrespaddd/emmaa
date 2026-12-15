@@ -3103,6 +3103,42 @@
                 }).join('');
             }
 
+            function reorderStorySections(fromIndex, toIndex) {
+                if (fromIndex === toIndex || !sections[fromIndex] || !sections[toIndex]) return;
+                const before = new Map();
+                content.querySelectorAll('.story-section-card[data-story-id]').forEach(card => { const r = card.getBoundingClientRect(); before.set(card.dataset.storyId, {left:r.left, top:r.top}); });
+                const moving = sections.splice(fromIndex, 1)[0]; sections.splice(toIndex, 0, moving);
+                renderSections();
+                content.querySelectorAll('.story-section-card[data-story-id]').forEach(card => {
+                    const old = before.get(card.dataset.storyId); if (!old || !card.animate) return;
+                    const rect = card.getBoundingClientRect(); const dx = old.left - rect.left; const dy = old.top - rect.top;
+                    if (Math.abs(dx) + Math.abs(dy) > 1) card.animate([{transform:'translate('+dx+'px,'+dy+'px) scale(.98)'},{transform:'translate(0,0) scale(1)'}], {duration:720,easing:'cubic-bezier(.16,1,.3,1)'});
+                });
+                scheduleSave(); if (typeof showToast === 'function') showToast('Ricordi riordinati e salvati.');
+            }
+            function attachStoryDragHandles() {
+                content.querySelectorAll('[data-story-drag]').forEach(handle => {
+                    let dragging = false; let targetIndex = -1;
+                    handle.addEventListener('pointerdown', event => { event.preventDefault(); event.stopPropagation(); dragging=true; targetIndex=Number(handle.dataset.storyDrag); handle.setPointerCapture?.(event.pointerId); const card=handle.closest('.story-section-card'); if(card) card.classList.add('story-section-dragging'); });
+                    handle.addEventListener('pointermove', event => {
+                        if(!dragging) return; event.preventDefault();
+                        const under=document.elementFromPoint(event.clientX,event.clientY); const target=under && under.closest ? under.closest('.story-section-card[data-story-section]') : null;
+                        if(!target) return; targetIndex=Number(target.dataset.storySection);
+                        content.querySelectorAll('.story-section-card').forEach(card => card.classList.toggle('story-section-drop-target',card===target && card!==handle.closest('.story-section-card')));
+                    });
+                    const finish = event => {
+                        if(!dragging) return; dragging=false;
+                        const under=document.elementFromPoint(event.clientX,event.clientY); const target=under && under.closest ? under.closest('.story-section-card[data-story-section]') : null;
+                        if(target) targetIndex=Number(target.dataset.storySection);
+                        const fromIndex=Number(handle.dataset.storyDrag);
+                        content.querySelectorAll('.story-section-card').forEach(card=>card.classList.remove('story-section-dragging','story-section-drop-target'));
+                        if(Number.isInteger(targetIndex) && targetIndex>=0 && targetIndex<sections.length && targetIndex!==fromIndex) reorderStorySections(fromIndex,targetIndex);
+                    };
+                    handle.addEventListener('pointerup',finish);
+                    handle.addEventListener('pointercancel',()=>{dragging=false;content.querySelectorAll('.story-section-card').forEach(card=>card.classList.remove('story-section-dragging','story-section-drop-target'));});
+                    handle.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();});
+                });
+            }
             function renderSections() {
                 if (!sections.length) {
                     content.innerHTML = '<div class="story-empty-state"><div class="story-empty-icon"><i class="fa-regular fa-images"></i></div><h2>La vostra storia</h2><p>Apri il piccolo menu in alto a sinistra per aggiungere la prima sezione.</p></div>';
@@ -3115,7 +3151,8 @@
                     const imageMarkup = section.image
                         ? `<img src="${section.image}" alt="Foto della sezione ${index + 1}" class="story-section-photo">`
                         : `<div class="story-photo-placeholder"><i class="fa-regular fa-image"></i><span>Aggiungi una foto</span></div>`;
-                    return `<article class="story-section-card ${imageSide === 'right' ? 'story-section-reverse' : ''}" data-story-section="${index}">
+                    const sectionId = escapeHtml(section.id || ('story-index-' + index));
+                    return `<article class="story-section-card ${imageSide === 'right' ? 'story-section-reverse' : ''}" data-story-section="${index}" data-story-id="${sectionId}">
                         <div class="story-photo-wrap">
                             ${imageMarkup}
                             <button type="button" class="story-photo-edit" data-story-upload="${index}">
@@ -3124,7 +3161,10 @@
                             <input type="file" accept="image/*" class="hidden" data-story-file="${index}">
                         </div>
                         <div class="story-section-copy">
-                            <span class="story-section-number">RICORDO ${String(index + 1).padStart(2, '0')}</span>
+                            <div class="story-section-heading">
+                                <span class="story-section-number">RICORDO ${String(index + 1).padStart(2, '0')}</span>
+                                <button type="button" class="story-section-drag-handle" data-story-drag="${index}" aria-label="Tieni premuto e trascina per spostare questo ricordo" title="Tieni premuto e trascina per riordinare i ricordi"><i class="fa-solid fa-grip-lines" aria-hidden="true"></i></button>
+                            </div>
                             <input type="text" class="story-title-input" data-story-title="${index}" maxlength="90"
                                 placeholder="Scrivi un titolo..." aria-label="Titolo sezione ${index + 1}" value="${escapeHtml(section.title || '')}">
                             <textarea class="story-description-input" data-story-description="${index}" maxlength="1200"
@@ -3132,6 +3172,7 @@
                         </div>
                     </article>`;
                 }).join('');
+                attachStoryDragHandles();
                 renderMenu();
             }
 
