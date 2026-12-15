@@ -3297,9 +3297,35 @@
 
             menuList.addEventListener('click', (event) => {
                 const removeBtn = event.target.closest('[data-remove-story]');
-                if (!removeBtn) return;
+                if (!removeBtn) {
+                    menuList.querySelectorAll('[data-remove-story][data-confirm-delete="true"]').forEach(button => {
+                        button.dataset.confirmDelete = 'false';
+                        button.innerHTML = '<i class="fa-solid fa-trash-can" aria-hidden="true"></i>';
+                        button.classList.remove('story-remove-confirm');
+                        button.setAttribute('aria-label', 'Elimina ricordo');
+                        button.title = 'Elimina questa sezione';
+                    });
+                    return;
+                }
+                event.preventDefault();
+                event.stopPropagation();
                 const index = Number(removeBtn.dataset.removeStory);
                 if (!Number.isInteger(index) || index < 0 || index >= sections.length) return;
+                if (removeBtn.dataset.confirmDelete !== 'true') {
+                    menuList.querySelectorAll('[data-remove-story][data-confirm-delete="true"]').forEach(button => {
+                        button.dataset.confirmDelete = 'false';
+                        button.innerHTML = '<i class="fa-solid fa-trash-can" aria-hidden="true"></i>';
+                        button.classList.remove('story-remove-confirm');
+                        button.setAttribute('aria-label', 'Elimina ricordo');
+                        button.title = 'Elimina questa sezione';
+                    });
+                    removeBtn.dataset.confirmDelete = 'true';
+                    removeBtn.innerHTML = 'Sei sicuro?';
+                    removeBtn.classList.add('story-remove-confirm');
+                    removeBtn.setAttribute('aria-label', 'Conferma eliminazione del ricordo');
+                    removeBtn.title = 'Premi di nuovo per eliminare definitivamente';
+                    return;
+                }
                 sections.splice(index, 1);
                 renderSections();
                 scheduleSave();
