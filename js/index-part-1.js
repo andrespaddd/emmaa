@@ -2593,7 +2593,7 @@
                 frame.appendChild(imgWrap);
                 frame.appendChild(capBar);
 
-                frame.addEventListener('click', (e) => {
+                frame.addEventListener('click', async (e) => {
                     e.stopPropagation();
                     if (selectedPhotoSwapIndex !== null) {
                         const firstIndex = selectedPhotoSwapIndex;
