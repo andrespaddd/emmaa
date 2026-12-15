@@ -64,7 +64,7 @@ body.has-open-overlay #emmaDock{display:none!important;visibility:hidden!importa
 <body>
 <main id="emmaSpa" aria-label="Emma">
 <div id="emmaLoadingOverlay" aria-live="polite" aria-label="Caricamento"><div class="loading-spinner" role="status"></div></div>
-<iframe class="emma-frame active" data-page="0" title="Home" src="./home.html"></iframe>
+<iframe class="emma-frame active" data-page="0" title="Home" src="./home.html" allow="geolocation"></iframe>
 </main>
 <!-- Menù principale -->
     <div class="liquid-dock-container" id="emmaDock">
@@ -226,7 +226,7 @@ body.has-open-overlay #emmaDock{display:none!important;visibility:hidden!importa
  function setLoading(visible){loadingOverlay.classList.toggle('is-visible',Boolean(visible));}
  function getFrame(index){
    let frame=frames.get(index);
-   if(!frame){frame=document.createElement('iframe');frame.className='emma-frame';frame.title=['Home','Carte','Cuore','Giochi'][index];frame.dataset.page=String(index);frame.dataset.ready='0';frame.addEventListener('load',()=>{watchFrameOverlays(frame);confirmFrameReady(frame);});frame.src='./'+pages[index];root.appendChild(frame);frames.set(index,frame);}
+   if(!frame){frame=document.createElement('iframe');frame.className='emma-frame';frame.title=['Home','Carte','Cuore','Giochi'][index];frame.dataset.page=String(index);frame.dataset.ready='0';frame.addEventListener('load',()=>{watchFrameOverlays(frame);confirmFrameReady(frame);});frame.allow='geolocation';frame.src='./'+pages[index];root.appendChild(frame);frames.set(index,frame);}
    return frame;
  }
  function navigate(index,direction,historyPush=true){
