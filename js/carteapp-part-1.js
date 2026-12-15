@@ -907,11 +907,11 @@ function getAiQuestionFallback(mode,history=[]){
  const m=String(mode||'').toLocaleLowerCase('it');
  let pool=null;
  if(/chi tra noi due|chi tra i due|chi dei due/.test(m))pool=[
-  'Chi tra i due si orienterebbe meglio in una città sconosciuta?',
-  'Chi tra i due proverebbe per primo un’attività completamente nuova?',
-  'Chi tra i due sceglierebbe più facilmente la meta di un viaggio?',
-  'Chi tra i due ricorderebbe meglio le indicazioni dopo averle ascoltate?',
-  'Chi tra i due inizierebbe più facilmente una conversazione con uno sconosciuto?'
+  'Chi tra i due, secondo te, si orienterebbe meglio in una città sconosciuta?',
+  'Chi tra i due, secondo te, proverebbe per primo un’attività completamente nuova?',
+  'Chi tra i due, secondo te, sceglierebbe più facilmente la meta di un viaggio?',
+  'Chi tra i due, secondo te, ricorderebbe meglio le indicazioni dopo averle ascoltate?',
+  'Chi tra i due, secondo te, inizierebbe più facilmente una conversazione con uno sconosciuto?'
  ];
  else if(/sì o no|si o no/.test(m))pool=[
   'Ti piacerebbe vivere per un anno in un altro Paese?',
@@ -926,16 +926,21 @@ function getAiQuestionFallback(mode,history=[]){
   'Se una persona annulla spesso gli impegni all’ultimo momento senza avvisare, per te è Red Flag, Green Flag o Neutrale?',
   'Se qualcuno incoraggia il partner a coltivare i propri interessi e le proprie amicizie, per te è Red Flag, Green Flag o Neutrale?'
  ];
+ if(!pool&&/categoria dolci/.test(m))pool=['Ti ricordi un piccolo gesto che ti ha fatto sentire davvero speciale?','Quale momento insieme ti piacerebbe rivivere con calma?','Che cosa ti fa sentire più apprezzato/a nella quotidianità?'];
+ else if(!pool&&/categoria divertenti/.test(m))pool=['Quale talento assurdo ti piacerebbe avere per un giorno?','Quale posto vorresti visitare anche solo per un weekend?','Quale cibo potresti mangiare per un’intera settimana?'];
+ else if(!pool&&/categoria profonde/.test(m))pool=['Quale scelta ti ha insegnato di più su te stesso/a?','Che cosa vorresti avere il coraggio di provare?','Quale aspetto di te vorresti migliorare nei prossimi mesi?'];
+ else if(!pool&&/categoria senza filtri|categoria piccanti/.test(m))pool=['C’è qualcosa che vorresti confidare ma non hai ancora trovato il momento?','Quale dettaglio ti colpisce subito in una persona?','Quale desiderio ti piacerebbe condividere apertamente?'];
+ else if(!pool&&/domande/.test(m))pool=['Ti è mai capitato di cambiare idea su qualcosa dopo averne parlato con qualcuno?','Quale esperienza nuova ti piacerebbe provare nei prossimi mesi?','Quale argomento ti incuriosisce sempre anche quando non lo conosci bene?','C’è una cosa che vorresti imparare solo per soddisfare una tua curiosità?'];
  if(!pool)return '';
  const used=new Set(Array.from(history||[]).map(x=>String(x).trim().toLocaleLowerCase('it')));
  return pool.find(q=>!used.has(q.toLocaleLowerCase('it')))||pool[Math.floor(Math.random()*pool.length)];
 }
-async function requestEmmaAiQuestion(section,history,mode=''){
+async function requestEmmaAiQuestion(section,history,mode='',signal){
  if(!window.firebase||!firebase.auth)throw Error('Firebase Auth non disponibile.');const auth=firebase.auth();
  if(typeof auth.authStateReady==='function'){try{await auth.authStateReady();}catch(_){}}
  if(!auth.currentUser&&window.LoveAuth?.ensurePageAccess)await window.LoveAuth.ensurePageAccess();
  if(!auth.currentUser)throw Error('Sessione Firebase non disponibile.');const token=await auth.currentUser.getIdToken();
- const r=await fetch(EMMA_AI_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({section,mode,history:(history||[]).slice(-80)})});
+ const r=await fetch(EMMA_AI_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({section,mode,askedTo:getPlayerDisplayName(getCurrentPlayerKey()),history:(history||[]).slice(-80)}),signal:signal});
  const d=await r.json().catch(()=>({}));
  if(!r.ok||!d.success||typeof d.question!=='string'){
   const detail=typeof d.details==='string'?d.details:'';
@@ -959,16 +964,22 @@ async function pickAiCardQuestion(section,used,mode=''){
  const key=section+'|'+mode;
  if(emmaAiPendingRequests.has(key))return emmaAiPendingRequests.get(key);
  const pending=(async()=>{
-  try{return await requestEmmaAiQuestion(section,Array.from(used||[]),mode);}
-  catch(e){
-   console.error('Generazione Cloudflare AI non riuscita:',e);
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),2200);
+  try{
+   return await requestEmmaAiQuestion(section,Array.from(used||[]),mode,controller.signal);
+  }catch(e){
    const fallback=getAiQuestionFallback(mode,used);
    if(fallback)return fallback;
+   console.error('Generazione Cloudflare AI non riuscita:',e);
    const msg=e.status===429
-    ?'Cloudflare AI ha raggiunto il limite gratuito giornaliero. '+(e.message||'')+'\n\nAttendi qualche minuto e riprova.'
+    ?'Cloudflare AI ha raggiunto il limite gratuito giornaliero. '+(e.message||'')+'\\n\\nAttendi qualche minuto e riprova.'
     :'Cloudflare AI non è disponibile: '+(e.message||'Riprova tra poco.');
    alert(msg);return '';
-  }finally{emmaAiPendingRequests.delete(key);}
+  }finally{
+   clearTimeout(timeout);
+   emmaAiPendingRequests.delete(key);
+  }
  })();
  emmaAiPendingRequests.set(key,pending);return pending;
 }
