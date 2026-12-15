@@ -2550,11 +2550,12 @@
                 imgWrap.appendChild(img);
 
                 const capBar = document.createElement('div');
-                capBar.className = 'w-full min-h-8 pt-0.5 px-1 flex items-center justify-between gap-1 shrink-0';
+                capBar.className = 'w-full h-11 min-h-[44px] px-1.5 flex items-center justify-between gap-2 shrink-0 bg-white relative z-20';
                 const makeSwapSideButton = (sideLabel) => {
                     const button = document.createElement('button');
                     button.type = 'button';
-                    button.className = 'shrink-0 w-7 h-7 rounded-full bg-white/95 border border-[#D9A6B5] text-[#9E0B3D] shadow-sm flex items-center justify-center text-sm font-black';
+                    button.className = 'shrink-0 w-9 h-9 min-w-[36px] rounded-full bg-[#FFF1F5] border-2 border-[#9E0B3D] text-[#9E0B3D] shadow-md flex items-center justify-center text-xl font-black leading-none cursor-pointer';
+                    button.style.cssText = 'display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;';
                     button.textContent = '↔';
                     button.title = selectedPhotoSwapIndex === i ? 'Annulla selezione' : 'Seleziona questo ricordo per spostarlo';
                     button.setAttribute('aria-label', button.title);
