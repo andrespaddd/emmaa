@@ -2493,10 +2493,10 @@
 
                 const swapBtn = document.createElement('button');
                 swapBtn.type = 'button';
-                swapBtn.className = 'absolute top-1.5 right-1.5 z-10 w-9 h-9 rounded-full bg-white/95 border border-[#E6B8C6] text-[#9E0B3D] shadow-md flex items-center justify-center text-lg font-black';
+                swapBtn.className = 'absolute top-2 right-2 z-20 min-h-10 px-3 rounded-full bg-white border-2 border-[#9E0B3D] text-[#9E0B3D] shadow-lg flex items-center justify-center gap-1.5 text-sm font-extrabold whitespace-nowrap';
                 swapBtn.title = selectedPhotoSwapIndex === i ? 'Annulla selezione' : 'Scambia posizione con un altro ricordo';
                 swapBtn.setAttribute('aria-label', swapBtn.title);
-                swapBtn.textContent = selectedPhotoSwapIndex === i ? '✓' : '⇄';
+                swapBtn.textContent = selectedPhotoSwapIndex === i ? '✓ Selezionato' : '⇄ Sposta';
                 swapBtn.addEventListener('click', async (e) => {
                     e.preventDefault();
                     e.stopPropagation();
