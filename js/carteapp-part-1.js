@@ -964,20 +964,16 @@ async function pickAiCardQuestion(section,used,mode=''){
  const key=section+'|'+mode;
  if(emmaAiPendingRequests.has(key))return emmaAiPendingRequests.get(key);
  const pending=(async()=>{
-  const controller=new AbortController();
-  const timeout=setTimeout(()=>controller.abort(),2200);
   try{
-   return await requestEmmaAiQuestion(section,Array.from(used||[]),mode,controller.signal);
+   // Nessun timeout e nessuna domanda locale: si attende sempre la risposta dell'AI.
+   return await requestEmmaAiQuestion(section,Array.from(used||[]),mode);
   }catch(e){
-   const fallback=getAiQuestionFallback(mode,used);
-   if(fallback)return fallback;
    console.error('Generazione Cloudflare AI non riuscita:',e);
    const msg=e.status===429
-    ?'Cloudflare AI ha raggiunto il limite gratuito giornaliero. '+(e.message||'')+'\\n\\nAttendi qualche minuto e riprova.'
+    ?'Cloudflare AI ha raggiunto il limite di richieste. '+(e.message||'')+'\\n\\nAttendi e riprova.'
     :'Cloudflare AI non è disponibile: '+(e.message||'Riprova tra poco.');
    alert(msg);return '';
   }finally{
-   clearTimeout(timeout);
    emmaAiPendingRequests.delete(key);
   }
  })();
