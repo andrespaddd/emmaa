@@ -2387,6 +2387,53 @@
             }
         }
 
+        function captureAlbumMemoryPositions() {
+            const positions = new Map();
+            if (!albumPhotosGrid) return positions;
+            albumPhotosGrid.querySelectorAll('.album-photo-frame[data-memory-key]').forEach((el) => {
+                const rect = el.getBoundingClientRect();
+                positions.set(el.dataset.memoryKey, { left: rect.left, top: rect.top });
+            });
+            return positions;
+        }
+
+        function animateAlbumMemoryReorder(previousPositions) {
+            if (!albumPhotosGrid || !previousPositions) return;
+            albumPhotosGrid.querySelectorAll('.album-photo-frame[data-memory-key]').forEach((el) => {
+                const previous = previousPositions.get(el.dataset.memoryKey);
+                if (!previous || typeof el.animate !== 'function') return;
+                const rect = el.getBoundingClientRect();
+                const dx = previous.left - rect.left;
+                const dy = previous.top - rect.top;
+                if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+                el.animate(
+                    [{ translate: `${dx}px ${dy}px` }, { translate: '0px 0px' }],
+                    { duration: 480, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+                );
+            });
+        }
+
+        async function swapAlbumPhotoPositions(firstIndex, secondIndex) {
+            const pageToEdit = albumData.pages[currentAlbumPageIdx];
+            if (!pageToEdit || !Array.isArray(pageToEdit.slots)) return;
+            const photoSlots = pageToEdit.slots
+                .map((slot, slotIndex) => ({ slot, slotIndex }))
+                .filter(item => item.slot && item.slot.src);
+            const firstSlot = photoSlots[firstIndex];
+            const secondSlot = photoSlots[secondIndex];
+            if (!firstSlot || !secondSlot) return;
+            const previousPositions = captureAlbumMemoryPositions();
+            const temp = pageToEdit.slots[firstSlot.slotIndex];
+            pageToEdit.slots[firstSlot.slotIndex] = pageToEdit.slots[secondSlot.slotIndex];
+            pageToEdit.slots[secondSlot.slotIndex] = temp;
+            selectedPhotoSwapIndex = null;
+            renderAlbumPage();
+            animateAlbumMemoryReorder(previousPositions);
+            showToast('Ricordi scambiati! Salvataggio in corso…');
+            await persistAlbumChanges(true);
+            showToast('Ordine dei ricordi salvato.');
+        }
+
         function renderAlbumPage() {
             if (!albumPhotosGrid) return;
             const totalPages = albumData.pages.length;
@@ -2485,56 +2532,13 @@
                     : (photoCount === 2 ? 'w-full aspect-square max-h-[175px]' : 'w-full h-full min-h-0');
 
                 frame.className = `album-photo-frame ${sizeClass} ${tilts[i % tilts.length]} flex flex-col cursor-pointer overflow-hidden relative`;
+                frame.dataset.memoryKey = String(slotObj.id || slotObj.path || slotObj.src || `memory-${i}`);
                 if (selectedPhotoSwapIndex === i) {
                     frame.style.outline = '3px solid #9E0B3D';
                     frame.style.outlineOffset = '2px';
                     frame.style.transform = 'scale(1.025)';
                 }
 
-                const swapBtn = document.createElement('button');
-                swapBtn.type = 'button';
-                swapBtn.className = 'absolute top-2 right-2 z-20 min-h-10 px-3 rounded-full bg-white border-2 border-[#9E0B3D] text-[#9E0B3D] shadow-lg flex items-center justify-center gap-1.5 text-sm font-extrabold whitespace-nowrap';
-                swapBtn.title = selectedPhotoSwapIndex === i ? 'Annulla selezione' : 'Scambia posizione con un altro ricordo';
-                swapBtn.setAttribute('aria-label', swapBtn.title);
-                swapBtn.textContent = selectedPhotoSwapIndex === i ? '✓ Selezionato' : '⇄ Sposta';
-                swapBtn.addEventListener('click', async (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    if (selectedPhotoSwapIndex === null) {
-                        selectedPhotoSwapIndex = i;
-                        renderAlbumPage();
-                        showToast('Ricordo selezionato: tocca ⇄ su un altro ricordo per scambiarli.');
-                        return;
-                    }
-                    if (selectedPhotoSwapIndex === i) {
-                        selectedPhotoSwapIndex = null;
-                        renderAlbumPage();
-                        showToast('Spostamento annullato.');
-                        return;
-                    }
-                    const firstIndex = selectedPhotoSwapIndex;
-                    const pageToEdit = albumData.pages[currentAlbumPageIdx];
-                    if (!pageToEdit || !Array.isArray(pageToEdit.slots)) return;
-                    const photoSlots = pageToEdit.slots
-                        .map((slot, slotIndex) => ({ slot, slotIndex }))
-                        .filter(item => item.slot && item.slot.src);
-                    const firstSlot = photoSlots[firstIndex];
-                    const secondSlot = photoSlots[i];
-                    if (!firstSlot || !secondSlot) {
-                        selectedPhotoSwapIndex = null;
-                        renderAlbumPage();
-                        return;
-                    }
-                    const temp = pageToEdit.slots[firstSlot.slotIndex];
-                    pageToEdit.slots[firstSlot.slotIndex] = pageToEdit.slots[secondSlot.slotIndex];
-                    pageToEdit.slots[secondSlot.slotIndex] = temp;
-                    selectedPhotoSwapIndex = null;
-                    renderAlbumPage();
-                    showToast('Ricordi scambiati! Salvataggio in corso…');
-                    await persistAlbumChanges(true);
-                    showToast('Ordine dei ricordi salvato.');
-                });
-                frame.appendChild(swapBtn);
 
                 const imgWrap = document.createElement('div');
                 imgWrap.className = 'relative w-full flex-1 min-h-0 overflow-hidden rounded-[2px] bg-[#FDF5F7]';
@@ -2546,11 +2550,45 @@
                 imgWrap.appendChild(img);
 
                 const capBar = document.createElement('div');
-                capBar.className = 'w-full pt-0.5 px-1 text-center shrink-0';
+                capBar.className = 'w-full min-h-8 pt-0.5 px-1 flex items-center justify-between gap-1 shrink-0';
+                const makeSwapSideButton = (sideLabel) => {
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = 'shrink-0 w-7 h-7 rounded-full bg-white/95 border border-[#D9A6B5] text-[#9E0B3D] shadow-sm flex items-center justify-center text-sm font-black';
+                    button.textContent = '↔';
+                    button.title = selectedPhotoSwapIndex === i ? 'Annulla selezione' : 'Seleziona questo ricordo per spostarlo';
+                    button.setAttribute('aria-label', button.title);
+                    button.addEventListener('click', async (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        if (selectedPhotoSwapIndex === null) {
+                            selectedPhotoSwapIndex = i;
+                            renderAlbumPage();
+                            showToast('Ricordo selezionato: premi una freccia su un altro ricordo per scambiarli.');
+                        } else if (selectedPhotoSwapIndex === i) {
+                            selectedPhotoSwapIndex = null;
+                            renderAlbumPage();
+                            showToast('Spostamento annullato.');
+                        } else {
+                            await swapAlbumPhotoPositions(selectedPhotoSwapIndex, i);
+                        }
+                    });
+                    return button;
+                };
+                const leftSwapBtn = makeSwapSideButton('left');
+                const rightSwapBtn = makeSwapSideButton('right');
+                if (selectedPhotoSwapIndex === i) {
+                    leftSwapBtn.classList.add('bg-[#9E0B3D]', 'text-white');
+                    rightSwapBtn.classList.add('bg-[#9E0B3D]', 'text-white');
+                    leftSwapBtn.textContent = '✓';
+                    rightSwapBtn.textContent = '✓';
+                }
                 const capText = document.createElement('span');
-                capText.className = 'block font-caveat text-sm sm:text-base font-bold text-[#6E1E3B] leading-none truncate';
+                capText.className = 'min-w-0 flex-1 text-center font-caveat text-sm sm:text-base font-bold text-[#6E1E3B] leading-none truncate';
                 capText.textContent = slotObj.caption && slotObj.caption.trim() ? slotObj.caption : '♥';
+                capBar.appendChild(leftSwapBtn);
                 capBar.appendChild(capText);
+                capBar.appendChild(rightSwapBtn);
 
                 frame.appendChild(imgWrap);
                 frame.appendChild(capBar);
@@ -2564,20 +2602,7 @@
                             renderAlbumPage();
                             showToast('Spostamento annullato.');
                         } else {
-                            const pageToEdit = albumData.pages[currentAlbumPageIdx];
-                            const photoSlots = (pageToEdit.slots || [])
-                                .map((slot, slotIndex) => ({ slot, slotIndex }))
-                                .filter(item => item.slot && item.slot.src);
-                            const firstSlot = photoSlots[firstIndex];
-                            const secondSlot = photoSlots[i];
-                            if (firstSlot && secondSlot) {
-                                const temp = pageToEdit.slots[firstSlot.slotIndex];
-                                pageToEdit.slots[firstSlot.slotIndex] = pageToEdit.slots[secondSlot.slotIndex];
-                                pageToEdit.slots[secondSlot.slotIndex] = temp;
-                                selectedPhotoSwapIndex = null;
-                                renderAlbumPage();
-                                persistAlbumChanges(true).then(() => showToast('Ricordi scambiati e salvati!'));
-                            }
+                            await swapAlbumPhotoPositions(firstIndex, i);
                         }
                         return;
                     }
