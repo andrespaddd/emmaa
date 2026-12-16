@@ -15,7 +15,7 @@ const APP_SHELL = [
   './css/cuoreapp.css?v=cuore-14',
   './css/giochiapp.css',
   './js/index-part-1.js',
-  './js/app-part-1.js?v=92',
+  './js/app-part-1.js?v=93',
   './js/carteapp-part-1.js',
   './js/cuoreapp-part-1.js?v=cuore-14',
   './js/giochiapp-part-1.js',
