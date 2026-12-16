@@ -30,6 +30,11 @@ const STORAGE_KEYS = {
             root.style.setProperty('--bg-pink', `color-mix(in srgb, ${pHex} 22%, #FFFFFF)`);
             root.style.setProperty('--orb-1', `color-mix(in srgb, ${pHex} 68%, #FFFFFF)`);
             root.style.setProperty('--orb-2', `color-mix(in srgb, ${sHex} 52%, ${pHex})`);
+            root.style.setProperty('--memory-bg-top', `color-mix(in srgb, ${sHex} 42%, #24101c)`);
+            root.style.setProperty('--memory-bg-mid', `color-mix(in srgb, ${pHex} 24%, #21131e)`);
+            root.style.setProperty('--memory-bg-bottom', `color-mix(in srgb, ${sHex} 12%, #17151d)`);
+            root.style.setProperty('--memory-accent', sHex);
+            root.style.setProperty('--memory-accent-soft', pHex);
 
             if (mode === 'white') {
                 root.style.setProperty('--ink-color', '#FFFFFF');
