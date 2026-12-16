@@ -12,7 +12,7 @@
     <meta name="apple-mobile-web-app-title" content="Love Me">
     <link rel="apple-touch-icon" href="./icon-192.png">
 
-    <link rel="stylesheet" href="./css/cuoreapp.css?v=cuore-12">
+    <link rel="stylesheet" href="./css/cuoreapp.css?v=cuore-13">
     <script src="./js/page-transitions.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -46,11 +46,29 @@
                     <button type="button" id="addMemoryBtn" class="memory-add-button" aria-label="Aggiungi un ricordo">+</button>
                 </section>
                 <section id="albumPanel" class="memory-section-panel album-placeholder" role="tabpanel" aria-labelledby="albumTab" aria-hidden="true">
-                    <div class="album-placeholder-card">
-                        <div class="album-placeholder-icon"><i class="fa-regular fa-images"></i></div>
-                        <h2>Il vostro Album</h2>
-                        <p>Qui raccoglieremo i vostri ricordi in un album speciale. Lo costruiremo insieme prossimamente.</p>
+                    <div class="memory-album" id="memoryAlbum">
+                    <header class="memory-album-heading"><div><span class="memory-album-kicker">I NOSTRI MOMENTI</span><h2>Album dei ricordi</h2><p>Ogni pagina, un pezzetto della nostra storia.</p></div><span class="memory-album-mark"><i class="fa-solid fa-book-open"></i></span></header>
+                    <div class="memory-album-book-wrap">
+                      <div class="memory-album-book" id="memoryAlbumBook" aria-live="polite">
+                        <div class="memory-album-page" id="memoryAlbumPage">
+                          <div class="memory-album-page-top"><span class="memory-album-page-label">I nostri ricordi</span><span class="memory-album-page-number" id="memoryAlbumPageNumber">Pagina 1</span></div>
+                          <div class="memory-album-photos" id="memoryAlbumPhotos"></div>
+                          <p class="memory-album-caption" id="memoryAlbumCaption">Questa pagina aspetta le vostre fotografie.</p>
+                        </div>
+                      </div>
                     </div>
+                    <div class="memory-album-controls">
+                      <button type="button" id="albumPrevPage" class="album-page-arrow" aria-label="Pagina precedente"><i class="fa-solid fa-chevron-left"></i></button>
+                      <span id="albumPageCounter">1 / 1</span>
+                      <button type="button" id="albumNextPage" class="album-page-arrow" aria-label="Pagina successiva"><i class="fa-solid fa-chevron-right"></i></button>
+                    </div>
+                    <div class="memory-album-actions">
+                      <button type="button" id="albumAddPhotos" class="album-action-primary"><i class="fa-regular fa-images"></i> Aggiungi foto <span id="albumPhotoCount">(0/4)</span></button>
+                      <button type="button" id="albumAddPage" class="album-action-secondary"><i class="fa-solid fa-plus"></i> Nuova pagina</button>
+                    </div>
+                    <p class="memory-album-note">Puoi inserire fino a 4 fotografie in ogni pagina.</p>
+                    <input type="file" id="albumPhotoInput" accept="image/*" multiple hidden>
+                  </div>
                 </section>
             </div>
             <section id="memoryEditor" class="memory-editor" aria-hidden="true" aria-label="Salva un ricordo">
@@ -119,7 +137,7 @@
         </nav>
     </div>
 
-    <script src="./js/cuoreapp-part-1.js?v=cuore-12"></script>
+    <script src="./js/cuoreapp-part-1.js?v=cuore-13"></script>
 
 
 <script src="./js/shared-cuore-giochi-part-2.js"></script>
