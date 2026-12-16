@@ -1,36 +1,52 @@
-/* Album - pagine interne e sfogliatura, indipendente dai Ricordi */
-(()=> {
+/* Album personale: contenuti inseriti dall'utente, separato dai Ricordi. */
+(()=>{
  const book=document.querySelector('.album-cover-book');
  if(!book||book.dataset.pagesReady==='1')return;
  book.dataset.pagesReady='1';
+ const STORE='emma_album_pages_v1';
+ const fresh=()=>({pages:[{title:'',photos:[]}],spreadIndex:0});
+ let state;
+ try{state=JSON.parse(localStorage.getItem(STORE))||fresh()}catch(e){state=fresh()}
+ if(!state||!Array.isArray(state.pages)||!state.pages.length)state=fresh();
+ if(!state.pages[0])state.pages.unshift({title:'',photos:[]});
+ const save=()=>{try{localStorage.setItem(STORE,JSON.stringify(state))}catch(e){alert('Spazio locale non sufficiente per salvare altre foto.')}};
  const interior=document.createElement('div');interior.className='album-book-interior';interior.setAttribute('aria-label','Pagine interne dell’album');
- const spreads=[
-  ['I primi momenti','Ogni storia ha un inizio.'],
-  ['Attimi da custodire','Piccole cose, ricordi immensi.'],
-  ['Sempre noi','Le pagine più belle devono ancora arrivare.']
- ];
- let page=0,turning=false;
- const makePage=(side,index,title,subtitle)=>{
-  const el=document.createElement('section');el.className='album-book-page '+side;
-  el.innerHTML='<h3 class="album-page-heading"></h3><p class="album-page-subtitle"></p><div class="album-page-grid"></div><span class="album-page-number"></span>';
-  el.querySelector('h3').textContent=title;el.querySelector('p').textContent=subtitle;
-  const grid=el.querySelector('.album-page-grid');
-  for(let i=0;i<4;i++){const slot=document.createElement('div');slot.className='album-photo-slot';const label=document.createElement('span');label.textContent='Un momento da ricordare';slot.appendChild(label);grid.appendChild(slot)}
-  el.querySelector('.album-page-number').textContent=String(index+1);
-  return el;
+ const toolbar=document.createElement('div');toolbar.className='album-editor-toolbar';
+ const makeButton=(label,cls,fn)=>{const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=label;b.addEventListener('click',fn);toolbar.appendChild(b);return b};
+ const pageView=document.createElement('div');pageView.className='album-book-spread';
+ const nav=document.createElement('div');nav.className='album-book-controls';
+ const prev=document.createElement('button');prev.type='button';prev.textContent='‹';prev.setAttribute('aria-label','Pagina precedente');
+ const count=document.createElement('span');
+ const next=document.createElement('button');next.type='button';next.textContent='›';next.setAttribute('aria-label','Pagina successiva');
+ nav.append(prev,count,next);
+ const photoInput=document.createElement('input');photoInput.type='file';photoInput.accept='image/*';photoInput.multiple=true;photoInput.hidden=true;
+ const currentIndices=()=>state.spreadIndex===0?[0]:[1+((state.spreadIndex-1)*2),2+((state.spreadIndex-1)*2)];
+ const currentPage=()=>state.pages[currentIndices()[0]];
+ const render=()=>{
+  const ids=currentIndices();pageView.replaceChildren();
+  ids.forEach((id,i)=>{const data=state.pages[id];if(!data)return;const page=document.createElement('section');page.className='album-book-page '+(ids.length===1?'single':i===0?'left':'right');
+   const title=document.createElement('h3');title.className='album-page-heading';title.textContent=data.title;title.hidden=!data.title;
+   const grid=document.createElement('div');grid.className='album-page-grid';
+   data.photos.forEach((src,n)=>{const frame=document.createElement('figure');frame.className='album-photo-slot';const img=document.createElement('img');img.src=src;img.alt='Foto '+(n+1);const remove=document.createElement('button');remove.type='button';remove.className='album-photo-remove';remove.textContent='×';remove.setAttribute('aria-label','Rimuovi foto');remove.addEventListener('click',()=>{data.photos.splice(n,1);save();render()});frame.append(img,remove);grid.appendChild(frame)});
+   page.append(title,grid);page.addEventListener('dblclick',()=>editTitle(data));pageView.appendChild(page);
+  });
+  count.textContent=state.spreadIndex===0?'Pagina 1':('Pagine '+(state.spreadIndex*2)+'–'+(state.spreadIndex*2+1));
+  prev.disabled=state.spreadIndex===0;next.disabled=state.spreadIndex>=Math.ceil((state.pages.length-1)/2);
+  deletePage.disabled=state.spreadIndex===0;
  };
- const spread=document.createElement('div');spread.className='album-book-spread';
- spread.append(makePage('left',0,...spreads[0]),makePage('right',1,...spreads[0]));interior.appendChild(spread);
- const controls=document.createElement('div');controls.className='album-book-controls';
- const prev=document.createElement('button');prev.type='button';prev.setAttribute('aria-label','Pagina precedente');prev.textContent='‹';
- const count=document.createElement('span');const next=document.createElement('button');next.type='button';next.setAttribute('aria-label','Pagina successiva');next.textContent='›';
- controls.append(prev,count,next);interior.appendChild(controls);
- const hint=document.createElement('div');hint.className='album-book-hint';hint.textContent='Sfoglia con le frecce o trascina l’angolo della pagina';interior.appendChild(hint);
- book.appendChild(interior);
- const render=()=>{const pair=spreads[page];const pages=interior.querySelectorAll('.album-book-page');if(pages.length===2){pages[0].replaceWith(makePage('left',page*2,...pair));pages[1].replaceWith(makePage('right',page*2+1,...pair));}count.textContent=(page+1)+' / '+spreads.length;prev.disabled=page===0;next.disabled=page===spreads.length-1};
- const flip=dir=>{if(turning)return;const target=page+dir;if(target<0||target>=spreads.length)return;turning=true;const sheet=document.createElement('div');sheet.className='album-book-page-turn '+(dir>0?'next':'prev');sheet.innerHTML='<div class="turn-front"></div><div class="turn-back"></div>';interior.appendChild(sheet);requestAnimationFrame(()=>sheet.classList.add('is-turning'));setTimeout(()=>{page=target;sheet.remove();render();turning=false},880)};
+ const editTitle=data=>{const value=prompt('Scrivi il titolo di questa pagina:',data.title||'');if(value===null)return;data.title=value.trim();save();render()};
+ const addTitle=()=>editTitle(currentPage());
+ const addPhoto=()=>photoInput.click();
+ photoInput.addEventListener('change',async()=>{const files=Array.from(photoInput.files||[]);for(const file of files){if(!file.type.startsWith('image/'))continue;const dataUrl=await new Promise(resolve=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.readAsDataURL(file)});currentPage().photos.push(dataUrl)}photoInput.value='';save();render()});
+ makeButton('Aggiungi titolo','album-tool-button',addTitle);
+ makeButton('Aggiungi foto','album-tool-button',addPhoto);
+ makeButton('Modifica titolo','album-tool-button',addTitle);
+ const addPage=makeButton('Aggiungi pagina','album-tool-button',()=>{state.pages.push({title:'',photos:[]},{title:'',photos:[]});state.spreadIndex=Math.ceil((state.pages.length-1)/2);save();render()});
+ const deletePage=makeButton('Elimina pagina','album-tool-button danger',()=>{if(state.spreadIndex===0)return;if(!confirm('Vuoi eliminare entrambe le pagine di questa apertura?'))return;const start=1+(state.spreadIndex-1)*2;state.pages.splice(start,2);state.spreadIndex=Math.max(0,state.spreadIndex-1);save();render()});
+ interior.append(toolbar,pageView,nav,photoInput);book.appendChild(interior);
+ const flip=dir=>{const target=state.spreadIndex+dir;if(target<0||target>Math.ceil((state.pages.length-1)/2))return;state.spreadIndex=target;save();pageView.classList.add('is-changing');setTimeout(()=>{render();pageView.classList.remove('is-changing')},180)};
  prev.addEventListener('click',()=>flip(-1));next.addEventListener('click',()=>flip(1));
- let start=null;interior.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;const r=interior.getBoundingClientRect();if(e.clientX>r.left+r.width*.72||e.clientX<r.left+r.width*.28)start={x:e.clientX,y:e.clientY};});
- interior.addEventListener('pointerup',e=>{if(!start)return;const dx=e.clientX-start.x;start=null;if(Math.abs(dx)>55)flip(dx<0?1:-1)});
+ let start=null;interior.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;start={x:e.clientX}});
+ interior.addEventListener('pointerup',e=>{if(start===null)return;const dx=e.clientX-start.x;start=null;if(Math.abs(dx)>55)flip(dx<0?1:-1)});
  render();
 })();
