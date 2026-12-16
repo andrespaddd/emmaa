@@ -13,17 +13,17 @@
 .album-cover-stage::after{width:210px;height:210px;right:1%;bottom:4%;background:color-mix(in srgb,var(--secondary-color,#E56B9A) 23%,transparent);}
 .album-cover-book{
   position:relative;z-index:1;width:min(100%,420px);min-height:500px;margin:0 auto;padding:0;
-  border-radius:34px;filter:drop-shadow(0 26px 42px rgba(0,0,0,.26));
+  border-radius:36px;border:2px solid rgba(255,132,183,.92);padding:5px;background:linear-gradient(135deg,#ff9bc5 0%,#8d315b 42%,#f7b0d0 100%);box-shadow:0 0 0 3px rgba(20,3,13,.9),0 0 0 6px rgba(255,132,183,.42),0 24px 55px rgba(0,0,0,.62);filter:drop-shadow(0 26px 42px rgba(0,0,0,.4));
   transform:rotateY(-3deg) rotateX(1deg);
 }
 .album-cover-spine{position:absolute;z-index:2;left:0;top:0;bottom:0;width:17px;border-radius:30px 0 0 30px;
   background:linear-gradient(90deg,rgba(255,255,255,.16),rgba(255,255,255,.05));border-right:1px solid rgba(255,255,255,.14);}
 .album-cover-face{
-  position:relative;min-height:500px;margin-left:12px;padding:13px;border-radius:8px 34px 34px 8px;
+  position:relative;min-height:500px;margin-left:12px;padding:13px;border-radius:8px 29px 29px 8px;
   border:1px solid rgba(255,255,255,.28);
   background:linear-gradient(145deg,rgba(38,10,25,.96),rgba(24,7,18,.94) 48%,rgba(49,12,31,.97));
   backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.24),inset 0 -1px 0 rgba(0,0,0,.24),0 12px 32px rgba(0,0,0,.22);
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.08),inset 0 1px 0 rgba(255,255,255,.28),0 16px 38px rgba(0,0,0,.55);
   overflow:hidden;
 }
 .album-cover-face::before{content:"";position:absolute;inset:0;pointer-events:none;
@@ -31,7 +31,7 @@
   radial-gradient(circle at 100% 100%,color-mix(in srgb,var(--secondary-color,#E56B9A) 20%,transparent),transparent 46%);}
 .album-cover-frame{
   position:relative;z-index:1;min-height:472px;height:100%;display:flex;flex-direction:column;align-items:center;
-  justify-content:flex-start;text-align:center;padding:36px 22px 24px;border:1px solid rgba(255,255,255,.12);
+  justify-content:flex-start;text-align:center;padding:36px 22px 24px;border:2px solid rgba(255,157,198,.52);
   border-radius:25px;color:#fff;
 }
 .album-cover-eyebrow{font-size:10px;letter-spacing:.24em;font-weight:800;color:rgba(255,255,255,.62);}
@@ -46,7 +46,7 @@
 @media(max-width:600px){
  #albumPanel.album-placeholder{min-height:58vh;padding:14px 8px 28px;}
  .album-cover-stage{padding:4px 10px 18px;}
- .album-cover-book{width:min(100%,350px);min-height:440px;}
+  .album-cover-book{width:min(100%,350px);min-height:440px;padding:4px;border-width:2px;}
  .album-cover-face{min-height:440px;padding:10px;margin-left:10px;border-radius:7px 28px 28px 7px;}
  .album-cover-frame{min-height:418px;padding:30px 12px 20px;border-radius:21px;}
  .album-cover-art{margin-top:17px;transform:scale(.88);}
