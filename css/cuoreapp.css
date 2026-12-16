@@ -519,3 +519,9 @@ body.memory-detail-open{overflow:hidden;}
 .memory-photo-choice.is-cover .memory-photo-cover{background:var(--secondary-color);color:#fff;}
 .memory-photo-remove{position:absolute;top:8px;right:8px;width:25px;height:25px;border:0;border-radius:50%;background:rgba(45,20,35,.76);color:#fff;font-size:18px;line-height:1;}
 .memory-detail-edit{display:inline-flex;align-items:center;gap:7px;margin:0 44px 18px 0;padding:10px 15px;border:1px solid color-mix(in srgb,var(--secondary-color) 24%,#fff);border-radius:13px;background:color-mix(in srgb,var(--primary-color) 30%,#fff);color:var(--ink-color);font:inherit;font-size:14px;font-weight:750;cursor:pointer;}
+
+/* Dettaglio ricordo: titolo libero in alto, chiusura più in basso e modifica in fondo */
+.memory-detail-card{padding:30px 22px 24px!important;}
+.memory-detail-close{position:absolute!important;top:24px!important;right:18px!important;float:none!important;margin:0!important;z-index:3!important;}
+.memory-detail-card h2{margin:0 52px 10px 0!important;text-align:left!important;padding-top:2px!important;}
+.memory-detail-edit{display:flex!important;width:100%!important;justify-content:center!important;align-items:center!important;margin:24px 0 0!important;padding:13px 18px!important;border-radius:15px!important;}
