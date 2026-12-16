@@ -131,3 +131,63 @@ body:has(#memoriesHome[data-section="album"]) #albumDraggableKey.album-cover-key
 @media(prefers-reduced-motion:reduce){
  .album-cover-face,.album-cover-book,.album-cover-book::after,#albumLockTarget,#albumLockTarget path:first-of-type{transition-duration:.01ms!important;}
 }
+
+
+/* Rifinitura 3D realistica: chiave metallica estrusa e copertina con spessore. */
+.album-cover-art::before,.album-cover-art::after{display:none!important;content:none!important;}
+.album-keychain-anchor{display:none!important;}
+#albumDraggableKey.album-cover-key{
+  transform-origin:19.3% 50%!important;
+  transform-style:preserve-3d;
+  backface-visibility:visible;
+  filter:
+    drop-shadow(0 1px 0 #f7e9d8)
+    drop-shadow(0 2px 0 #b5a397)
+    drop-shadow(0 3px 0 #77645c)
+    drop-shadow(0 4px 0 #493b38)
+    drop-shadow(4px 7px 8px rgba(0,0,0,.42));
+}
+#albumDraggableKey.album-cover-key::after{content:"";position:absolute;inset:0;pointer-events:none;}
+#albumDraggableKey.album-cover-key.is-dragging{
+  filter:drop-shadow(0 1px 0 #fff8eb) drop-shadow(0 2px 0 #b5a397) drop-shadow(0 4px 0 #594943) drop-shadow(6px 10px 10px rgba(0,0,0,.48));
+}
+.album-cover-stage{perspective:1900px;perspective-origin:50% 48%;}
+.album-cover-book{
+  transform-style:preserve-3d;transform:rotateY(-7deg) rotateX(2deg);
+  box-shadow:0 28px 50px rgba(36,8,22,.3);
+}
+.album-cover-book::before{
+  content:"";position:absolute;z-index:0;left:15px;right:2px;top:7px;bottom:7px;
+  border-radius:4px 25px 25px 4px;
+  background:linear-gradient(90deg,#c8b7a8 0,#fff9ed 3%,#e9dccd 5%,#fffaf0 8%,#e4d5c6 100%);
+  transform:translateZ(-8px);
+  box-shadow:5px 8px 18px rgba(0,0,0,.22);
+}
+.album-cover-face{
+  z-index:2;transform-origin:12px 50%;transform:translateZ(2px);
+  backface-visibility:hidden;transform-style:preserve-3d;
+  transition:transform 1.9s cubic-bezier(.18,.72,.16,1),box-shadow 1.5s ease;
+}
+.album-cover-face::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(90deg,rgba(0,0,0,.25),transparent 8%,transparent 86%,rgba(255,255,255,.14));
+  transform:translateZ(1px);
+}
+.album-cover-book.is-opening .album-cover-face,
+.album-cover-book.is-open .album-cover-face{
+  transform:translateZ(8px) rotateY(-168deg);
+  box-shadow:18px 22px 35px rgba(0,0,0,.38);
+}
+.album-cover-book.is-opening{animation:albumBookLift 1.9s cubic-bezier(.18,.72,.16,1) both;}
+.album-cover-book.is-open{transform:rotateY(-1deg) rotateX(0deg);}
+@keyframes albumBookLift{
+  0%{transform:rotateY(-7deg) rotateX(2deg) translateY(0) scale(1);}
+  28%{transform:rotateY(-13deg) rotateX(5deg) translateY(-9px) scale(1.015);}
+  65%{transform:rotateY(-4deg) rotateX(1deg) translateY(-4px) scale(1.025);}
+  100%{transform:rotateY(-1deg) rotateX(0deg) translateY(0) scale(1);}
+}
+@media(max-width:600px){
+ .album-cover-stage{perspective:1400px;}
+ .album-cover-book::before{left:12px;right:2px;}
+}
+@media(prefers-reduced-motion:reduce){.album-cover-book.is-opening{animation:none!important;}}
