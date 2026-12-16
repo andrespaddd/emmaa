@@ -89,91 +89,30 @@ const STORAGE_KEYS = {
             });
         }
 
-/* Memories: creazione e sincronizzazione dei ricordi */
+/* Memories: creazione, dettagli e sincronizzazione */
 (function(){
- const $=id=>document.getElementById(id);
- const home=$('memoriesHome'), editor=$('memoryEditor'), form=$('memoryForm');
- if(!home||!editor||!form) return;
- const title=$('memoryTitle'), body=$('memoryText'), dateInput=$('memoryDateInput'), dateLabel=$('memoryDateLabel');
- const photoInput=$('memoryPhotoInput'), photoPreview=$('memoryPhotoPreview'), locationLabel=$('memoryLocationLabel'), placeInput=$('memoryPlaceInput'), gpsStatus=$('memoryGpsStatus');
- let selectedPhoto='', selectedLocation=null, memories=[], unsubscribe=null, db=null;
- const today=()=>new Date().toISOString().slice(0,10);
- const formatDate=value=>{if(!value)return '';const d=new Date(value+'T12:00:00');return d.toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'});};
- function setDate(value){dateInput.value=value;dateLabel.textContent=formatDate(value);}
- function openEditor(){form.reset();selectedPhoto='';selectedLocation=null;photoPreview.hidden=true;photoPreview.innerHTML='';locationLabel.textContent='';placeInput.value='';gpsStatus.textContent='';setDate(today());home.classList.add('is-editing');editor.classList.add('is-open');editor.setAttribute('aria-hidden','false');setTimeout(()=>title.focus(),250);}
+ const $=id=>document.getElementById(id),home=$('memoriesHome'),editor=$('memoryEditor'),form=$('memoryForm');if(!home||!editor||!form)return;
+ const title=$('memoryTitle'),body=$('memoryText'),dateInput=$('memoryDateInput'),dateLabel=$('memoryDateLabel'),photoInput=$('memoryPhotoInput'),photoPreview=$('memoryPhotoPreview'),placeInput=$('memoryPlaceInput'),gpsStatus=$('memoryGpsStatus'),detailModal=$('memoryDetailModal');
+ let selectedPhotos=[],selectedLocation=null,memories=[],unsubscribe=null,db=null;
+ const today=()=>new Date().toISOString().slice(0,10),formatDate=v=>{if(!v)return '';return new Date(v+'T12:00:00').toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'});};
+ function setDate(v){dateInput.value=v;dateLabel.textContent=formatDate(v);}
+ function openEditor(){form.reset();selectedPhotos=[];selectedLocation=null;photoPreview.hidden=true;photoPreview.innerHTML='';placeInput.value='';gpsStatus.textContent='';setDate(today());home.classList.add('is-editing');editor.classList.add('is-open');editor.setAttribute('aria-hidden','false');setTimeout(()=>title.focus(),250);}
  function closeEditor(){editor.classList.remove('is-open');editor.setAttribute('aria-hidden','true');home.classList.remove('is-editing');}
- $('addMemoryBtn').addEventListener('click',openEditor);
- $('memoryBackBtn').addEventListener('click',closeEditor);
+ $('addMemoryBtn').addEventListener('click',openEditor);$('memoryBackBtn').addEventListener('click',closeEditor);
  const memoriesTab=$('memoriesTab'),albumTab=$('albumTab'),memoriesPanel=$('memoriesPanel'),albumPanel=$('albumPanel');
- function switchMemorySection(section){
-   const showAlbum=section==='album';
-   home.dataset.section=showAlbum?'album':'memories';
-   memoriesTab.classList.toggle('is-active',!showAlbum);albumTab.classList.toggle('is-active',showAlbum);
-   memoriesTab.setAttribute('aria-selected',String(!showAlbum));albumTab.setAttribute('aria-selected',String(showAlbum));
-   memoriesPanel.classList.toggle('is-active',!showAlbum);albumPanel.classList.toggle('is-active',showAlbum);
-   albumPanel.setAttribute('aria-hidden',String(!showAlbum));memoriesPanel.setAttribute('aria-hidden',String(showAlbum));
- }
- memoriesTab.addEventListener('click',()=>switchMemorySection('memories'));
- albumTab.addEventListener('click',()=>switchMemorySection('album'));
-
- $('memoryDateBtn').addEventListener('click',()=>{dateInput.showPicker?dateInput.showPicker():dateInput.click();});
- $('memoryDateShortcut').addEventListener('click',()=>{dateInput.showPicker?dateInput.showPicker():dateInput.click();});
- dateInput.addEventListener('change',()=>setDate(dateInput.value));
- $('memoryPhotoBtn').addEventListener('click',()=>photoInput.click());
- photoInput.addEventListener('change',()=>{
-   const file=photoInput.files&&photoInput.files[0];if(!file)return;
-   const reader=new FileReader();reader.onload=()=>{const img=new Image();img.onload=()=>{
-      const canvas=document.createElement('canvas');const scale=Math.min(1,1200/Math.max(img.width,img.height));canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);
-      canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);let quality=.72;selectedPhoto=canvas.toDataURL('image/jpeg',quality);while(selectedPhoto.length>650000&&quality>.35){quality-=.08;selectedPhoto=canvas.toDataURL('image/jpeg',quality);}
-      photoPreview.innerHTML='<img alt="Anteprima del ricordo" src="'+selectedPhoto+'">';photoPreview.hidden=false;
-   };img.src=reader.result;};reader.readAsDataURL(file);
- });
- $('memoryLocationBtn').addEventListener('click',()=>{
-   placeInput.focus();
-   gpsStatus.textContent='Ricerca posizione…';
-   if(!navigator.geolocation){gpsStatus.textContent='GPS non disponibile: puoi comunque scrivere il luogo.';return;}
-   navigator.geolocation.getCurrentPosition(pos=>{
-     selectedLocation={latitude:pos.coords.latitude,longitude:pos.coords.longitude,accuracy:pos.coords.accuracy};
-     gpsStatus.textContent='Posizione rilevata ✓ Scrivi il nome del luogo nel campo.';
-     placeInput.focus();
-   },err=>{
-     selectedLocation=null;
-     gpsStatus.textContent=err&&err.code===1?'Permesso posizione negato. Puoi scrivere il luogo manualmente.':'Posizione non rilevata. Puoi scrivere il luogo manualmente.';
-     placeInput.focus();
-   },{enableHighAccuracy:true,timeout:30000,maximumAge:0});
- });
-
- function render(){
-   const list=$('memoriesList');
-   if(!memories.length){list.innerHTML='<div class="memories-empty"><div class="memories-empty-icon"><i class="fa-regular fa-images"></i></div><h2>Un momento da custodire?</h2><p>Salva il vostro primo ricordo insieme.</p></div>';return;}
-   list.innerHTML=memories.map(m=>'<article class="memory-card">'+(m.photo?'<div class="memory-photo-frame"><img alt="Foto del ricordo" src="'+m.photo+'"></div>':'')+'<div class="memory-card-copy"><strong>'+escapeText(m.title||'Momento senza titolo')+'</strong><small>'+formatDate(m.date)+'</small>'+(m.place?'<span class="memory-card-place">'+escapeText(m.place)+'</span>':'')+'<p>'+escapeText(m.text||'')+'</p></div></article>').join('');
- }
- function escapeText(value){return String(value||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
- function connect(){
-   if(!window.firebase||!firebase.firestore)return;
-   const cfg={apiKey:'AIzaSyDGJJmtg_1k-_0ujE37oYqSTRPf_qhkmLo',authDomain:'emmaa-b13f5.firebaseapp.com',projectId:'emmaa-b13f5',storageBucket:'emmaa-b13f5.firebasestorage.app',messagingSenderId:'382176543301',appId:'1:382176543301:web:ff13e15f8e680c4016592c'};
-   try{if(!firebase.apps.length)firebase.initializeApp(cfg);db=firebase.firestore();}catch(e){console.warn('Firebase Cuore:',e);}
-   if(!db)return;
-   const start=()=>{if(unsubscribe)return;unsubscribe=db.collection('loveAppShared').where('type','==','memory').onSnapshot(snap=>{
-     memories=snap.docs.map(doc=>doc.data());
-     memories.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));render();
-   },err=>console.warn('Sincronizzazione ricordi:',err));};
-   if(window.LoveAuth&&typeof window.LoveAuth.ensurePageAccess==='function')window.LoveAuth.ensurePageAccess().then(ok=>{if(ok)start();});else start();
- }
- form.addEventListener('submit',async e=>{
-   e.preventDefault();const cleanTitle=title.value.trim(),cleanBody=body.value.trim();
-   if(!cleanTitle){title.focus();return;}
-   const save=$('memorySaveBtn');save.disabled=true;save.textContent='Salvataggio…';
-   const item={id:'memory_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),title:cleanTitle,text:cleanBody,date:dateInput.value||today(),photo:selectedPhoto,location:selectedLocation,place:placeInput.value.trim(),createdAt:Date.now()};
-   try{
-     if(!db)connect();
-     if(!db)throw new Error('Cloud non disponibile. Riprova tra poco.');
-     const ref=db.collection('loveAppShared').doc(item.id);
-     await ref.set({...item,type:'memory',updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
-     memories=[item,...memories.filter(memory=>memory.id!==item.id)];memories.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));render();
-     closeEditor();form.reset();selectedPhoto='';selectedLocation=null;placeInput.value='';gpsStatus.textContent='';
-   }catch(err){console.error(err);alert('Non è stato possibile salvare il ricordo. Controlla la connessione e riprova.');}
-   finally{save.disabled=false;save.textContent='Salva';}
- });
+ function switchMemorySection(s){const a=s==='album';home.dataset.section=a?'album':'memories';memoriesTab.classList.toggle('is-active',!a);albumTab.classList.toggle('is-active',a);memoriesTab.setAttribute('aria-selected',String(!a));albumTab.setAttribute('aria-selected',String(a));memoriesPanel.classList.toggle('is-active',!a);albumPanel.classList.toggle('is-active',a);albumPanel.setAttribute('aria-hidden',String(!a));memoriesPanel.setAttribute('aria-hidden',String(a));}
+ memoriesTab.addEventListener('click',()=>switchMemorySection('memories'));albumTab.addEventListener('click',()=>switchMemorySection('album'));
+ $('memoryDateBtn').addEventListener('click',()=>dateInput.showPicker?dateInput.showPicker():dateInput.click());$('memoryDateShortcut').addEventListener('click',()=>dateInput.showPicker?dateInput.showPicker():dateInput.click());dateInput.addEventListener('change',()=>setDate(dateInput.value));
+ function compressImage(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onerror=reject;r.onload=()=>{const im=new Image();im.onerror=reject;im.onload=()=>{const c=document.createElement('canvas'),s=Math.min(1,1000/Math.max(im.width,im.height));c.width=Math.max(1,Math.round(im.width*s));c.height=Math.max(1,Math.round(im.height*s));c.getContext('2d').drawImage(im,0,0,c.width,c.height);let q=.68,d=c.toDataURL('image/jpeg',q);while(d.length>125000&&q>.24){q-=.08;d=c.toDataURL('image/jpeg',q);}if(d.length>155000){const sm=document.createElement('canvas');sm.width=Math.round(c.width*.72);sm.height=Math.round(c.height*.72);sm.getContext('2d').drawImage(c,0,0,sm.width,sm.height);d=sm.toDataURL('image/jpeg',.35);}resolve(d);};im.src=r.result;};r.readAsDataURL(file);});}
+ $('memoryPhotoBtn').addEventListener('click',()=>photoInput.click());photoInput.addEventListener('change',async()=>{const fs=Array.from(photoInput.files||[]);if(!fs.length)return;const room=5-selectedPhotos.length;if(fs.length>room)alert('Puoi aggiungere fino a 5 foto per ogni ricordo.');try{selectedPhotos.push(...await Promise.all(fs.slice(0,room).map(compressImage)));photoPreview.innerHTML=selectedPhotos.map((p,i)=>'<img alt="Foto '+(i+1)+' del ricordo" src="'+p+'">').join('');photoPreview.hidden=!selectedPhotos.length;}catch(e){alert('Una foto non è stata caricata. Riprova.');}photoInput.value='';});
+ $('memoryLocationBtn').addEventListener('click',()=>{placeInput.focus();gpsStatus.textContent='Ricerca posizione…';if(!navigator.geolocation){gpsStatus.textContent='GPS non disponibile: puoi scrivere il luogo.';return;}navigator.geolocation.getCurrentPosition(p=>{selectedLocation={latitude:p.coords.latitude,longitude:p.coords.longitude,accuracy:p.coords.accuracy};gpsStatus.textContent='Posizione rilevata ✓ Scrivi il nome del luogo.';placeInput.focus();},e=>{selectedLocation=null;gpsStatus.textContent=e&&e.code===1?'Permesso negato. Puoi scrivere il luogo manualmente.':'Posizione non rilevata. Puoi scrivere il luogo manualmente.';placeInput.focus();},{enableHighAccuracy:true,timeout:30000,maximumAge:0});});
+ function esc(v){return String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+ function photos(m){return Array.isArray(m.photos)?m.photos:(m.photo?[m.photo]:[]);}
+ function openDetails(m){$('memoryDetailTitle').textContent=m.title||'Momento senza titolo';$('memoryDetailDate').textContent=formatDate(m.date);$('memoryDetailPlace').textContent=m.place||'';$('memoryDetailPlace').hidden=!m.place;$('memoryDetailText').textContent=m.text||'';$('memoryDetailText').hidden=!m.text;$('memoryDetailPhotos').innerHTML=photos(m).map((p,i)=>'<img src="'+p+'" alt="Foto '+(i+1)+' del ricordo">').join('');detailModal.classList.add('is-open');detailModal.setAttribute('aria-hidden','false');document.body.classList.add('memory-detail-open');}
+ function closeDetails(){detailModal.classList.remove('is-open');detailModal.setAttribute('aria-hidden','true');document.body.classList.remove('memory-detail-open');}
+ detailModal.querySelectorAll('[data-close-memory-detail]').forEach(b=>b.addEventListener('click',closeDetails));document.addEventListener('keydown',e=>{if(e.key==='Escape'&&detailModal.classList.contains('is-open'))closeDetails();});
+ function render(){const list=$('memoriesList');if(!memories.length){list.innerHTML='<div class="memories-empty"><div class="memories-empty-icon"><i class="fa-regular fa-images"></i></div><h2>Un momento da custodire?</h2><p>Salva il vostro primo ricordo insieme.</p></div>';return;}list.innerHTML=memories.map((m,i)=>'<button type="button" class="memory-card memory-card-compact" data-memory-index="'+i+'"><span class="memory-card-square">'+(photos(m).length?'<img alt="" src="'+photos(m)[0]+'">':'<i class="fa-regular fa-heart"></i>')+'</span><span class="memory-card-copy"><strong>'+esc(m.title||'Momento senza titolo')+'</strong><small>'+formatDate(m.date)+'</small><span class="memory-card-snippet">'+esc((m.text||m.place||'Apri per vedere il ricordo completo').trim().slice(0,72))+'…</span></span></button>').join('');list.querySelectorAll('[data-memory-index]').forEach(b=>b.addEventListener('click',()=>openDetails(memories[Number(b.dataset.memoryIndex)])));}
+ function connect(){if(!window.firebase||!firebase.firestore)return;const cfg={apiKey:'AIzaSyDGJJmtg_1k-_0ujE37oYqSTRPf_qhkmLo',authDomain:'emmaa-b13f5.firebaseapp.com',projectId:'emmaa-b13f5',storageBucket:'emmaa-b13f5.firebasestorage.app',messagingSenderId:'382176543301',appId:'1:382176543301:web:ff13e15f8e680c4016592c'};try{if(!firebase.apps.length)firebase.initializeApp(cfg);db=firebase.firestore();}catch(e){console.warn('Firebase Cuore:',e);}if(!db)return;const start=()=>{if(unsubscribe)return;unsubscribe=db.collection('loveAppShared').where('type','==','memory').onSnapshot(s=>{memories=s.docs.map(d=>d.data());memories.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));render();},e=>console.warn('Sincronizzazione ricordi:',e));};if(window.LoveAuth&&typeof window.LoveAuth.ensurePageAccess==='function')window.LoveAuth.ensurePageAccess().then(ok=>{if(ok)start();});else start();}
+ form.addEventListener('submit',async e=>{e.preventDefault();const t=title.value.trim(),txt=body.value.trim();if(!t){title.focus();return;}const save=$('memorySaveBtn');save.disabled=true;save.textContent='Salvataggio…';const item={id:'memory_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),title:t,text:txt,date:dateInput.value||today(),photos:selectedPhotos.slice(0,5),photo:selectedPhotos[0]||'',location:selectedLocation,place:placeInput.value.trim(),createdAt:Date.now()};try{if(!db)connect();if(!db)throw Error('Cloud non disponibile. Riprova tra poco.');await db.collection('loveAppShared').doc(item.id).set({...item,type:'memory',updatedAt:firebase.firestore.FieldValue.serverTimestamp()});memories=[item,...memories.filter(m=>m.id!==item.id)];memories.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));render();closeEditor();form.reset();selectedPhotos=[];selectedLocation=null;placeInput.value='';gpsStatus.textContent='';}catch(err){console.error(err);alert('Non è stato possibile salvare il ricordo. Controlla la connessione e riprova.');}finally{save.disabled=false;save.textContent='Salva';}});
  setDate(today());render();connect();
 })();
