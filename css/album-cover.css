@@ -90,3 +90,13 @@
 }
 .album-unlock-dialog{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}
 .album-unlock-card{box-shadow:0 16px 42px rgba(60,15,37,.22);}
+
+
+/* Correzione portachiavi flottante e pulsante + */
+body:has(#memoriesHome[data-section="album"]) #addMemoryBtn{display:none!important;}
+.album-keychain-anchor{position:fixed;z-index:10001;top:calc(12px + env(safe-area-inset-top,0px));right:20px;width:42px;height:54px;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .2s ease;}
+body:has(#memoriesHome[data-section="album"]) .album-keychain-anchor{opacity:1;visibility:visible;}
+.album-keychain-ring{position:absolute;top:0;right:4px;width:25px;height:25px;border:4px solid #d9c8b7;border-radius:50%;background:transparent;box-shadow:inset 0 0 0 2px #76635d,0 2px 6px rgba(0,0,0,.4);}
+.album-keychain-chain{position:absolute;top:22px;right:15px;width:3px;height:20px;background:linear-gradient(90deg,#77645e,#fff4df,#9b8980);border-radius:3px;}
+#albumDraggableKey.album-cover-key{position:fixed!important;z-index:10002!important;top:45px;right:0;left:auto;bottom:auto;width:104px;height:49px;transform:rotate(90deg);transform-origin:center;translate:0 0;overflow:visible;touch-action:none;cursor:grab;}
+#albumDraggableKey.album-cover-key.is-dragging{cursor:grabbing;}
