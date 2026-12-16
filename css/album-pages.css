@@ -192,3 +192,63 @@
  .album-cover-book.is-open .album-book-page{padding:10px 7px!important}
  .album-cover-book.is-open .album-book-controls{right:116px!important}
 }
+
+
+/* Mobile final: stessa doppia pagina desktop; in landscape toolbar solo icone a destra. */
+@media (orientation:landscape) and (max-height:700px) and (pointer:coarse){
+ body.album-reading-mode{overflow:hidden!important;background:#f8eaf0!important}
+ body.album-reading-mode .ambient-bg,
+ body.album-reading-mode .memories-header,
+ body.album-reading-mode .memory-section-switch{display:none!important}
+ #albumPanel.album-placeholder.is-active{
+  position:fixed!important;inset:0!important;z-index:9998!important;width:100vw!important;height:100dvh!important;
+  min-height:0!important;margin:0!important;padding:0!important;display:block!important;overflow:hidden!important;
+  background:linear-gradient(135deg,#fcecf2,#f4a8c4 58%,#e987b2)!important
+ }
+ #albumPanel .album-cover-stage{position:absolute!important;inset:0!important;width:100vw!important;height:100dvh!important;
+  max-width:none!important;margin:0!important;padding:0!important;overflow:visible!important;perspective:none!important}
+ #albumPanel .album-cover-book{
+  position:absolute!important;left:calc(50% + 45px)!important;top:3vh!important;
+  width:calc((100vw - 90px)/2)!important;height:94dvh!important;min-height:0!important;max-width:none!important;
+  margin:0!important;padding:0!important;transform:none!important;box-shadow:none!important
+ }
+ #albumPanel .album-cover-spine{top:0!important;bottom:0!important}
+ #albumPanel .album-cover-face{height:100%!important;min-height:0!important;margin-left:8px!important;
+  border-radius:5px 12px 12px 5px!important}
+ #albumPanel .album-cover-book.is-open .album-cover-face{transform:rotateY(-148deg)!important}
+ #albumPanel .album-book-interior{
+  position:absolute!important;top:1%!important;bottom:1%!important;left:-100%!important;right:0!important;
+  display:block!important;overflow:visible!important;pointer-events:none!important
+ }
+ #albumPanel .album-book-spread{
+  position:absolute!important;inset:0 118px 0 0!important;height:100%!important;min-height:0!important;
+  display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;overflow:hidden!important;
+  pointer-events:auto!important
+ }
+ #albumPanel .album-book-page{display:flex!important;flex-direction:column!important;min-width:0!important;min-height:0!important;
+  padding:clamp(8px,1.5vw,15px)!important;color:#6E1E3B!important}
+ #albumPanel .album-page-heading{font-size:clamp(12px,2vw,17px)!important;line-height:1.2!important;margin:0 0 7px!important}
+ #albumPanel .album-page-grid{height:calc(100% - 25px)!important;min-height:0!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:minmax(0,1fr)!important;gap:7px!important}
+ #albumPanel .album-photo-slot{min-width:0!important;min-height:0!important;padding:3px!important}
+ #albumPanel .album-photo-slot img{width:100%!important;height:100%!important;object-fit:contain!important}
+ #albumPanel .album-editor-toolbar{
+  position:absolute!important;top:50%!important;right:5px!important;left:auto!important;bottom:auto!important;
+  transform:translateY(-50%)!important;width:42px!important;display:flex!important;flex-direction:column!important;
+  align-items:center!important;gap:7px!important;pointer-events:auto!important
+ }
+ #albumPanel .album-tool-button{
+  display:grid!important;place-items:center!important;width:36px!important;height:36px!important;min-width:36px!important;
+  min-height:36px!important;padding:0!important;border-radius:50%!important;border:1px solid rgba(255,255,255,.8)!important;
+  background:linear-gradient(145deg,#E56B9A,#6E1E3B)!important;color:#fff!important;font-size:0!important;
+  line-height:0!important;box-shadow:0 3px 10px rgba(75,20,45,.24)!important
+ }
+ #albumPanel .album-tool-button svg{display:block!important;width:17px!important;height:17px!important;flex:auto!important}
+ #albumPanel .album-tool-button span{display:none!important}
+ #albumPanel .album-book-controls{position:absolute!important;left:0!important;right:118px!important;bottom:4px!important;gap:9px!important}
+ #albumPanel .album-book-controls button{width:29px!important;height:29px!important;min-width:29px!important;padding:0!important}
+ #albumPanel .album-book-controls span{font-size:10px!important}
+}
+@media (orientation:portrait) and (pointer:coarse){
+ .album-rotate-notice.is-visible{display:flex!important}
+}
