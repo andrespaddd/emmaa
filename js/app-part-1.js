@@ -4140,6 +4140,7 @@ function markCloudflareAiQuestion(element){
                  }
                }
              }catch(error){console.warn('Aggiornamento forzato:',error);}
+             sessionStorage.setItem('loveMe_reopenProfileManagementAfterRefresh','1');
              const refreshUrl=new URL(location.href);
              refreshUrl.searchParams.set('app-refresh',String(Date.now()));
              location.replace(refreshUrl.href);
@@ -4153,6 +4154,14 @@ function markCloudflareAiQuestion(element){
           try{const data=JSON.parse(await file.text());if(data.app!=='Love Me'||!data.localStorage||typeof data.localStorage!=='object')throw new Error('Backup non valido');if(!confirm('Il ripristino sovrascriverà i dati presenti nel backup; gli altri dati locali non inclusi nel file resteranno invariati. Continuare?'))return;Object.keys(data.localStorage).forEach(k=>{if(k.startsWith('loveApp_')||k.startsWith('loveMe_'))localStorage.setItem(k,data.localStorage[k]);});alert('Backup ripristinato. La pagina verrà ricaricata.');location.reload();}catch(err){alert('Impossibile leggere il backup: file non valido.');}finally{e.target.value='';}
         });
         applyProfileVisualPrefs();
+        // Dopo l'aggiornamento manuale riapre il pannello nel punto in cui l'utente si trovava.
+        if (sessionStorage.getItem('loveMe_reopenProfileManagementAfterRefresh') === '1') {
+          sessionStorage.removeItem('loveMe_reopenProfileManagementAfterRefresh');
+          requestAnimationFrame(() => {
+            openProfileDrawer();
+            renderProfileSection('management');
+          });
+        }
         if (resetAppColorsBtn) resetAppColorsBtn.addEventListener('click', () => {
             if (!window.confirm('Vuoi ripristinare i colori predefiniti dell’app?')) return;
             localStorage.removeItem(STORAGE_KEYS.primaryColor);
