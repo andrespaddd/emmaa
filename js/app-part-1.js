@@ -4269,6 +4269,59 @@ function markCloudflareAiQuestion(element){
         // =====================================================================
         // GIORNO DI FIDANZAMENTO + POPOVER
         // =====================================================================
+
+        function openEmmaDatePicker(initialValue, onSelect) {
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const parse = (value) => {
+                const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '');
+                return m ? new Date(Number(m[1]), Number(m[2])-1, Number(m[3])) : new Date(today);
+            };
+            let shown = parse(initialValue);
+            let selected = initialValue || '';
+            const overlay = document.createElement('div');
+            overlay.className = 'emma-date-picker-backdrop';
+            overlay.innerHTML = '<section class="emma-date-picker" role="dialog" aria-modal="true" aria-label="Scegli una data"><header class="emma-date-picker-head"><button type="button" data-month="-1" aria-label="Mese precedente">‹</button><strong data-month-label></strong><button type="button" data-month="1" aria-label="Mese successivo">›</button></header><div class="emma-date-picker-weekdays"><span>Lun</span><span>Mar</span><span>Mer</span><span>Gio</span><span>Ven</span><span>Sab</span><span>Dom</span></div><div class="emma-date-picker-days"></div><footer><button type="button" data-cancel>Annulla</button><button type="button" data-today>Oggi</button></footer></section>';
+            const daysBox = overlay.querySelector('.emma-date-picker-days');
+            const monthLabel = overlay.querySelector('[data-month-label]');
+            const close = () => overlay.remove();
+            const iso = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+            const render = () => {
+                monthLabel.textContent = new Intl.DateTimeFormat('it-IT',{month:'long',year:'numeric'}).format(shown);
+                daysBox.innerHTML = '';
+                const first = new Date(shown.getFullYear(),shown.getMonth(),1);
+                const offset = (first.getDay()+6)%7;
+                const count = new Date(shown.getFullYear(),shown.getMonth()+1,0).getDate();
+                for(let i=0;i<offset;i++){const blank=document.createElement('span');blank.className='is-empty';daysBox.appendChild(blank);}
+                for(let day=1;day<=count;day++){
+                    const d=new Date(shown.getFullYear(),shown.getMonth(),day), value=iso(d), b=document.createElement('button');
+                    b.type='button';b.textContent=String(day);b.dataset.date=value;
+                    if(value===selected)b.classList.add('is-selected');
+                    if(value===iso(today))b.classList.add('is-today');
+                    if(d>today)b.disabled=true;
+                    daysBox.appendChild(b);
+                }
+            };
+            overlay.addEventListener('click',e=>{
+                if(e.target===overlay||e.target.closest('[data-cancel]')){close();return;}
+                const month=e.target.closest('[data-month]');
+                if(month){shown=new Date(shown.getFullYear(),shown.getMonth()+Number(month.dataset.month),1);render();return;}
+                const day=e.target.closest('[data-date]');
+                if(day&&!day.disabled){selected=day.dataset.date;onSelect(selected);close();}
+                if(e.target.closest('[data-today]')){selected=iso(today);onSelect(selected);close();}
+            });
+            document.body.appendChild(overlay);render();
+        }
+
+        const anniversaryDatePickerBtn = document.getElementById("anniversaryDatePickerBtn");
+        function syncAnniversaryDateLabel(value) {
+            if (!anniversaryDatePickerBtn) return;
+            if (!value) { anniversaryDatePickerBtn.textContent = "Scegli il giorno"; return; }
+            const [y,m,d]=value.split("-").map(Number);
+            anniversaryDatePickerBtn.textContent = new Intl.DateTimeFormat("it-IT",{day:"numeric",month:"long",year:"numeric"}).format(new Date(y,m-1,d));
+        }
+        anniversaryDatePickerBtn?.addEventListener("click",()=>openEmmaDatePicker(anniversaryDateInput.value,value=>{anniversaryDateInput.value=value;syncAnniversaryDateLabel(value);}));
+
         function calculateDaysTogether(isoDateStr) {
             if (!isoDateStr) return 0;
             const parts = isoDateStr.split('-');
@@ -4285,8 +4338,10 @@ function markCloudflareAiQuestion(element){
             const savedDate = localStorage.getItem(STORAGE_KEYS.anniversaryDate);
             if (savedDate) {
                 anniversaryDateInput.value = savedDate;
+                syncAnniversaryDateLabel(savedDate);
                 anniversaryDaysCount.textContent = String(calculateDaysTogether(savedDate));
             } else {
+                syncAnniversaryDateLabel('');
                 anniversaryDaysCount.textContent = '0';
             }
             if (typeof renderWidgetsSection === 'function') {
