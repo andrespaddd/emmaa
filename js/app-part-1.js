@@ -4093,20 +4093,51 @@ function markCloudflareAiQuestion(element){
           if(action==='backup'||action==='export-data')downloadLoveMeBackup();
           if(action==='restore')document.getElementById('profileRestoreInput').click();
            if(action==='clear-cache-and-refresh'){
-             if(!confirm('Forzare l’aggiornamento di Love Me? Verranno eliminate le copie obsolete delle risorse dell’app e la pagina sarà ricaricata. Ricordi, impostazioni, accesso e dati Firebase resteranno invariati.'))return;
+             if(!confirm('Aggiornare Love Me? Il browser controllerà e installerà la versione più recente dell’app, poi ricaricherà la pagina. Ricordi, impostazioni, accesso e dati Firebase resteranno invariati. La cache generale di Chrome non può essere cancellata da un sito.'))return;
              btn.disabled=true;btn.textContent='Aggiornamento in corso…';
              try{
                if('serviceWorker' in navigator){
-                 const registration=await navigator.serviceWorker.getRegistration();
-                 if(registration){
-                   await registration.update();
-                   const worker=registration.waiting||registration.installing;
-                   if(worker&&registration.waiting) registration.waiting.postMessage({type:'SKIP_WAITING'});
+                 let registration=await navigator.serviceWorker.getRegistration();
+                 if(!registration){
+                   registration=await navigator.serviceWorker.register('./sw.js');
                  }
-               }
-               if('caches' in window){
-                 const keys=await caches.keys();
-                 await Promise.all(keys.filter(key=>key.startsWith('love-app-')).map(key=>caches.delete(key)));
+                 const previousController=navigator.serviceWorker.controller;
+                 let installingWorker=null;
+                 const updateFound=new Promise(resolve=>{
+                   const onFound=()=>{
+                     installingWorker=registration.installing;
+                     if(!installingWorker){resolve();return;}
+                     installingWorker.addEventListener('statechange',()=>{
+                       if(installingWorker.state==='activated'||installingWorker.state==='redundant')resolve();
+                     });
+                   };
+                   registration.addEventListener('updatefound',onFound,{once:true});
+                   setTimeout(resolve,8000);
+                 });
+                 await registration.update();
+                 if(registration.installing){
+                   installingWorker=registration.installing;
+                   await Promise.race([
+                     new Promise(resolve=>{
+                       if(installingWorker.state==='activated'||installingWorker.state==='redundant'){resolve();return;}
+                       installingWorker.addEventListener('statechange',()=>{
+                         if(installingWorker.state==='activated'||installingWorker.state==='redundant')resolve();
+                       });
+                     }),
+                     new Promise(resolve=>setTimeout(resolve,12000))
+                   ]);
+                 }else{
+                   await Promise.race([updateFound,new Promise(resolve=>setTimeout(resolve,1500))]);
+                 }
+                 if(registration.waiting){
+                   registration.waiting.postMessage({type:'SKIP_WAITING'});
+                 }
+                 if(previousController&&navigator.serviceWorker.controller!==previousController){
+                   await Promise.race([
+                     new Promise(resolve=>navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true})),
+                     new Promise(resolve=>setTimeout(resolve,4000))
+                   ]);
+                 }
                }
              }catch(error){console.warn('Aggiornamento forzato:',error);}
              const refreshUrl=new URL(location.href);
