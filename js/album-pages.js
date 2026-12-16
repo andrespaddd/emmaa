@@ -57,18 +57,39 @@
  interior.addEventListener('pointerup',e=>{if(start===null)return;const dx=e.clientX-start.x;start=null;if(Math.abs(dx)>55)flip(dx<0?1:-1)});
  render();
 
- /* Su smartphone l'album richiede la modalità orizzontale. Il blocco resta visibile
-    finché il dispositivo non viene ruotato, anche quando il browser non consente il lock. */
- const isPhone=()=>matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<=600;
- const rotateNotice=document.createElement('div');rotateNotice.className='album-rotate-notice';rotateNotice.innerHTML='<div class="album-rotate-card"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="19" y="5" width="26" height="48" rx="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M27 12h10M29 46h6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M8 23a23 23 0 0 1 38-12M46 11l1-8m-1 8-8-1M56 41A23 23 0 0 1 18 53m0 0-1 8m1-8 8 1" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><strong>Ruota il telefono</strong><span>Per leggere il diario, gira lo smartphone in orizzontale.</span></div>';
+ /* Modalità telefono: il pulsante tenta fullscreen + blocco landscape.
+    Se il browser non lo permette, l'avviso resta e chiede la rotazione fisica. */
+ const isPhone=()=>matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<=700;
+ const panel=document.getElementById('albumPanel');
+ const rotateNotice=document.createElement('div');
+ rotateNotice.className='album-rotate-notice';
+ rotateNotice.innerHTML='<div class="album-rotate-card"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="19" y="5" width="26" height="48" rx="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M27 12h10M29 46h6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M8 23a23 23 0 0 1 38-12M46 11l1-8m-1 8-8-1M56 41A23 23 0 0 1 18 53m0 0-1 8m1-8 8 1" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><strong>Apri il diario in orizzontale</strong><span>Premi il pulsante per provare a ruotare lo schermo. Se non funziona, gira il telefono di lato.</span><button type="button" class="album-rotate-action" aria-label="Attiva modalità orizzontale"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M8 4 5 7l3 3M16 20l3-3-3-3"/></svg>Ruota telefono</button></div>';
  document.body.appendChild(rotateNotice);
- const syncOrientation=()=>{const opened=book.classList.contains('is-open');const portrait=matchMedia('(orientation:portrait)').matches;rotateNotice.classList.toggle('is-visible',isPhone()&&opened&&portrait);};
- const requestLandscape=()=>{if(!isPhone())return;try{const lock=screen.orientation?.lock?.('landscape');lock?.catch?.(()=>{})}catch(_){}try{const panel=document.getElementById('albumPanel');if(!document.fullscreenElement&&panel?.requestFullscreen){const full=panel.requestFullscreen();full?.catch?.(()=>{})}}catch(_){}syncOrientation()};
- const bookObserver=new MutationObserver(syncOrientation);bookObserver.observe(book,{attributes:true,attributeFilter:['class']});
- window.addEventListener('orientationchange',syncOrientation);window.addEventListener('resize',syncOrientation);
+ const rotateButton=rotateNotice.querySelector('.album-rotate-action');
+ const syncOrientation=()=>{
+  const opened=book.classList.contains('is-open');
+  const portrait=matchMedia('(orientation:portrait)').matches;
+  const show=isPhone()&&opened&&portrait;
+  rotateNotice.classList.toggle('is-visible',show);
+  document.body.classList.toggle('album-reading-mode',isPhone()&&opened&&!portrait);
+ };
+ rotateButton.addEventListener('click',async()=>{
+  if(!isPhone())return;
+  try{if(panel?.requestFullscreen&&!document.fullscreenElement)await panel.requestFullscreen()}catch(_){}
+  try{if(screen.orientation?.lock)await screen.orientation.lock('landscape')}catch(_){}
+  syncOrientation();
+ });
+ window.addEventListener('orientationchange',syncOrientation);
+ window.addEventListener('resize',syncOrientation);
  document.addEventListener('fullscreenchange',syncOrientation);
- document.addEventListener('album:close',()=>{rotateNotice.classList.remove('is-visible');try{screen.orientation?.unlock?.()}catch(_){}if(document.fullscreenElement)document.exitFullscreen?.().catch?.(()=>{})});
- document.addEventListener('album:unlock-confirmed',requestLandscape);
+ const bookObserver=new MutationObserver(syncOrientation);
+ bookObserver.observe(book,{attributes:true,attributeFilter:['class']});
+ document.addEventListener('album:close',()=>{
+  rotateNotice.classList.remove('is-visible');
+  document.body.classList.remove('album-reading-mode');
+  try{screen.orientation?.unlock?.()}catch(_){}
+  if(document.fullscreenElement)document.exitFullscreen?.().catch?.(()=>{});
+ });
  syncOrientation();
 
 })();
