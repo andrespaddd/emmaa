@@ -60,6 +60,7 @@
 body.has-open-overlay #emmaDock{display:none!important;visibility:hidden!important;pointer-events:none!important}
 @media(prefers-reduced-motion:reduce){.emma-frame,#emmaDock .liquid-pill-indicator{transition:none!important}}
 </style>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>{navigator.serviceWorker.register("./sw.js",{scope:"./",updateViaCache:"none"}).then(reg=>reg.update()).catch(err=>console.warn("Aggiornamento app:",err));});}</script>
 </head>
 <body>
 <main id="emmaSpa" aria-label="Emma">
