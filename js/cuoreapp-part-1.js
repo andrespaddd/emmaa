@@ -93,13 +93,14 @@ const STORAGE_KEYS = {
  const photoInput=$('memoryPhotoInput'), photoPreview=$('memoryPhotoPreview'), locationLabel=$('memoryLocationLabel');
  let selectedPhoto='', selectedLocation=null, memories=[], unsubscribe=null, db=null;
  const today=()=>new Date().toISOString().slice(0,10);
- const formatDate=value=>{if(!value)return '';const d=new Date(value+'T12:00:00');return d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});};
+ const formatDate=value=>{if(!value)return '';const d=new Date(value+'T12:00:00');return d.toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'});};
  function setDate(value){dateInput.value=value;dateLabel.textContent=formatDate(value);}
  function openEditor(){form.reset();selectedPhoto='';selectedLocation=null;photoPreview.hidden=true;photoPreview.innerHTML='';locationLabel.textContent='';setDate(today());home.classList.add('is-editing');editor.classList.add('is-open');editor.setAttribute('aria-hidden','false');setTimeout(()=>title.focus(),250);}
  function closeEditor(){editor.classList.remove('is-open');editor.setAttribute('aria-hidden','true');home.classList.remove('is-editing');}
  $('addMemoryBtn').addEventListener('click',openEditor);
  $('memoryBackBtn').addEventListener('click',closeEditor);
  $('memoryDateBtn').addEventListener('click',()=>{dateInput.showPicker?dateInput.showPicker():dateInput.click();});
+ $('memoryDateShortcut').addEventListener('click',()=>{dateInput.showPicker?dateInput.showPicker():dateInput.click();});
  dateInput.addEventListener('change',()=>setDate(dateInput.value));
  $('memoryPhotoBtn').addEventListener('click',()=>photoInput.click());
  photoInput.addEventListener('change',()=>{
@@ -132,8 +133,8 @@ const STORAGE_KEYS = {
  });
  function render(){
    const list=$('memoriesList');
-   if(!memories.length){list.innerHTML='<div class="memories-empty"><div class="memories-empty-icon"><i class="fa-regular fa-images"></i></div><h2>A moment worth<br>keeping?</h2><p>Save your first memory for the two<br>of you.</p></div>';return;}
-   list.innerHTML=memories.map(m=>'<article class="memory-card">'+(m.photo?'<img alt="" src="'+m.photo+'">':'')+'<div class="memory-card-copy"><strong>'+escapeText(m.title||'Untitled moment')+'</strong><small>'+formatDate(m.date)+'</small><p>'+escapeText(m.text||'')+'</p></div></article>').join('');
+   if(!memories.length){list.innerHTML='<div class="memories-empty"><div class="memories-empty-icon"><i class="fa-regular fa-images"></i></div><h2>Un momento da custodire?</h2><p>Salva il vostro primo ricordo insieme.</p></div>';return;}
+   list.innerHTML=memories.map(m=>'<article class="memory-card">'+(m.photo?'<img alt="" src="'+m.photo+'">':'')+'<div class="memory-card-copy"><strong>'+escapeText(m.title||'Momento senza titolo')+'</strong><small>'+formatDate(m.date)+'</small><p>'+escapeText(m.text||'')+'</p></div></article>').join('');
  }
  function escapeText(value){return String(value||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
  function connect(){
@@ -150,7 +151,7 @@ const STORAGE_KEYS = {
  form.addEventListener('submit',async e=>{
    e.preventDefault();const cleanTitle=title.value.trim(),cleanBody=body.value.trim();
    if(!cleanTitle){title.focus();return;}
-   const save=$('memorySaveBtn');save.disabled=true;save.textContent='Saving…';
+   const save=$('memorySaveBtn');save.disabled=true;save.textContent='Salvataggio…';
    const item={id:'memory_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),title:cleanTitle,text:cleanBody,date:dateInput.value||today(),photo:selectedPhoto,location:selectedLocation,createdAt:Date.now()};
    try{
      if(!db)connect();
@@ -159,7 +160,7 @@ const STORAGE_KEYS = {
      await ref.set({...item,type:'memory',updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
      closeEditor();form.reset();selectedPhoto='';selectedLocation=null;
    }catch(err){console.error(err);alert('Non è stato possibile salvare il ricordo. Controlla la connessione e riprova.');}
-   finally{save.disabled=false;save.textContent='Save';}
+   finally{save.disabled=false;save.textContent='Salva';}
  });
  setDate(today());render();connect();
 })();
