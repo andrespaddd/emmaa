@@ -1,4 +1,4 @@
-const CACHE_NAME = 'love-app-v144';
+const CACHE_NAME = 'love-app-v145';
 const APP_SHELL = [
   './',
   './index.html',
@@ -10,12 +10,12 @@ const APP_SHELL = [
   './auth.js',
   './js/page-transitions.js',
   './css/index.css',
-  './css/app.css?v=39',
+  './css/app.css?v=40',
   './css/carteapp.css',
   './css/cuoreapp.css',
   './css/giochiapp.css',
   './js/index-part-1.js',
-  './js/app-part-1.js?v=91',
+  './js/app-part-1.js?v=92',
   './js/carteapp-part-1.js',
   './js/cuoreapp-part-1.js',
   './js/giochiapp-part-1.js',
