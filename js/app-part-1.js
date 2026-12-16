@@ -4071,7 +4071,11 @@ function markCloudflareAiQuestion(element){
         }
         function exportLoveMeData(){downloadLoveMeBackup();}
         function downloadTextFile(name,textValue,type='application/json'){const blob=new Blob([textValue],{type});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);}
-        profileSettingsMenu.querySelectorAll('[data-profile-section]').forEach(btn=>btn.addEventListener('click',()=>renderProfileSection(btn.dataset.profileSection)));
+         profileSettingsMenu.addEventListener('click',(event)=>{
+           const btn=event.target.closest('[data-profile-section]');
+           if(!btn || !profileSettingsMenu.contains(btn)) return;
+           renderProfileSection(btn.dataset.profileSection);
+         });
         profileSettingsBack.addEventListener('click',showProfileMenu);
         profileSettingsDetailBody.addEventListener('click',async(e)=>{
           const btn=e.target.closest('[data-profile-action]');if(!btn)return;
