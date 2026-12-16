@@ -70,14 +70,15 @@
  const syncOrientation=()=>{
   const opened=book.classList.contains('is-open');
   const portrait=matchMedia('(orientation:portrait)').matches;
-  const show=isPhone()&&opened&&portrait;
+  const forced=document.body.classList.contains('album-force-landscape');
+  const show=isPhone()&&opened&&portrait&&!forced;
   rotateNotice.classList.toggle('is-visible',show);
-  document.body.classList.toggle('album-reading-mode',isPhone()&&opened&&!portrait);
+  document.body.classList.toggle('album-reading-mode',isPhone()&&opened&&(!portrait||forced));
  };
- rotateButton.addEventListener('click',async()=>{
+ rotateButton.addEventListener('click',()=>{
   if(!isPhone())return;
-  try{if(panel?.requestFullscreen&&!document.fullscreenElement)await panel.requestFullscreen()}catch(_){}
-  try{if(screen.orientation?.lock)await screen.orientation.lock('landscape')}catch(_){}
+  /* Fallback affidabile: ruota il piano del diario senza forzare fullscreen verticale. */
+  document.body.classList.toggle('album-force-landscape');
   syncOrientation();
  });
  window.addEventListener('orientationchange',syncOrientation);
@@ -87,9 +88,7 @@
  bookObserver.observe(book,{attributes:true,attributeFilter:['class']});
  document.addEventListener('album:close',()=>{
   rotateNotice.classList.remove('is-visible');
-  document.body.classList.remove('album-reading-mode');
-  try{screen.orientation?.unlock?.()}catch(_){}
-  if(document.fullscreenElement)document.exitFullscreen?.().catch?.(()=>{});
+  document.body.classList.remove('album-reading-mode','album-force-landscape');
  });
  syncOrientation();
 
