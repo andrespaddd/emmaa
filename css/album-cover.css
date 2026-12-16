@@ -100,3 +100,6 @@ body:has(#memoriesHome[data-section="album"]) .album-keychain-anchor{opacity:1;v
 .album-keychain-chain{position:absolute;top:22px;right:15px;width:3px;height:20px;background:linear-gradient(90deg,#77645e,#fff4df,#9b8980);border-radius:3px;}
 #albumDraggableKey.album-cover-key{position:fixed!important;z-index:10002!important;top:45px;right:0;left:auto;bottom:auto;width:104px;height:49px;transform:rotate(90deg);transform-origin:center;translate:0 0;overflow:visible;touch-action:none;cursor:grab;}
 #albumDraggableKey.album-cover-key.is-dragging{cursor:grabbing;}
+
+#albumDraggableKey.album-cover-key{visibility:hidden;}
+body:has(#memoriesHome[data-section="album"]) #albumDraggableKey.album-cover-key{visibility:visible;}
