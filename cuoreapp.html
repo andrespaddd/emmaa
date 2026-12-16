@@ -12,7 +12,7 @@
     <meta name="apple-mobile-web-app-title" content="Love Me">
     <link rel="apple-touch-icon" href="./icon-192.png">
 
-    <link rel="stylesheet" href="./css/cuoreapp.css?v=cuore-15">
+    <link rel="stylesheet" href="./css/cuoreapp.css?v=cuore-16">
     <script src="./js/page-transitions.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -45,35 +45,29 @@
                     </div>
                     <button type="button" id="addMemoryBtn" class="memory-add-button" aria-label="Aggiungi un ricordo">+</button>
                 </section>
-                
                 <section id="albumPanel" class="memory-section-panel album-placeholder" role="tabpanel" aria-labelledby="albumTab" aria-hidden="true">
-                  <div class="memory-album" id="memoryAlbum">
-                    <div class="album-rotate-overlay" id="albumRotateOverlay" aria-live="polite">
-                      <div class="album-rotate-card"><i class="fa-solid fa-mobile-screen-button"></i><strong>Ruota il telefono</strong><span>Per aprire l'album, tieni il telefono in orizzontale.</span></div>
-                    </div>
-                    <div class="album-cover-stage" id="albumCoverStage">
-                      <div class="album-cover-decoration"><span class="album-cover-small">I MOMENTI PIÙ BELLI</span><span class="album-cover-flourish">✧</span>
-                        <h2>I miei ricordi</h2><p>Le cose più preziose non si tengono tra le mani,<br>ma nel cuore.</p><span class="album-cover-heart">♡</span><span class="album-cover-bottom">UN ALBUM DA APRIRE INSIEME</span>
-                      </div>
-                      <div class="album-lock" id="albumLock" aria-label="Lucchetto dell'album"><span class="album-lock-shackle"></span><span class="album-lock-body"><i class="fa-solid fa-key"></i></span></div>
-                      <div class="album-key" id="albumKey" role="button" tabindex="0" aria-label="Trascina la chiave fino al lucchetto"><span class="album-key-bow"></span><span class="album-key-stem"></span><span class="album-key-tooth"></span></div>
-                      <p class="album-key-hint">Trascina la chiave sul lucchetto per aprire</p>
-                    </div>
-                    <div class="album-confirm" id="albumConfirm" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="albumConfirmTitle">
-                      <div class="album-confirm-backdrop"></div><div class="album-confirm-card"><span class="album-confirm-icon">✧</span><h3 id="albumConfirmTitle">Vuoi aprire questo album?</h3><p>Ci sono ricordi che aspettano solo di essere riscoperti.</p><div><button type="button" id="albumConfirmNo">No</button><button type="button" id="albumConfirmYes">Sì, apriamolo</button></div></div>
-                    </div>
-                    <div class="album-open-book" id="albumOpenBook" aria-hidden="true">
-                      <div class="album-book-topbar"><span>I MIEI RICORDI</span><button type="button" id="albumCloseBook" aria-label="Richiudi l'album" title="Richiudi l'album"><i class="fa-solid fa-lock"></i></button></div>
-                      <div class="album-spread-wrap">
-                        <div class="album-spread" id="albumSpread">
-                          <article class="album-leaf album-leaf-left" id="albumLeftLeaf"><div class="album-leaf-top"><span>I nostri momenti</span><span id="albumLeftNumber">1</span></div><div class="memory-album-photos" id="albumLeftPhotos"></div><p class="memory-album-caption">Ogni fotografia custodisce una storia.</p><button type="button" class="album-add-face" id="albumAddPhotosLeft"><i class="fa-regular fa-images"></i> Aggiungi foto <span id="albumLeftCount">(0/4)</span></button></article>
-                          <article class="album-leaf album-leaf-right" id="albumRightLeaf"><div class="album-leaf-top"><span>Momenti da ricordare</span><span id="albumRightNumber">2</span></div><div class="memory-album-photos" id="albumRightPhotos"></div><p class="memory-album-caption">La nostra storia, pagina dopo pagina.</p><button type="button" class="album-add-face" id="albumAddPhotosRight"><i class="fa-regular fa-images"></i> Aggiungi foto <span id="albumRightCount">(0/4)</span></button></article>
-                          <div class="album-turn-sheet" id="albumTurnSheet" aria-hidden="true"><div class="album-turn-front"></div><div class="album-turn-back"></div></div>
+                    <div class="memory-album" id="memoryAlbum">
+                    <header class="memory-album-heading"><div><span class="memory-album-kicker">I NOSTRI MOMENTI</span><h2>Album dei ricordi</h2><p>Ogni pagina, un pezzetto della nostra storia.</p></div><span class="memory-album-mark"><i class="fa-solid fa-book-open"></i></span></header>
+                    <div class="memory-album-book-wrap">
+                      <div class="memory-album-book" id="memoryAlbumBook" aria-live="polite">
+                        <div class="memory-album-page" id="memoryAlbumPage">
+                          <div class="memory-album-page-top"><span class="memory-album-page-label">I nostri ricordi</span><span class="memory-album-page-number" id="memoryAlbumPageNumber">Pagina 1</span></div>
+                          <div class="memory-album-photos" id="memoryAlbumPhotos"></div>
+                          <p class="memory-album-caption" id="memoryAlbumCaption">Questa pagina aspetta le vostre fotografie.</p>
                         </div>
                       </div>
-                      <div class="album-open-controls"><button type="button" id="albumPrevPage" class="album-page-arrow" aria-label="Sfoglia indietro"><i class="fa-solid fa-chevron-left"></i></button><span id="albumPageCounter">1–2</span><button type="button" id="albumNextPage" class="album-page-arrow" aria-label="Sfoglia avanti"><i class="fa-solid fa-chevron-right"></i></button><button type="button" id="albumAddPage" class="album-action-secondary"><i class="fa-solid fa-plus"></i> Nuova pagina</button></div>
-                      <input type="file" id="albumPhotoInput" accept="image/*" multiple hidden>
                     </div>
+                    <div class="memory-album-controls">
+                      <button type="button" id="albumPrevPage" class="album-page-arrow" aria-label="Pagina precedente"><i class="fa-solid fa-chevron-left"></i></button>
+                      <span id="albumPageCounter">1 / 1</span>
+                      <button type="button" id="albumNextPage" class="album-page-arrow" aria-label="Pagina successiva"><i class="fa-solid fa-chevron-right"></i></button>
+                    </div>
+                    <div class="memory-album-actions">
+                      <button type="button" id="albumAddPhotos" class="album-action-primary"><i class="fa-regular fa-images"></i> Aggiungi foto <span id="albumPhotoCount">(0/4)</span></button>
+                      <button type="button" id="albumAddPage" class="album-action-secondary"><i class="fa-solid fa-plus"></i> Nuova pagina</button>
+                    </div>
+                    <p class="memory-album-note">Puoi inserire fino a 4 fotografie in ogni pagina.</p>
+                    <input type="file" id="albumPhotoInput" accept="image/*" multiple hidden>
                   </div>
                 </section>
             </div>
@@ -143,7 +137,7 @@
         </nav>
     </div>
 
-    <script src="./js/cuoreapp-part-1.js?v=cuore-15"></script>
+    <script src="./js/cuoreapp-part-1.js?v=cuore-13"></script>
 
 
 <script src="./js/shared-cuore-giochi-part-2.js"></script>
