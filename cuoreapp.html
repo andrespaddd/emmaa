@@ -12,7 +12,7 @@
     <meta name="apple-mobile-web-app-title" content="Love Me">
     <link rel="apple-touch-icon" href="./icon-192.png">
 
-    <link rel="stylesheet" href="./css/cuoreapp.css?v=cuore-20">
+    <link rel="stylesheet" href="./css/cuoreapp.css?v=cuore-20">\n    <link rel="stylesheet" href="./css/album-cover.css?v=album-1">
     <script src="./js/page-transitions.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -46,29 +46,50 @@
                     <button type="button" id="addMemoryBtn" class="memory-add-button" aria-label="Aggiungi un ricordo">+</button>
                 </section>
                 <section id="albumPanel" class="memory-section-panel album-placeholder" role="tabpanel" aria-labelledby="albumTab" aria-hidden="true">
-                    <div class="memory-album" id="memoryAlbum">
-                    <header class="memory-album-heading"><div><span class="memory-album-kicker">I NOSTRI MOMENTI</span><h2>Album dei ricordi</h2><p>Ogni pagina, un pezzetto della nostra storia.</p></div><span class="memory-album-mark"><i class="fa-solid fa-book-open"></i></span></header>
-                    <div class="memory-album-book-wrap">
-                      <div class="memory-album-book" id="memoryAlbumBook" aria-live="polite">
-                        <div class="memory-album-page" id="memoryAlbumPage">
-                          <div class="memory-album-page-top"><span class="memory-album-page-label">I nostri ricordi</span><span class="memory-album-page-number" id="memoryAlbumPageNumber">Pagina 1</span></div>
-                          <div class="memory-album-photos" id="memoryAlbumPhotos"></div>
-                          <p class="memory-album-caption" id="memoryAlbumCaption">Questa pagina aspetta le vostre fotografie.</p>
+                    <div class="album-cover-stage" aria-label="Copertina dell'album I miei ricordi">
+                        <div class="album-cover-book">
+                            <div class="album-cover-spine" aria-hidden="true"></div>
+                            <div class="album-cover-face">
+                                <div class="album-cover-frame">
+                                    <span class="album-cover-eyebrow">UN PICCOLO TESORO</span>
+                                    <span class="album-cover-ornament" aria-hidden="true">✦</span>
+                                    <h2>I miei ricordi</h2>
+                                    <p>Conserviamo insieme<br>i momenti più belli.</p>
+                                    <div class="album-cover-art" aria-hidden="true">
+                                        <svg class="album-cover-lock" viewBox="0 0 120 140" role="presentation">
+                                            <defs>
+                                                <linearGradient id="albumMetal" x1="0" y1="0" x2="1" y2="1">
+                                                    <stop offset="0" stop-color="#fff9e9"/>
+                                                    <stop offset=".28" stop-color="#b9a7a0"/>
+                                                    <stop offset=".52" stop-color="#fffdf5"/>
+                                                    <stop offset=".78" stop-color="#8f7d7a"/>
+                                                    <stop offset="1" stop-color="#eee0ca"/>
+                                                </linearGradient>
+                                                <linearGradient id="albumLockBody" x1="0" y1="0" x2="0.9" y2="1">
+                                                    <stop offset="0" stop-color="#fff4d8"/>
+                                                    <stop offset=".5" stop-color="#c5a98e"/>
+                                                    <stop offset="1" stop-color="#8d6e68"/>
+                                                </linearGradient>
+                                            </defs>
+                                            <path d="M37 58V39a23 23 0 0 1 46 0v19" fill="none" stroke="url(#albumMetal)" stroke-width="10" stroke-linecap="round"/>
+                                            <rect x="20" y="54" width="80" height="70" rx="15" fill="url(#albumLockBody)" stroke="#fff4e5" stroke-width="2"/>
+                                            <rect x="28" y="62" width="64" height="54" rx="10" fill="none" stroke="#fff8eb" stroke-opacity=".65"/>
+                                            <circle cx="60" cy="84" r="8" fill="#6e5350"/>
+                                            <path d="M56 89h8l4 15H52z" fill="#6e5350"/>
+                                            <path d="M31 68l8-6M89 68l-8-6" stroke="#fff" stroke-opacity=".75" stroke-width="3" stroke-linecap="round"/>
+                                        </svg>
+                                        <svg class="album-cover-key" viewBox="0 0 150 70" role="presentation">
+                                            <defs><linearGradient id="albumKeyMetal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff9e9"/><stop offset=".35" stop-color="#9d8b83"/><stop offset=".6" stop-color="#fffdf5"/><stop offset="1" stop-color="#8c7770"/></linearGradient></defs>
+                                            <circle cx="29" cy="35" r="19" fill="none" stroke="url(#albumKeyMetal)" stroke-width="8"/>
+                                            <circle cx="29" cy="35" r="8" fill="none" stroke="#f8ead8" stroke-width="3"/>
+                                            <path d="M48 35h83l8 8-8 7h-13v-9h-12v9H94V35" fill="none" stroke="url(#albumKeyMetal)" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+                                        </svg>
+                                    </div>
+                                    <span class="album-cover-bottom">EMMA &amp; ANDREA</span>
+                                </div>
+                            </div>
                         </div>
-                      </div>
                     </div>
-                    <div class="memory-album-controls">
-                      <button type="button" id="albumPrevPage" class="album-page-arrow" aria-label="Pagina precedente"><i class="fa-solid fa-chevron-left"></i></button>
-                      <span id="albumPageCounter">1 / 1</span>
-                      <button type="button" id="albumNextPage" class="album-page-arrow" aria-label="Pagina successiva"><i class="fa-solid fa-chevron-right"></i></button>
-                    </div>
-                    <div class="memory-album-actions">
-                      <button type="button" id="albumAddPhotos" class="album-action-primary"><i class="fa-regular fa-images"></i> Aggiungi foto <span id="albumPhotoCount">(0/4)</span></button>
-                      <button type="button" id="albumAddPage" class="album-action-secondary"><i class="fa-solid fa-plus"></i> Nuova pagina</button>
-                    </div>
-                    <p class="memory-album-note">Puoi inserire fino a 4 fotografie in ogni pagina.</p>
-                    <input type="file" id="albumPhotoInput" accept="image/*" multiple hidden>
-                  </div>
                 </section>
             </div>
             <section id="memoryEditor" class="memory-editor" aria-hidden="true" aria-label="Salva un ricordo">
