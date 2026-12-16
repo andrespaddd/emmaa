@@ -8,7 +8,7 @@
  let dragging=false,pointerId=null,lastX=0,lastY=0,keyX=0,keyY=0,opening=false,raf=0,swing=0,velocity=0,lastMoveTime=0;
  const threshold=112;
  // Normalizza la posizione iniziale dal rettangolo effettivo: la chiave è ruotata e gli offset CSS possono essere diversi.
- {const r=key.getBoundingClientRect();key.style.left=r.left+'px';key.style.top=r.top+'px';key.style.right='auto';key.style.bottom='auto';keyX=r.left;keyY=r.top;}
+ {const cs=getComputedStyle(key);keyX=parseFloat(cs.left);keyY=parseFloat(cs.top);key.style.left=keyX+'px';key.style.top=keyY+'px';key.style.right='auto';key.style.bottom='auto';}
  const anchorPosition=()=>({x:Math.max(8,window.innerWidth-82),y:36});
  const keychainTarget=()=>{const ring=anchor.querySelector('.album-keychain-ring').getBoundingClientRect();const pivotX=key.offsetWidth*.193,pivotY=key.offsetHeight*.5;return{x:ring.left+ring.width/2-pivotX,y:ring.top+ring.height/2-pivotY}};
  const nearKeychain=()=>{const rr=anchor.querySelector('.album-keychain-ring').getBoundingClientRect();const pivot={x:keyX+key.offsetWidth*.193,y:keyY+key.offsetHeight*.5};const ring={x:rr.left+rr.width/2,y:rr.top+rr.height/2};return Math.hypot(pivot.x-ring.x,pivot.y-ring.y)<82};
