@@ -8,8 +8,8 @@
  let dragging=false,pointerId=null,lastX=0,lastY=0,keyX=0,keyY=0,opening=false,raf=0,swing=0,velocity=0,lastMoveTime=0;
  const threshold=112;
  const anchorPosition=()=>({x:Math.max(8,window.innerWidth-82),y:36});
- const keychainTarget=()=>{const a=anchor.getBoundingClientRect(),k=key.getBoundingClientRect();const pivotX=key.offsetWidth*.193,pivotY=key.offsetHeight*.5;return{x:a.left+a.width/2-pivotX,y:a.top+a.height/2-pivotY}};
- const nearKeychain=()=>{const a=key.getBoundingClientRect(),b=anchor.getBoundingClientRect();const pivot={x:a.left+a.width/2,y:a.top+a.height/2};const ring={x:b.left+b.width/2,y:b.top+b.height/2};return Math.hypot(pivot.x-ring.x,pivot.y-ring.y)<82};
+ const keychainTarget=()=>{const ring=anchor.querySelector('.album-keychain-ring').getBoundingClientRect();const pivotX=key.offsetWidth*.193,pivotY=key.offsetHeight*.5;return{x:ring.left+ring.width/2-pivotX,y:ring.top+ring.height/2-pivotY}};
+ const nearKeychain=()=>{const a=key.getBoundingClientRect(),b=anchor.getBoundingClientRect();const pivot={x:a.left+key.offsetWidth*.193,y:a.top+key.offsetHeight*.5};const rr=anchor.querySelector('.album-keychain-ring').getBoundingClientRect();const ring={x:rr.left+rr.width/2,y:rr.top+rr.height/2};return Math.hypot(pivot.x-ring.x,pivot.y-ring.y)<82};
  const place=(x,y)=>{keyX=x;keyY=y;key.style.left=x+'px';key.style.top=y+'px';key.style.right='auto';key.style.bottom='auto'};
  const center=el=>{const r=el.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}};
  const near=()=>{const a=center(key),b=center(lock);return Math.hypot(a.x-b.x)<threshold};
