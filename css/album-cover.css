@@ -260,3 +260,9 @@ body:has(#memoriesHome[data-section="album"]) #albumDraggableKey.album-cover-key
 .album-cover-art.is-unlocked .album-cover-lock{transform:perspective(700px) translate3d(15px,12px,28px) rotateY(-28deg) rotateX(12deg) rotateZ(8deg)!important;filter:drop-shadow(7px 10px 0 rgba(65,43,42,.48)) drop-shadow(13px 18px 13px rgba(0,0,0,.36))!important}
 .album-cover-art.is-unlocked .album-cover-lock path:first-of-type{transform:translate3d(3px,-22px,12px) rotate(34deg)!important;filter:drop-shadow(3px 4px 0 #76645d) drop-shadow(5px 7px 3px rgba(0,0,0,.35))!important}
 @media(max-width:600px){.album-keychain-anchor{right:13px!important;top:calc(12px + env(safe-area-inset-top,0px))!important}}
+
+
+/* Chiave: oscillazione sensibile durante il gesto e libera posizione al rilascio. */
+.album-keychain-anchor{display:block!important;visibility:visible!important;opacity:1!important}
+#albumDraggableKey.album-cover-key{transform:perspective(900px) rotateZ(calc(90deg + var(--key-swing,0deg)))!important;transform-origin:19.3% 50%!important;transition:left .42s cubic-bezier(.2,.8,.2,1),top .42s cubic-bezier(.2,.8,.2,1),filter .2s ease!important;will-change:left,top,transform}
+#albumDraggableKey.album-cover-key.is-dragging{transition:none!important}
