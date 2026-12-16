@@ -476,3 +476,28 @@ html,body{background:var(--bg-pink,#f7e8ee)!important;color:var(--ink-color,#6E1
 .memory-card-place{margin-top:4px!important;font-size:.76rem!important;}
 .memory-card-copy p{margin-top:5px!important;font-size:.86rem!important;line-height:1.35!important;display:-webkit-box!important;-webkit-line-clamp:2!important;-webkit-box-orient:vertical!important;overflow:hidden!important;}
 @media(min-width:700px){.memories-list{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important;}.memory-card{grid-template-columns:78px minmax(0,1fr)!important;min-height:104px!important;}.memory-photo-frame{width:70px!important;height:80px!important;}}
+
+/* Ricordi compatti e dimensionati sul contenuto */
+.memories-list{min-height:0!important;height:auto!important;display:flex!important;flex-direction:column!important;justify-content:flex-start!important;align-items:stretch!important;gap:12px!important;margin:18px 0 30px!important;padding:0 0 100px!important;}
+.memory-card-compact{width:100%!important;min-height:0!important;height:auto!important;display:grid!important;grid-template-columns:58px minmax(0,1fr)!important;align-items:center!important;gap:13px!important;text-align:left!important;padding:12px 14px!important;margin:0!important;border-radius:17px!important;background:color-mix(in srgb,#fff 60%,var(--bg-pink))!important;border:1px solid color-mix(in srgb,var(--secondary-color) 20%,#fff)!important;color:var(--ink-color)!important;box-shadow:0 5px 16px color-mix(in srgb,var(--secondary-color) 9%,transparent)!important;cursor:pointer;}
+.memory-card-square{width:58px!important;height:58px!important;display:grid!important;place-items:center!important;overflow:hidden!important;border-radius:13px!important;background:color-mix(in srgb,var(--primary-color) 38%,#fff)!important;color:var(--secondary-color)!important;font-size:23px!important;}
+.memory-card-square img{width:100%!important;height:100%!important;object-fit:cover!important;border-radius:0!important;}
+.memory-card-copy{display:flex!important;flex-direction:column!important;align-items:flex-start!important;min-width:0!important;gap:3px!important;padding:0!important;}
+.memory-card-copy strong{font-size:1rem!important;line-height:1.25!important;color:var(--ink-color)!important;}
+.memory-card-copy small{margin:0!important;font-size:.74rem!important;color:var(--ink-soft)!important;}
+.memory-card-snippet{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.82rem;line-height:1.3;color:var(--ink-soft);}
+.memory-add-button{position:fixed!important;left:22px!important;right:auto!important;bottom:calc(118px + env(safe-area-inset-bottom,0px))!important;width:62px!important;height:62px!important;z-index:45!important;}
+@media(min-width:700px){.memory-add-button{left:max(22px,calc((100vw - 850px)/2))!important;right:auto!important;bottom:calc(118px + env(safe-area-inset-bottom,0px))!important;}}
+.memory-detail-modal{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:22px;opacity:0;visibility:hidden;transition:opacity .28s ease,visibility .28s ease;}
+.memory-detail-modal.is-open{opacity:1;visibility:visible;}
+.memory-detail-backdrop{position:absolute;inset:0;background:rgba(35,12,27,.56);backdrop-filter:blur(8px);}
+.memory-detail-card{position:relative;z-index:1;width:min(100%,560px);max-height:min(82dvh,780px);overflow-y:auto;padding:28px 22px 24px;border-radius:26px;background:linear-gradient(160deg,color-mix(in srgb,var(--bg-pink) 70%,#fff),var(--bg-pink) 72%,color-mix(in srgb,var(--primary-color) 36%,var(--bg-pink)));border:1px solid color-mix(in srgb,var(--secondary-color) 24%,#fff);box-shadow:0 20px 60px rgba(30,8,22,.25);transform:translateY(16px) scale(.98);transition:transform .38s cubic-bezier(.22,1,.36,1);}
+.memory-detail-modal.is-open .memory-detail-card{transform:translateY(0) scale(1);}
+.memory-detail-close{position:sticky;top:0;float:right;width:38px;height:38px;margin:-12px -8px 8px 12px;border:0;border-radius:50%;background:color-mix(in srgb,var(--primary-color) 38%,#fff);color:var(--secondary-color);font-size:25px;line-height:1;}
+.memory-detail-card h2{margin:0 40px 8px 0;color:var(--ink-color);font-size:1.6rem;line-height:1.2;overflow-wrap:anywhere;}
+.memory-detail-date,.memory-detail-place{margin:5px 0;color:var(--ink-soft);font-size:.9rem;}
+.memory-detail-place{font-weight:700;color:var(--secondary-color);}
+.memory-detail-text{margin:18px 0 12px;color:var(--ink-color);font-size:1rem;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;}
+.memory-detail-photos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px;}
+.memory-detail-photos img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:15px;box-shadow:0 6px 16px rgba(50,15,35,.14);}
+body.memory-detail-open{overflow:hidden;}
