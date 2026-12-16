@@ -50,13 +50,12 @@
   prev.disabled=state.spreadIndex===0;next.disabled=state.spreadIndex>=Math.ceil((state.pages.length-1)/2);
   deletePage.disabled=state.spreadIndex===0;
  };
- const editTitle=async data=>{const value=await askTitle(data.title||'');if(value===null)return;data.title=String(value).trim();save();render()};
+ const editTitle=async data=>{const value=await askTitle(data.title||'');if(value===null)return;const previous=data.title||'';const next=String(value).trim();if(next===previous)return;data.title=next;if(!save())data.title=previous;render()};
  const addTitle=()=>editTitle(currentPage());
  const addPhoto=()=>photoInput.click();
  photoInput.addEventListener('change',async()=>{const files=Array.from(photoInput.files||[]);for(const file of files){if(!file.type.startsWith('image/'))continue;const dataUrl=await new Promise(resolve=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.readAsDataURL(file)});currentPage().photos.push(dataUrl)}photoInput.value='';save();render()});
  makeButton('Aggiungi / modifica titolo','album-tool-button',addTitle,'title');
  makeButton('Aggiungi foto','album-tool-button',addPhoto,'photo');
- /* Il titolo si modifica toccando due volte la pagina. */
  const addPage=makeButton('Aggiungi pagina','album-tool-button',()=>{state.pages.push({title:'',photos:[]},{title:'',photos:[]});state.spreadIndex=Math.ceil((state.pages.length-1)/2);selectedIndex=state.pages.length-2;save();render()},'page');
  const deletePage=makeButton('Elimina doppia pagina','album-tool-button danger',async()=>{if(state.spreadIndex===0)return;if(!await askConfirm('Vuoi eliminare entrambe le pagine di questa apertura?'))return;const start=1+(state.spreadIndex-1)*2;state.pages.splice(start,2);state.spreadIndex=Math.max(0,state.spreadIndex-1);selectedIndex=currentIndices()[0];save();render()},'trash');
  interior.append(toolbar,pageView,nav,photoInput);book.appendChild(interior);
@@ -65,37 +64,4 @@
  let start=null;interior.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;start={x:e.clientX}});
  interior.addEventListener('pointerup',e=>{if(start===null)return;const dx=e.clientX-start.x;start=null;if(Math.abs(dx)>55)flip(dx<0?1:-1)});
  render();
-
- /* Modalità telefono: rotazione grafica interna, senza API fullscreen o avvisi del browser. */
- const isPhone=()=>matchMedia('(pointer:coarse)').matches&&(matchMedia('(max-width:900px)').matches||Math.min(screen.width,screen.height)<=900);
- const panel=document.getElementById('albumPanel');
- const rotateNotice=document.createElement('div');
- rotateNotice.className='album-rotate-notice';
- rotateNotice.innerHTML='<div class="album-rotate-card"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="19" y="5" width="26" height="48" rx="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M27 12h10M29 46h6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M8 23a23 23 0 0 1 38-12M46 11l1-8m-1 8-8-1M56 41A23 23 0 0 1 18 53m0 0-1 8m1-8 8 1" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><strong>Apri il diario in orizzontale</strong><span>Premi il pulsante per provare a ruotare lo schermo. Se non funziona, gira il telefono di lato.</span><button type="button" class="album-rotate-action" aria-label="Attiva modalità orizzontale"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M8 4 5 7l3 3M16 20l3-3-3-3"/></svg>Ruota telefono</button></div>';
- document.body.appendChild(rotateNotice);
- const rotateButton=rotateNotice.querySelector('.album-rotate-action');
- const syncOrientation=()=>{
-  const opened=book.classList.contains('is-open');
-  const portrait=matchMedia('(orientation:portrait)').matches;
-  const forced=document.body.classList.contains('album-force-landscape');
-  const show=isPhone()&&opened&&portrait&&!forced;
-  rotateNotice.classList.toggle('is-visible',show);
-  document.body.classList.toggle('album-reading-mode',isPhone()&&opened&&(!portrait||forced));
- };
- rotateButton.addEventListener('click',()=>{
-  if(!isPhone())return;
-  /* Fallback affidabile: ruota il piano del diario senza forzare fullscreen verticale. */
-  document.body.classList.toggle('album-force-landscape');
-  syncOrientation();
- });
- window.addEventListener('orientationchange',syncOrientation);
- window.addEventListener('resize',syncOrientation);
- const bookObserver=new MutationObserver(syncOrientation);
- bookObserver.observe(book,{attributes:true,attributeFilter:['class']});
- document.addEventListener('album:close',()=>{
-  rotateNotice.classList.remove('is-visible');
-  document.body.classList.remove('album-reading-mode','album-force-landscape');
- });
- syncOrientation();
-
 })();
