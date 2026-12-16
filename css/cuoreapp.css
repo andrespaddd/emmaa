@@ -539,3 +539,21 @@ body.memory-detail-open{overflow:hidden;}
 .memory-detail-delete:active{transform:scale(.98);}
 .memory-detail-delete:disabled{opacity:.6;cursor:wait;}
 @media(prefers-reduced-motion:reduce){.memory-photo-viewer,.memory-photo-viewer img,.memory-detail-photo-button,.memory-detail-photo-button img{transition:none!important;}}
+
+/* Continuità dello sfondo: usa un unico fondale ambientale senza stacchi nella parte alta */
+.cuore-page{
+  background:transparent!important;
+}
+/* Pulsante aggiungi ricordo: leggermente più evidente sullo sfondo */
+.memory-add-button{
+  border:1px solid rgba(255,255,255,.72)!important;
+  background:linear-gradient(145deg,
+    color-mix(in srgb,var(--secondary-color) 92%,#a51d50),
+    color-mix(in srgb,var(--primary-color) 82%,var(--secondary-color))
+  )!important;
+  box-shadow:
+    0 0 0 2px color-mix(in srgb,var(--secondary-color) 18%,rgba(255,255,255,.42)),
+    0 10px 25px color-mix(in srgb,var(--secondary-color) 42%,transparent),
+    0 3px 8px rgba(35,8,24,.18)!important;
+  filter:saturate(1.12);
+}
