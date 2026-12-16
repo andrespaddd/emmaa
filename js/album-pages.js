@@ -1,5 +1,7 @@
 /* Album personale: contenuti inseriti dall'utente, separato dai Ricordi. */
 (()=>{
+ // Rimuove eventuali classi residue della vecchia modalità landscape virtuale.
+ document.body.classList.remove('album-force-landscape','album-reading-mode');
  const book=document.querySelector('.album-cover-book');
  if(!book||book.dataset.pagesReady==='1')return;
  book.dataset.pagesReady='1';
