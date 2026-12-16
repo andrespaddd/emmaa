@@ -95,7 +95,51 @@ const STORAGE_KEYS = {
  const addButton=$('addMemoryBtn');document.body.appendChild(addButton);
  const title=$('memoryTitle'),body=$('memoryText'),dateInput=$('memoryDateInput'),dateLabel=$('memoryDateLabel'),photoInput=$('memoryPhotoInput'),photoPreview=$('memoryPhotoPreview'),placeInput=$('memoryPlaceInput'),gpsStatus=$('memoryGpsStatus'),detailModal=$('memoryDetailModal');
  let selectedPhotos=[],selectedLocation=null,memories=[],unsubscribe=null,db=null,editingMemoryId=null,currentDetailMemory=null,coverPhoto='';
- const today=()=>new Date().toISOString().slice(0,10),formatDate=v=>{if(!v)return '';return new Date(v+'T12:00:00').toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'});};
+
+        function openEmmaDatePicker(initialValue, onSelect) {
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const parse = (value) => {
+                const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '');
+                return m ? new Date(Number(m[1]), Number(m[2])-1, Number(m[3])) : new Date(today);
+            };
+            let shown = parse(initialValue);
+            let selected = initialValue || '';
+            const overlay = document.createElement('div');
+            overlay.className = 'emma-date-picker-backdrop';
+            overlay.innerHTML = '<section class="emma-date-picker" role="dialog" aria-modal="true" aria-label="Scegli una data"><header class="emma-date-picker-head"><button type="button" data-month="-1" aria-label="Mese precedente">‹</button><strong data-month-label></strong><button type="button" data-month="1" aria-label="Mese successivo">›</button></header><div class="emma-date-picker-weekdays"><span>Lun</span><span>Mar</span><span>Mer</span><span>Gio</span><span>Ven</span><span>Sab</span><span>Dom</span></div><div class="emma-date-picker-days"></div><footer><button type="button" data-cancel>Annulla</button><button type="button" data-today>Oggi</button></footer></section>';
+            const daysBox = overlay.querySelector('.emma-date-picker-days');
+            const monthLabel = overlay.querySelector('[data-month-label]');
+            const close = () => overlay.remove();
+            const iso = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+            const render = () => {
+                monthLabel.textContent = new Intl.DateTimeFormat('it-IT',{month:'long',year:'numeric'}).format(shown);
+                daysBox.innerHTML = '';
+                const first = new Date(shown.getFullYear(),shown.getMonth(),1);
+                const offset = (first.getDay()+6)%7;
+                const count = new Date(shown.getFullYear(),shown.getMonth()+1,0).getDate();
+                for(let i=0;i<offset;i++){const blank=document.createElement('span');blank.className='is-empty';daysBox.appendChild(blank);}
+                for(let day=1;day<=count;day++){
+                    const d=new Date(shown.getFullYear(),shown.getMonth(),day), value=iso(d), b=document.createElement('button');
+                    b.type='button';b.textContent=String(day);b.dataset.date=value;
+                    if(value===selected)b.classList.add('is-selected');
+                    if(value===iso(today))b.classList.add('is-today');
+                    if(d>today)b.disabled=true;
+                    daysBox.appendChild(b);
+                }
+            };
+            overlay.addEventListener('click',e=>{
+                if(e.target===overlay||e.target.closest('[data-cancel]')){close();return;}
+                const month=e.target.closest('[data-month]');
+                if(month){shown=new Date(shown.getFullYear(),shown.getMonth()+Number(month.dataset.month),1);render();return;}
+                const day=e.target.closest('[data-date]');
+                if(day&&!day.disabled){selected=day.dataset.date;onSelect(selected);close();}
+                if(e.target.closest('[data-today]')){selected=iso(today);onSelect(selected);close();}
+            });
+            document.body.appendChild(overlay);render();
+        }
+
+ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');},formatDate=v=>{if(!v)return '';const [y,m,d]=v.split('-').map(Number);return new Intl.DateTimeFormat('it-IT',{day:'numeric',month:'long',year:'numeric'}).format(new Date(y,m-1,d));};
  function setDate(v){dateInput.value=v;dateLabel.textContent=formatDate(v);}
  function openEditor(memory=null){addButton.classList.add('is-hidden');form.reset();editingMemoryId=memory?memory.id:null;selectedPhotos=memory?photos(memory).slice():[];coverPhoto=memory?(memory.coverPhoto||memory.photo||selectedPhotos[0]||''):'';selectedLocation=memory?memory.location||null:null;title.value=memory?memory.title||'':'';body.value=memory?memory.text||'':'';placeInput.value=memory?memory.place||'':'';gpsStatus.textContent='';setDate(memory?memory.date||today():today());renderPhotoChoices();$('memorySaveBtn').textContent=memory?'Salva modifiche':'Salva';editor.querySelector('.memory-editor-header h2').textContent=memory?'Modifica ricordo':'Salva un ricordo';home.classList.add('is-editing');editor.classList.add('is-open');editor.setAttribute('aria-hidden','false');setTimeout(()=>title.focus(),250);}
  function closeEditor(){addButton.classList.remove('is-hidden');editor.classList.remove('is-open');editor.setAttribute('aria-hidden','true');home.classList.remove('is-editing');}
@@ -103,7 +147,7 @@ const STORAGE_KEYS = {
  const memoriesTab=$('memoriesTab'),albumTab=$('albumTab'),memoriesPanel=$('memoriesPanel'),albumPanel=$('albumPanel');
  function switchMemorySection(s){const a=s==='album';home.dataset.section=a?'album':'memories';memoriesTab.classList.toggle('is-active',!a);albumTab.classList.toggle('is-active',a);memoriesTab.setAttribute('aria-selected',String(!a));albumTab.setAttribute('aria-selected',String(a));memoriesPanel.classList.toggle('is-active',!a);albumPanel.classList.toggle('is-active',a);albumPanel.setAttribute('aria-hidden',String(!a));memoriesPanel.setAttribute('aria-hidden',String(a));}
  memoriesTab.addEventListener('click',()=>switchMemorySection('memories'));albumTab.addEventListener('click',()=>switchMemorySection('album'));
- $('memoryDateBtn').addEventListener('click',()=>dateInput.showPicker?dateInput.showPicker():dateInput.click());$('memoryDateShortcut').addEventListener('click',()=>dateInput.showPicker?dateInput.showPicker():dateInput.click());dateInput.addEventListener('change',()=>setDate(dateInput.value));
+ const chooseMemoryDate=()=>openEmmaDatePicker(dateInput.value,value=>setDate(value));$('memoryDateBtn').addEventListener('click',chooseMemoryDate);$('memoryDateShortcut').addEventListener('click',chooseMemoryDate);
  function compressImage(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onerror=reject;r.onload=()=>{const im=new Image();im.onerror=reject;im.onload=()=>{const c=document.createElement('canvas'),s=Math.min(1,1000/Math.max(im.width,im.height));c.width=Math.max(1,Math.round(im.width*s));c.height=Math.max(1,Math.round(im.height*s));c.getContext('2d').drawImage(im,0,0,c.width,c.height);let q=.68,d=c.toDataURL('image/jpeg',q);while(d.length>125000&&q>.24){q-=.08;d=c.toDataURL('image/jpeg',q);}if(d.length>155000){const sm=document.createElement('canvas');sm.width=Math.round(c.width*.72);sm.height=Math.round(c.height*.72);sm.getContext('2d').drawImage(c,0,0,sm.width,sm.height);d=sm.toDataURL('image/jpeg',.35);}resolve(d);};im.src=r.result;};r.readAsDataURL(file);});}
  function renderPhotoChoices(){photoPreview.innerHTML=selectedPhotos.map((p,i)=>'<div class="memory-photo-choice '+(p===coverPhoto?'is-cover':'')+'"><img alt="Foto '+(i+1)+' del ricordo" src="'+p+'"><button type="button" class="memory-photo-cover" data-cover-photo="'+i+'">'+(p===coverPhoto?'Copertina ✓':'Scegli copertina')+'</button><button type="button" class="memory-photo-remove" data-remove-photo="'+i+'" aria-label="Rimuovi foto">×</button></div>').join('');photoPreview.hidden=!selectedPhotos.length;photoPreview.querySelectorAll('[data-cover-photo]').forEach(b=>b.addEventListener('click',()=>{coverPhoto=selectedPhotos[Number(b.dataset.coverPhoto)]||'';renderPhotoChoices();}));photoPreview.querySelectorAll('[data-remove-photo]').forEach(b=>b.addEventListener('click',()=>{const removed=selectedPhotos.splice(Number(b.dataset.removePhoto),1)[0];if(removed===coverPhoto)coverPhoto=selectedPhotos[0]||'';renderPhotoChoices();}));}
  $('memoryPhotoBtn').addEventListener('click',()=>photoInput.click());photoInput.addEventListener('change',async()=>{const fs=Array.from(photoInput.files||[]);if(!fs.length)return;const room=5-selectedPhotos.length;if(fs.length>room)alert('Puoi aggiungere fino a 5 foto per ogni ricordo.');try{selectedPhotos.push(...await Promise.all(fs.slice(0,room).map(compressImage)));if(!coverPhoto&&selectedPhotos.length)coverPhoto=selectedPhotos[0];renderPhotoChoices();}catch(e){alert('Una foto non è stata caricata. Riprova.');}photoInput.value='';});
