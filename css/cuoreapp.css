@@ -525,3 +525,17 @@ body.memory-detail-open{overflow:hidden;}
 .memory-detail-close{position:absolute!important;top:24px!important;right:18px!important;float:none!important;margin:0!important;z-index:3!important;}
 .memory-detail-card h2{margin:0 52px 10px 0!important;text-align:left!important;padding-top:2px!important;}
 .memory-detail-edit{display:flex!important;width:100%!important;justify-content:center!important;align-items:center!important;margin:24px 0 0!important;padding:13px 18px!important;border-radius:15px!important;}
+
+/* Apertura foto a tutto schermo con transizione di ingrandimento */
+.memory-detail-photo-button{display:block;width:100%;padding:0;border:0;background:transparent;border-radius:15px;overflow:hidden;cursor:zoom-in;transition:transform .28s cubic-bezier(.22,1,.36,1),box-shadow .28s ease;}
+.memory-detail-photo-button img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:15px;transition:transform .35s cubic-bezier(.22,1,.36,1);}
+.memory-detail-photo-button:active{transform:scale(.97);}
+.memory-photo-viewer{position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(20,8,17,.92);opacity:0;visibility:hidden;transition:opacity .32s ease,visibility .32s ease;backdrop-filter:blur(12px);}
+.memory-photo-viewer.is-open{opacity:1;visibility:visible;}
+.memory-photo-viewer img{display:block;max-width:100%;max-height:88dvh;object-fit:contain;border-radius:14px;transform:scale(.72);opacity:.5;transition:transform .42s cubic-bezier(.18,.9,.25,1),opacity .3s ease;box-shadow:0 22px 65px rgba(0,0,0,.4);}
+.memory-photo-viewer.is-open img{transform:scale(1);opacity:1;}
+.memory-photo-viewer-close{position:absolute;top:max(18px,env(safe-area-inset-top));right:18px;width:44px;height:44px;border:1px solid rgba(255,255,255,.35);border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:30px;line-height:1;cursor:pointer;}
+.memory-detail-delete{display:flex;width:100%;justify-content:center;align-items:center;gap:8px;margin:10px 0 0;padding:13px 18px;border:1px solid rgba(170,35,75,.22);border-radius:15px;background:rgba(190,48,88,.10);color:#a12650;font:inherit;font-size:14px;font-weight:750;cursor:pointer;transition:background .2s ease,transform .2s ease;}
+.memory-detail-delete:active{transform:scale(.98);}
+.memory-detail-delete:disabled{opacity:.6;cursor:wait;}
+@media(prefers-reduced-motion:reduce){.memory-photo-viewer,.memory-photo-viewer img,.memory-detail-photo-button,.memory-detail-photo-button img{transition:none!important;}}
