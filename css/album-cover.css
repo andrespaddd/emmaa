@@ -53,3 +53,22 @@
  .album-cover-frame h2{font-size:clamp(31px,9vw,42px);}
 }
 @media(prefers-reduced-motion:reduce){.album-cover-book{transform:none;}}
+
+/* Fase 2 — interazione chiave e lucchetto */
+.album-cover-art{position:relative;touch-action:none;}
+.album-cover-lock{position:relative;z-index:1;transition:filter .25s ease,transform .25s ease;}
+.album-cover-art.is-near-lock .album-cover-lock{filter:drop-shadow(0 0 13px var(--primary-color,#F4A8C4)) brightness(1.12);transform:scale(1.035);}
+.album-cover-key{z-index:3;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;outline:none;transition:filter .2s ease;}
+.album-cover-key:focus-visible{filter:drop-shadow(0 0 7px var(--secondary-color,#E56B9A));}
+.album-cover-key.is-dragging{cursor:grabbing;transition:none;filter:drop-shadow(0 8px 13px rgba(0,0,0,.4)) brightness(1.12);}
+.album-unlock-dialog{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(38,13,27,.42);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .24s ease,visibility .24s ease;}
+.album-unlock-dialog.is-open{opacity:1;visibility:visible;pointer-events:auto;}
+.album-unlock-card{width:min(100%,340px);padding:28px 24px 23px;text-align:center;border-radius:26px;background:linear-gradient(145deg,#fffafd,#fceaf1);border:1px solid color-mix(in srgb,var(--secondary-color,#E56B9A) 38%,white);box-shadow:0 22px 65px rgba(60,15,37,.28);transform:translateY(12px) scale(.97);transition:transform .24s ease;}
+.album-unlock-dialog.is-open .album-unlock-card{transform:translateY(0) scale(1);}
+.album-unlock-heart{display:block;color:var(--secondary-color,#E56B9A);font-size:25px;margin-bottom:8px;}
+.album-unlock-card h3{margin:0;color:var(--ink-color,#6E1E3B);font-size:21px;font-weight:800;}
+.album-unlock-actions{display:flex;gap:12px;justify-content:center;margin-top:22px;}
+.album-unlock-actions button{min-width:105px;border:0;border-radius:999px;padding:12px 20px;font:inherit;font-weight:800;cursor:pointer;}
+#albumUnlockYes{background:var(--secondary-color,#E56B9A);color:white;box-shadow:0 6px 15px color-mix(in srgb,var(--secondary-color,#E56B9A) 28%,transparent);}
+#albumUnlockNo{background:#fff;color:var(--ink-color,#6E1E3B);border:1px solid color-mix(in srgb,var(--secondary-color,#E56B9A) 34%,white);}
+@media(prefers-reduced-motion:reduce){.album-cover-lock,.album-cover-key,.album-unlock-dialog,.album-unlock-card{transition:none!important;}}
