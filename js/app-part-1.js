@@ -4034,7 +4034,7 @@ function markCloudflareAiQuestion(element){
 
           management: ["Gestione dell'app", () => {
              let bytes=0; for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);const v=localStorage.getItem(k)||'';bytes+=(k.length+v.length)*2;}
-             return `<div class="profile-setting-row"><span>Spazio locale stimato</span><strong>${(bytes/1024).toFixed(1)} KB</strong></div><button type="button" class="profile-setting-action profile-setting-action-primary" data-profile-action="clear-cache-and-refresh">↻ Svuota cache e ricarica l'app</button><button type="button" class="profile-setting-action" data-profile-action="backup">Crea backup locale</button><button type="button" class="profile-setting-action" data-profile-action="restore">Ripristina da backup</button><button type="button" class="profile-setting-action" data-profile-action="show-trash">Cestino note</button><p class="profile-setting-note">Un solo comando elimina la cache utilizzata da Love Me, cerca gli aggiornamenti e ricarica l'app. Chrome non permette ai siti di cancellare l'intera cache generale del browser: questa operazione pulisce la cache dell'app, senza toccare ricordi, accesso o dati Firebase.</p>`;
+             return `<div class="profile-setting-row"><span>Spazio locale stimato</span><strong>${(bytes/1024).toFixed(1)} KB</strong></div><button type="button" class="profile-setting-action profile-setting-action-primary" data-profile-action="clear-cache-and-refresh">↻ Svuota cache e ricarica l'app</button><button type="button" class="profile-setting-action" data-profile-action="backup">Crea backup locale</button><button type="button" class="profile-setting-action" data-profile-action="restore">Ripristina da backup</button><button type="button" class="profile-setting-action" data-profile-action="show-trash">Cestino note</button><p class="profile-setting-note">Un solo comando forza il controllo degli aggiornamenti, rimuove le copie obsolete delle risorse dell'app e ricarica la pagina con un indirizzo aggiornato. La cache generale di Chrome resta gestita dal browser.</p>`;
            }],
 
           dates: ['Date speciali', () => {
@@ -4092,8 +4092,27 @@ function markCloudflareAiQuestion(element){
           if(action==='remove-special-date'){const list=readList(SPECIAL_DATES_KEY);list.splice(Number(btn.dataset.index),1);localStorage.setItem(SPECIAL_DATES_KEY,JSON.stringify(list));renderProfileSection('dates');}
           if(action==='backup'||action==='export-data')downloadLoveMeBackup();
           if(action==='restore')document.getElementById('profileRestoreInput').click();
-          if(action==='clear-cache'){if(!confirm('Svuotare la cache interna di Love Me? Ricordi, impostazioni e dati Firebase non verranno cancellati.'))return;try{if('caches'in window){const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith('love-app-')).map(k=>caches.delete(k)));}alert('Cache interna svuotata. Ora premi “Aggiorna / ricarica app”.');}catch(err){alert('Non è stato possibile svuotare la cache interna.');}}
-          if(action==='refresh-app'){btn.disabled=true;btn.textContent='Aggiornamento…';try{const reg=await navigator.serviceWorker.getRegistration();if(reg){await reg.update();if(reg.waiting){reg.waiting.postMessage({type:'SKIP_WAITING'});}else if(reg.installing){await new Promise(resolve=>{const worker=reg.installing;worker.addEventListener('statechange',()=>{if(worker.state==='installed'){worker.postMessage({type:'SKIP_WAITING'});resolve();}if(worker.state==='redundant')resolve();});setTimeout(resolve,7000);});}}setTimeout(()=>location.reload(),900);}catch(err){console.error(err);location.reload();}}
+           if(action==='clear-cache-and-refresh'){
+             if(!confirm('Forzare l’aggiornamento di Love Me? Verranno eliminate le copie obsolete delle risorse dell’app e la pagina sarà ricaricata. Ricordi, impostazioni, accesso e dati Firebase resteranno invariati.'))return;
+             btn.disabled=true;btn.textContent='Aggiornamento in corso…';
+             try{
+               if('serviceWorker' in navigator){
+                 const registration=await navigator.serviceWorker.getRegistration();
+                 if(registration){
+                   await registration.update();
+                   const worker=registration.waiting||registration.installing;
+                   if(worker&&registration.waiting) registration.waiting.postMessage({type:'SKIP_WAITING'});
+                 }
+               }
+               if('caches' in window){
+                 const keys=await caches.keys();
+                 await Promise.all(keys.filter(key=>key.startsWith('love-app-')).map(key=>caches.delete(key)));
+               }
+             }catch(error){console.warn('Aggiornamento forzato:',error);}
+             const refreshUrl=new URL(location.href);
+             refreshUrl.searchParams.set('app-refresh',String(Date.now()));
+             location.replace(refreshUrl.href);
+           }
           if(action==='show-trash'){const trash=readList(TRASH_NOTES_KEY);profileSettingsDetailTitle.textContent='Cestino note';profileSettingsDetailBody.innerHTML=trash.length?trash.map((n,i)=>`<div class="profile-setting-item"><span>${escapeHtmlText(n.text)}<br><small>${new Date(n.deletedAt).toLocaleString('it-IT')}</small></span><button data-profile-action="restore-note" data-index="${i}">Recupera</button></div>`).join(''):'<p class="profile-setting-note">Il cestino è vuoto.</p>';}
           if(action==='restore-note'){const trash=readList(TRASH_NOTES_KEY),item=trash.splice(Number(btn.dataset.index),1)[0];if(item){delete item.deletedAt;const notes=getSavedNotes();notes.unshift(item);setSavedNotes(notes);localStorage.setItem(TRASH_NOTES_KEY,JSON.stringify(trash));}renderProfileSection('management');}
           if(action==='clear-profile-data'){if(!confirm('Vuoi davvero cancellare i dati locali di Love Me? Prima crea un backup se vuoi conservarli.'))return;for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&(k.startsWith('loveApp_')||k.startsWith('loveMe_')))localStorage.removeItem(k);}alert('Dati locali Love Me cancellati. La pagina verrà ricaricata.');location.reload();}
