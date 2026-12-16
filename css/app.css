@@ -4951,3 +4951,16 @@ body.profile-reduce-motion *,body.profile-reduce-motion *::before,body.profile-r
     animation: none !important;
   }
 }
+
+
+/* Impostazioni Permessi: schede separate, leggibili e touch-friendly. */
+.profile-permission-card{display:flex;flex-direction:column;gap:12px;margin:12px 0;padding:16px;border:1px solid rgba(220,166,190,.48);border-radius:18px;background:linear-gradient(145deg,rgba(255,255,255,.82),rgba(255,241,247,.72));box-shadow:0 7px 22px rgba(110,55,80,.07)}
+.profile-permission-heading{display:flex;align-items:center;gap:11px;min-width:0}
+.profile-permission-heading>span{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:14px;background:rgba(238,190,210,.25);font-size:21px}
+.profile-permission-heading>div{display:flex;flex:1;flex-direction:column;gap:3px;min-width:0}
+.profile-permission-heading>div strong,.profile-permission-toggle strong{color:var(--ink);font-size:.94rem}
+.profile-permission-heading small,.profile-permission-toggle small{color:var(--ink-soft);font-size:.76rem;line-height:1.35}
+.profile-permission-heading>b{max-width:92px;padding:5px 8px;border-radius:999px;background:rgba(220,166,190,.2);color:var(--ink);font-size:.68rem;text-align:center;overflow-wrap:anywhere}
+.profile-permission-toggle{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:12px 0;padding:15px 16px;border:1px solid rgba(220,166,190,.42);border-radius:16px;background:rgba(255,255,255,.65)}
+.profile-permission-toggle>span{display:flex;flex-direction:column;gap:3px}
+.profile-setting-action-primary{min-height:50px;font-weight:800!important;background:linear-gradient(135deg,#e99bb9,#d978a0)!important;color:#fff!important;border:0!important;box-shadow:0 8px 20px rgba(180,85,125,.2)}
