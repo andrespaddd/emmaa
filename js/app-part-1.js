@@ -4044,7 +4044,7 @@ function markCloudflareAiQuestion(element){
             return `<label class="profile-setting-label">Nome della ricorrenza<input id="specialDateName" class="profile-setting-input" maxlength="40" placeholder="Es. Primo viaggio insieme"></label><input id="specialDateValue" type="hidden"><div class="profile-setting-label">Data<button type="button" id="specialDatePickerBtn" class="profile-setting-input emma-date-trigger">Scegli la data</button></div><button class="profile-setting-action" data-profile-action="add-special-date">＋ Aggiungi data speciale</button><div class="profile-setting-list">${dates.length?dates.map((d,i)=>`<div class="profile-setting-item"><span><strong>${escapeHtmlText(d.name)}</strong><br>${escapeHtmlText(d.date)}</span><button data-profile-action="remove-special-date" data-index="${i}">Rimuovi</button></div>`).join(''):'<p class="profile-setting-note">Non hai ancora aggiunto date speciali.</p>'}</div><p class="profile-setting-note">Puoi aggiungere tutte le ricorrenze che vuoi e rimuoverle quando preferisci.</p>`;
           }],
           info: ['Informazioni e attività', () => {
-            return `<div class="profile-setting-row"><span>Applicazione</span><strong>Love Me</strong></div><div class="profile-setting-row"><span>Versione installata</span><strong>1.00.75</strong></div><div class="profile-setting-row"><span>Lingua</span><strong>Italiano</strong></div><button class="profile-setting-action" data-profile-action="check-updates">Controlla aggiornamenti</button><p class="profile-setting-note">Il controllo verifica se è disponibile una nuova versione dell'app installata.</p>`;
+            return `<div class="profile-setting-row"><span>Applicazione</span><strong>Love Me</strong></div><div class="profile-setting-row"><span>Versione installata</span><strong>1.00.96</strong></div><div class="profile-setting-row"><span>Lingua</span><strong>Italiano</strong></div><button class="profile-setting-action" data-profile-action="check-updates">Controlla aggiornamenti</button><p class="profile-setting-note">Il controllo verifica se è disponibile una nuova versione dell'app installata.</p>`;
           }]
         };
         function applyProfileVisualPrefs(){
@@ -4096,7 +4096,7 @@ function markCloudflareAiQuestion(element){
           if(action==='save-alias'){const v=(document.getElementById('profileAliasInput').value||'').trim();if(!v)return;localStorage.setItem('loveMe_displayName_'+currentUser,v);profileDisplayName.textContent=v;}
           if(action==='enable-notifications'){await promptBrowserNotificationsNow(true);renderProfileSection('permissions');}
           if(action==='enable-location'){const r=await promptBrowserGeolocationNow(true);if(r==='granted')ensureLocationWatcherStarted();await syncWidgetPermissionsUi();renderProfileSection('permissions');}
-          if(action==='add-special-date'){const name=document.getElementById('specialDateName').value.trim(),date=document.getElementById('specialDateValue').value;if(!name||!date){alert('Inserisci il nome e scegli una data.');return;}const list=readList(SPECIAL_DATES_KEY);list.push({name,date});list.sort((x,y)=>x.date.localeCompare(y.date));localStorage.setItem(SPECIAL_DATES_KEY,JSON.stringify(list));renderProfileSection('dates');}
+          if(action==='add-special-date'){const name=document.getElementById('specialDateName').value.trim(),date=document.getElementById('specialDateValue').value;if(!name||!date){alert('Inserisci il nome e scegli una data.');return;}if(name.toLocaleLowerCase()==='anniversario di fidanzamento'){alert('Questa data viene gestita automaticamente dalla data principale del fidanzamento.');return;}const list=readList(SPECIAL_DATES_KEY);list.push({name,date});list.sort((x,y)=>x.date.localeCompare(y.date));localStorage.setItem(SPECIAL_DATES_KEY,JSON.stringify(list));renderProfileSection('dates');}
           if(action==='remove-special-date'){const list=readList(SPECIAL_DATES_KEY);list.splice(Number(btn.dataset.index),1);localStorage.setItem(SPECIAL_DATES_KEY,JSON.stringify(list));renderProfileSection('dates');}
           if(action==='backup'||action==='export-data')downloadLoveMeBackup();
           if(action==='restore')document.getElementById('profileRestoreInput').click();
@@ -4281,44 +4281,28 @@ function markCloudflareAiQuestion(element){
         function openEmmaDatePicker(initialValue, onSelect, allowFuture = false) {
             const now = new Date();
             const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-            const parse = (value) => {
-                const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '');
-                return m ? new Date(Number(m[1]), Number(m[2])-1, Number(m[3])) : new Date(today);
-            };
-            let shown = parse(initialValue);
-            let selected = initialValue || '';
-            const overlay = document.createElement('div');
-            overlay.className = 'emma-date-picker-backdrop';
-            overlay.innerHTML = '<section class="emma-date-picker" role="dialog" aria-modal="true" aria-label="Scegli una data"><header class="emma-date-picker-head"><button type="button" data-month="-1" aria-label="Mese precedente">‹</button><strong data-month-label></strong><button type="button" data-month="1" aria-label="Mese successivo">›</button></header><div class="emma-date-picker-weekdays"><span>Lun</span><span>Mar</span><span>Mer</span><span>Gio</span><span>Ven</span><span>Sab</span><span>Dom</span></div><div class="emma-date-picker-days"></div><footer><button type="button" data-cancel>Annulla</button><button type="button" data-today>Oggi</button></footer></section>';
-            const daysBox = overlay.querySelector('.emma-date-picker-days');
-            const monthLabel = overlay.querySelector('[data-month-label]');
-            const close = () => overlay.remove();
+            const parse = value => { const m = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(value || ''); return m ? new Date(Number(m[1]), Number(m[2])-1, Number(m[3])) : new Date(today); };
+            let shown = parse(initialValue), selected = initialValue || '';
+            const overlay = document.createElement('div'); overlay.className = 'emma-date-picker-backdrop';
+            overlay.innerHTML = '<section class="emma-date-picker" role="dialog" aria-modal="true" aria-label="Scegli una data"><div class="emma-date-picker-intro"><span class="emma-date-picker-heart">♥</span><p>Un giorno da ricordare</p><small>Scegli il giorno speciale per voi</small></div><header class="emma-date-picker-head"><button type="button" data-month="-1" aria-label="Mese precedente">‹</button><strong data-month-label></strong><button type="button" data-month="1" aria-label="Mese successivo">›</button></header><div class="emma-date-picker-weekdays"><span>Lun</span><span>Mar</span><span>Mer</span><span>Gio</span><span>Ven</span><span>Sab</span><span>Dom</span></div><div class="emma-date-picker-days"></div><div class="emma-date-picker-selection" data-selection-hint>Seleziona una data</div><footer><button type="button" data-cancel>Annulla</button><button type="button" data-confirm disabled>Conferma</button></footer></section>';
+            const daysBox = overlay.querySelector('.emma-date-picker-days'), monthLabel = overlay.querySelector('[data-month-label]'), selectionHint = overlay.querySelector('[data-selection-hint]'), confirmBtn = overlay.querySelector('[data-confirm]');
+            const close = () => { overlay.classList.add('is-closing'); overlay.querySelector('.emma-date-picker')?.classList.add('is-closing'); setTimeout(() => overlay.remove(), 220); };
             const iso = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+            const format = value => { if (!value) return 'Seleziona una data'; const [y,m,d] = value.split('-').map(Number); return new Intl.DateTimeFormat('it-IT',{day:'numeric',month:'long',year:'numeric'}).format(new Date(y,m-1,d)); };
             const render = () => {
-                monthLabel.textContent = new Intl.DateTimeFormat('it-IT',{month:'long',year:'numeric'}).format(shown);
-                daysBox.innerHTML = '';
-                const first = new Date(shown.getFullYear(),shown.getMonth(),1);
-                const offset = (first.getDay()+6)%7;
-                const count = new Date(shown.getFullYear(),shown.getMonth()+1,0).getDate();
+                monthLabel.textContent = new Intl.DateTimeFormat('it-IT',{month:'long',year:'numeric'}).format(shown); daysBox.innerHTML = '';
+                const first = new Date(shown.getFullYear(),shown.getMonth(),1), offset = (first.getDay()+6)%7, count = new Date(shown.getFullYear(),shown.getMonth()+1,0).getDate();
                 for(let i=0;i<offset;i++){const blank=document.createElement('span');blank.className='is-empty';daysBox.appendChild(blank);}
-                for(let day=1;day<=count;day++){
-                    const d=new Date(shown.getFullYear(),shown.getMonth(),day), value=iso(d), b=document.createElement('button');
-                    b.type='button';b.textContent=String(day);b.dataset.date=value;
-                    if(value===selected)b.classList.add('is-selected');
-                    if(value===iso(today))b.classList.add('is-today');
-                    if(!allowFuture&&d>today)b.disabled=true;
-                    daysBox.appendChild(b);
-                }
+                for(let day=1;day<=count;day++){const d=new Date(shown.getFullYear(),shown.getMonth(),day),value=iso(d),button=document.createElement('button');button.type='button';button.textContent=String(day);button.dataset.date=value;if(value===selected)button.classList.add('is-selected');if(value===iso(today))button.classList.add('is-today');if(!allowFuture&&d>today)button.disabled=true;daysBox.appendChild(button);}
+                selectionHint.textContent = format(selected); confirmBtn.disabled = !selected;
             };
             overlay.addEventListener('click',e=>{
                 if(e.target===overlay||e.target.closest('[data-cancel]')){close();return;}
-                const month=e.target.closest('[data-month]');
-                if(month){shown=new Date(shown.getFullYear(),shown.getMonth()+Number(month.dataset.month),1);render();return;}
-                const day=e.target.closest('[data-date]');
-                if(day&&!day.disabled){selected=day.dataset.date;onSelect(selected);close();}
-                if(e.target.closest('[data-today]')){selected=iso(today);onSelect(selected);close();}
+                const month=e.target.closest('[data-month]');if(month){shown=new Date(shown.getFullYear(),shown.getMonth()+Number(month.dataset.month),1);render();return;}
+                const day=e.target.closest('[data-date]');if(day&&!day.disabled){selected=day.dataset.date;render();return;}
+                if(e.target.closest('[data-confirm]')&&!confirmBtn.disabled){onSelect(selected);close();}
             });
-            document.body.appendChild(overlay);render();
+            document.body.appendChild(overlay); requestAnimationFrame(()=>overlay.classList.add('is-visible')); render();
         }
 
         const anniversaryDatePickerBtn = document.getElementById("anniversaryDatePickerBtn");
