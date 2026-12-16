@@ -13,7 +13,7 @@
     <link rel="apple-touch-icon" href="./icon-192.png">
 
     <link rel="stylesheet" href="./css/cuoreapp.css?v=cuore-20">
-    <link rel="stylesheet" href="./css/album-cover.css?v=album-15">
+    <link rel="stylesheet" href="./css/album-cover.css?v=album-16">
     <script src="./js/page-transitions.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -58,28 +58,36 @@
                                     <h2>I miei ricordi</h2>
                                     <p>Conserviamo insieme<br>i momenti più belli.</p>
                                     <div class="album-cover-art" aria-hidden="true">
-                                        <svg id="albumLockTarget" class="album-cover-lock" viewBox="0 0 120 140" role="img" aria-label="Lucchetto da aprire">
-                                            <defs>
-                                                <linearGradient id="albumMetal" x1="0" y1="0" x2="1" y2="1">
-                                                    <stop offset="0" stop-color="#fff9e9"/>
-                                                    <stop offset=".28" stop-color="#b9a7a0"/>
-                                                    <stop offset=".52" stop-color="#fffdf5"/>
-                                                    <stop offset=".78" stop-color="#8f7d7a"/>
-                                                    <stop offset="1" stop-color="#eee0ca"/>
-                                                </linearGradient>
-                                                <linearGradient id="albumLockBody" x1="0" y1="0" x2="0.9" y2="1">
-                                                    <stop offset="0" stop-color="#fff4d8"/>
-                                                    <stop offset=".5" stop-color="#c5a98e"/>
-                                                    <stop offset="1" stop-color="#8d6e68"/>
-                                                </linearGradient>
-                                            </defs>
-                                            <path d="M37 58V39a23 23 0 0 1 46 0v19" fill="none" stroke="url(#albumMetal)" stroke-width="10" stroke-linecap="round"/>
-                                            <rect x="20" y="54" width="80" height="70" rx="15" fill="url(#albumLockBody)" stroke="#fff4e5" stroke-width="2"/>
-                                            <rect x="28" y="62" width="64" height="54" rx="10" fill="none" stroke="#fff8eb" stroke-opacity=".65"/>
-                                            <circle cx="60" cy="84" r="8" fill="#6e5350"/>
-                                            <path d="M56 89h8l4 15H52z" fill="#6e5350"/>
-                                            <path d="M31 68l8-6M89 68l-8-6" stroke="#fff" stroke-opacity=".75" stroke-width="3" stroke-linecap="round"/>
-                                        </svg>
+                                        <svg id="albumLockTarget" class="album-cover-lock" viewBox="0 0 140 160" role="img" aria-label="Lucchetto da aprire">
+ <defs>
+  <linearGradient id="albumMetal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffdf3"/><stop offset=".2" stop-color="#c9b8a8"/><stop offset=".42" stop-color="#fff9e8"/><stop offset=".7" stop-color="#88756e"/><stop offset="1" stop-color="#eee0ca"/></linearGradient>
+  <linearGradient id="albumShackleFace" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#74615b"/><stop offset=".2" stop-color="#fff8e9"/><stop offset=".48" stop-color="#c5b3a5"/><stop offset=".72" stop-color="#fffdf4"/><stop offset="1" stop-color="#75615a"/></linearGradient>
+  <linearGradient id="albumLockFront" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0d2"/><stop offset=".28" stop-color="#d8c0a1"/><stop offset=".62" stop-color="#b18e79"/><stop offset="1" stop-color="#765a55"/></linearGradient>
+  <linearGradient id="albumLockSide" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#6b4c49"/><stop offset=".45" stop-color="#a17c6c"/><stop offset="1" stop-color="#4b3538"/></linearGradient>
+  <radialGradient id="albumCylinder" cx=".28" cy=".2" r=".9"><stop stop-color="#fff9ed"/><stop offset=".38" stop-color="#b9a18b"/><stop offset=".72" stop-color="#6e5650"/><stop offset="1" stop-color="#e6d1b5"/></radialGradient>
+  <filter id="albumLockShadow" x="-35%" y="-30%" width="180%" height="180%"><feGaussianBlur stdDeviation="3"/></filter>
+ </defs>
+ <ellipse cx="72" cy="145" rx="49" ry="8" fill="#160b10" opacity=".28" filter="url(#albumLockShadow)"/>
+ <g id="albumLockShackle">
+  <path d="M43 69V43C43 17 58 8 77 8s34 11 34 35v26" fill="none" stroke="#594641" stroke-width="17" stroke-linecap="round"/>
+  <path d="M43 67V43C43 19 58 11 77 11s34 10 34 32v25" fill="none" stroke="url(#albumShackleFace)" stroke-width="12" stroke-linecap="round"/>
+  <path d="M47 54V42C47 24 59 16 77 16" fill="none" stroke="#fffdf5" stroke-opacity=".72" stroke-width="2.4" stroke-linecap="round"/>
+ </g>
+ <g id="albumLockBody">
+  <path d="M25 67Q25 57 36 57H111Q122 57 122 68V132Q122 145 109 145H38Q25 145 25 132Z" transform="translate(7 -2)" fill="url(#albumLockSide)" stroke="#4f3938" stroke-width="2"/>
+  <path d="M18 69Q18 58 30 58H101Q113 58 113 70V132Q113 143 101 143H30Q18 143 18 132Z" fill="url(#albumLockFront)" stroke="#fff1d9" stroke-width="2"/>
+  <path d="M24 72Q24 65 32 65H98Q106 65 106 73V127Q106 135 98 135H32Q24 135 24 127Z" fill="none" stroke="#fff9e9" stroke-opacity=".7" stroke-width="1.8"/>
+  <path d="M22 78Q22 67 31 64" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3" stroke-linecap="round"/>
+ </g>
+ <g id="albumLockCylinder">
+  <ellipse cx="66" cy="99" rx="17" ry="20" fill="#604943" opacity=".55"/>
+  <ellipse cx="64" cy="96" rx="16" ry="19" fill="url(#albumCylinder)" stroke="#fff5df" stroke-width="2"/>
+  <ellipse cx="61" cy="92" rx="7" ry="8" fill="#70544e" stroke="#f6e5ca" stroke-width="1.5"/>
+  <path d="M58 97h7l5 17H53z" fill="#5a4140" stroke="#d7bfa2" stroke-width="1"/>
+  <path d="M59 91l2-4" stroke="#fff" stroke-opacity=".8" stroke-width="1.8" stroke-linecap="round"/>
+ </g>
+ <path d="M34 124h62" stroke="#fff8e9" stroke-opacity=".18" stroke-width="2" stroke-linecap="round"/>
+</svg>
                                         <svg id="albumDraggableKey" class="album-cover-key" viewBox="0 0 150 70" role="button" tabindex="0" aria-label="Trascina la chiave verso il lucchetto">
                                             <defs><linearGradient id="albumKeyMetal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff9e9"/><stop offset=".35" stop-color="#9d8b83"/><stop offset=".6" stop-color="#fffdf5"/><stop offset="1" stop-color="#8c7770"/></linearGradient></defs>
                                             <circle cx="29" cy="35" r="19" fill="none" stroke="url(#albumKeyMetal)" stroke-width="8"/>
@@ -171,7 +179,7 @@
     </div>
 
     <script src="./js/cuoreapp-part-1.js?v=cuore-20"></script>
-    <script src="./js/album-interaction.js?v=album-7"></script>
+    <script src="./js/album-interaction.js?v=album-8"></script>
 
 
 <script src="./js/shared-cuore-giochi-part-2.js"></script>
