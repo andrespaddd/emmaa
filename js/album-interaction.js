@@ -8,6 +8,8 @@
  let dragging=false,pointerId=null,lastX=0,lastY=0,keyX=0,keyY=0,opening=false,raf=0,swing=0,velocity=0,lastMoveTime=0;
  const threshold=112;
  const anchorPosition=()=>({x:Math.max(8,window.innerWidth-82),y:36});
+ const keychainTarget=()=>{const r=anchor.getBoundingClientRect();return{x:r.left+r.width/2-52,y:r.top+r.height/2-24.5}};
+ const nearKeychain=()=>{const a=center(key),b=center(anchor);return Math.hypot(a.x-b.x)<72};
  const place=(x,y)=>{keyX=x;keyY=y;key.style.left=x+'px';key.style.top=y+'px';key.style.right='auto';key.style.bottom='auto'};
  const center=el=>{const r=el.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}};
  const near=()=>{const a=center(key),b=center(lock);return Math.hypot(a.x-b.x)<threshold};
@@ -17,7 +19,7 @@
    cancelAnimationFrame(raf);let previous=performance.now();
    const tick=now=>{const dt=Math.min(.032,(now-previous)/1000);previous=now;
      // Molla smorzata: reagisce al movimento e torna dritta senza oscillare da ferma.
-     const acceleration=(-190*swing-25*velocity);
+     const acceleration=(-255*swing-27*velocity);
      velocity+=acceleration*dt;swing+=velocity*dt;
      if(Math.abs(swing)<.08&&Math.abs(velocity)<.8){setSwing(0);raf=0;return}
      setSwing(swing);raf=requestAnimationFrame(tick);
@@ -25,17 +27,17 @@
  };
  const down=e=>{if(opening||dialog.classList.contains('is-open')||!active())return;e.preventDefault();dragging=true;pointerId=e.pointerId;const r=key.getBoundingClientRect();keyX=r.left;keyY=r.top;lastX=e.clientX;lastY=e.clientY;lastMoveTime=performance.now();key.classList.add('is-dragging');key.style.transition='none';cancelAnimationFrame(raf);velocity=0;try{key.setPointerCapture(e.pointerId)}catch(_){}};
  const move=e=>{if(!dragging||e.pointerId!==pointerId)return;e.preventDefault();const now=performance.now(),dt=Math.max(.008,(now-lastMoveTime)/1000),dx=e.clientX-lastX,dy=e.clientY-lastY;place(keyX+dx,keyY+dy);lastX=e.clientX;lastY=e.clientY;lastMoveTime=now;
-   const movement=Math.max(-32,Math.min(32,dx*.62-dy*.2));setSwing(movement);
-   velocity=Math.max(-260,Math.min(260,(movement-swing)/dt));art.classList.toggle('is-near-lock',near());
+   const movement=Math.max(-68,Math.min(68,dx*1.65-dy*.75));setSwing(movement);
+   velocity=Math.max(-260,Math.min(260,(movement-swing)/dt));art.classList.toggle('is-near-lock',near());anchor.classList.toggle('is-keychain-near',nearKeychain());
  };
- const up=e=>{if(!dragging||e.pointerId!==pointerId)return;dragging=false;pointerId=null;key.classList.remove('is-dragging');art.classList.remove('is-near-lock');settleSwing();if(near()){dialog.classList.add('is-open');dialog.setAttribute('aria-hidden','false');no.focus()}};
+ const up=e=>{if(!dragging||e.pointerId!==pointerId)return;dragging=false;pointerId=null;key.classList.remove('is-dragging');art.classList.remove('is-near-lock');anchor.classList.remove('is-keychain-near');settleSwing();if(near()){dialog.classList.add('is-open');dialog.setAttribute('aria-hidden','false');no.focus()}else if(nearKeychain()){const p=keychainTarget();key.style.transition='left .48s cubic-bezier(.18,.85,.25,1.25),top .48s cubic-bezier(.18,.85,.25,1.25)';place(p.x,p.y);setSwing(0)}};
  key.addEventListener('pointerdown',down);document.addEventListener('pointermove',move,{passive:false});document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
  key.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&!opening&&active()){e.preventDefault();dialog.classList.add('is-open');dialog.setAttribute('aria-hidden','false');no.focus()}});
  const close=()=>{dialog.classList.remove('is-open');dialog.setAttribute('aria-hidden','true');settleSwing()};
  no.addEventListener('click',close);dialog.addEventListener('click',e=>{if(e.target===dialog)close()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dialog.classList.contains('is-open'))close()});
- const unlockAndOpen=()=>{if(opening)return;opening=true;dialog.classList.remove('is-open');dialog.setAttribute('aria-hidden','true');const target=center(lock),r=key.getBoundingClientRect();key.style.transition='left .5s cubic-bezier(.2,.8,.2,1),top .5s cubic-bezier(.2,.8,.2,1),opacity .45s ease';place(target.x-r.width/2,target.y-r.height/2);setSwing(-90);window.setTimeout(()=>{art.classList.add('is-unlocked');key.style.opacity='0'},560);window.setTimeout(()=>{book.classList.add('is-opening');document.dispatchEvent(new CustomEvent('album:unlock-confirmed'))},1050);window.setTimeout(()=>{book.classList.remove('is-opening');book.classList.add('is-open');key.style.visibility='hidden'},3250)};
+ const unlockAndOpen=()=>{if(opening)return;opening=true;dialog.classList.remove('is-open');dialog.setAttribute('aria-hidden','true');const target=center(lock),r=key.getBoundingClientRect();key.style.transition='left .72s cubic-bezier(.22,.78,.2,1),top .72s cubic-bezier(.22,.78,.2,1),transform .72s cubic-bezier(.22,.78,.2,1),opacity .35s ease';place(target.x-r.width*.18,target.y-r.height*.55);setSwing(0);key.classList.add('is-inserting');window.setTimeout(()=>{key.classList.add('is-turning');art.classList.add('is-key-turned')},760);window.setTimeout(()=>{art.classList.add('is-unlocked')},1420);window.setTimeout(()=>{key.style.opacity='0';book.classList.add('is-opening');document.dispatchEvent(new CustomEvent('album:unlock-confirmed'))},2050);window.setTimeout(()=>{book.classList.remove('is-opening');book.classList.add('is-open');key.style.visibility='hidden'},4200)};
  yes.addEventListener('click',unlockAndOpen);
- document.addEventListener('album:close',()=>{book.classList.remove('is-open','is-opening');art.classList.remove('is-unlocked');key.style.opacity='1';key.style.visibility='';key.style.transition='';opening=false;setSwing(0)});
+ document.addEventListener('album:close',()=>{book.classList.remove('is-open','is-opening');art.classList.remove('is-unlocked','is-key-turned');key.classList.remove('is-inserting','is-turning');key.style.opacity='1';key.style.visibility='';key.style.transition='';opening=false;setSwing(0)});
  const sync=()=>{const show=active()&&!opening;key.style.visibility=show?'visible':'hidden';anchor.style.visibility=show?'visible':'hidden'};
  new MutationObserver(sync).observe(document.getElementById('memoriesHome'),{attributes:true,attributeFilter:['data-section']});
  window.addEventListener('resize',()=>{if(!dragging&&!opening){const r=key.getBoundingClientRect();if(r.left>window.innerWidth-4)place(Math.max(8,window.innerWidth-140),r.top)}});
