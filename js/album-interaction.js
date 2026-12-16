@@ -7,6 +7,8 @@
  const anchor=document.createElement('div');anchor.className='album-keychain-anchor';anchor.setAttribute('aria-hidden','true');anchor.innerHTML='<span class="album-keychain-ring"></span><span class="album-keychain-chain"></span>';document.body.appendChild(anchor);document.body.appendChild(key);
  let dragging=false,pointerId=null,lastX=0,lastY=0,keyX=0,keyY=0,opening=false,raf=0,swing=0,velocity=0,lastMoveTime=0;
  const threshold=112;
+ // Normalizza la posizione iniziale dal rettangolo effettivo: la chiave è ruotata e gli offset CSS possono essere diversi.
+ {const r=key.getBoundingClientRect();key.style.left=r.left+'px';key.style.top=r.top+'px';key.style.right='auto';key.style.bottom='auto';keyX=r.left;keyY=r.top;}
  const anchorPosition=()=>({x:Math.max(8,window.innerWidth-82),y:36});
  const keychainTarget=()=>{const ring=anchor.querySelector('.album-keychain-ring').getBoundingClientRect();const pivotX=key.offsetWidth*.193,pivotY=key.offsetHeight*.5;return{x:ring.left+ring.width/2-pivotX,y:ring.top+ring.height/2-pivotY}};
  const nearKeychain=()=>{const rr=anchor.querySelector('.album-keychain-ring').getBoundingClientRect();const pivot={x:keyX+key.offsetWidth*.193,y:keyY+key.offsetHeight*.5};const ring={x:rr.left+rr.width/2,y:rr.top+rr.height/2};return Math.hypot(pivot.x-ring.x,pivot.y-ring.y)<82};
@@ -25,7 +27,7 @@
      setSwing(swing);raf=requestAnimationFrame(tick);
    };raf=requestAnimationFrame(tick);
  };
- const down=e=>{if(opening||dialog.classList.contains('is-open')||!active())return;e.preventDefault();dragging=true;pointerId=e.pointerId;keyX=Number.parseFloat(key.style.left)||key.offsetLeft;keyY=Number.parseFloat(key.style.top)||key.offsetTop;lastX=e.clientX;lastY=e.clientY;lastMoveTime=performance.now();key.classList.add('is-dragging');key.style.transition='none';cancelAnimationFrame(raf);velocity=0;try{key.setPointerCapture(e.pointerId)}catch(_){}};
+ const down=e=>{if(opening||dialog.classList.contains('is-open')||!active())return;e.preventDefault();dragging=true;pointerId=e.pointerId;keyX=Number.parseFloat(key.style.left);keyY=Number.parseFloat(key.style.top);if(!Number.isFinite(keyX)||!Number.isFinite(keyY)){const r=key.getBoundingClientRect();keyX=r.left;keyY=r.top;}lastX=e.clientX;lastY=e.clientY;lastMoveTime=performance.now();key.classList.add('is-dragging');key.style.transition='none';cancelAnimationFrame(raf);velocity=0;try{key.setPointerCapture(e.pointerId)}catch(_){}};
  const move=e=>{if(!dragging||e.pointerId!==pointerId)return;e.preventDefault();const now=performance.now(),dt=Math.max(.008,(now-lastMoveTime)/1000),dx=e.clientX-lastX,dy=e.clientY-lastY;place(keyX+dx,keyY+dy);lastX=e.clientX;lastY=e.clientY;lastMoveTime=now;
    const movement=Math.max(-68,Math.min(68,dx*1.65-dy*.75));setSwing(movement);
    velocity=Math.max(-260,Math.min(260,(movement-swing)/dt));art.classList.toggle('is-near-lock',near());anchor.classList.toggle('is-keychain-near',nearKeychain());
