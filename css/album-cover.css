@@ -319,3 +319,21 @@ body:has(#memoriesHome[data-section="album"]) #albumDraggableKey.album-cover-key
 @media(prefers-reduced-motion:reduce){
  #albumLockShackle,#albumLockBody,#albumLockCylinder{animation:none!important;transition:none!important}
 }
+
+
+/* Album — transizione 2D approvata: corpo fermo, cilindro e archetto si muovono. */
+.album-cover-lock{
+ transform:none!important;transform-style:flat!important;
+ filter:drop-shadow(0 10px 12px rgba(0,0,0,.32))!important;
+ transition:filter .25s ease!important;
+}
+#albumLockBody{transform:none!important;animation:none!important;filter:none!important}
+#albumLockCylinder{transform-box:view-box!important;transform-origin:64px 96px!important;animation:none!important;transition:transform .65s ease!important}
+#albumLockShackle{transform-box:view-box!important;transform-origin:111px 68px!important;animation:none!important;transition:transform .65s ease!important}
+.album-cover-art.is-key-turned #albumLockCylinder{transform:rotate(90deg)!important}
+.album-cover-art.is-key-turned #albumLockShackle{transform:translate(8px,-23px) rotate(13deg)!important}
+.album-cover-art.is-unlocked .album-cover-lock{transform:none!important;filter:drop-shadow(0 10px 12px rgba(0,0,0,.32))!important}
+.album-unlock-hearts{position:absolute;z-index:5;left:50%;top:43%;width:1px;height:1px;pointer-events:none}
+.album-unlock-heart-pop{position:absolute;color:#f1a0bb;font-size:20px;opacity:0;animation:albumHeartPop .95s ease-out forwards}
+@keyframes albumHeartPop{0%{opacity:0;transform:translate(0,0) scale(.5)}20%{opacity:1}100%{opacity:0;transform:translate(var(--heart-x),-95px) scale(1.15)}}
+@media(prefers-reduced-motion:reduce){#albumLockCylinder,#albumLockShackle,.album-unlock-heart-pop{animation:none!important;transition:none!important}}
