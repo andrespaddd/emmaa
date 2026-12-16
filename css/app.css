@@ -4999,3 +4999,20 @@ body.profile-reduce-motion *,body.profile-reduce-motion *::before,body.profile-r
 .liquid-dock-container .dock-item-btn{pointer-events:auto!important}
 .emma-date-trigger{min-height:44px;padding:10px 12px;border:1px solid rgba(169,95,145,.28);border-radius:13px;background:rgba(255,255,255,.72);color:inherit;font:inherit;font-weight:650}
 
+
+
+/* Calendario anniversario: apertura morbida, selezione guidata e chiusura fluida. */
+.emma-date-picker-backdrop{opacity:0;transition:opacity .24s ease}
+.emma-date-picker-backdrop.is-visible{opacity:1}
+.emma-date-picker-backdrop.is-closing{opacity:0;pointer-events:none}
+.emma-date-picker{opacity:0;transform:translateY(18px) scale(.96);transition:transform .32s cubic-bezier(.2,.8,.2,1),opacity .26s ease}
+.emma-date-picker-backdrop.is-visible .emma-date-picker{opacity:1;transform:translateY(0) scale(1)}
+.emma-date-picker-backdrop.is-closing .emma-date-picker{opacity:0;transform:translateY(10px) scale(.97)}
+.emma-date-picker-intro{text-align:center;margin:0 0 17px}
+.emma-date-picker-heart{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:rgba(196,111,157,.15);color:#b75f91;font-size:1.05rem}
+.emma-date-picker-intro p{margin:8px 0 3px;font-size:1rem;font-weight:850;color:#69445f}
+.emma-date-picker-intro small{font-size:.76rem;color:#927c8e}
+.emma-date-picker-selection{min-height:22px;margin-top:12px;text-align:center;color:#a45c89;font-size:.82rem;font-weight:800;text-transform:capitalize}
+.emma-date-picker footer [data-confirm]{background:#a95f91;color:#fff;font-weight:800}
+.emma-date-picker footer [data-confirm]:disabled{opacity:.42}
+@media(prefers-reduced-motion:reduce){.emma-date-picker-backdrop,.emma-date-picker{transition:none!important}}
