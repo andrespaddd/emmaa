@@ -10,8 +10,10 @@
  // Normalizza la posizione iniziale dal rettangolo effettivo: la chiave è ruotata e gli offset CSS possono essere diversi.
  {const cs=getComputedStyle(key);keyX=parseFloat(cs.left);keyY=parseFloat(cs.top);key.style.left=keyX+'px';key.style.top=keyY+'px';key.style.right='auto';key.style.bottom='auto';}
  const anchorPosition=()=>({x:Math.max(8,window.innerWidth-82),y:36});
- const keychainTarget=()=>{const ring=anchor.querySelector('.album-keychain-ring').getBoundingClientRect();const pivotX=key.offsetWidth*.193,pivotY=key.offsetHeight*.5;return{x:ring.left+ring.width/2-pivotX,y:ring.top+ring.height/2-pivotY}};
- const nearKeychain=()=>{const rr=anchor.querySelector('.album-keychain-ring').getBoundingClientRect();const pivot={x:keyX+key.offsetWidth*.193,y:keyY+key.offsetHeight*.5};const ring={x:rr.left+rr.width/2,y:rr.top+rr.height/2};return Math.hypot(pivot.x-ring.x,pivot.y-ring.y)<82};
+ const keyPivot=()=>{const r=key.querySelector('circle')?.getBoundingClientRect()||key.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}};
+ const ringCenter=()=>{const r=anchor.querySelector('.album-keychain-ring').getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}};
+ const keychainTarget=()=>{const a=keyPivot(),b=ringCenter();return{x:keyX+(b.x-a.x),y:keyY+(b.y-a.y)}};
+ const nearKeychain=()=>{const a=keyPivot(),b=ringCenter();return Math.hypot(a.x-b.x,a.y-b.y)<82};
  const place=(x,y)=>{keyX=x;keyY=y;key.style.left=x+'px';key.style.top=y+'px';key.style.right='auto';key.style.bottom='auto'};
  const center=el=>{const r=el.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}};
  const near=()=>{const a=center(key),b=center(lock);return Math.hypot(a.x-b.x)<threshold};
