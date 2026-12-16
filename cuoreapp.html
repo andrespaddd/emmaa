@@ -12,7 +12,7 @@
     <meta name="apple-mobile-web-app-title" content="Love Me">
     <link rel="apple-touch-icon" href="./icon-192.png">
 
-    <link rel="stylesheet" href="./css/cuoreapp.css?v=cuore-2">
+    <link rel="stylesheet" href="./css/cuoreapp.css?v=cuore-4">
     <script src="./js/page-transitions.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -30,7 +30,13 @@
                 <section id="cuorePage" class="app-screen-page cuore-page" aria-label="Cuore">
             <div id="memoriesHome" class="memories-shell">
                 <header class="memories-header"><h1>I nostri ricordi</h1><p>Conserviamo insieme i momenti più belli.</p></header>
-                <div id="memoriesList" class="memories-list" aria-live="polite"></div>
+                <div id="memoriesList" class="memories-list" aria-live="polite">
+                    <div class="memories-empty">
+                        <div class="memories-empty-icon"><i class="fa-regular fa-images"></i></div>
+                        <h2>Un momento da custodire?</h2>
+                        <p>Salva il vostro primo ricordo insieme.</p>
+                    </div>
+                </div>
                 <button type="button" id="addMemoryBtn" class="memory-add-button" aria-label="Aggiungi un ricordo">+</button>
             </div>
             <section id="memoryEditor" class="memory-editor" aria-hidden="true" aria-label="Salva un ricordo">
@@ -99,7 +105,7 @@
         </nav>
     </div>
 
-    <script src="./js/cuoreapp-part-1.js?v=cuore-3"></script>
+    <script src="./js/cuoreapp-part-1.js?v=cuore-4"></script>
 
 
 <script src="./js/shared-cuore-giochi-part-2.js"></script>
