@@ -3999,6 +3999,8 @@ function markCloudflareAiQuestion(element){
             profileDrawerBackdrop.classList.remove('is-open');
             profileDrawerPanel.classList.remove('is-open');
             notifyParentProfileOverlay(false);
+            const mainDock=document.querySelector('.liquid-dock-container');
+            if(mainDock){mainDock.classList.remove('is-hidden','hidden');mainDock.style.removeProperty('display');mainDock.style.removeProperty('visibility');mainDock.style.removeProperty('opacity');mainDock.style.removeProperty('transform');}
             softVibrate(10);
         }
 
@@ -4039,7 +4041,7 @@ function markCloudflareAiQuestion(element){
 
           dates: ['Date speciali', () => {
             const dates=readList(SPECIAL_DATES_KEY);
-            return `<label class="profile-setting-label">Nome della ricorrenza<input id="specialDateName" class="profile-setting-input" maxlength="40" placeholder="Es. Primo viaggio insieme"></label><label class="profile-setting-label">Data<input id="specialDateValue" type="date" class="profile-setting-input"></label><button class="profile-setting-action" data-profile-action="add-special-date">＋ Aggiungi data speciale</button><div class="profile-setting-list">${dates.length?dates.map((d,i)=>`<div class="profile-setting-item"><span><strong>${escapeHtmlText(d.name)}</strong><br>${escapeHtmlText(d.date)}</span><button data-profile-action="remove-special-date" data-index="${i}">Rimuovi</button></div>`).join(''):'<p class="profile-setting-note">Non hai ancora aggiunto date speciali.</p>'}</div><p class="profile-setting-note">Puoi aggiungere tutte le ricorrenze che vuoi e rimuoverle quando preferisci.</p>`;
+            return `<label class="profile-setting-label">Nome della ricorrenza<input id="specialDateName" class="profile-setting-input" maxlength="40" placeholder="Es. Primo viaggio insieme"></label><input id="specialDateValue" type="hidden"><div class="profile-setting-label">Data<button type="button" id="specialDatePickerBtn" class="profile-setting-input emma-date-trigger">Scegli la data</button></div><button class="profile-setting-action" data-profile-action="add-special-date">＋ Aggiungi data speciale</button><div class="profile-setting-list">${dates.length?dates.map((d,i)=>`<div class="profile-setting-item"><span><strong>${escapeHtmlText(d.name)}</strong><br>${escapeHtmlText(d.date)}</span><button data-profile-action="remove-special-date" data-index="${i}">Rimuovi</button></div>`).join(''):'<p class="profile-setting-note">Non hai ancora aggiunto date speciali.</p>'}</div><p class="profile-setting-note">Puoi aggiungere tutte le ricorrenze che vuoi e rimuoverle quando preferisci.</p>`;
           }],
           info: ['Informazioni e attività', () => {
             return `<div class="profile-setting-row"><span>Applicazione</span><strong>Love Me</strong></div><div class="profile-setting-row"><span>Versione installata</span><strong>1.00.75</strong></div><div class="profile-setting-row"><span>Lingua</span><strong>Italiano</strong></div><button class="profile-setting-action" data-profile-action="check-updates">Controlla aggiornamenti</button><p class="profile-setting-note">Il controllo verifica se è disponibile una nuova versione dell'app installata.</p>`;
@@ -4063,6 +4065,12 @@ function markCloudflareAiQuestion(element){
           const motion=document.getElementById('profileReduceMotion'); if(motion)motion.onchange=()=>{writeProfilePrefs({reduceMotion:motion.checked});applyProfileVisualPrefs();};
           profileSettingsDetailBody.querySelectorAll('[data-profile-ink]').forEach(btn=>btn.onclick=()=>{localStorage.setItem(STORAGE_KEYS.inkMode,btn.dataset.profileInk);commitAppColors(true);profileSettingsDetailBody.querySelectorAll('[data-profile-ink]').forEach(x=>x.classList.toggle('is-selected',x===btn));});
           syncWidgetPermissionsUi();
+          if(key==='dates'){
+            const dateInput=document.getElementById('specialDateValue');
+            const dateBtn=document.getElementById('specialDatePickerBtn');
+            const formatDate=value=>{if(!value)return 'Scegli la data';const [y,m,d]=value.split('-').map(Number);return new Intl.DateTimeFormat('it-IT',{day:'numeric',month:'long',year:'numeric'}).format(new Date(y,m-1,d));};
+            dateBtn?.addEventListener('click',()=>openEmmaDatePicker(dateInput.value,value=>{dateInput.value=value;dateBtn.textContent=formatDate(value);},true));
+          }
         }
         function downloadLoveMeBackup(){
           const data={app:'Love Me',exportedAt:new Date().toISOString(),localStorage:Object.fromEntries(Array.from({length:localStorage.length},(_,i)=>{const k=localStorage.key(i);return [k,localStorage.getItem(k)];}))};
@@ -4088,7 +4096,7 @@ function markCloudflareAiQuestion(element){
           if(action==='save-alias'){const v=(document.getElementById('profileAliasInput').value||'').trim();if(!v)return;localStorage.setItem('loveMe_displayName_'+currentUser,v);profileDisplayName.textContent=v;}
           if(action==='enable-notifications'){await promptBrowserNotificationsNow(true);renderProfileSection('permissions');}
           if(action==='enable-location'){const r=await promptBrowserGeolocationNow(true);if(r==='granted')ensureLocationWatcherStarted();await syncWidgetPermissionsUi();renderProfileSection('permissions');}
-          if(action==='add-special-date'){const name=document.getElementById('specialDateName').value.trim(),date=document.getElementById('specialDateValue').value;if(!name||!date)return;const list=readList(SPECIAL_DATES_KEY);list.push({name,date});list.sort((x,y)=>x.date.localeCompare(y.date));localStorage.setItem(SPECIAL_DATES_KEY,JSON.stringify(list));renderProfileSection('dates');}
+          if(action==='add-special-date'){const name=document.getElementById('specialDateName').value.trim(),date=document.getElementById('specialDateValue').value;if(!name||!date){alert('Inserisci il nome e scegli una data.');return;}const list=readList(SPECIAL_DATES_KEY);list.push({name,date});list.sort((x,y)=>x.date.localeCompare(y.date));localStorage.setItem(SPECIAL_DATES_KEY,JSON.stringify(list));renderProfileSection('dates');}
           if(action==='remove-special-date'){const list=readList(SPECIAL_DATES_KEY);list.splice(Number(btn.dataset.index),1);localStorage.setItem(SPECIAL_DATES_KEY,JSON.stringify(list));renderProfileSection('dates');}
           if(action==='backup'||action==='export-data')downloadLoveMeBackup();
           if(action==='restore')document.getElementById('profileRestoreInput').click();
@@ -4270,7 +4278,7 @@ function markCloudflareAiQuestion(element){
         // GIORNO DI FIDANZAMENTO + POPOVER
         // =====================================================================
 
-        function openEmmaDatePicker(initialValue, onSelect) {
+        function openEmmaDatePicker(initialValue, onSelect, allowFuture = false) {
             const now = new Date();
             const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
             const parse = (value) => {
@@ -4298,7 +4306,7 @@ function markCloudflareAiQuestion(element){
                     b.type='button';b.textContent=String(day);b.dataset.date=value;
                     if(value===selected)b.classList.add('is-selected');
                     if(value===iso(today))b.classList.add('is-today');
-                    if(d>today)b.disabled=true;
+                    if(!allowFuture&&d>today)b.disabled=true;
                     daysBox.appendChild(b);
                 }
             };
