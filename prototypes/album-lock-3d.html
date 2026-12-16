@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Prototipo lucchetto 3D — Album</title>
+<style>
+:root{color-scheme:dark;--rose:#d98ba8;--gold:#d8c3a0}
+*{box-sizing:border-box}body{margin:0;min-height:100svh;background:radial-gradient(ellipse at 50% 35%,#512b3b 0,#24131f 48%,#100b12 100%);color:#f8eaf0;font-family:Georgia,serif;display:grid;place-items:center;padding:24px}
+main{width:min(920px,100%);text-align:center}.eyebrow{letter-spacing:.24em;text-transform:uppercase;font:11px system-ui;color:#d9a8bb}h1{font-size:clamp(25px,4vw,40px);font-weight:400;margin:12px 0 8px}p{color:#d8bdc9;font:14px/1.6 system-ui;margin:0 auto 12px;max-width:560px}
+.scene-wrap{position:relative;width:min(760px,100%);height:clamp(360px,58vw,520px);margin:8px auto 16px;border:1px solid #ffffff19;border-radius:26px;background:radial-gradient(ellipse at 50% 48%,#75445445,transparent 58%),linear-gradient(145deg,#ffffff08,#00000016);box-shadow:inset 0 1px #ffffff12,0 24px 70px #0006;overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}canvas.dragging{cursor:grabbing}
+.hint{min-height:24px;font:13px system-ui;color:#f0cbd9}.actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+button{border:1px solid #e8b8cb66;border-radius:999px;padding:11px 22px;background:#a94e70;color:white;font:600 13px system-ui;cursor:pointer}button.secondary{background:#ffffff0b;color:#f3dce5}button:disabled{opacity:.4;cursor:default}
+.dialog{position:absolute;inset:0;display:grid;place-items:center;background:#100910a8;backdrop-filter:blur(8px);opacity:0;visibility:hidden;transition:.25s}.dialog.show{opacity:1;visibility:visible}.card{width:min(330px,calc(100% - 36px));padding:28px 22px;border:1px solid #eac3d455;border-radius:22px;background:linear-gradient(145deg,#492b3a,#211620);box-shadow:0 20px 60px #0009}.card h2{font-weight:400;font-size:23px;margin:0 0 18px}.card .actions{margin-top:0}
+.note{font:11px/1.5 system-ui;color:#bfaab5;margin-top:18px}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+</head>
+<body>
+<main>
+<div class="eyebrow">Album · prototipo meccanico</div>
+<h1>Una chiave. Un piccolo gesto. Tutti i vostri ricordi.</h1>
+<p>Trascina la chiave fino al foro del lucchetto. Quando viene inserita, il perno resta fisso nel cilindro mentre la chiave gira attorno al suo asse.</p>
+<div class="scene-wrap" id="sceneWrap">
+<canvas id="scene" aria-label="Lucchetto tridimensionale: trascina la chiave nel foro"></canvas>
+<div class="dialog" id="dialog" role="dialog" aria-modal="true" aria-labelledby="dialogTitle"><div class="card"><h2 id="dialogTitle">Vuoi aprire questo album?</h2><div class="actions"><button id="yes">Sì</button><button class="secondary" id="no">No</button></div></div></div>
+</div>
+<div class="hint" id="hint">Prendi la chiave e avvicina la punta al centro del foro.</div>
+<div class="actions"><button id="reset" class="secondary">Ricomincia</button><button id="demo">Mostra l'apertura</button></div>
+<div class="note">Prototipo indipendente: non modifica Ricordi, Firebase o le animazioni attuali dell'app.</div>
+</main>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
+
+const canvas=document.querySelector('#scene'),wrap=document.querySelector('#sceneWrap'),hint=document.querySelector('#hint'),dialog=document.querySelector('#dialog');
+const scene=new THREE.Scene();scene.background=null;
+const camera=new THREE.PerspectiveCamera(34,1,.1,100);camera.position.set(0,.15,9.8);camera.lookAt(0,.1,0);
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.2;
+scene.add(new THREE.HemisphereLight(0xffe7ed,0x21121c,2.1));
+const keyLight=new THREE.DirectionalLight(0xffe4c8,4.2);keyLight.position.set(-3,5,7);keyLight.castShadow=true;scene.add(keyLight);
+const rim=new THREE.DirectionalLight(0xd77a9e,3);rim.position.set(4,2,-3);scene.add(rim);
+const fill=new THREE.PointLight(0xffffff,24,12);fill.position.set(2,-2,5);scene.add(fill);
+const gold=new THREE.MeshStandardMaterial({color:0xb99568,metalness:.88,roughness:.23});
+const brightGold=new THREE.MeshStandardMaterial({color:0xf0d8ad,metalness:.92,roughness:.17});
+const darkGold=new THREE.MeshStandardMaterial({color:0x49332e,metalness:.8,roughness:.3});
+const body=new THREE.Group();scene.add(body);
+function roundedBox(w,h,d,r,mat){const s=new THREE.Shape();s.moveTo(-w/2+r,-h/2);s.lineTo(w/2-r,-h/2);s.quadraticCurveTo(w/2,-h/2,w/2,-h/2+r);s.lineTo(w/2,h/2-r);s.quadraticCurveTo(w/2,h/2,w/2-r,h/2);s.lineTo(-w/2+r,h/2);s.quadraticCurveTo(-w/2,h/2,-w/2,h/2-r);s.lineTo(-w/2,-h/2+r);s.quadraticCurveTo(-w/2,-h/2,-w/2+r,-h/2);const g=new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:true,bevelSegments:4,steps:1,bevelSize:r*.45,bevelThickness:r*.45,curveSegments:12});g.center();const m=new THREE.Mesh(g,mat);m.castShadow=true;m.receiveShadow=true;return m}
+const caseMesh=roundedBox(2.25,2.05,.62,.22,gold);caseMesh.position.set(0,-.12,0);body.add(caseMesh);
+const side=roundedBox(2.28,2.06,.22,.22,darkGold);side.position.set(0,-.12,-.22);body.add(side);
+const face=roundedBox(2.12,1.92,.1,.18,brightGold);face.position.set(0,-.12,.34);body.add(face);
+const inset=roundedBox(1.86,1.66,.018,.13,gold);inset.position.set(0,-.12,.405);body.add(inset);
+// Cornice metallica frontale
+const trim=new THREE.Mesh(new THREE.RingGeometry(.88,.93,96),brightGold);trim.position.set(0,-.12,.47);body.add(trim);
+// Cilindro serratura, con foro vero e profondità
+const cylinder=new THREE.Group();cylinder.position.set(0,-.12,.49);body.add(cylinder);
+const cyl=new THREE.Mesh(new THREE.CylinderGeometry(.31,.31,.16,64),darkGold);cyl.rotation.x=Math.PI/2;cyl.position.z=.02;cyl.castShadow=true;cylinder.add(cyl);
+const cylFace=new THREE.Mesh(new THREE.CylinderGeometry(.275,.275,.045,64),brightGold);cylFace.rotation.x=Math.PI/2;cylFace.position.z=.12;cylinder.add(cylFace);
+const keyHole=new THREE.Mesh(new THREE.ShapeGeometry((()=>{const s=new THREE.Shape();s.moveTo(-.055,.105);s.lineTo(.055,.105);s.lineTo(.055,-.015);s.quadraticCurveTo(.055,-.07,.105,-.105);s.lineTo(.105,-.19);s.quadraticCurveTo(.105,-.23,.065,-.23);s.lineTo(-.065,-.23);s.quadraticCurveTo(-.105,-.23,-.105,-.19);s.lineTo(-.105,-.105);s.quadraticCurveTo(-.055,-.07,-.055,-.015);s.closePath();return s})()),new THREE.MeshBasicMaterial({color:0x211515}));keyHole.position.set(0,.12,.148);cylinder.add(keyHole);
+const holeRim=new THREE.Mesh(new THREE.TorusGeometry(.205,.018,12,64),gold);holeRim.position.set(0,.12,.17);cylinder.add(holeRim);
+// Archetto a U, costruito come tubo metallico continuo
+const shackle=new THREE.Group();shackle.position.set(0,.83,-.02);body.add(shackle);
+const pts=[new THREE.Vector3(-.57,-.03,0),new THREE.Vector3(-.58,.48,0),new THREE.Vector3(-.48,.78,0),new THREE.Vector3(-.24,.94,0),new THREE.Vector3(0,.98,0),new THREE.Vector3(.24,.94,0),new THREE.Vector3(.48,.78,0),new THREE.Vector3(.58,.48,0),new THREE.Vector3(.57,-.03,0)];
+const path=new THREE.CatmullRomCurve3(pts);const arc=new THREE.Mesh(new THREE.TubeGeometry(path,100,.105,24,false),brightGold);arc.castShadow=true;shackle.add(arc);
+const arcInner=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(p.x-.025,p.y,p.z+.025))),100,.022,10,false),new THREE.MeshStandardMaterial({color:0xffffff,metalness:.8,roughness:.2}));shackle.add(arcInner);
+// Piccoli collarini sui punti di ingresso
+for(const x of [-.57,.57]){const c=new THREE.Mesh(new THREE.CylinderGeometry(.145,.145,.12,48),darkGold);c.rotation.x=Math.PI/2;c.position.set(x,-.02,.02);shackle.add(c)}
+// La chiave ha il perno proprio sulla punta: il gruppo ruota attorno al punto che resta dentro il foro.
+const keyPivot=new THREE.Group();scene.add(keyPivot);
+const shaft=new THREE.Mesh(new THREE.BoxGeometry(1.24,.105,.12),brightGold);shaft.position.set(-.66,0,.03);shaft.castShadow=true;keyPivot.add(shaft);
+const shaftLine=new THREE.Mesh(new THREE.BoxGeometry(1.12,.018,.012),new THREE.MeshBasicMaterial({color:0xffffff}));shaftLine.position.set(-.66,.045,.095);keyPivot.add(shaftLine);
+const bow=new THREE.Mesh(new THREE.TorusGeometry(.31,.09,18,64),gold);bow.position.set(-1.35,0,.04);bow.castShadow=true;keyPivot.add(bow);
+const bowInner=new THREE.Mesh(new THREE.TorusGeometry(.205,.025,12,64),brightGold);bowInner.position.set(-1.35,0,.11);keyPivot.add(bowInner);
+const shoulder=roundedBox(.25,.25,.14,.045,gold);shoulder.position.set(-1.18,0,.03);keyPivot.add(shoulder);
+for(const [x,y,h] of [[-.36,-.105,.18],[-.63,-.105,.13],[-.88,-.105,.21]]){const tooth=new THREE.Mesh(new THREE.BoxGeometry(.105,h,.13),gold);tooth.position.set(x,y-h/2,.035);tooth.castShadow=true;keyPivot.add(tooth)}
+const keyTip=new THREE.Mesh(new THREE.CylinderGeometry(.052,.052,.14,24),brightGold);keyTip.rotation.x=Math.PI/2;keyTip.position.set(-.035,0,.03);keyPivot.add(keyTip);
+const ground=new THREE.Mesh(new THREE.CircleGeometry(3.2,64),new THREE.MeshBasicMaterial({color:0x2a1722,transparent:true,opacity:.38}));ground.position.set(0,-1.65,-1);scene.add(ground);
+const holeWorld=new THREE.Vector3(0,-.12,.69);
+let state='idle',dragging=false,dragOffset=new THREE.Vector3(),pointer=new THREE.Vector2();const raycaster=new THREE.Raycaster(),dragPlane=new THREE.Plane(new THREE.Vector3(0,0,1),-1.25);
+const initial={x:-1.85,y:-1.05,z:1.28};
+function setHint(t){hint.textContent=t}
+function resize(){const w=wrap.clientWidth,h=wrap.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+new ResizeObserver(resize).observe(wrap);resize();
+function pointerWorld(e){const r=canvas.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1));raycaster.setFromCamera(pointer,camera);const p=new THREE.Vector3();raycaster.ray.intersectPlane(dragPlane,p);return p}
+function hitKey(e){const p=pointerWorld(e);const local=keyPivot.worldToLocal(p.clone());return Math.abs(local.x)<1.8&&Math.abs(local.y)<.48&&Math.abs(keyPivot.position.z-1.28)<.4}
+canvas.addEventListener('pointerdown',e=>{if(state!=='idle'||!hitKey(e))return;dragging=true;canvas.classList.add('dragging');canvas.setPointerCapture(e.pointerId);const p=pointerWorld(e);dragOffset.copy(keyPivot.position).sub(p)});
+canvas.addEventListener('pointermove',e=>{if(!dragging)return;const p=pointerWorld(e).add(dragOffset);keyPivot.position.x=p.x;keyPivot.position.y=p.y;const d=Math.hypot(keyPivot.position.x-holeWorld.x,keyPivot.position.y-holeWorld.y);keyPivot.rotation.z=THREE.MathUtils.clamp((keyPivot.position.y-initial.y)*-.13,-.22,.22);if(d<.58){setHint('La punta è allineata: rilascia per inserirla.')}else setHint('Avvicina la punta della chiave al foro.')});
+function finishDrag(){if(!dragging)return;dragging=false;canvas.classList.remove('dragging');const d=Math.hypot(keyPivot.position.x-holeWorld.x,keyPivot.position.y-holeWorld.y);if(d<.58){state='confirm';gsap.to(keyPivot.position,{x:holeWorld.x,y:holeWorld.y,duration:.32,ease:'power3.out'});setHint('Chiave allineata al cilindro.');dialog.classList.add('show')}else{setHint('Non è ancora nel foro. Puoi riprovare.')}}
+canvas.addEventListener('pointerup',finishDrag);canvas.addEventListener('pointercancel',finishDrag);
+function unlock(){if(state!=='confirm')return;dialog.classList.remove('show');state='opening';setHint('La chiave entra nel cilindro…');gsap.timeline({onComplete:()=>{state='open';setHint('Lucchetto aperto. La chiave è rimasta inserita nel cilindro.')}})
+.to(keyPivot.position,{z:.64,duration:.85,ease:'power3.inOut'})
+.to(keyPivot.rotation,{z:Math.PI/2,duration:.78,ease:'power2.inOut'},'-=.08')
+.to(cylinder.rotation,{z:Math.PI/2,duration:.78,ease:'power2.inOut'},'<')
+.to(shackle.position,{y:1.15,duration:.6,ease:'back.out(1.5)'},'-=.08')
+.to(shackle.rotation,{z:-.18,duration:.5,ease:'power2.out'},'<')
+.to(body.rotation,{y:-.07,duration:.35,yoyo:true,repeat:1,ease:'sine.inOut'},'-=.45');
+}
+document.querySelector('#yes').addEventListener('click',unlock);
+document.querySelector('#no').addEventListener('click',()=>{dialog.classList.remove('show');state='idle';setHint('Va bene. La chiave resta dove l’hai lasciata.')});
+function reset(){gsap.killTweensOf([keyPivot.position,keyPivot.rotation,cylinder.rotation,shackle.position,shackle.rotation,body.rotation]);dialog.classList.remove('show');keyPivot.position.set(initial.x,initial.y,initial.z);keyPivot.rotation.set(0,0,0);cylinder.rotation.set(0,0,0);shackle.position.set(0,.83,-.02);shackle.rotation.set(0,0,0);body.rotation.set(0,0,0);state='idle';setHint('Prendi la chiave e avvicina la punta al centro del foro.')}
+document.querySelector('#reset').addEventListener('click',reset);
+document.querySelector('#demo').addEventListener('click',()=>{reset();state='confirm';gsap.to(keyPivot.position,{x:0,y:-.12,duration:.75,ease:'power3.inOut',onComplete:()=>dialog.classList.add('show')})});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dialog.classList.contains('show')){dialog.classList.remove('show');state='idle'}});
+function render(){requestAnimationFrame(render);renderer.render(scene,camera)}render();
+</script>
+</body></html>
