@@ -20,7 +20,7 @@ button{border:1px solid #e8b8cb66;border-radius:999px;padding:11px 22px;backgrou
 <main>
 <div class="eyebrow">Album · prototipo meccanico</div>
 <h1>Una chiave. Un piccolo gesto. Tutti i vostri ricordi.</h1>
-<p>Trascina la chiave fino al foro del lucchetto. Quando viene inserita, la chiave resta ferma e ruota soltanto il cilindro interno della serratura.</p>
+<p>Trascina la chiave fino al foro: entrerà in profondità, si allineerà con la serratura e farà ruotare il cilindro interno.</p>
 <div class="scene-wrap" id="sceneWrap">
 <canvas id="scene" aria-label="Lucchetto tridimensionale: trascina la chiave nel foro"></canvas>
 <div class="dialog" id="dialog" role="dialog" aria-modal="true" aria-labelledby="dialogTitle"><div class="card"><h2 id="dialogTitle">Vuoi aprire questo album?</h2><div class="actions"><button id="yes">Sì</button><button class="secondary" id="no">No</button></div></div></div>
@@ -76,6 +76,14 @@ const bowInner=new THREE.Mesh(new THREE.TorusGeometry(.205,.025,12,64),brightGol
 const shoulder=roundedBox(.25,.25,.14,.045,gold);shoulder.position.set(-1.18,0,.03);keyPivot.add(shoulder);
 for(const [x,y,h] of [[-.36,-.105,.18],[-.63,-.105,.13],[-.88,-.105,.21]]){const tooth=new THREE.Mesh(new THREE.BoxGeometry(.105,h,.13),gold);tooth.position.set(x,y-h/2,.035);tooth.castShadow=true;keyPivot.add(tooth)}
 const keyTip=new THREE.Mesh(new THREE.CylinderGeometry(.052,.052,.14,24),brightGold);keyTip.rotation.x=Math.PI/2;keyTip.position.set(-.035,0,.03);keyPivot.add(keyTip);
+// Piccoli cuori 3D che escono dal lucchetto quando l'archetto si apre.
+const heartGroup=new THREE.Group();scene.add(heartGroup);
+const heartShape=new THREE.Shape();heartShape.moveTo(0,-.12);heartShape.bezierCurveTo(-.34,.08,-.32,.34,-.12,.34);heartShape.bezierCurveTo(-.02,.34,0,.26,0,.22);heartShape.bezierCurveTo(.12,.42,.38,.34,.36,.12);heartShape.bezierCurveTo(.35,.02,.18,-.08,0,-.12);
+const heartGeo=new THREE.ExtrudeGeometry(heartShape,{depth:.045,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.018,bevelThickness:.012});
+const heartMats=[new THREE.MeshStandardMaterial({color:0xf28caf,metalness:.18,roughness:.3,emissive:0x5a102b,emissiveIntensity:.35}),new THREE.MeshStandardMaterial({color:0xffc2d4,metalness:.12,roughness:.28,emissive:0x6a1838,emissiveIntensity:.25})];
+const hearts=[];
+for(let i=0;i<14;i++){const h=new THREE.Mesh(heartGeo,heartMats[i%2]);h.visible=false;h.castShadow=true;heartGroup.add(h);hearts.push(h)}
+function releaseHearts(){hearts.forEach((h,i)=>{h.visible=true;h.position.set((i%5-2)*.16,.85+Math.floor(i/5)*.05,.72+(i%3)*.035);h.rotation.set(0,0,(i%2?-.35:.35));h.scale.setScalar(.42+(i%4)*.12);gsap.fromTo(h.position,{y:h.position.y,x:h.position.x},{y:2.5+(i%4)*.22,x:h.position.x+(i%2?-.65:.65),duration:1.6+(i%4)*.18,delay:i*.055,ease:'power2.out'});gsap.to(h.rotation,{z:h.rotation.z+(i%2?1.1:-1.1),x:(i%2?.6:-.6),duration:1.7,delay:i*.055,ease:'power1.out'});gsap.to(h.scale,{x:.04,y:.04,z:.04,duration:.45,delay:1.45+i*.055,ease:'power2.in',onComplete:()=>h.visible=false})})}
 const ground=new THREE.Mesh(new THREE.CircleGeometry(3.2,64),new THREE.MeshBasicMaterial({color:0x2a1722,transparent:true,opacity:.38}));ground.position.set(0,-1.65,-1);scene.add(ground);
 const holeWorld=new THREE.Vector3(0,-.12,.69);
 let state='idle',dragging=false,dragOffset=new THREE.Vector3(),pointer=new THREE.Vector2();const raycaster=new THREE.Raycaster(),dragPlane=new THREE.Plane(new THREE.Vector3(0,0,1),-1.25);
@@ -91,14 +99,17 @@ function finishDrag(){if(!dragging)return;dragging=false;canvas.classList.remove
 canvas.addEventListener('pointerup',finishDrag);canvas.addEventListener('pointercancel',finishDrag);
 function unlock(){if(state!=='confirm')return;dialog.classList.remove('show');state='opening';setHint('La chiave entra; gira il cilindro interno…');gsap.timeline({onComplete:()=>{state='open';setHint('Il cilindro interno ha ruotato; il corpo è rimasto fermo e l'archetto si è sollevato.')}})
 .to(keyPivot.position,{z:.64,duration:.85,ease:'power3.inOut'})
-.to(cylinder.rotation,{z:Math.PI/2,duration:1.05,ease:'power2.inOut'},'-=.08')
+.to(keyPivot.rotation,{y:Math.PI/2,duration:.38,ease:'power2.inOut'})
+.to(keyPivot.rotation,{z:Math.PI/2,duration:1.05,ease:'power2.inOut'})
+.to(cylinder.rotation,{z:Math.PI/2,duration:1.05,ease:'power2.inOut'},'<')
 .to(shackle.position,{y:1.15,duration:.6,ease:'back.out(1.5)'},'-=.08')
 .to(shackle.rotation,{z:-.18,duration:.5,ease:'power2.out'},'<')
-;
+.add(()=>releaseHearts(),'-=.18');
+
 }
 document.querySelector('#yes').addEventListener('click',unlock);
 document.querySelector('#no').addEventListener('click',()=>{dialog.classList.remove('show');state='idle';setHint('Va bene. La chiave resta dove l’hai lasciata.')});
-function reset(){gsap.killTweensOf([keyPivot.position,keyPivot.rotation,cylinder.rotation,shackle.position,shackle.rotation,body.rotation]);dialog.classList.remove('show');keyPivot.position.set(initial.x,initial.y,initial.z);keyPivot.rotation.set(0,0,0);cylinder.rotation.set(0,0,0);shackle.position.set(0,.83,-.02);shackle.rotation.set(0,0,0);body.rotation.set(0,0,0);state='idle';setHint('Prendi la chiave e avvicina la punta al centro del foro.')}
+function reset(){gsap.killTweensOf([keyPivot.position,keyPivot.rotation,cylinder.rotation,shackle.position,shackle.rotation,body.rotation]);dialog.classList.remove('show');keyPivot.position.set(initial.x,initial.y,initial.z);keyPivot.rotation.set(0,0,0);cylinder.rotation.set(0,0,0);hearts.forEach(h=>{gsap.killTweensOf(h.position);gsap.killTweensOf(h.rotation);gsap.killTweensOf(h.scale);h.visible=false;h.scale.setScalar(1)});shackle.position.set(0,.83,-.02);shackle.rotation.set(0,0,0);body.rotation.set(0,0,0);state='idle';setHint('Prendi la chiave e avvicina la punta al centro del foro.')}
 document.querySelector('#reset').addEventListener('click',reset);
 document.querySelector('#demo').addEventListener('click',()=>{reset();state='confirm';gsap.to(keyPivot.position,{x:0,y:-.12,duration:.75,ease:'power3.inOut',onComplete:()=>dialog.classList.add('show')})});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dialog.classList.contains('show')){dialog.classList.remove('show');state='idle'}});
