@@ -4320,7 +4320,7 @@ function markCloudflareAiQuestion(element){
             const [y,m,d]=value.split("-").map(Number);
             anniversaryDatePickerBtn.textContent = new Intl.DateTimeFormat("it-IT",{day:"numeric",month:"long",year:"numeric"}).format(new Date(y,m-1,d));
         }
-        anniversaryDatePickerBtn?.addEventListener("click",()=>openEmmaDatePicker(anniversaryDateInput.value,value=>{anniversaryDateInput.value=value;syncAnniversaryDateLabel(value);}));
+        anniversaryDatePickerBtn?.addEventListener("click",()=>openEmmaDatePicker(anniversaryDateInput.value || localStorage.getItem(STORAGE_KEYS.anniversaryDate) || '',value=>{anniversaryDateInput.value=value;syncAnniversaryDateLabel(value);}));
 
         function calculateDaysTogether(isoDateStr) {
             if (!isoDateStr) return 0;
@@ -4360,25 +4360,37 @@ function markCloudflareAiQuestion(element){
 
         anniversaryBtn.addEventListener('click', (e) => {
             e.stopPropagation();
+            const opening = !anniversaryPopover.classList.contains('is-open');
+            if (opening) {
+                const savedDate = localStorage.getItem(STORAGE_KEYS.anniversaryDate) || '';
+                anniversaryDateInput.value = savedDate;
+                syncAnniversaryDateLabel(savedDate);
+                saveAnniversaryBtn.textContent = savedDate ? 'Aggiorna data' : 'Salva';
+            }
             toggleAnniversaryPopover();
         });
 
         saveAnniversaryBtn.addEventListener('click', () => {
             const chosenDate = anniversaryDateInput.value;
-            if (chosenDate) {
-                localStorage.setItem(STORAGE_KEYS.anniversaryDate, chosenDate);
-            } else {
-                localStorage.removeItem(STORAGE_KEYS.anniversaryDate);
+            if (!chosenDate) {
+                anniversaryDatePickerBtn?.focus();
+                return;
             }
+            localStorage.setItem(STORAGE_KEYS.anniversaryDate, chosenDate);
             refreshAnniversaryUI();
-            toggleAnniversaryPopover(false);
+            saveAnniversaryBtn.textContent = 'Aggiornata';
             softVibrate(18);
+            setTimeout(() => {
+                toggleAnniversaryPopover(false);
+                saveAnniversaryBtn.textContent = 'Aggiorna data';
+            }, 350);
         });
 
         document.addEventListener('click', (e) => {
             if (anniversaryPopover.classList.contains('is-open') &&
                 !anniversaryPopover.contains(e.target) &&
-                !anniversaryBtn.contains(e.target)) {
+                !anniversaryBtn.contains(e.target) &&
+                !e.target.closest('.emma-date-picker-backdrop')) {
                 toggleAnniversaryPopover(false);
             }
             if (thoughtEditorPopover.classList.contains('is-open') &&
