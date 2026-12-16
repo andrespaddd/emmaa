@@ -106,7 +106,7 @@ const STORAGE_KEYS = {
    const file=photoInput.files&&photoInput.files[0];if(!file)return;
    const reader=new FileReader();reader.onload=()=>{const img=new Image();img.onload=()=>{
       const canvas=document.createElement('canvas');const scale=Math.min(1,1200/Math.max(img.width,img.height));canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);
-      canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);selectedPhoto=canvas.toDataURL('image/jpeg',.72);
+      canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);let quality=.72;selectedPhoto=canvas.toDataURL('image/jpeg',quality);while(selectedPhoto.length>650000&&quality>.35){quality-=.08;selectedPhoto=canvas.toDataURL('image/jpeg',quality);}
       photoPreview.innerHTML='<img alt="Anteprima del ricordo" src="'+selectedPhoto+'">';photoPreview.hidden=false;
    };img.src=reader.result;};reader.readAsDataURL(file);
  });
@@ -120,7 +120,15 @@ const STORAGE_KEYS = {
  });
  $('memoryPreviewBtn').addEventListener('click',()=>{
    const name=title.value.trim();if(!name){title.focus();title.placeholder='Prima dai un nome al ricordo';return;}
-   alert('Anteprima widget: '+name);
+   $('memoryPreviewTitle').textContent=name;
+   $('memoryPreviewText').textContent=body.value.trim();
+   $('memoryPreviewDate').textContent=formatDate(dateInput.value);
+   $('memoryPreviewModal').classList.add('is-open');
+   $('memoryPreviewModal').setAttribute('aria-hidden','false');
+ });
+ $('memoryPreviewClose').addEventListener('click',()=>{
+   $('memoryPreviewModal').classList.remove('is-open');
+   $('memoryPreviewModal').setAttribute('aria-hidden','true');
  });
  function render(){
    const list=$('memoriesList');
@@ -133,8 +141,8 @@ const STORAGE_KEYS = {
    const cfg={apiKey:'AIzaSyDGJJmtg_1k-_0ujE37oYqSTRPf_qhkmLo',authDomain:'emmaa-b13f5.firebaseapp.com',projectId:'emmaa-b13f5',storageBucket:'emmaa-b13f5.firebasestorage.app',messagingSenderId:'382176543301',appId:'1:382176543301:web:ff13e15f8e680c4016592c'};
    try{if(!firebase.apps.length)firebase.initializeApp(cfg);db=firebase.firestore();}catch(e){console.warn('Firebase Cuore:',e);}
    if(!db)return;
-   const start=()=>{if(unsubscribe)return;unsubscribe=db.collection('loveAppShared').doc('memories_v1').onSnapshot(snap=>{
-     const data=snap.exists?snap.data():{};memories=Array.isArray(data.items)?data.items:[];
+   const start=()=>{if(unsubscribe)return;unsubscribe=db.collection('loveAppShared').where('type','==','memory').onSnapshot(snap=>{
+     memories=snap.docs.map(doc=>doc.data());
      memories.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));render();
    },err=>console.warn('Sincronizzazione ricordi:',err));};
    if(window.LoveAuth&&typeof window.LoveAuth.ensurePageAccess==='function')window.LoveAuth.ensurePageAccess().then(ok=>{if(ok)start();});else start();
@@ -147,8 +155,8 @@ const STORAGE_KEYS = {
    try{
      if(!db)connect();
      if(!db)throw new Error('Cloud non disponibile. Riprova tra poco.');
-     const ref=db.collection('loveAppShared').doc('memories_v1');
-     await ref.set({items:firebase.firestore.FieldValue.arrayUnion(item),updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+     const ref=db.collection('loveAppShared').doc(item.id);
+     await ref.set({...item,type:'memory',updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
      closeEditor();form.reset();selectedPhoto='';selectedLocation=null;
    }catch(err){console.error(err);alert('Non è stato possibile salvare il ricordo. Controlla la connessione e riprova.');}
    finally{save.disabled=false;save.textContent='Save';}
