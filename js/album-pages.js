@@ -60,7 +60,7 @@
 
  /* Modalità telefono: il pulsante tenta fullscreen + blocco landscape.
     Se il browser non lo permette, l'avviso resta e chiede la rotazione fisica. */
- const isPhone=()=>matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<=700;
+ const isPhone=()=>matchMedia('(pointer:coarse)').matches&&(matchMedia('(max-width:900px)').matches||Math.min(screen.width,screen.height)<=900);
  const panel=document.getElementById('albumPanel');
  const rotateNotice=document.createElement('div');
  rotateNotice.className='album-rotate-notice';
