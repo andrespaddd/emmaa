@@ -20,7 +20,7 @@ button{border:1px solid #e8b8cb66;border-radius:999px;padding:11px 22px;backgrou
 <main>
 <div class="eyebrow">Album · prototipo meccanico</div>
 <h1>Una chiave. Un piccolo gesto. Tutti i vostri ricordi.</h1>
-<p>Trascina la chiave fino al foro del lucchetto. Quando viene inserita, il perno resta fisso nel cilindro mentre la chiave gira attorno al suo asse.</p>
+<p>Trascina la chiave fino al foro del lucchetto. Quando viene inserita, la chiave resta ferma e ruota soltanto il cilindro interno della serratura.</p>
 <div class="scene-wrap" id="sceneWrap">
 <canvas id="scene" aria-label="Lucchetto tridimensionale: trascina la chiave nel foro"></canvas>
 <div class="dialog" id="dialog" role="dialog" aria-modal="true" aria-labelledby="dialogTitle"><div class="card"><h2 id="dialogTitle">Vuoi aprire questo album?</h2><div class="actions"><button id="yes">Sì</button><button class="secondary" id="no">No</button></div></div></div>
@@ -57,6 +57,9 @@ const cyl=new THREE.Mesh(new THREE.CylinderGeometry(.31,.31,.16,64),darkGold);cy
 const cylFace=new THREE.Mesh(new THREE.CylinderGeometry(.275,.275,.045,64),brightGold);cylFace.rotation.x=Math.PI/2;cylFace.position.z=.12;cylinder.add(cylFace);
 const keyHole=new THREE.Mesh(new THREE.ShapeGeometry((()=>{const s=new THREE.Shape();s.moveTo(-.055,.105);s.lineTo(.055,.105);s.lineTo(.055,-.015);s.quadraticCurveTo(.055,-.07,.105,-.105);s.lineTo(.105,-.19);s.quadraticCurveTo(.105,-.23,.065,-.23);s.lineTo(-.065,-.23);s.quadraticCurveTo(-.105,-.23,-.105,-.19);s.lineTo(-.105,-.105);s.quadraticCurveTo(-.055,-.07,-.055,-.015);s.closePath();return s})()),new THREE.MeshBasicMaterial({color:0x211515}));keyHole.position.set(0,.12,.148);cylinder.add(keyHole);
 const holeRim=new THREE.Mesh(new THREE.TorusGeometry(.205,.018,12,64),gold);holeRim.position.set(0,.12,.17);cylinder.add(holeRim);
+// Riferimento asimmetrico ben visibile: rende leggibile la rotazione del solo cilindro interno.
+const cylinderMarker=new THREE.Mesh(new THREE.BoxGeometry(.045,.105,.018),darkGold);cylinderMarker.position.set(.19,.255,.158);cylinderMarker.rotation.z=-.42;cylinder.add(cylinderMarker);
+const markerHighlight=new THREE.Mesh(new THREE.BoxGeometry(.018,.075,.012),brightGold);markerHighlight.position.set(.19,.255,.17);markerHighlight.rotation.z=-.42;cylinder.add(markerHighlight);
 // Archetto a U, costruito come tubo metallico continuo
 const shackle=new THREE.Group();shackle.position.set(0,.83,-.02);body.add(shackle);
 const pts=[new THREE.Vector3(-.57,-.03,0),new THREE.Vector3(-.58,.48,0),new THREE.Vector3(-.48,.78,0),new THREE.Vector3(-.24,.94,0),new THREE.Vector3(0,.98,0),new THREE.Vector3(.24,.94,0),new THREE.Vector3(.48,.78,0),new THREE.Vector3(.58,.48,0),new THREE.Vector3(.57,-.03,0)];
@@ -86,13 +89,12 @@ canvas.addEventListener('pointerdown',e=>{if(state!=='idle'||!hitKey(e))return;d
 canvas.addEventListener('pointermove',e=>{if(!dragging)return;const p=pointerWorld(e).add(dragOffset);keyPivot.position.x=p.x;keyPivot.position.y=p.y;const d=Math.hypot(keyPivot.position.x-holeWorld.x,keyPivot.position.y-holeWorld.y);keyPivot.rotation.z=THREE.MathUtils.clamp((keyPivot.position.y-initial.y)*-.13,-.22,.22);if(d<.58){setHint('La punta è allineata: rilascia per inserirla.')}else setHint('Avvicina la punta della chiave al foro.')});
 function finishDrag(){if(!dragging)return;dragging=false;canvas.classList.remove('dragging');const d=Math.hypot(keyPivot.position.x-holeWorld.x,keyPivot.position.y-holeWorld.y);if(d<.58){state='confirm';gsap.to(keyPivot.position,{x:holeWorld.x,y:holeWorld.y,duration:.32,ease:'power3.out'});setHint('Chiave allineata al cilindro.');dialog.classList.add('show')}else{setHint('Non è ancora nel foro. Puoi riprovare.')}}
 canvas.addEventListener('pointerup',finishDrag);canvas.addEventListener('pointercancel',finishDrag);
-function unlock(){if(state!=='confirm')return;dialog.classList.remove('show');state='opening';setHint('La chiave entra nel cilindro…');gsap.timeline({onComplete:()=>{state='open';setHint('Lucchetto aperto. La chiave è rimasta inserita nel cilindro.')}})
+function unlock(){if(state!=='confirm')return;dialog.classList.remove('show');state='opening';setHint('La chiave entra; gira il cilindro interno…');gsap.timeline({onComplete:()=>{state='open';setHint('Il cilindro interno ha ruotato; il corpo è rimasto fermo e l'archetto si è sollevato.')}})
 .to(keyPivot.position,{z:.64,duration:.85,ease:'power3.inOut'})
-.to(keyPivot.rotation,{z:Math.PI/2,duration:.78,ease:'power2.inOut'},'-=.08')
-.to(cylinder.rotation,{z:Math.PI/2,duration:.78,ease:'power2.inOut'},'<')
+.to(cylinder.rotation,{z:Math.PI/2,duration:1.05,ease:'power2.inOut'},'-=.08')
 .to(shackle.position,{y:1.15,duration:.6,ease:'back.out(1.5)'},'-=.08')
 .to(shackle.rotation,{z:-.18,duration:.5,ease:'power2.out'},'<')
-.to(body.rotation,{y:-.07,duration:.35,yoyo:true,repeat:1,ease:'sine.inOut'},'-=.45');
+;
 }
 document.querySelector('#yes').addEventListener('click',unlock);
 document.querySelector('#no').addEventListener('click',()=>{dialog.classList.remove('show');state='idle';setHint('Va bene. La chiave resta dove l’hai lasciata.')});
