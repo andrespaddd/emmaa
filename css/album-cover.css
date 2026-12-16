@@ -191,3 +191,54 @@ body:has(#memoriesHome[data-section="album"]) #albumDraggableKey.album-cover-key
  .album-cover-book::before{left:12px;right:2px;}
 }
 @media(prefers-reduced-motion:reduce){.album-cover-book.is-opening{animation:none!important;}}
+
+
+/* FIX REALE 16-12: oscillazione fisica e libro con profondità 3D visibile */
+.album-cover-stage{perspective:2200px;perspective-origin:50% 45%;overflow:visible}
+.album-cover-book{position:relative;isolation:isolate;transform-style:preserve-3d;perspective:1800px;will-change:transform}
+.album-cover-spine{transform:translateZ(5px);box-shadow:inset -5px 0 8px rgba(0,0,0,.32),2px 0 5px rgba(0,0,0,.2)}
+.album-cover-book::before{
+ content:"";position:absolute;z-index:0;left:15px;right:1px;top:7px;bottom:7px;border-radius:5px 25px 25px 5px;
+ background:repeating-linear-gradient(90deg,#fffaf0 0 2px,#e6d9ca 2px 3px,#f8eee2 3px 5px);
+ transform:translateZ(-8px);box-shadow:7px 10px 20px rgba(0,0,0,.3)
+}
+.album-cover-face{
+ z-index:2;transform-origin:12px 50%;transform:translateZ(5px) rotateY(0deg);
+ transform-style:preserve-3d;backface-visibility:visible;
+ transition:transform 2.15s cubic-bezier(.16,.76,.18,1),box-shadow 1.8s ease;
+ box-shadow:inset -8px 0 15px rgba(0,0,0,.18),0 8px 18px rgba(0,0,0,.24)
+}
+.album-cover-face::after{
+ content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;transform:translateZ(3px);
+ background:linear-gradient(90deg,rgba(0,0,0,.28),transparent 9%,transparent 84%,rgba(255,255,255,.2))
+}
+.album-cover-book.is-opening .album-cover-face,.album-cover-book.is-open .album-cover-face{
+ transform:translateZ(12px) rotateY(-178deg);
+ box-shadow:20px 24px 38px rgba(0,0,0,.42)
+}
+.album-cover-book.is-opening{animation:albumBookLiftReal 2.15s cubic-bezier(.16,.76,.18,1) both}
+.album-cover-book.is-open{transform:rotateY(-2deg) rotateX(0deg)}
+@keyframes albumBookLiftReal{
+ 0%{transform:rotateY(-9deg) rotateX(3deg) translateY(0) scale(1)}
+ 35%{transform:rotateY(-15deg) rotateX(7deg) translateY(-13px) scale(1.035)}
+ 70%{transform:rotateY(-5deg) rotateX(2deg) translateY(-5px) scale(1.045)}
+ 100%{transform:rotateY(-2deg) rotateX(0deg) translateY(0) scale(1.035)}
+}
+/* Chiave metallica: spessore simulato su più piani, perno nel foro dell'anello */
+#albumDraggableKey.album-cover-key{
+ transform-origin:19.3% 50%!important;transform-style:preserve-3d;backface-visibility:visible;
+ filter:drop-shadow(0 1px 0 #fff8e9) drop-shadow(0 3px 0 #b5a397) drop-shadow(0 5px 0 #62504a) drop-shadow(5px 9px 9px rgba(0,0,0,.48));
+ will-change:transform,left,top
+}
+#albumDraggableKey.album-cover-key::before{
+ content:"";position:absolute;inset:2px 0 0 0;z-index:-1;pointer-events:none;
+ background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(70,50,45,.4));
+ transform:translateZ(-5px);filter:blur(1px)
+}
+#albumDraggableKey.album-cover-key.is-dragging{
+ filter:drop-shadow(0 1px 0 #fff8e9) drop-shadow(0 4px 0 #a18c80) drop-shadow(0 7px 0 #51413c) drop-shadow(7px 13px 12px rgba(0,0,0,.52))
+}
+@media(max-width:600px){
+ .album-cover-stage{perspective:1500px}
+ .album-cover-book::before{left:12px}
+}
