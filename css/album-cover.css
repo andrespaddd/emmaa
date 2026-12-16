@@ -6,24 +6,24 @@
 }
 #albumPanel.album-placeholder.is-active{display:flex;}
 .album-cover-stage{width:min(100%,560px);margin:0 auto;padding:10px 14px 28px;perspective:1200px;position:relative;}
-.album-cover-stage::before,.album-cover-stage::after{
-  content:"";position:absolute;border-radius:50%;filter:blur(34px);pointer-events:none;z-index:0;
-}
-.album-cover-stage::before{width:230px;height:230px;left:2%;top:12%;background:color-mix(in srgb,var(--primary-color,#F4A8C4) 24%,transparent);}
-.album-cover-stage::after{width:210px;height:210px;right:1%;bottom:4%;background:color-mix(in srgb,var(--secondary-color,#E56B9A) 23%,transparent);}
+.album-cover-stage::before,.album-cover-stage::after{content:none;}
 .album-cover-book{
   position:relative;z-index:1;width:min(100%,420px);min-height:500px;margin:0 auto;padding:0;
-  border-radius:36px;border:2px solid rgba(255,132,183,.92);padding:5px;background:linear-gradient(135deg,#ff9bc5 0%,#8d315b 42%,#f7b0d0 100%);box-shadow:0 0 0 3px rgba(20,3,13,.9),0 0 0 6px rgba(255,132,183,.42),0 24px 55px rgba(0,0,0,.62);filter:drop-shadow(0 26px 42px rgba(0,0,0,.4));
-  transform:rotateY(-3deg) rotateX(1deg);
+  border-radius:30px;border:0;padding:0;background:transparent;
+  box-shadow:0 18px 38px rgba(110,30,59,.18);
+  filter:none;transform:rotateY(-3deg) rotateX(1deg);
 }
 .album-cover-spine{position:absolute;z-index:2;left:0;top:0;bottom:0;width:17px;border-radius:30px 0 0 30px;
   background:linear-gradient(90deg,rgba(255,255,255,.16),rgba(255,255,255,.05));border-right:1px solid rgba(255,255,255,.14);}
 .album-cover-face{
   position:relative;min-height:500px;margin-left:12px;padding:13px;border-radius:8px 29px 29px 8px;
-  border:1px solid rgba(255,255,255,.28);
-  background:linear-gradient(145deg,rgba(38,10,25,.96),rgba(24,7,18,.94) 48%,rgba(49,12,31,.97));
+  border:1px solid color-mix(in srgb,var(--primary-color,#F4A8C4) 42%,rgba(255,255,255,.5));
+  background:linear-gradient(145deg,
+    color-mix(in srgb,var(--ink-color,#6E1E3B) 82%,var(--secondary-color,#E56B9A)),
+    color-mix(in srgb,var(--ink-color,#6E1E3B) 92%,#24101a) 52%,
+    color-mix(in srgb,var(--ink-color,#6E1E3B) 78%,var(--primary-color,#F4A8C4)));
   backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
-  box-shadow:inset 0 0 0 2px rgba(255,255,255,.08),inset 0 1px 0 rgba(255,255,255,.28),0 16px 38px rgba(0,0,0,.55);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--primary-color,#F4A8C4) 24%,transparent),inset 0 1px 0 rgba(255,255,255,.2),0 12px 26px rgba(70,20,42,.22);
   overflow:hidden;
 }
 .album-cover-face::before{content:"";position:absolute;inset:0;pointer-events:none;
@@ -31,7 +31,7 @@
   radial-gradient(circle at 100% 100%,color-mix(in srgb,var(--secondary-color,#E56B9A) 20%,transparent),transparent 46%);}
 .album-cover-frame{
   position:relative;z-index:1;min-height:472px;height:100%;display:flex;flex-direction:column;align-items:center;
-  justify-content:flex-start;text-align:center;padding:36px 22px 24px;border:2px solid rgba(255,157,198,.52);
+  justify-content:flex-start;text-align:center;padding:36px 22px 24px;border:1.5px solid color-mix(in srgb,var(--primary-color,#F4A8C4) 58%,rgba(255,255,255,.35));
   border-radius:25px;color:#fff;
 }
 .album-cover-eyebrow{font-size:10px;letter-spacing:.24em;font-weight:800;color:rgba(255,255,255,.62);}
@@ -39,7 +39,7 @@
 .album-cover-frame h2{margin:0;color:#fff;font-family:inherit;font-size:clamp(34px,7vw,46px);font-weight:850;letter-spacing:-.055em;line-height:1.08;text-shadow:0 4px 22px rgba(0,0,0,.18);}
 .album-cover-frame p{margin:14px 0 0;color:rgba(255,255,255,.72);font-family:inherit;font-size:15px;line-height:1.55;font-weight:500;}
 .album-cover-art{position:relative;width:210px;height:170px;margin:24px auto 6px;display:flex;align-items:center;justify-content:center;
-  border-radius:34px;background:rgba(8,3,7,.42);border:1px solid rgba(255,255,255,.18);}
+  border-radius:34px;background:color-mix(in srgb,var(--ink-color,#6E1E3B) 72%,transparent);border:1px solid color-mix(in srgb,var(--primary-color,#F4A8C4) 42%,rgba(255,255,255,.25));}
 .album-cover-lock{width:104px;height:122px;filter:drop-shadow(0 8px 16px rgba(0,0,0,.25));}
 .album-cover-key{position:absolute;width:130px;height:60px;right:-12px;bottom:0;transform:rotate(-18deg);filter:drop-shadow(0 5px 10px rgba(0,0,0,.3));}
 .album-cover-bottom{margin-top:auto;padding-top:14px;color:rgba(255,255,255,.5);font-size:9px;font-weight:800;letter-spacing:.3em;}
