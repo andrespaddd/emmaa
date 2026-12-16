@@ -9,7 +9,16 @@
  try{state=JSON.parse(localStorage.getItem(STORE))||fresh()}catch(e){state=fresh()}
  if(!state||!Array.isArray(state.pages)||!state.pages.length)state=fresh();
  if(!state.pages[0])state.pages.unshift({title:'',photos:[]});
- const save=()=>{try{localStorage.setItem(STORE,JSON.stringify(state))}catch(e){alert('Spazio locale non sufficiente per salvare altre foto.')}};
+ const save=()=>{try{localStorage.setItem(STORE,JSON.stringify(state));return true}catch(e){showMessage('Spazio di memoria esaurito. Riduci il numero o la dimensione delle foto.');return false}};
+ const dialog=document.createElement('div');dialog.className='album-native-dialog';dialog.innerHTML='<div class="album-dialog-card" role="dialog" aria-modal="true"><h3 class="album-dialog-title"></h3><input class="album-dialog-input" type="text" maxlength="80" autocomplete="off"><p class="album-dialog-message"></p><div class="album-dialog-actions"><button type="button" class="album-dialog-cancel">Annulla</button><button type="button" class="album-dialog-ok">Conferma</button></div></div>';document.body.appendChild(dialog);
+ const dialogTitle=dialog.querySelector('.album-dialog-title'),dialogInput=dialog.querySelector('.album-dialog-input'),dialogMessage=dialog.querySelector('.album-dialog-message'),dialogCancel=dialog.querySelector('.album-dialog-cancel'),dialogOk=dialog.querySelector('.album-dialog-ok');
+ let dialogResolve=null;
+ const closeDialog=value=>{dialog.classList.remove('is-visible');if(dialogResolve){dialogResolve(value);dialogResolve=null}};
+ dialogCancel.addEventListener('click',()=>closeDialog(null));dialog.addEventListener('click',e=>{if(e.target===dialog)closeDialog(null)});
+ dialogOk.addEventListener('click',()=>closeDialog(dialogInput.hidden?true:dialogInput.value));
+ const askTitle=(value='')=>new Promise(resolve=>{dialogTitle.textContent='Titolo della pagina';dialogMessage.textContent='Scrivi il titolo che vuoi dare a questa pagina.';dialogInput.hidden=false;dialogInput.value=value;dialogOk.textContent='Salva';dialogResolve=resolve;dialog.classList.add('is-visible');setTimeout(()=>dialogInput.focus(),50)});
+ const askConfirm=message=>new Promise(resolve=>{dialogTitle.textContent='Conferma';dialogMessage.textContent=message;dialogInput.hidden=true;dialogOk.textContent='Elimina';dialogResolve=resolve;dialog.classList.add('is-visible')});
+ const showMessage=message=>{let toast=document.querySelector('.album-inline-message');if(!toast){toast=document.createElement('div');toast.className='album-inline-message';document.body.appendChild(toast)}toast.textContent=message;toast.classList.add('is-visible');clearTimeout(toast._hide);toast._hide=setTimeout(()=>toast.classList.remove('is-visible'),3200)};
  const interior=document.createElement('div');interior.className='album-book-interior';interior.setAttribute('aria-label','Pagine interne dell’album');
  const toolbar=document.createElement('div');toolbar.className='album-editor-toolbar';
  const icons={
@@ -41,16 +50,15 @@
   prev.disabled=state.spreadIndex===0;next.disabled=state.spreadIndex>=Math.ceil((state.pages.length-1)/2);
   deletePage.disabled=state.spreadIndex===0;
  };
- const editTitle=data=>{const value=prompt('Scrivi il titolo di questa pagina:',data.title||'');if(value===null)return;data.title=value.trim();save();render()};
+ const editTitle=async data=>{const value=await askTitle(data.title||'');if(value===null)return;data.title=String(value).trim();save();render()};
  const addTitle=()=>editTitle(currentPage());
  const addPhoto=()=>photoInput.click();
  photoInput.addEventListener('change',async()=>{const files=Array.from(photoInput.files||[]);for(const file of files){if(!file.type.startsWith('image/'))continue;const dataUrl=await new Promise(resolve=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.readAsDataURL(file)});currentPage().photos.push(dataUrl)}photoInput.value='';save();render()});
- makeButton('Aggiungi titolo','album-tool-button',addTitle,'title');
- makeButton('Modifica titolo','album-tool-button',()=>editTitle(currentPage()),'title');
+ makeButton('Titolo','album-tool-button',addTitle,'title');
  makeButton('Aggiungi foto','album-tool-button',addPhoto,'photo');
  /* Il titolo si modifica toccando due volte la pagina. */
  const addPage=makeButton('Aggiungi pagina','album-tool-button',()=>{state.pages.push({title:'',photos:[]},{title:'',photos:[]});state.spreadIndex=Math.ceil((state.pages.length-1)/2);selectedIndex=state.pages.length-2;save();render()},'page');
- const deletePage=makeButton('Elimina doppia pagina','album-tool-button danger',()=>{if(state.spreadIndex===0)return;if(!confirm('Vuoi eliminare entrambe le pagine di questa apertura?'))return;const start=1+(state.spreadIndex-1)*2;state.pages.splice(start,2);state.spreadIndex=Math.max(0,state.spreadIndex-1);selectedIndex=currentIndices()[0];save();render()},'trash');
+ const deletePage=makeButton('Elimina doppia pagina','album-tool-button danger',async()=>{if(state.spreadIndex===0)return;if(!await askConfirm('Vuoi eliminare entrambe le pagine di questa apertura?'))return;const start=1+(state.spreadIndex-1)*2;state.pages.splice(start,2);state.spreadIndex=Math.max(0,state.spreadIndex-1);selectedIndex=currentIndices()[0];save();render()},'trash');
  interior.append(toolbar,pageView,nav,photoInput);book.appendChild(interior);
  const flip=dir=>{const target=state.spreadIndex+dir;if(target<0||target>Math.ceil((state.pages.length-1)/2))return;state.spreadIndex=target;selectedIndex=currentIndices()[0];save();pageView.classList.add('is-changing');setTimeout(()=>{render();pageView.classList.remove('is-changing')},180)};
  prev.addEventListener('click',()=>flip(-1));next.addEventListener('click',()=>flip(1));
@@ -58,8 +66,7 @@
  interior.addEventListener('pointerup',e=>{if(start===null)return;const dx=e.clientX-start.x;start=null;if(Math.abs(dx)>55)flip(dx<0?1:-1)});
  render();
 
- /* Modalità telefono: il pulsante tenta fullscreen + blocco landscape.
-    Se il browser non lo permette, l'avviso resta e chiede la rotazione fisica. */
+ /* Modalità telefono: rotazione grafica interna, senza API fullscreen o avvisi del browser. */
  const isPhone=()=>matchMedia('(pointer:coarse)').matches&&(matchMedia('(max-width:900px)').matches||Math.min(screen.width,screen.height)<=900);
  const panel=document.getElementById('albumPanel');
  const rotateNotice=document.createElement('div');
@@ -83,7 +90,6 @@
  });
  window.addEventListener('orientationchange',syncOrientation);
  window.addEventListener('resize',syncOrientation);
- document.addEventListener('fullscreenchange',syncOrientation);
  const bookObserver=new MutationObserver(syncOrientation);
  bookObserver.observe(book,{attributes:true,attributeFilter:['class']});
  document.addEventListener('album:close',()=>{
