@@ -445,3 +445,34 @@ html,body{background:var(--bg-pink,#f7e8ee)!important;color:var(--ink-color,#6E1
 .memory-photo-frame{width:min(76%,250px)!important;margin:2px auto 10px!important;padding:8px 8px 13px!important;background:#fff!important;box-shadow:0 10px 25px rgba(70,20,45,.18)!important;}.memory-photo-frame img{width:100%!important;height:190px!important;object-fit:cover!important;}
 .memory-card-copy strong{color:var(--ink-color)!important;font-size:1.2rem!important;}.memory-card-copy small,.memory-card-place{color:var(--ink-soft)!important;}.memory-card-copy p{color:var(--ink-color)!important;opacity:.82!important;white-space:normal!important;-webkit-line-clamp:unset!important;}
 @media(min-width:700px){.memories-list{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:22px!important;}.memories-shell{padding-top:3rem!important;}.memory-add-button{right:max(22px,calc((100vw - 850px)/2))!important;}.memory-editor{padding-left:max(22px,calc((100vw - 680px)/2))!important;padding-right:max(22px,calc((100vw - 680px)/2))!important;}}
+
+/* Navigazione interna Ricordi / Album */
+.memory-section-switch{position:relative;display:grid;grid-template-columns:1fr 1fr;align-items:center;width:min(100%,430px);height:54px;margin:26px 0 8px;padding:5px;border:1px solid color-mix(in srgb,var(--secondary-color) 25%,#fff);border-radius:19px;background:color-mix(in srgb,#fff 42%,var(--bg-pink));box-shadow:0 7px 22px color-mix(in srgb,var(--secondary-color) 10%,transparent);isolation:isolate;}
+.memory-section-tab{position:relative;z-index:2;height:44px;border:0;border-radius:15px;background:transparent;color:var(--ink-soft);font:inherit;font-size:16px;font-weight:750;cursor:pointer;transition:color .35s ease,transform .35s cubic-bezier(.22,1,.36,1);}
+.memory-section-tab.is-active{color:var(--ink-color);}
+.memory-section-tab:active{transform:scale(.96);}
+.memory-section-indicator{position:absolute;z-index:1;left:5px;top:5px;width:calc(50% - 5px);height:44px;border-radius:15px;background:linear-gradient(145deg,color-mix(in srgb,var(--primary-color) 40%,#fff),color-mix(in srgb,var(--secondary-color) 20%,#fff));box-shadow:0 3px 12px color-mix(in srgb,var(--secondary-color) 18%,transparent);transition:transform .55s cubic-bezier(.22,1,.36,1);}
+.memories-shell[data-section="album"] .memory-section-indicator{transform:translateX(100%);}
+.memory-section-panel{display:none;opacity:0;transform:translateY(14px);width:100%;transition:opacity .32s ease,transform .48s cubic-bezier(.22,1,.36,1);}
+.memory-section-panel.is-active{display:block;animation:memory-panel-in .48s cubic-bezier(.22,1,.36,1) both;}
+@keyframes memory-panel-in{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+.album-placeholder{min-height:42vh;align-items:center;justify-content:center;}
+.album-placeholder.is-active{display:flex;}
+.album-placeholder-card{width:100%;max-width:520px;min-height:230px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px 24px;border-radius:26px;background:color-mix(in srgb,#fff 48%,var(--bg-pink));border:1px solid color-mix(in srgb,var(--secondary-color) 22%,#fff);box-shadow:0 12px 30px color-mix(in srgb,var(--secondary-color) 12%,transparent);}
+.album-placeholder-icon{width:66px;height:66px;display:grid;place-items:center;margin-bottom:16px;border-radius:21px;background:color-mix(in srgb,var(--primary-color) 32%,#fff);color:var(--secondary-color);font-size:27px;}
+.album-placeholder-card h2{color:var(--ink-color);font-size:24px;margin-bottom:8px;}
+.album-placeholder-card p{max-width:360px;color:var(--ink-soft);font-size:15px;line-height:1.55;}
+/* Ricordi più compatti: le singole tessere occupano meno spazio */
+.memories-list{margin-top:16px!important;display:grid!important;grid-template-columns:1fr!important;gap:12px!important;padding:12px 0 30px!important;}
+.memory-card{display:grid!important;grid-template-columns:88px minmax(0,1fr)!important;align-items:center!important;gap:13px!important;min-height:112px!important;padding:12px!important;margin:0!important;border-radius:20px!important;}
+.memory-photo-frame{width:78px!important;height:88px!important;margin:0!important;padding:5px 5px 9px!important;align-self:center!important;transform:rotate(-3deg)!important;}
+.memory-card:nth-child(2n) .memory-photo-frame{transform:rotate(3deg)!important;}
+.memory-card:nth-child(3n) .memory-photo-frame{transform:rotate(-4deg)!important;}
+.memory-card:nth-child(4n) .memory-photo-frame{transform:rotate(2deg)!important;}
+.memory-photo-frame img{width:100%!important;height:100%!important;object-fit:cover!important;}
+.memory-card-copy{min-width:0!important;padding:0!important;}
+.memory-card-copy strong{font-size:1.02rem!important;line-height:1.25!important;}
+.memory-card-copy small{margin-top:4px!important;font-size:.78rem!important;}
+.memory-card-place{margin-top:4px!important;font-size:.76rem!important;}
+.memory-card-copy p{margin-top:5px!important;font-size:.86rem!important;line-height:1.35!important;display:-webkit-box!important;-webkit-line-clamp:2!important;-webkit-box-orient:vertical!important;overflow:hidden!important;}
+@media(min-width:700px){.memories-list{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important;}.memory-card{grid-template-columns:78px minmax(0,1fr)!important;min-height:104px!important;}.memory-photo-frame{width:70px!important;height:80px!important;}}
