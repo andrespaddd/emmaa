@@ -21,14 +21,15 @@
  nav.append(prev,count,next);
  const photoInput=document.createElement('input');photoInput.type='file';photoInput.accept='image/*';photoInput.multiple=true;photoInput.hidden=true;
  const currentIndices=()=>state.spreadIndex===0?[0]:[1+((state.spreadIndex-1)*2),2+((state.spreadIndex-1)*2)];
- const currentPage=()=>state.pages[currentIndices()[0]];
+ let selectedIndex=0;
+ const currentPage=()=>state.pages[selectedIndex]||state.pages[currentIndices()[0]];
  const render=()=>{
   const ids=currentIndices();pageView.replaceChildren();
   ids.forEach((id,i)=>{const data=state.pages[id];if(!data)return;const page=document.createElement('section');page.className='album-book-page '+(ids.length===1?'single':i===0?'left':'right');
    const title=document.createElement('h3');title.className='album-page-heading';title.textContent=data.title;title.hidden=!data.title;
    const grid=document.createElement('div');grid.className='album-page-grid';
    data.photos.forEach((src,n)=>{const frame=document.createElement('figure');frame.className='album-photo-slot';const img=document.createElement('img');img.src=src;img.alt='Foto '+(n+1);const remove=document.createElement('button');remove.type='button';remove.className='album-photo-remove';remove.textContent='×';remove.setAttribute('aria-label','Rimuovi foto');remove.addEventListener('click',()=>{data.photos.splice(n,1);save();render()});frame.append(img,remove);grid.appendChild(frame)});
-   page.append(title,grid);page.addEventListener('dblclick',()=>editTitle(data));pageView.appendChild(page);
+   page.append(title,grid);page.addEventListener('click',()=>{selectedIndex=id;pageView.querySelectorAll('.album-book-page').forEach(p=>p.classList.remove('is-selected'));page.classList.add('is-selected')});if(id===selectedIndex)page.classList.add('is-selected');page.addEventListener('dblclick',()=>{selectedIndex=id;editTitle(data)});pageView.appendChild(page);
   });
   count.textContent=state.spreadIndex===0?'Pagina 1':('Pagine '+(state.spreadIndex*2)+'–'+(state.spreadIndex*2+1));
   prev.disabled=state.spreadIndex===0;next.disabled=state.spreadIndex>=Math.ceil((state.pages.length-1)/2);
@@ -41,10 +42,10 @@
  makeButton('Aggiungi titolo','album-tool-button',addTitle);
  makeButton('Aggiungi foto','album-tool-button',addPhoto);
  makeButton('Modifica titolo','album-tool-button',addTitle);
- const addPage=makeButton('Aggiungi pagina','album-tool-button',()=>{state.pages.push({title:'',photos:[]},{title:'',photos:[]});state.spreadIndex=Math.ceil((state.pages.length-1)/2);save();render()});
- const deletePage=makeButton('Elimina pagina','album-tool-button danger',()=>{if(state.spreadIndex===0)return;if(!confirm('Vuoi eliminare entrambe le pagine di questa apertura?'))return;const start=1+(state.spreadIndex-1)*2;state.pages.splice(start,2);state.spreadIndex=Math.max(0,state.spreadIndex-1);save();render()});
+ const addPage=makeButton('Aggiungi pagina','album-tool-button',()=>{state.pages.push({title:'',photos:[]},{title:'',photos:[]});state.spreadIndex=Math.ceil((state.pages.length-1)/2);selectedIndex=state.pages.length-2;save();render()});
+ const deletePage=makeButton('Elimina doppia pagina','album-tool-button danger',()=>{if(state.spreadIndex===0)return;if(!confirm('Vuoi eliminare entrambe le pagine di questa apertura?'))return;const start=1+(state.spreadIndex-1)*2;state.pages.splice(start,2);state.spreadIndex=Math.max(0,state.spreadIndex-1);selectedIndex=currentIndices()[0];save();render()});
  interior.append(toolbar,pageView,nav,photoInput);book.appendChild(interior);
- const flip=dir=>{const target=state.spreadIndex+dir;if(target<0||target>Math.ceil((state.pages.length-1)/2))return;state.spreadIndex=target;save();pageView.classList.add('is-changing');setTimeout(()=>{render();pageView.classList.remove('is-changing')},180)};
+ const flip=dir=>{const target=state.spreadIndex+dir;if(target<0||target>Math.ceil((state.pages.length-1)/2))return;state.spreadIndex=target;selectedIndex=currentIndices()[0];save();pageView.classList.add('is-changing');setTimeout(()=>{render();pageView.classList.remove('is-changing')},180)};
  prev.addEventListener('click',()=>flip(-1));next.addEventListener('click',()=>flip(1));
  let start=null;interior.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;start={x:e.clientX}});
  interior.addEventListener('pointerup',e=>{if(start===null)return;const dx=e.clientX-start.x;start=null;if(Math.abs(dx)>55)flip(dx<0?1:-1)});
