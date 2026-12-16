@@ -366,3 +366,11 @@ html,body { background:#21131e; color:#fff; }
 .memory-preview-card button{position:absolute;right:16px;top:12px;border:0;background:transparent;color:#fff;font-size:30px;}.memory-preview-card small{color:var(--memory-accent-soft);letter-spacing:2px;font-weight:800;}
 .memory-preview-card h3{font-size:28px;margin:26px 0 12px;overflow-wrap:anywhere;}.memory-preview-card p{color:rgba(255,255,255,.82);line-height:1.45;overflow-wrap:anywhere;}.memory-preview-card span{display:block;margin-top:24px;color:rgba(255,255,255,.62);font-size:13px;}
 @media(min-width:700px){.memories-shell{max-width:760px;margin:0 auto;padding-top:6rem}.memory-editor{padding-left:max(26px,calc((100vw - 700px)/2));padding-right:max(26px,calc((100vw - 700px)/2));}.memory-add-button{right:max(34px,calc((100vw - 700px)/2));}.memory-attachments,.memory-save-button{right:max(34px,calc((100vw - 700px)/2));}}
+
+/* Correzione visibilità: la schermata Cuore deve essere leggibile anche prima dell'avvio JS */
+html,body{background:#21131e!important;color:#fff!important;}
+.cuore-page{display:flex!important;position:absolute!important;inset:0!important;z-index:2!important;overflow:hidden!important;background:linear-gradient(160deg,var(--memory-bg-top,#3b1028),var(--memory-bg-mid,#291322) 52%,var(--memory-bg-bottom,#17151d))!important;align-items:stretch!important;}
+.memories-shell{display:block!important;position:relative!important;width:100%!important;height:100%!important;min-height:100%!important;overflow-y:auto!important;z-index:2!important;}
+.memories-header,.memories-list{position:relative;z-index:2;}
+.memory-add-button{display:grid!important;place-items:center!important;z-index:45!important;}
+.memory-editor{z-index:40!important;}
