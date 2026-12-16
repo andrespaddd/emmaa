@@ -15,7 +15,7 @@
  let dialogResolve=null;
  const closeDialog=value=>{dialog.classList.remove('is-visible');if(dialogResolve){dialogResolve(value);dialogResolve=null}};
  dialogCancel.addEventListener('click',()=>closeDialog(null));dialog.addEventListener('click',e=>{if(e.target===dialog)closeDialog(null)});
- dialogOk.addEventListener('click',()=>closeDialog(dialogInput.hidden?true:dialogInput.value));
+ dialogOk.addEventListener('click',()=>closeDialog(dialogInput.hidden?true:dialogInput.value));dialogInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();closeDialog(dialogInput.value)}});
  const askTitle=(value='')=>new Promise(resolve=>{dialogTitle.textContent='Titolo della pagina';dialogMessage.textContent='Scrivi il titolo che vuoi dare a questa pagina.';dialogInput.hidden=false;dialogInput.value=value;dialogOk.textContent='Salva';dialogResolve=resolve;dialog.classList.add('is-visible');setTimeout(()=>dialogInput.focus(),50)});
  const askConfirm=message=>new Promise(resolve=>{dialogTitle.textContent='Conferma';dialogMessage.textContent=message;dialogInput.hidden=true;dialogOk.textContent='Elimina';dialogResolve=resolve;dialog.classList.add('is-visible')});
  const showMessage=message=>{let toast=document.querySelector('.album-inline-message');if(!toast){toast=document.createElement('div');toast.className='album-inline-message';document.body.appendChild(toast)}toast.textContent=message;toast.classList.add('is-visible');clearTimeout(toast._hide);toast._hide=setTimeout(()=>toast.classList.remove('is-visible'),3200)};
@@ -44,7 +44,7 @@
    const title=document.createElement('h3');title.className='album-page-heading';title.textContent=data.title;title.hidden=!data.title;
    const grid=document.createElement('div');grid.className='album-page-grid';
    data.photos.forEach((src,n)=>{const frame=document.createElement('figure');frame.className='album-photo-slot';const img=document.createElement('img');img.src=src;img.alt='Foto '+(n+1);const remove=document.createElement('button');remove.type='button';remove.className='album-photo-remove';remove.textContent='×';remove.setAttribute('aria-label','Rimuovi foto');remove.addEventListener('click',()=>{data.photos.splice(n,1);save();render()});frame.append(img,remove);grid.appendChild(frame)});
-   page.append(title,grid);page.addEventListener('click',()=>{selectedIndex=id;pageView.querySelectorAll('.album-book-page').forEach(p=>p.classList.remove('is-selected'));page.classList.add('is-selected')});if(id===selectedIndex)page.classList.add('is-selected');page.addEventListener('dblclick',()=>{selectedIndex=id;editTitle(data)});pageView.appendChild(page);
+   page.append(title,grid);page.addEventListener('click',()=>{selectedIndex=id;pageView.querySelectorAll('.album-book-page').forEach(p=>p.classList.remove('is-selected'));page.classList.add('is-selected')});if(id===selectedIndex)page.classList.add('is-selected');pageView.appendChild(page);
   });
   count.textContent=state.spreadIndex===0?'Pagina 1':('Pagine '+(state.spreadIndex*2)+'–'+(state.spreadIndex*2+1));
   prev.disabled=state.spreadIndex===0;next.disabled=state.spreadIndex>=Math.ceil((state.pages.length-1)/2);
@@ -54,7 +54,7 @@
  const addTitle=()=>editTitle(currentPage());
  const addPhoto=()=>photoInput.click();
  photoInput.addEventListener('change',async()=>{const files=Array.from(photoInput.files||[]);for(const file of files){if(!file.type.startsWith('image/'))continue;const dataUrl=await new Promise(resolve=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.readAsDataURL(file)});currentPage().photos.push(dataUrl)}photoInput.value='';save();render()});
- makeButton('Titolo','album-tool-button',addTitle,'title');
+ makeButton('Aggiungi / modifica titolo','album-tool-button',addTitle,'title');
  makeButton('Aggiungi foto','album-tool-button',addPhoto,'photo');
  /* Il titolo si modifica toccando due volte la pagina. */
  const addPage=makeButton('Aggiungi pagina','album-tool-button',()=>{state.pages.push({title:'',photos:[]},{title:'',photos:[]});state.spreadIndex=Math.ceil((state.pages.length-1)/2);selectedIndex=state.pages.length-2;save();render()},'page');
