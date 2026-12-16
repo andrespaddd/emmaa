@@ -103,3 +103,31 @@ body:has(#memoriesHome[data-section="album"]) .album-keychain-anchor{opacity:1;v
 
 #albumDraggableKey.album-cover-key{visibility:hidden;}
 body:has(#memoriesHome[data-section="album"]) #albumDraggableKey.album-cover-key{visibility:visible;}
+
+
+/* Fase 3 — chiave tridimensionale e apertura reale del lucchetto/album */
+.album-cover-art::before,.album-cover-art::after{content:none!important;display:none!important;}
+#albumDraggableKey.album-cover-key{
+  transform:perspective(520px) rotateZ(90deg) rotateX(var(--key-tilt-x,0deg)) rotateY(var(--key-tilt-y,0deg))!important;
+  transform-style:preserve-3d;will-change:left,top,transform;
+  filter:drop-shadow(1px 2px 0 #76645d) drop-shadow(2px 4px 0 #594943) drop-shadow(5px 8px 7px rgba(0,0,0,.42));
+}
+#albumDraggableKey.album-cover-key.is-dragging{
+  filter:drop-shadow(1px 2px 0 #76645d) drop-shadow(2px 4px 0 #594943) drop-shadow(7px 12px 9px rgba(0,0,0,.48)) brightness(1.08);
+}
+.album-cover-book{perspective:1600px;transform-style:preserve-3d;transition:filter .7s ease;}
+.album-cover-face{transform-origin:left center;transform-style:preserve-3d;backface-visibility:visible;transition:transform 1.45s cubic-bezier(.2,.72,.18,1),box-shadow 1.2s ease;will-change:transform;}
+.album-cover-book::after{content:"";position:absolute;z-index:0;inset:5px 4px 5px 16px;border-radius:5px 24px 24px 5px;background:repeating-linear-gradient(90deg,#f8eee2 0 2px,#e6d7c8 2px 3px);box-shadow:inset -12px 0 18px rgba(65,35,43,.22),0 10px 24px rgba(0,0,0,.24);opacity:0;transform:translateZ(-2px);transition:opacity .55s ease .45s;}
+.album-cover-book.is-opening::after,.album-cover-book.is-open::after{opacity:1;}
+.album-cover-book.is-opening .album-cover-face,.album-cover-book.is-open .album-cover-face{transform:rotateY(-148deg);box-shadow:12px 15px 26px rgba(0,0,0,.3);}
+#albumLockTarget{transform-style:preserve-3d;transition:transform .65s cubic-bezier(.2,.8,.2,1),opacity .5s ease;}
+#albumLockTarget path:first-of-type{transform-box:fill-box;transform-origin:center bottom;transition:transform .55s cubic-bezier(.2,.8,.2,1);}
+.album-cover-art.is-unlocked #albumLockTarget path:first-of-type{transform:translateY(-19px) rotate(12deg);}
+.album-cover-art.is-unlocked #albumLockTarget{transform:translate(18px,12px) rotate(13deg) scale(.92);opacity:.28;}
+.album-cover-book.is-opening .album-cover-art,.album-cover-book.is-open .album-cover-art{opacity:0;transition:opacity .45s ease;}
+.album-cover-book.is-opening .album-cover-frame,.album-cover-book.is-open .album-cover-frame{overflow:visible;}
+.album-cover-book.is-opening .album-cover-face{transition-delay:.38s;}
+.album-cover-book.is-open .album-cover-face{pointer-events:none;}
+@media(prefers-reduced-motion:reduce){
+ .album-cover-face,.album-cover-book,.album-cover-book::after,#albumLockTarget,#albumLockTarget path:first-of-type{transition-duration:.01ms!important;}
+}
