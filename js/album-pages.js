@@ -18,7 +18,7 @@
   page:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8l4 4V20a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 20V5a1.5 1.5 0 0 1 2-1.5Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M14 3.5V8h4M12 11v6m-3-3h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
   trash:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m3 3v7m6-7v7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
  };
- const makeButton=(label,cls,fn,icon)=>{const b=document.createElement('button');b.type='button';b.className=cls;b.setAttribute('aria-label',label);b.title=label;b.innerHTML=icons[icon];b.addEventListener('click',fn);toolbar.appendChild(b);return b};
+ const makeButton=(label,cls,fn,icon)=>{const b=document.createElement('button');b.type='button';b.className=cls;b.setAttribute('aria-label',label);b.title=label;b.innerHTML=icons[icon]+'<span>'+label+'</span>';b.addEventListener('click',fn);toolbar.appendChild(b);return b};
  const pageView=document.createElement('div');pageView.className='album-book-spread';
  const nav=document.createElement('div');nav.className='album-book-controls';
  const prev=document.createElement('button');prev.type='button';prev.textContent='‹';prev.setAttribute('aria-label','Pagina precedente');
@@ -46,6 +46,7 @@
  const addPhoto=()=>photoInput.click();
  photoInput.addEventListener('change',async()=>{const files=Array.from(photoInput.files||[]);for(const file of files){if(!file.type.startsWith('image/'))continue;const dataUrl=await new Promise(resolve=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.readAsDataURL(file)});currentPage().photos.push(dataUrl)}photoInput.value='';save();render()});
  makeButton('Aggiungi titolo','album-tool-button',addTitle,'title');
+ makeButton('Modifica titolo','album-tool-button',()=>editTitle(currentPage()),'title');
  makeButton('Aggiungi foto','album-tool-button',addPhoto,'photo');
  /* Il titolo si modifica toccando due volte la pagina. */
  const addPage=makeButton('Aggiungi pagina','album-tool-button',()=>{state.pages.push({title:'',photos:[]},{title:'',photos:[]});state.spreadIndex=Math.ceil((state.pages.length-1)/2);selectedIndex=state.pages.length-2;save();render()},'page');
