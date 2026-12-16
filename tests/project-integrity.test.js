@@ -83,3 +83,20 @@ test('la sezione Red/Green Flag è nella vista All e ha un gruppo Answered dedic
   assert.ok(flagsStart > panelAllStart && flagsStart < panelAnsweredStart);
   assert.match(logic, /key:\s*['"]flags['"]/);
 });
+
+
+test('Album: editor senza API native, fullscreen o rotazione forzata', () => {
+  const editor = read('js/album-pages.js');
+  const interaction = read('js/album-interaction.js');
+  const html = read('cuoreapp.html');
+  for (const source of [editor, interaction]) {
+    assert.doesNotMatch(source, /\\b(?:prompt|alert|confirm)\\s*\\(/i);
+    assert.doesNotMatch(source, /requestFullscreen|webkitRequestFullscreen|orientation\\.lock|lockOrientation|screen\\.orientation|orientationchange|album-force-landscape|album-rotate-notice/i);
+  }
+  assert.equal((editor.match(/makeButton\\('Aggiungi \\/ modifica titolo'/g) || []).length, 1);
+  assert.doesNotMatch(editor, /dblclick|double.?click/i);
+  assert.match(html, /album-pages\\.js\\?v=album-pages-13/);
+  assert.match(editor, /className='album-native-dialog'/);
+  assert.match(editor, /dialogOk\\.textContent='Salva'/);
+});
+
