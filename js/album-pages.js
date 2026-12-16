@@ -12,7 +12,13 @@
  const save=()=>{try{localStorage.setItem(STORE,JSON.stringify(state))}catch(e){alert('Spazio locale non sufficiente per salvare altre foto.')}};
  const interior=document.createElement('div');interior.className='album-book-interior';interior.setAttribute('aria-label','Pagine interne dell’album');
  const toolbar=document.createElement('div');toolbar.className='album-editor-toolbar';
- const makeButton=(label,cls,fn)=>{const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=label;b.addEventListener('click',fn);toolbar.appendChild(b);return b};
+ const icons={
+  title:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10.8-10.8a2.1 2.1 0 0 0-4-4L4 16v4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m13.5 6.5 4 4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
+  photo:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="10" r="1.7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m4 18 5-5 3 3 3-4 5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M18 2v5m-2.5-2.5h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+  page:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8l4 4V20a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 20V5a1.5 1.5 0 0 1 2-1.5Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M14 3.5V8h4M12 11v6m-3-3h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  trash:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m3 3v7m6-7v7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+ };
+ const makeButton=(label,cls,fn,icon)=>{const b=document.createElement('button');b.type='button';b.className=cls;b.setAttribute('aria-label',label);b.title=label;b.innerHTML=icons[icon];b.addEventListener('click',fn);toolbar.appendChild(b);return b};
  const pageView=document.createElement('div');pageView.className='album-book-spread';
  const nav=document.createElement('div');nav.className='album-book-controls';
  const prev=document.createElement('button');prev.type='button';prev.textContent='‹';prev.setAttribute('aria-label','Pagina precedente');
@@ -39,15 +45,29 @@
  const addTitle=()=>editTitle(currentPage());
  const addPhoto=()=>photoInput.click();
  photoInput.addEventListener('change',async()=>{const files=Array.from(photoInput.files||[]);for(const file of files){if(!file.type.startsWith('image/'))continue;const dataUrl=await new Promise(resolve=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.readAsDataURL(file)});currentPage().photos.push(dataUrl)}photoInput.value='';save();render()});
- makeButton('Aggiungi titolo','album-tool-button',addTitle);
- makeButton('Aggiungi foto','album-tool-button',addPhoto);
- makeButton('Modifica titolo','album-tool-button',addTitle);
- const addPage=makeButton('Aggiungi pagina','album-tool-button',()=>{state.pages.push({title:'',photos:[]},{title:'',photos:[]});state.spreadIndex=Math.ceil((state.pages.length-1)/2);selectedIndex=state.pages.length-2;save();render()});
- const deletePage=makeButton('Elimina doppia pagina','album-tool-button danger',()=>{if(state.spreadIndex===0)return;if(!confirm('Vuoi eliminare entrambe le pagine di questa apertura?'))return;const start=1+(state.spreadIndex-1)*2;state.pages.splice(start,2);state.spreadIndex=Math.max(0,state.spreadIndex-1);selectedIndex=currentIndices()[0];save();render()});
+ makeButton('Aggiungi titolo','album-tool-button',addTitle,'title');
+ makeButton('Aggiungi foto','album-tool-button',addPhoto,'photo');
+ /* Il titolo si modifica toccando due volte la pagina. */
+ const addPage=makeButton('Aggiungi pagina','album-tool-button',()=>{state.pages.push({title:'',photos:[]},{title:'',photos:[]});state.spreadIndex=Math.ceil((state.pages.length-1)/2);selectedIndex=state.pages.length-2;save();render()},'page');
+ const deletePage=makeButton('Elimina doppia pagina','album-tool-button danger',()=>{if(state.spreadIndex===0)return;if(!confirm('Vuoi eliminare entrambe le pagine di questa apertura?'))return;const start=1+(state.spreadIndex-1)*2;state.pages.splice(start,2);state.spreadIndex=Math.max(0,state.spreadIndex-1);selectedIndex=currentIndices()[0];save();render()},'trash');
  interior.append(toolbar,pageView,nav,photoInput);book.appendChild(interior);
  const flip=dir=>{const target=state.spreadIndex+dir;if(target<0||target>Math.ceil((state.pages.length-1)/2))return;state.spreadIndex=target;selectedIndex=currentIndices()[0];save();pageView.classList.add('is-changing');setTimeout(()=>{render();pageView.classList.remove('is-changing')},180)};
  prev.addEventListener('click',()=>flip(-1));next.addEventListener('click',()=>flip(1));
  let start=null;interior.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;start={x:e.clientX}});
  interior.addEventListener('pointerup',e=>{if(start===null)return;const dx=e.clientX-start.x;start=null;if(Math.abs(dx)>55)flip(dx<0?1:-1)});
  render();
+
+ /* Su smartphone l'album richiede la modalità orizzontale. Il blocco resta visibile
+    finché il dispositivo non viene ruotato, anche quando il browser non consente il lock. */
+ const isPhone=()=>matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<=600;
+ const rotateNotice=document.createElement('div');rotateNotice.className='album-rotate-notice';rotateNotice.innerHTML='<div class="album-rotate-card"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="19" y="5" width="26" height="48" rx="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M27 12h10M29 46h6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M8 23a23 23 0 0 1 38-12M46 11l1-8m-1 8-8-1M56 41A23 23 0 0 1 18 53m0 0-1 8m1-8 8 1" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><strong>Ruota il telefono</strong><span>Per leggere il diario, gira lo smartphone in orizzontale.</span></div>';
+ document.body.appendChild(rotateNotice);
+ const syncOrientation=()=>{const opened=book.classList.contains('is-open');const portrait=matchMedia('(orientation:portrait)').matches;rotateNotice.classList.toggle('is-visible',isPhone()&&opened&&portrait);};
+ const requestLandscape=async()=>{if(!isPhone())return;try{if(!document.fullscreenElement&&book.requestFullscreen)await book.requestFullscreen()}catch(_){}try{await screen.orientation?.lock?.('landscape')}catch(_){}syncOrientation()};
+ window.addEventListener('orientationchange',syncOrientation);window.addEventListener('resize',syncOrientation);
+ document.addEventListener('fullscreenchange',syncOrientation);
+ document.addEventListener('album:close',()=>{rotateNotice.classList.remove('is-visible');try{screen.orientation?.unlock?.()}catch(_){}if(document.fullscreenElement)document.exitFullscreen?.().catch?.(()=>{})});
+ document.addEventListener('album:unlock-confirmed',requestLandscape);
+ syncOrientation();
+
 })();
