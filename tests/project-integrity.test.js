@@ -44,7 +44,8 @@ test('tutte le risorse locali della cache iniziale del service worker esistono',
   const refs = [...match[1].matchAll(/['"]([^'"]+)['"]/g)].map((item) => item[1]);
   for (const ref of refs) {
     if (/^https?:\/\//i.test(ref)) continue;
-    const target = path.resolve(root, ref.replace(/^\.\//, ''));
+    const clean = decodeURIComponent(ref.replace(/^\.\//, '').split('?')[0].split('#')[0]);
+    const target = path.resolve(root, clean);
     assert.ok(fs.existsSync(target), 'Risorsa APP_SHELL mancante: ' + ref);
   }
 });
