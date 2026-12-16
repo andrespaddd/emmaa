@@ -104,6 +104,18 @@ const STORAGE_KEYS = {
  function closeEditor(){editor.classList.remove('is-open');editor.setAttribute('aria-hidden','true');home.classList.remove('is-editing');}
  $('addMemoryBtn').addEventListener('click',openEditor);
  $('memoryBackBtn').addEventListener('click',closeEditor);
+ const memoriesTab=$('memoriesTab'),albumTab=$('albumTab'),memoriesPanel=$('memoriesPanel'),albumPanel=$('albumPanel');
+ function switchMemorySection(section){
+   const showAlbum=section==='album';
+   home.dataset.section=showAlbum?'album':'memories';
+   memoriesTab.classList.toggle('is-active',!showAlbum);albumTab.classList.toggle('is-active',showAlbum);
+   memoriesTab.setAttribute('aria-selected',String(!showAlbum));albumTab.setAttribute('aria-selected',String(showAlbum));
+   memoriesPanel.classList.toggle('is-active',!showAlbum);albumPanel.classList.toggle('is-active',showAlbum);
+   albumPanel.setAttribute('aria-hidden',String(!showAlbum));memoriesPanel.setAttribute('aria-hidden',String(showAlbum));
+ }
+ memoriesTab.addEventListener('click',()=>switchMemorySection('memories'));
+ albumTab.addEventListener('click',()=>switchMemorySection('album'));
+
  $('memoryDateBtn').addEventListener('click',()=>{dateInput.showPicker?dateInput.showPicker():dateInput.click();});
  $('memoryDateShortcut').addEventListener('click',()=>{dateInput.showPicker?dateInput.showPicker():dateInput.click();});
  dateInput.addEventListener('change',()=>setDate(dateInput.value));
@@ -158,6 +170,7 @@ const STORAGE_KEYS = {
      if(!db)throw new Error('Cloud non disponibile. Riprova tra poco.');
      const ref=db.collection('loveAppShared').doc(item.id);
      await ref.set({...item,type:'memory',updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+     memories=[item,...memories.filter(memory=>memory.id!==item.id)];memories.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));render();
      closeEditor();form.reset();selectedPhoto='';selectedLocation=null;placeInput.value='';gpsStatus.textContent='';
    }catch(err){console.error(err);alert('Non è stato possibile salvare il ricordo. Controlla la connessione e riprova.');}
    finally{save.disabled=false;save.textContent='Salva';}
