@@ -4964,3 +4964,19 @@ body.profile-reduce-motion *,body.profile-reduce-motion *::before,body.profile-r
 .profile-permission-toggle{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:12px 0;padding:15px 16px;border:1px solid rgba(220,166,190,.42);border-radius:16px;background:rgba(255,255,255,.65)}
 .profile-permission-toggle>span{display:flex;flex-direction:column;gap:3px}
 .profile-setting-action-primary{min-height:50px;font-weight:800!important;background:linear-gradient(135deg,#e99bb9,#d978a0)!important;color:#fff!important;border:0!important;box-shadow:0 8px 20px rgba(180,85,125,.2)}
+
+/* Calendario personalizzato Love Me: indipendente dal selettore data del sistema */
+.emma-date-picker-backdrop{position:fixed;inset:0;z-index:100500;display:grid;place-items:center;padding:18px;background:rgba(12,14,24,.48);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+.emma-date-picker{width:min(340px,100%);padding:19px;border:1px solid rgba(255,255,255,.32);border-radius:24px;background:linear-gradient(145deg,rgba(255,255,255,.97),rgba(247,239,250,.97));color:#302638;box-shadow:0 22px 70px rgba(0,0,0,.24);font-family:inherit}
+.emma-date-picker-head{display:grid;grid-template-columns:42px 1fr 42px;align-items:center;text-align:center;margin-bottom:18px}
+.emma-date-picker-head strong{text-transform:capitalize;font-size:1.04rem}
+.emma-date-picker-head button,.emma-date-picker footer button{border:0;border-radius:13px;background:rgba(150,105,145,.12);color:inherit;min-height:40px;font-size:1.3rem}
+.emma-date-picker-weekdays,.emma-date-picker-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center}
+.emma-date-picker-weekdays{margin-bottom:8px;color:#8a7488;font-size:.75rem;font-weight:700}
+.emma-date-picker-days button,.emma-date-picker-days span{aspect-ratio:1;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:inherit;font:inherit;font-size:.9rem}
+.emma-date-picker-days button.is-today{outline:1px solid #bd86aa}
+.emma-date-picker-days button.is-selected{background:#a95f91;color:white;font-weight:800}
+.emma-date-picker-days button:disabled{opacity:.22}
+.emma-date-picker footer{display:flex;justify-content:space-between;gap:10px;margin-top:16px}
+.emma-date-picker footer button{padding:0 17px;font-size:.85rem}
+.emma-date-trigger{display:block;width:100%;text-align:left;cursor:pointer}
