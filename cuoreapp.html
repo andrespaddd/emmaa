@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>How much do you love me? — Cuore</title>
+    <title>Cuore — I nostri ricordi</title>
     <link rel="manifest" href="./manifest.json">
     <meta name="theme-color" content="#FDF0F2">
     <meta name="mobile-web-app-capable" content="yes">
@@ -12,7 +12,7 @@
     <meta name="apple-mobile-web-app-title" content="Love Me">
     <link rel="apple-touch-icon" href="./icon-192.png">
 
-    <link rel="stylesheet" href="./css/cuoreapp.css?v=cuore-1">
+    <link rel="stylesheet" href="./css/cuoreapp.css?v=cuore-2">
     <script src="./js/page-transitions.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -27,8 +27,42 @@
     </div>
 
     <main class="app-pages-stage">
-        <section id="cuorePage" class="app-screen-page" aria-label="Cuore">
-            <p style="margin-top:4rem;font-size:1.4rem;font-weight:800;">funziona</p>
+                <section id="cuorePage" class="app-screen-page cuore-page" aria-label="Cuore">
+            <div id="memoriesHome" class="memories-shell">
+                <header class="memories-header"><h1>I nostri ricordi</h1><p>Conserviamo insieme i momenti più belli.</p></header>
+                <div id="memoriesList" class="memories-list" aria-live="polite"></div>
+                <button type="button" id="addMemoryBtn" class="memory-add-button" aria-label="Aggiungi un ricordo">+</button>
+            </div>
+            <section id="memoryEditor" class="memory-editor" aria-hidden="true" aria-label="Salva un ricordo">
+                <form id="memoryForm" class="memory-form">
+                    <header class="memory-editor-header">
+                        <button type="button" id="memoryBackBtn" class="memory-back-button" aria-label="Torna ai ricordi"><i class="fa-solid fa-arrow-left"></i></button>
+                        <h2>Salva un ricordo</h2>
+                    </header>
+                    <label class="memory-field-label" for="memoryTitle">Dai un nome a questo momento</label>
+                    <input id="memoryTitle" class="memory-title-input" type="text" maxlength="90" placeholder="Dai un titolo al ricordo" required>
+                    <button type="button" id="memoryPreviewBtn" class="memory-preview-row"><span><strong>Anteprima sul widget</strong><small>Aggiungi un titolo per vedere come apparirà</small></span><i class="fa-solid fa-chevron-right"></i></button>
+                    <button type="button" id="memoryDateBtn" class="memory-date"><i class="fa-regular fa-calendar"></i> <span id="memoryDateLabel"></span></button>
+                    <input id="memoryDateInput" type="date" class="memory-date-native" aria-label="Data del ricordo">
+                    <label class="memory-field-label memory-story-label" for="memoryText">Che cosa vuoi ricordare?</label>
+                    <textarea id="memoryText" class="memory-story-input" placeholder="Racconta questo momento..." maxlength="5000"></textarea>
+                    <div id="memoryPhotoPreview" class="memory-photo-preview" hidden></div>
+                    <p id="memoryLocationLabel" class="memory-location-label" aria-live="polite"></p>
+                    <div class="memory-attachments" aria-label="Aggiungi dettagli">
+                        <button type="button" id="memoryDateShortcut" aria-label="Scegli la data" title="Data"><i class="fa-regular fa-calendar"></i></button>
+                        <button type="button" id="memoryPhotoBtn" aria-label="Aggiungi una foto" title="Foto"><i class="fa-regular fa-images"></i></button>
+                        <button type="button" id="memoryLocationBtn" aria-label="Aggiungi la posizione" title="Posizione"><i class="fa-solid fa-location-dot"></i></button>
+                    </div>
+                    <input id="memoryPhotoInput" type="file" accept="image/*" hidden>
+                    <button type="submit" id="memorySaveBtn" class="memory-save-button">Salva</button>
+                </form>
+            </section>
+            <div id="memoryPreviewModal" class="memory-preview-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Anteprima del ricordo">
+                <article class="memory-preview-card">
+                    <button type="button" id="memoryPreviewClose" aria-label="Chiudi anteprima">×</button>
+                    <small>UN MOMENTO DA RICORDARE</small><h3 id="memoryPreviewTitle"></h3><p id="memoryPreviewText"></p><span id="memoryPreviewDate"></span>
+                </article>
+            </div>
         </section>
     </main>
 
@@ -65,7 +99,7 @@
         </nav>
     </div>
 
-    <script src="./js/cuoreapp-part-1.js?v=cuore-1"></script>
+    <script src="./js/cuoreapp-part-1.js?v=cuore-2"></script>
 
 
 <script src="./js/shared-cuore-giochi-part-2.js"></script>
