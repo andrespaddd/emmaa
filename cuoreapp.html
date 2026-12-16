@@ -12,7 +12,7 @@
     <meta name="apple-mobile-web-app-title" content="Love Me">
     <link rel="apple-touch-icon" href="./icon-192.png">
 
-    <link rel="stylesheet" href="./css/cuoreapp.css?v=cuore-16">
+    <link rel="stylesheet" href="./css/cuoreapp.css?v=cuore-17">
     <script src="./js/page-transitions.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -46,8 +46,23 @@
                     <button type="button" id="addMemoryBtn" class="memory-add-button" aria-label="Aggiungi un ricordo">+</button>
                 </section>
                 <section id="albumPanel" class="memory-section-panel album-placeholder" role="tabpanel" aria-labelledby="albumTab" aria-hidden="true">
-                    <div class="memory-album" id="memoryAlbum">
-                    <header class="memory-album-heading"><div><span class="memory-album-kicker">I NOSTRI MOMENTI</span><h2>Album dei ricordi</h2><p>Ogni pagina, un pezzetto della nostra storia.</p></div><span class="memory-album-mark"><i class="fa-solid fa-book-open"></i></span></header>
+                    <div class="memory-album" id="memoryAlbum"><div class="album-cover-screen" id="albumCoverScreen" aria-label="Copertina dell'album">
+  <div class="album-cover-art">
+    <span class="album-cover-eyebrow">UN PICCOLO TESORO</span>
+    <div class="album-cover-ornament">✦</div>
+    <h2>I miei ricordi</h2>
+    <p>Le pagine più belle della nostra storia,<br>custodite qui dentro.</p>
+    <div class="album-cover-bottom">DA APRIRE INSIEME · CON AMORE</div>
+    <div class="album-lock" id="albumLock" aria-hidden="true"><span class="album-lock-shackle"></span><span class="album-lock-body"><i class="fa-solid fa-heart"></i></span></div>
+    <button type="button" class="album-key" id="albumKey" aria-label="Trascina la chiave verso il lucchetto"><span class="album-key-bow"></span><span class="album-key-stem"></span><span class="album-key-teeth"></span></button>
+    <span class="album-key-hint">Trascina la chiave verso il lucchetto</span>
+  </div>
+</div>
+<div class="album-open-confirm" id="albumOpenConfirm" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="albumConfirmTitle">
+  <div class="album-open-confirm-card"><span class="album-confirm-heart">♡</span><h3 id="albumConfirmTitle">Vuoi aprire questo album?</h3><p>Un viaggio tra i vostri momenti più belli.</p><div><button type="button" id="albumConfirmNo">No</button><button type="button" id="albumConfirmYes">Sì</button></div></div>
+</div>
+<div class="album-orientation-hint" id="albumOrientationHint" aria-hidden="true"><i class="fa-solid fa-mobile-screen-button"></i><strong>Ruota il telefono</strong><span>Questo album si sfoglia al meglio in orizzontale.</span></div>
+                    <button type="button" class="album-close-lock" id="albumCloseLock" aria-label="Richiudi l’album"><i class="fa-solid fa-lock"></i><span>Chiudi album</span></button><header class="memory-album-heading"><div><span class="memory-album-kicker">I NOSTRI MOMENTI</span><h2>Album dei ricordi</h2><p>Ogni pagina, un pezzetto della nostra storia.</p></div><span class="memory-album-mark"><i class="fa-solid fa-book-open"></i></span></header>
                     <div class="memory-album-book-wrap">
                       <div class="memory-album-book" id="memoryAlbumBook" aria-live="polite">
                         <div class="memory-album-page" id="memoryAlbumPage">
@@ -137,7 +152,7 @@
         </nav>
     </div>
 
-    <script src="./js/cuoreapp-part-1.js?v=cuore-16"></script>
+    <script src="./js/cuoreapp-part-1.js?v=cuore-17"></script>
 
 
 <script src="./js/shared-cuore-giochi-part-2.js"></script>
