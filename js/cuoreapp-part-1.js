@@ -130,18 +130,7 @@ const STORAGE_KEYS = {
      placeInput.focus();
    },{enableHighAccuracy:true,timeout:30000,maximumAge:0});
  });
- $('memoryPreviewBtn').addEventListener('click',()=>{
-   const name=title.value.trim();if(!name){title.focus();title.placeholder='Prima dai un nome al ricordo';return;}
-   $('memoryPreviewTitle').textContent=name;
-   $('memoryPreviewText').textContent=body.value.trim();
-   $('memoryPreviewDate').textContent=formatDate(dateInput.value);
-   $('memoryPreviewModal').classList.add('is-open');
-   $('memoryPreviewModal').setAttribute('aria-hidden','false');
- });
- $('memoryPreviewClose').addEventListener('click',()=>{
-   $('memoryPreviewModal').classList.remove('is-open');
-   $('memoryPreviewModal').setAttribute('aria-hidden','true');
- });
+
  function render(){
    const list=$('memoriesList');
    if(!memories.length){list.innerHTML='<div class="memories-empty"><div class="memories-empty-icon"><i class="fa-regular fa-images"></i></div><h2>Un momento da custodire?</h2><p>Salva il vostro primo ricordo insieme.</p></div>';return;}
