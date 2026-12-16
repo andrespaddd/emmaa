@@ -75,8 +75,6 @@ const STORAGE_KEYS = {
                 key === STORAGE_KEYS.freezeLastProcessedDate ||
                 key === STORAGE_KEYS.streakHistoryMap ||
                 key.startsWith(STORAGE_KEYS.profilePhotoPrefix) ||
-                key.startsWith(STORAGE_KEYS.thoughtTextPrefix) ||
-                key.startsWith(STORAGE_KEYS.thoughtDatePrefix) ||
                 key.startsWith(STORAGE_KEYS.thoughtReactionsPrefix) ||
                 key.startsWith(STORAGE_KEYS.widgetLocationPrefix)
             );
@@ -90,6 +88,21 @@ const STORAGE_KEYS = {
 
         let cloudPushTimer = null;
         let pendingCloudEntries = {};
+
+        // I pensieri hanno documenti dedicati: non passano più dal documento
+        // aggregato, così uno snapshot vecchio non può cancellare un salvataggio recente.
+        const pendingThoughtCloudWrites = {};
+        function saveThoughtToCloud(authorName, text, date) {
+            if (!firebaseCloudReady || !firestoreDb || !firebase.auth().currentUser ||
+                !window.LoveAuth || !window.LoveAuth.role || !hasLoggedUser) return;
+            const payload = { text: String(text || ''), date: String(date || ''), updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
+            pendingThoughtCloudWrites[authorName] = { text: payload.text, date: payload.date };
+            firestoreDb.collection('loveAppShared').doc('thought_' + authorName).set(payload, { merge: true })
+                .catch((err) => {
+                    console.warn('Errore salvataggio pensiero ' + authorName + ' su Firebase:', err);
+                    delete pendingThoughtCloudWrites[authorName];
+                });
+        }
 
         function queueCloudKeySync(key, value) {
             if (!firebaseCloudReady || !hasLoggedUser || !firebase.auth().currentUser ||
@@ -250,6 +263,41 @@ const STORAGE_KEYS = {
                 }, (err) => console.warn("Listener coupleState_v1:", err));
                 firebaseRealtimeSyncUnsubs.push(unsubscribe);
             }
+
+            // Pensieri personali sincronizzati in tempo reale, uno per profilo.
+            ['Emma', 'Andrea'].forEach((authorName) => {
+                const thoughtRef = firestoreDb.collection('loveAppShared').doc('thought_' + authorName);
+                const unsubscribeThought = thoughtRef.onSnapshot((snap) => {
+                    const textKey = STORAGE_KEYS.thoughtTextPrefix + authorName;
+                    const dateKey = STORAGE_KEYS.thoughtDatePrefix + authorName;
+                    if (!snap.exists) {
+                        const localText = localStorage.getItem(textKey) || '';
+                        const localDate = localStorage.getItem(dateKey) || '';
+                        if (localText.trim() || localDate) saveThoughtToCloud(authorName, localText, localDate);
+                        return;
+                    }
+                    const remote = snap.data() || {};
+                    const remoteText = typeof remote.text === 'string' ? remote.text : '';
+                    const remoteDate = typeof remote.date === 'string' ? remote.date : '';
+                    const pending = pendingThoughtCloudWrites[authorName];
+                    if (pending && (pending.text !== remoteText || pending.date !== remoteDate)) return;
+                    if (pending) delete pendingThoughtCloudWrites[authorName];
+                    const localText = localStorage.getItem(textKey) || '';
+                    const localDate = localStorage.getItem(dateKey) || '';
+                    if (localText === remoteText && localDate === remoteDate) return;
+                    isApplyingRemoteCloudUpdate = true;
+                    try {
+                        if (remoteText.trim()) _origSetItem(textKey, remoteText);
+                        else _origRemoveItem(textKey);
+                        if (remoteDate) _origSetItem(dateKey, remoteDate);
+                        else _origRemoveItem(dateKey);
+                    } finally {
+                        isApplyingRemoteCloudUpdate = false;
+                    }
+                    renderThoughtsAndVisibility();
+                }, (err) => console.warn('Listener pensiero ' + authorName + ':', err));
+                firebaseRealtimeSyncUnsubs.push(unsubscribeThought);
+            });
 
             // Disegno salvato: documento Firebase dedicato, condiviso tra Andrea ed Emma.
             const savedDoodleRef = firestoreDb.collection('loveAppShared').doc('canvasSaved_v1');
@@ -1888,9 +1936,11 @@ function markCloudflareAiQuestion(element){
             if (cleanText.length > 0) {
                 localStorage.setItem(STORAGE_KEYS.thoughtTextPrefix + currentUser, cleanText);
                 localStorage.setItem(STORAGE_KEYS.thoughtDatePrefix + currentUser, today);
+                saveThoughtToCloud(currentUser, cleanText, today);
             } else {
                 localStorage.removeItem(STORAGE_KEYS.thoughtTextPrefix + currentUser);
                 localStorage.removeItem(STORAGE_KEYS.thoughtDatePrefix + currentUser);
+                saveThoughtToCloud(currentUser, '', '');
             }
 
             thoughtEditorPopover.classList.remove('is-open');
