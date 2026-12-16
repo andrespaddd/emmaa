@@ -92,12 +92,13 @@ const STORAGE_KEYS = {
 /* Memories: creazione, dettagli e sincronizzazione */
 (function(){
  const $=id=>document.getElementById(id),home=$('memoriesHome'),editor=$('memoryEditor'),form=$('memoryForm');if(!home||!editor||!form)return;
+ const addButton=$('addMemoryBtn');document.body.appendChild(addButton);
  const title=$('memoryTitle'),body=$('memoryText'),dateInput=$('memoryDateInput'),dateLabel=$('memoryDateLabel'),photoInput=$('memoryPhotoInput'),photoPreview=$('memoryPhotoPreview'),placeInput=$('memoryPlaceInput'),gpsStatus=$('memoryGpsStatus'),detailModal=$('memoryDetailModal');
  let selectedPhotos=[],selectedLocation=null,memories=[],unsubscribe=null,db=null;
  const today=()=>new Date().toISOString().slice(0,10),formatDate=v=>{if(!v)return '';return new Date(v+'T12:00:00').toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'});};
  function setDate(v){dateInput.value=v;dateLabel.textContent=formatDate(v);}
- function openEditor(){form.reset();selectedPhotos=[];selectedLocation=null;photoPreview.hidden=true;photoPreview.innerHTML='';placeInput.value='';gpsStatus.textContent='';setDate(today());home.classList.add('is-editing');editor.classList.add('is-open');editor.setAttribute('aria-hidden','false');setTimeout(()=>title.focus(),250);}
- function closeEditor(){editor.classList.remove('is-open');editor.setAttribute('aria-hidden','true');home.classList.remove('is-editing');}
+ function openEditor(){addButton.classList.add('is-hidden');form.reset();selectedPhotos=[];selectedLocation=null;photoPreview.hidden=true;photoPreview.innerHTML='';placeInput.value='';gpsStatus.textContent='';setDate(today());home.classList.add('is-editing');editor.classList.add('is-open');editor.setAttribute('aria-hidden','false');setTimeout(()=>title.focus(),250);}
+ function closeEditor(){addButton.classList.remove('is-hidden');editor.classList.remove('is-open');editor.setAttribute('aria-hidden','true');home.classList.remove('is-editing');}
  $('addMemoryBtn').addEventListener('click',openEditor);$('memoryBackBtn').addEventListener('click',closeEditor);
  const memoriesTab=$('memoriesTab'),albumTab=$('albumTab'),memoriesPanel=$('memoriesPanel'),albumPanel=$('albumPanel');
  function switchMemorySection(s){const a=s==='album';home.dataset.section=a?'album':'memories';memoriesTab.classList.toggle('is-active',!a);albumTab.classList.toggle('is-active',a);memoriesTab.setAttribute('aria-selected',String(!a));albumTab.setAttribute('aria-selected',String(a));memoriesPanel.classList.toggle('is-active',!a);albumPanel.classList.toggle('is-active',a);albumPanel.setAttribute('aria-hidden',String(!a));memoriesPanel.setAttribute('aria-hidden',String(a));}
