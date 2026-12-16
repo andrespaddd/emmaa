@@ -95,12 +95,12 @@ const STORAGE_KEYS = {
  const home=$('memoriesHome'), editor=$('memoryEditor'), form=$('memoryForm');
  if(!home||!editor||!form) return;
  const title=$('memoryTitle'), body=$('memoryText'), dateInput=$('memoryDateInput'), dateLabel=$('memoryDateLabel');
- const photoInput=$('memoryPhotoInput'), photoPreview=$('memoryPhotoPreview'), locationLabel=$('memoryLocationLabel');
+ const photoInput=$('memoryPhotoInput'), photoPreview=$('memoryPhotoPreview'), locationLabel=$('memoryLocationLabel'), placeInput=$('memoryPlaceInput'), gpsStatus=$('memoryGpsStatus');
  let selectedPhoto='', selectedLocation=null, memories=[], unsubscribe=null, db=null;
  const today=()=>new Date().toISOString().slice(0,10);
  const formatDate=value=>{if(!value)return '';const d=new Date(value+'T12:00:00');return d.toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'});};
  function setDate(value){dateInput.value=value;dateLabel.textContent=formatDate(value);}
- function openEditor(){form.reset();selectedPhoto='';selectedLocation=null;photoPreview.hidden=true;photoPreview.innerHTML='';locationLabel.textContent='';setDate(today());home.classList.add('is-editing');editor.classList.add('is-open');editor.setAttribute('aria-hidden','false');setTimeout(()=>title.focus(),250);}
+ function openEditor(){form.reset();selectedPhoto='';selectedLocation=null;photoPreview.hidden=true;photoPreview.innerHTML='';locationLabel.textContent='';placeInput.value='';gpsStatus.textContent='';setDate(today());home.classList.add('is-editing');editor.classList.add('is-open');editor.setAttribute('aria-hidden','false');setTimeout(()=>title.focus(),250);}
  function closeEditor(){editor.classList.remove('is-open');editor.setAttribute('aria-hidden','true');home.classList.remove('is-editing');}
  $('addMemoryBtn').addEventListener('click',openEditor);
  $('memoryBackBtn').addEventListener('click',closeEditor);
@@ -117,12 +117,18 @@ const STORAGE_KEYS = {
    };img.src=reader.result;};reader.readAsDataURL(file);
  });
  $('memoryLocationBtn').addEventListener('click',()=>{
-   if(!navigator.geolocation){locationLabel.textContent='Posizione non disponibile su questo dispositivo.';return;}
-   locationLabel.textContent='Ricerca della posizione…';
+   placeInput.focus();
+   gpsStatus.textContent='Ricerca posizione…';
+   if(!navigator.geolocation){gpsStatus.textContent='GPS non disponibile: puoi comunque scrivere il luogo.';return;}
    navigator.geolocation.getCurrentPosition(pos=>{
-     selectedLocation={latitude:pos.coords.latitude,longitude:pos.coords.longitude};
-     locationLabel.textContent='Posizione aggiunta ✓';
-   },()=>{locationLabel.textContent='Non è stato possibile ottenere la posizione.';},{enableHighAccuracy:true,timeout:20000,maximumAge:60000});
+     selectedLocation={latitude:pos.coords.latitude,longitude:pos.coords.longitude,accuracy:pos.coords.accuracy};
+     gpsStatus.textContent='Posizione rilevata ✓ Scrivi il nome del luogo nel campo.';
+     placeInput.focus();
+   },err=>{
+     selectedLocation=null;
+     gpsStatus.textContent=err&&err.code===1?'Permesso posizione negato. Puoi scrivere il luogo manualmente.':'Posizione non rilevata. Puoi scrivere il luogo manualmente.';
+     placeInput.focus();
+   },{enableHighAccuracy:true,timeout:30000,maximumAge:0});
  });
  $('memoryPreviewBtn').addEventListener('click',()=>{
    const name=title.value.trim();if(!name){title.focus();title.placeholder='Prima dai un nome al ricordo';return;}
@@ -139,7 +145,7 @@ const STORAGE_KEYS = {
  function render(){
    const list=$('memoriesList');
    if(!memories.length){list.innerHTML='<div class="memories-empty"><div class="memories-empty-icon"><i class="fa-regular fa-images"></i></div><h2>Un momento da custodire?</h2><p>Salva il vostro primo ricordo insieme.</p></div>';return;}
-   list.innerHTML=memories.map(m=>'<article class="memory-card">'+(m.photo?'<img alt="" src="'+m.photo+'">':'')+'<div class="memory-card-copy"><strong>'+escapeText(m.title||'Momento senza titolo')+'</strong><small>'+formatDate(m.date)+'</small><p>'+escapeText(m.text||'')+'</p></div></article>').join('');
+   list.innerHTML=memories.map(m=>'<article class="memory-card">'+(m.photo?'<div class="memory-photo-frame"><img alt="Foto del ricordo" src="'+m.photo+'"></div>':'')+'<div class="memory-card-copy"><strong>'+escapeText(m.title||'Momento senza titolo')+'</strong><small>'+formatDate(m.date)+'</small>'+(m.place?'<span class="memory-card-place">'+escapeText(m.place)+'</span>':'')+'<p>'+escapeText(m.text||'')+'</p></div></article>').join('');
  }
  function escapeText(value){return String(value||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
  function connect(){
@@ -157,13 +163,13 @@ const STORAGE_KEYS = {
    e.preventDefault();const cleanTitle=title.value.trim(),cleanBody=body.value.trim();
    if(!cleanTitle){title.focus();return;}
    const save=$('memorySaveBtn');save.disabled=true;save.textContent='Salvataggio…';
-   const item={id:'memory_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),title:cleanTitle,text:cleanBody,date:dateInput.value||today(),photo:selectedPhoto,location:selectedLocation,createdAt:Date.now()};
+   const item={id:'memory_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),title:cleanTitle,text:cleanBody,date:dateInput.value||today(),photo:selectedPhoto,location:selectedLocation,place:placeInput.value.trim(),createdAt:Date.now()};
    try{
      if(!db)connect();
      if(!db)throw new Error('Cloud non disponibile. Riprova tra poco.');
      const ref=db.collection('loveAppShared').doc(item.id);
      await ref.set({...item,type:'memory',updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
-     closeEditor();form.reset();selectedPhoto='';selectedLocation=null;
+     closeEditor();form.reset();selectedPhoto='';selectedLocation=null;placeInput.value='';gpsStatus.textContent='';
    }catch(err){console.error(err);alert('Non è stato possibile salvare il ricordo. Controlla la connessione e riprova.');}
    finally{save.disabled=false;save.textContent='Salva';}
  });
