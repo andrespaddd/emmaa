@@ -39,7 +39,7 @@
   const left=spread*2,right=left+1;drawFace('left',left);drawFace('right',right);
   $('albumPageCounter').textContent=(left+1)+'–'+(right+1);
   $('albumPrevPage').disabled=spread===0;
-  $('albumNextPage').disabled=right>=Math.max(1,...pages.map(p=>p.pageIndex+1));
+  $('albumNextPage').disabled=!pages.some(p=>p.pageIndex>=right+1);
   $('albumAddPhotosLeft').disabled=(getPage(left).photos||[]).length>=4;
   $('albumAddPhotosRight').disabled=(getPage(right).photos||[]).length>=4;
  }
