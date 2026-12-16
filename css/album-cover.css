@@ -108,7 +108,7 @@ body:has(#memoriesHome[data-section="album"]) #albumDraggableKey.album-cover-key
 /* Fase 3 — chiave tridimensionale e apertura reale del lucchetto/album */
 .album-cover-art::before,.album-cover-art::after{content:none!important;display:none!important;}
 #albumDraggableKey.album-cover-key{
-  transform:perspective(520px) rotateZ(90deg) rotateX(var(--key-tilt-x,0deg)) rotateY(var(--key-tilt-y,0deg))!important;
+  transform:perspective(720px) rotateZ(90deg) rotateX(var(--key-tilt-x,0deg)) rotateY(var(--key-tilt-y,0deg));
   transform-style:preserve-3d;will-change:left,top,transform;
   filter:drop-shadow(1px 2px 0 #76645d) drop-shadow(2px 4px 0 #594943) drop-shadow(5px 8px 7px rgba(0,0,0,.42));
 }
