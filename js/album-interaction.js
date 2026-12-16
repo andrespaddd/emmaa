@@ -9,7 +9,7 @@
  const threshold=112;
  const anchorPosition=()=>({x:Math.max(8,window.innerWidth-82),y:36});
  const keychainTarget=()=>{const ring=anchor.querySelector('.album-keychain-ring').getBoundingClientRect();const pivotX=key.offsetWidth*.193,pivotY=key.offsetHeight*.5;return{x:ring.left+ring.width/2-pivotX,y:ring.top+ring.height/2-pivotY}};
- const nearKeychain=()=>{const a=key.getBoundingClientRect(),b=anchor.getBoundingClientRect();const pivot={x:a.left+key.offsetWidth*.193,y:a.top+key.offsetHeight*.5};const rr=anchor.querySelector('.album-keychain-ring').getBoundingClientRect();const ring={x:rr.left+rr.width/2,y:rr.top+rr.height/2};return Math.hypot(pivot.x-ring.x,pivot.y-ring.y)<82};
+ const nearKeychain=()=>{const rr=anchor.querySelector('.album-keychain-ring').getBoundingClientRect();const pivot={x:keyX+key.offsetWidth*.193,y:keyY+key.offsetHeight*.5};const ring={x:rr.left+rr.width/2,y:rr.top+rr.height/2};return Math.hypot(pivot.x-ring.x,pivot.y-ring.y)<82};
  const place=(x,y)=>{keyX=x;keyY=y;key.style.left=x+'px';key.style.top=y+'px';key.style.right='auto';key.style.bottom='auto'};
  const center=el=>{const r=el.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}};
  const near=()=>{const a=center(key),b=center(lock);return Math.hypot(a.x-b.x)<threshold};
@@ -35,9 +35,15 @@
  key.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&!opening&&active()){e.preventDefault();dialog.classList.add('is-open');dialog.setAttribute('aria-hidden','false');no.focus()}});
  const close=()=>{dialog.classList.remove('is-open');dialog.setAttribute('aria-hidden','true');settleSwing()};
  no.addEventListener('click',close);dialog.addEventListener('click',e=>{if(e.target===dialog)close()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dialog.classList.contains('is-open'))close()});
- const unlockAndOpen=()=>{if(opening)return;opening=true;dialog.classList.remove('is-open');dialog.setAttribute('aria-hidden','true');const r=lock.getBoundingClientRect();const target={x:r.left+r.width*.5,y:r.top+r.height*.66};const pivotX=key.offsetWidth*.193,pivotY=key.offsetHeight*.5;key.style.transition='left .82s cubic-bezier(.2,.8,.2,1),top .82s cubic-bezier(.2,.8,.2,1),transform .82s cubic-bezier(.2,.8,.2,1),opacity .35s ease';place(target.x-pivotX,target.y-pivotY);setSwing(0);key.classList.add('is-inserting');window.setTimeout(()=>{key.classList.add('is-turning');art.classList.add('is-key-turned')},850);window.setTimeout(()=>{art.classList.add('is-unlocked')},1580);window.setTimeout(()=>{key.style.opacity='0';book.classList.add('is-opening');document.dispatchEvent(new CustomEvent('album:unlock-confirmed'))},2240);window.setTimeout(()=>{book.classList.remove('is-opening');book.classList.add('is-open');key.style.visibility='hidden'},4380)};
+ const unlockAndOpen=()=>{if(opening)return;opening=true;dialog.classList.remove('is-open');dialog.setAttribute('aria-hidden','true');art.classList.add('is-unlocked');art.classList.add('is-key-turned');
+   let hearts=art.querySelector('.album-unlock-hearts');if(!hearts){hearts=document.createElement('div');hearts.className='album-unlock-hearts';hearts.setAttribute('aria-hidden','true');art.appendChild(hearts)}
+   hearts.innerHTML='';for(let i=0;i<5;i++){const h=document.createElement('span');h.className='album-unlock-heart-pop';h.textContent='♥';h.style.setProperty('--heart-x',((i-2)*24)+'px');h.style.animationDelay=(i*.07)+'s';hearts.appendChild(h)}
+   document.dispatchEvent(new CustomEvent('album:unlock-confirmed'));
+   window.setTimeout(()=>{book.classList.add('is-opening')},1050);
+   window.setTimeout(()=>{book.classList.remove('is-opening');book.classList.add('is-open');key.style.visibility='hidden'},3300);
+ };
  yes.addEventListener('click',unlockAndOpen);
- document.addEventListener('album:close',()=>{book.classList.remove('is-open','is-opening');art.classList.remove('is-unlocked','is-key-turned');key.classList.remove('is-inserting','is-turning');key.style.opacity='1';key.style.visibility='';key.style.transition='';opening=false;setSwing(0)});
+ document.addEventListener('album:close',()=>{book.classList.remove('is-open','is-opening');art.classList.remove('is-unlocked','is-key-turned');art.querySelector('.album-unlock-hearts')?.remove();key.classList.remove('is-inserting','is-turning');key.style.opacity='1';key.style.visibility='';key.style.transition='';opening=false;setSwing(0)});
  const sync=()=>{const show=active()&&!opening;key.style.visibility=show?'visible':'hidden';anchor.style.visibility=show?'visible':'hidden'};
  new MutationObserver(sync).observe(document.getElementById('memoriesHome'),{attributes:true,attributeFilter:['data-section']});
  window.addEventListener('resize',()=>{if(!dragging&&!opening){const r=key.getBoundingClientRect();if(r.left>window.innerWidth-4)place(Math.max(8,window.innerWidth-140),r.top)}});
