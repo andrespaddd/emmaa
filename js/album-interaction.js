@@ -25,7 +25,7 @@
      setSwing(swing);raf=requestAnimationFrame(tick);
    };raf=requestAnimationFrame(tick);
  };
- const down=e=>{if(opening||dialog.classList.contains('is-open')||!active())return;e.preventDefault();dragging=true;pointerId=e.pointerId;const r=key.getBoundingClientRect();keyX=r.left;keyY=r.top;lastX=e.clientX;lastY=e.clientY;lastMoveTime=performance.now();key.classList.add('is-dragging');key.style.transition='none';cancelAnimationFrame(raf);velocity=0;try{key.setPointerCapture(e.pointerId)}catch(_){}};
+ const down=e=>{if(opening||dialog.classList.contains('is-open')||!active())return;e.preventDefault();dragging=true;pointerId=e.pointerId;keyX=Number.parseFloat(key.style.left)||key.offsetLeft;keyY=Number.parseFloat(key.style.top)||key.offsetTop;lastX=e.clientX;lastY=e.clientY;lastMoveTime=performance.now();key.classList.add('is-dragging');key.style.transition='none';cancelAnimationFrame(raf);velocity=0;try{key.setPointerCapture(e.pointerId)}catch(_){}};
  const move=e=>{if(!dragging||e.pointerId!==pointerId)return;e.preventDefault();const now=performance.now(),dt=Math.max(.008,(now-lastMoveTime)/1000),dx=e.clientX-lastX,dy=e.clientY-lastY;place(keyX+dx,keyY+dy);lastX=e.clientX;lastY=e.clientY;lastMoveTime=now;
    const movement=Math.max(-68,Math.min(68,dx*1.65-dy*.75));setSwing(movement);
    velocity=Math.max(-260,Math.min(260,(movement-swing)/dt));art.classList.toggle('is-near-lock',near());anchor.classList.toggle('is-keychain-near',nearKeychain());
