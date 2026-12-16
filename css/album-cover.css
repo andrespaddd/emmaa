@@ -266,3 +266,21 @@ body:has(#memoriesHome[data-section="album"]) #albumDraggableKey.album-cover-key
 .album-keychain-anchor{display:block!important;visibility:visible!important;opacity:1!important}
 #albumDraggableKey.album-cover-key{transform:perspective(900px) rotateZ(calc(90deg + var(--key-swing,0deg)))!important;transform-origin:19.3% 50%!important;transition:left .42s cubic-bezier(.2,.8,.2,1),top .42s cubic-bezier(.2,.8,.2,1),filter .2s ease!important;will-change:left,top,transform}
 #albumDraggableKey.album-cover-key.is-dragging{transition:none!important}
+
+
+/* Rifinitura interazione: oscillazione ampia, aggancio magnetico al portachiavi e sblocco in sequenza. */
+.album-keychain-anchor{width:38px!important;height:58px!important;pointer-events:none!important;transition:filter .2s ease,transform .2s ease!important}
+.album-keychain-anchor::after{content:"";position:absolute;inset:-9px -10px -8px -10px;border:2px solid var(--primary-color,#F4A8C4);border-radius:18px;opacity:0;transform:scale(.72);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary-color,#F4A8C4) 18%,transparent),0 0 20px color-mix(in srgb,var(--secondary-color,#E56B9A) 75%,transparent);transition:opacity .2s ease,transform .25s ease}
+.album-keychain-anchor.is-keychain-near::after{opacity:1;transform:scale(1)}
+.album-keychain-anchor.is-keychain-near{filter:drop-shadow(0 0 8px var(--primary-color,#F4A8C4));transform:scale(1.08)}
+#albumDraggableKey.album-cover-key{transform:perspective(900px) rotateZ(calc(90deg + var(--key-swing,0deg)))!important;transition:left .42s cubic-bezier(.2,.8,.2,1),top .42s cubic-bezier(.2,.8,.2,1),filter .2s ease!important}
+#albumDraggableKey.album-cover-key.is-inserting{transform:perspective(900px) rotateZ(90deg) rotateY(68deg) translateZ(12px)!important;filter:drop-shadow(0 2px 0 #fff8e9) drop-shadow(0 5px 0 #62504a) drop-shadow(8px 12px 12px rgba(0,0,0,.5))!important}
+#albumDraggableKey.album-cover-key.is-turning{transform:perspective(900px) rotateZ(180deg) rotateY(0deg) translateZ(8px)!important;transition:transform .62s cubic-bezier(.2,.75,.2,1)!important}
+.album-cover-lock{transform-style:preserve-3d!important;transform-origin:50% 62%!important}
+.album-cover-art.is-key-turned .album-cover-lock{animation:albumLockCylinderTurn .62s cubic-bezier(.2,.8,.2,1) both}
+.album-cover-art.is-key-turned .album-cover-lock path:first-of-type{animation:albumShackleRelease .95s cubic-bezier(.18,.82,.22,1.15) .48s both}
+.album-cover-art.is-unlocked .album-cover-lock{transform:perspective(700px) translate3d(15px,12px,34px) rotateY(-32deg) rotateX(14deg) rotateZ(9deg)!important}
+.album-cover-art.is-unlocked .album-cover-lock rect:first-of-type{animation:albumLockBodyKick .48s ease both}
+@keyframes albumLockCylinderTurn{0%{transform:perspective(700px) rotateY(-13deg) rotateX(5deg) rotateZ(0)}35%{transform:perspective(700px) translateZ(15px) rotateY(-13deg) rotateX(5deg) rotateZ(-7deg)}100%{transform:perspective(700px) translateZ(20px) rotateY(-13deg) rotateX(5deg) rotateZ(0)}}
+@keyframes albumShackleRelease{0%{transform:translateY(0) rotate(0)}35%{transform:translateY(-5px) rotate(-5deg)}100%{transform:translateY(-24px) rotate(32deg)}}
+@keyframes albumLockBodyKick{0%{transform:translateZ(0) scale(1)}35%{transform:translateZ(12px) scale(1.04,.97)}100%{transform:translateZ(0) scale(1)}}
