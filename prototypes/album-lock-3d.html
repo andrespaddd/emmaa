@@ -100,15 +100,18 @@ canvas.addEventListener('pointerdown',e=>{if(state!=='idle'||!hitKey(e))return;d
 canvas.addEventListener('pointermove',e=>{if(!dragging)return;const p=pointerWorld(e).add(dragOffset);keyPivot.position.x=p.x;keyPivot.position.y=p.y;const d=Math.hypot(keyPivot.position.x-holeWorld.x,keyPivot.position.y-holeWorld.y);keyPivot.rotation.z=THREE.MathUtils.clamp((keyPivot.position.y-initial.y)*-.13,-.22,.22);if(d<.58){setHint('La punta è allineata: rilascia per inserirla.')}else setHint('Avvicina la punta della chiave al foro.')});
 function finishDrag(){if(!dragging)return;dragging=false;canvas.classList.remove('dragging');const d=Math.hypot(keyPivot.position.x-holeWorld.x,keyPivot.position.y-holeWorld.y);if(d<.58){state='confirm';gsap.to(keyPivot.position,{x:holeWorld.x,y:holeWorld.y,duration:.32,ease:'power3.out'});setHint('Chiave allineata al cilindro.');dialog.classList.add('show')}else{setHint('Non è ancora nel foro. Puoi riprovare.')}}
 canvas.addEventListener('pointerup',finishDrag);canvas.addEventListener('pointercancel',finishDrag);
-function unlock(){if(state!=='confirm')return;dialog.classList.remove('show');state='opening';setHint('La chiave entra; gira il cilindro interno…');gsap.timeline({onComplete:()=>{state='open';setHint('Il cilindro interno ha ruotato; il corpo è rimasto fermo e l'archetto si è sollevato.')}})
-.to(keyPivot.position,{z:.64,duration:.85,ease:'power3.inOut'})
-.to(keyPivot.rotation,{y:Math.PI/2,duration:.38,ease:'power2.inOut'})
-.to(keyPivot.rotation,{z:Math.PI/2,duration:1.05,ease:'power2.inOut'})
-.to(cylinder.rotation,{z:Math.PI/2,duration:1.05,ease:'power2.inOut'},'<')
-.to(shackle.position,{y:1.15,duration:.6,ease:'back.out(1.5)'},'-=.08')
-.to(shackle.rotation,{z:-.18,duration:.5,ease:'power2.out'},'<')
-.add(()=>releaseHearts(),'-=.18');
-
+function unlock(){
+ if(state!=='confirm')return;
+ dialog.classList.remove('show');state='opening';setHint('La chiave entra completamente nella serratura…');
+ gsap.timeline({onComplete:()=>{state='open';setHint('Lucchetto aperto!')}})
+ .to(keyPivot.position,{x:0,y:-.12,z:.64,duration:.65,ease:'power2.inOut',onComplete:()=>{
+   shaft.visible=false;shaftLine.visible=false;shoulder.visible=false;keyTip.visible=false;keyPivot.visible=false;
+   visibleKeyHead.position.set(0,-.12,0);visibleKeyHead.visible=true;
+ }})
+ .to(visibleKeyHead.rotation,{z:Math.PI/2,duration:.55,ease:'power1.inOut'})
+ .to(cylinder.rotation,{z:Math.PI/2,duration:.55,ease:'power1.inOut'},'<')
+ .to(shackle.position,{y:1.12,duration:.45,ease:'power1.out'})
+ .add(()=>releaseHearts(),'-=.12');
 }
 document.querySelector('#yes').addEventListener('click',unlock);
 document.querySelector('#no').addEventListener('click',()=>{dialog.classList.remove('show');state='idle';setHint('Va bene. La chiave resta dove l’hai lasciata.')});
