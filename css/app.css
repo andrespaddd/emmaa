@@ -4980,3 +4980,22 @@ body.profile-reduce-motion *,body.profile-reduce-motion *::before,body.profile-r
 .emma-date-picker footer{display:flex;justify-content:space-between;gap:10px;margin-top:16px}
 .emma-date-picker footer button{padding:0 17px;font-size:.85rem}
 .emma-date-trigger{display:block;width:100%;text-align:left;cursor:pointer}
+
+
+/* Ripristino del menu principale dopo aggiornamento/ricaricamento PWA. */
+.liquid-dock-container{
+  display:flex!important;
+  visibility:visible!important;
+  opacity:1!important;
+  pointer-events:none!important;
+  z-index:2147482000!important;
+}
+.liquid-dock-container .liquid-dock-bar{
+  display:grid!important;
+  visibility:visible!important;
+  opacity:1!important;
+  pointer-events:auto!important;
+}
+.liquid-dock-container .dock-item-btn{pointer-events:auto!important}
+.emma-date-trigger{min-height:44px;padding:10px 12px;border:1px solid rgba(169,95,145,.28);border-radius:13px;background:rgba(255,255,255,.72);color:inherit;font:inherit;font-weight:650}
+
