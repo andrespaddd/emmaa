@@ -251,3 +251,62 @@ const STORAGE_KEYS = {
  document.addEventListener('keydown',e=>{if(e.key==='Escape')closeZoom();});
  render();connect();
 })();
+
+/* Apertura protetta della copertina album: stato solo locale al dispositivo */
+(function(){
+ const root=document.getElementById('memoryAlbum');
+ if(!root)return;
+ const cover=document.getElementById('albumCoverScreen');
+ const key=document.getElementById('albumKey');
+ const lock=document.getElementById('albumLock');
+ const confirm=document.getElementById('albumOpenConfirm');
+ const no=document.getElementById('albumConfirmNo');
+ const yes=document.getElementById('albumConfirmYes');
+ const close=document.getElementById('albumCloseLock');
+ const stateKey='loveMe_album_open_local_v1';
+ let startX=0,startY=0,originX=0,originY=0,dragging=false,confirmTimer=null;
+ root.classList.add('is-locked');
+ function setOpen(open){
+  root.classList.toggle('is-open',open);
+  root.classList.toggle('is-locked',!open);
+  cover.classList.toggle('is-hidden',open);
+  try{localStorage.setItem(stateKey,open?'1':'0');}catch(e){}
+  if(!open){key.style.transform='rotate(-25deg)';key.style.left='calc(50% - 112px)';}
+ }
+ function showConfirm(){clearTimeout(confirmTimer);confirm.classList.add('is-open');confirm.setAttribute('aria-hidden','false');}
+ function hideConfirm(){confirm.classList.remove('is-open');confirm.setAttribute('aria-hidden','true');}
+ key.addEventListener('pointerdown',e=>{
+  if(root.classList.contains('is-open'))return;
+  dragging=true;key.setPointerCapture(e.pointerId);
+  const r=key.getBoundingClientRect();startX=e.clientX;startY=e.clientY;
+  originX=parseFloat(key.style.left)||r.left-cover.getBoundingClientRect().left;
+  originY=parseFloat(key.style.top)||r.top-cover.getBoundingClientRect().top;
+  key.style.left=(r.left-cover.getBoundingClientRect().left)+'px';
+  key.style.top=(r.top-cover.getBoundingClientRect().top)+'px';
+  key.style.bottom='auto';e.preventDefault();
+ });
+ key.addEventListener('pointermove',e=>{
+  if(!dragging)return;
+  const bounds=cover.getBoundingClientRect();
+  const x=e.clientX-startX,y=e.clientY-startY;
+  key.style.left=(originX+x)+'px';key.style.top=(originY+y)+'px';
+  const kr=key.getBoundingClientRect(),lr=lock.getBoundingClientRect();
+  const near=Math.hypot((kr.left+kr.width/2)-(lr.left+lr.width/2),(kr.top+kr.height/2)-(lr.top+lr.height/2))<92;
+  lock.classList.toggle('is-highlighted',near);
+ });
+ function endDrag(){
+  if(!dragging)return;dragging=false;
+  const kr=key.getBoundingClientRect(),lr=lock.getBoundingClientRect();
+  const near=Math.hypot((kr.left+kr.width/2)-(lr.left+lr.width/2),(kr.top+kr.height/2)-(lr.top+lr.height/2))<105;
+  lock.classList.remove('is-highlighted');
+  if(near){key.style.transition='transform .25s ease,left .25s ease,top .25s ease';key.style.transform='rotate(0deg) scale(.85)';key.style.left='50%';key.style.top=(lr.top-cover.getBoundingClientRect().top+8)+'px';confirmTimer=setTimeout(showConfirm,260);}
+  else{key.style.transition='left .35s ease,top .35s ease,transform .35s ease';key.style.left='calc(50% - 112px)';key.style.top='';key.style.bottom='48px';key.style.transform='rotate(-25deg)';setTimeout(()=>key.style.transition='',380);}
+ }
+ key.addEventListener('pointerup',endDrag);key.addEventListener('pointercancel',endDrag);
+ no.addEventListener('click',()=>{hideConfirm();key.style.transition='left .35s ease,top .35s ease,transform .35s ease';key.style.left='calc(50% - 112px)';key.style.top='';key.style.bottom='48px';key.style.transform='rotate(-25deg)';setTimeout(()=>key.style.transition='',380);});
+ yes.addEventListener('click',()=>{hideConfirm();setOpen(true);});
+ close.addEventListener('click',()=>setOpen(false));
+ confirm.addEventListener('click',e=>{if(e.target===confirm)hideConfirm();});
+ try{if(localStorage.getItem(stateKey)==='1')setOpen(true);}catch(e){}
+ window.addEventListener('orientationchange',()=>{if(root.classList.contains('is-open'))root.classList.toggle('portrait-lock',window.matchMedia('(max-width:700px) and (orientation:portrait)').matches);});
+})();
