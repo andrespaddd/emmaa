@@ -93,7 +93,7 @@
   .album-editor-toolbar{top:8px;right:0;width:104px;gap:6px}
   .album-tool-button{display:flex;align-items:center;justify-content:center;width:100%;min-height:36px;padding:7px 6px;border:1px solid rgba(255,255,255,.55);border-radius:11px;background:linear-gradient(145deg,#E56B9A,#6E1E3B);color:#fff;font:700 10px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;text-align:center;white-space:normal;box-shadow:0 4px 12px rgba(110,30,59,.2)}
   .album-book-controls{bottom:-42px;right:116px;left:0;gap:12px}
-  .album-book-controls button{display:grid;place-items:center;width:34px;height:34px;min-width:34px;padding:0;border:1px solid rgba(255,255,255,.7);border-radius:50%;background:linear-gradient(145deg,#E56B9A,#6E1E3B);color:#fff;font:700 20px/1 inherit;box-shadow:0 4px 12px rgba(110,30,59,.2)}
+  .album-book-controls button{display:grid;place-items:center;width:34px;height:34px;min-width:34px;padding:0;border:1px solid rgba(255,255,255,.7);border-radius:50%;background:linear-gradient(145deg,#E56B9A,#6E1E3B);color:#fff;font-family:inherit;font-size:20px;font-weight:700;line-height:1;box-shadow:0 4px 12px rgba(110,30,59,.2)}
   .album-book-controls span{font:600 11px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#6E1E3B;text-shadow:none}
 }
 @media(min-width:601px) and (max-width:900px){
