@@ -4283,7 +4283,7 @@ function markCloudflareAiQuestion(element){
         function openEmmaDatePicker(initialValue, onSelect, allowFuture = false) {
             const now = new Date();
             const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-            const parse = value => { const m = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(value || ''); return m ? new Date(Number(m[1]), Number(m[2])-1, Number(m[3])) : new Date(today); };
+            const parse = value => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || ''); return m ? new Date(Number(m[1]), Number(m[2])-1, Number(m[3])) : new Date(today); };
             let shown = parse(initialValue), selected = initialValue || '';
             const overlay = document.createElement('div'); overlay.className = 'emma-date-picker-backdrop';
             overlay.innerHTML = '<section class="emma-date-picker" role="dialog" aria-modal="true" aria-label="Scegli una data"><div class="emma-date-picker-intro"><span class="emma-date-picker-heart">♥</span><p>Un giorno da ricordare</p><small>Scegli il giorno speciale per voi</small></div><header class="emma-date-picker-head"><button type="button" data-month="-1" aria-label="Mese precedente">‹</button><strong data-month-label></strong><button type="button" data-month="1" aria-label="Mese successivo">›</button></header><div class="emma-date-picker-weekdays"><span>Lun</span><span>Mar</span><span>Mer</span><span>Gio</span><span>Ven</span><span>Sab</span><span>Dom</span></div><div class="emma-date-picker-days"></div><div class="emma-date-picker-selection" data-selection-hint>Seleziona una data</div><footer><button type="button" data-cancel>Annulla</button><button type="button" data-confirm disabled>Conferma</button></footer></section>';
