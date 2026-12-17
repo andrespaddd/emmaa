@@ -386,3 +386,22 @@
 
 /* In modalità ruotata la pagina d'invito lascia posto alla doppia pagina vera. */
 @media (orientation:portrait) and (pointer:coarse){body.album-virtual-landscape #albumPanel .album-book-intro{display:none!important}}
+
+/* Lettura virtualmente orizzontale: libro centrato, dritto e senza toolbar laterale. */
+@media (orientation:portrait) and (pointer:coarse){
+ body.album-virtual-landscape #albumPanel .album-book-intro{display:none!important}
+ body.album-virtual-landscape #albumPanel .album-cover-stage{left:50%!important;top:50%!important;width:100dvh!important;height:100vw!important;transform:translate(-50%,-50%) rotate(90deg)!important;transform-origin:center center!important}
+ body.album-virtual-landscape #albumPanel .album-cover-book{left:50%!important;top:50%!important;width:calc((100dvh - 28px)/2)!important;height:90vw!important;transform:translateY(-50%)!important;box-shadow:0 12px 30px rgba(75,20,45,.18)!important}
+ body.album-virtual-landscape #albumPanel .album-book-interior{top:0!important;bottom:0!important;left:-100%!important;right:0!important}
+ body.album-virtual-landscape #albumPanel .album-book-spread{inset:0!important}
+ body.album-virtual-landscape #albumPanel .album-editor-toolbar{display:none!important}
+ body.album-virtual-landscape #albumPanel .album-book-controls{left:0!important;right:0!important;bottom:5px!important}
+ body.album-virtual-landscape #albumPanel .album-engraved-intro{display:none!important}
+}
+.album-engraved-intro{display:flex;flex:1;min-height:0;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2.4vw,20px);padding:clamp(12px,3vw,26px);text-align:center;color:#74334f;background:radial-gradient(ellipse at center,rgba(224,190,197,.16),transparent 70%);box-sizing:border-box}
+.album-engraved-intro .album-engraved-star{font:28px/1 Georgia,serif;color:#b87991;text-shadow:0 1px 0 #fff8e9,0 -1px 0 rgba(112,60,78,.28)}
+.album-engraved-intro h2{margin:0;color:#7a4058;font:700 clamp(20px,4.4vw,34px)/1.12 Georgia,serif;letter-spacing:.015em;text-shadow:0 1px 0 #fffdf6,0 -1px 0 rgba(111,65,78,.22)}
+.album-engraved-intro p{max-width:30ch;margin:0;color:#91677a;font:500 clamp(12px,2.1vw,17px)/1.5 Georgia,serif;text-shadow:0 1px 0 #fffdf6}
+.album-engraved-turn{display:inline-flex;align-items:center;gap:8px;margin-top:5px;padding:8px 13px;border:0;border-bottom:1px solid rgba(140,83,106,.48);border-radius:0;background:transparent;color:#8b4b68;font:600 clamp(13px,2vw,16px)/1.2 Georgia,serif;letter-spacing:.04em;text-shadow:0 1px 0 #fffdf6,0 -1px 0 rgba(111,65,78,.18);box-shadow:none;cursor:pointer;touch-action:manipulation}
+.album-engraved-turn span{font-size:20px;line-height:1}
+@media (orientation:portrait) and (pointer:coarse){body.album-virtual-landscape #albumPanel .album-cover-book{left:50%!important;top:50%!important}}
