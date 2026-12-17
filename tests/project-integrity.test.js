@@ -103,10 +103,10 @@ test('Album: chiave, prima pagina attiva e dediche sul retro', () => {
   assert.match(interaction, /albumDraggableKey/);
   assert.match(interaction, /albumUnlockYes/);
   assert.match(interaction, /album-reading-mode/);
-  assert.match(html, /album-cover\.css\?v=album-26/);
-  assert.match(html, /album-pages\.css\?v=album-pages-27/);
-  assert.match(html, /album-interaction\.js\?v=album-18/);
-  assert.match(html, /album-pages\.js\?v=album-pages-25/);
+  assert.match(html, /album-cover\.css\?v=album-27/);
+  assert.match(html, /album-pages\.css\?v=album-pages-28/);
+  assert.match(html, /album-interaction\.js\?v=album-19/);
+  assert.match(html, /album-pages\.js\?v=album-pages-26/);
   assert.equal(manifest.orientation, undefined, 'La PWA non deve imporre l’orientamento a tutte le sezioni');
 });
 
@@ -126,8 +126,23 @@ test('Album: prima pagina utilizzabile, pagine affiancate e uscita dall’album'
   assert.match(editor, /window\.matchMedia\('\(orientation: landscape\)'\)/);
   assert.match(interaction, /albumExitButton/);
   assert.match(cover, /body\.album-reading-mode \.liquid-dock-container/);
-  assert.match(sw, /love-app-v219/);
+  assert.match(sw, /love-app-v229/);
   for (const source of [cover, pages, editor, interaction]) {
     assert.doesNotMatch(source, /requestFullscreen|orientation\.lock|screen\.orientation\.lock/);
   }
+});
+
+
+test('Album: sincronizzazione Firebase condivisa e massimo quattro foto per pagina', () => {
+  const editor = read('js/album-pages.js');
+  const html = read('cuoreapp.html');
+  const sw = read('sw.js');
+  assert.match(editor, /album_page_v1_/);
+  assert.match(editor, /album_meta_v1/);
+  assert.match(editor, /onSnapshot/);
+  assert.match(editor, /batch\.commit/);
+  assert.match(editor, /page\.photos\.length>=4/);
+  assert.match(editor, /900\/Math\.max/);
+  assert.match(html, /album-pages\.js/);
+  assert.match(sw, /album-pages\.js/);
 });
