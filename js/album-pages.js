@@ -217,7 +217,8 @@
  const visible=()=>document.body.classList.contains('album-reading-mode');
  const currentIndices=()=>{
   const index=Math.max(0,Math.min(state.pageIndex,state.pages.length-1));
-  if(!landscape()||index===0)return[index];
+  if(!landscape())return[index];
+  if(index===0)return[0,1].filter(value=>value<state.pages.length);
   const first=index%2===0?index-1:index;
   return[first,first+1].filter(value=>value<state.pages.length);
  };
