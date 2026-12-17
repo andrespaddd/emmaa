@@ -383,3 +383,6 @@
  body.album-virtual-landscape #albumPanel .album-book-controls button{display:grid!important;place-items:center!important;width:29px!important;height:29px!important;min-width:29px!important;padding:0!important}
  body.album-virtual-landscape #albumPanel .album-book-controls span{font-size:10px!important}
 }
+
+/* In modalità ruotata la pagina d'invito lascia posto alla doppia pagina vera. */
+@media (orientation:portrait) and (pointer:coarse){body.album-virtual-landscape #albumPanel .album-book-intro{display:none!important}}
