@@ -105,7 +105,7 @@ test('Album: chiave, prima pagina attiva e dediche sul retro', () => {
   assert.match(interaction, /albumDraggableKey/);
   assert.match(interaction, /albumUnlockYes/);
   assert.match(interaction, /album-reading-mode/);
-  assert.match(interaction, /window\\.parent/);
+  assert.match(interaction, /window\.parent/);
   assert.match(html, /album-cover\.css\?v=album-27/);
   assert.match(html, /album-pages\.css\?v=album-pages-29/);
   assert.match(html, /album-interaction\.js\?v=album-22/);
