@@ -19,6 +19,8 @@
  const near=()=>{const a=center(key),b=center(lock);return Math.hypot(a.x-b.x)<threshold};
  const active=()=>document.getElementById('memoriesHome')?.dataset.section==='album';
  const setSwing=value=>{swing=value;key.style.setProperty('--key-swing',value.toFixed(2)+'deg')};
+ const hideKeyForQuestion=()=>{key.style.visibility='hidden';key.setAttribute('aria-hidden','true')};
+ const restoreKeyAfterNo=()=>{if(!opening&&active()){key.style.visibility='visible';key.removeAttribute('aria-hidden')}};
  const settleSwing=()=>{
    cancelAnimationFrame(raf);let previous=performance.now();
    const tick=now=>{const dt=Math.min(.032,(now-previous)/1000);previous=now;
@@ -34,12 +36,12 @@
    const movement=Math.max(-68,Math.min(68,dx*1.65-dy*.75));setSwing(movement);
    velocity=Math.max(-260,Math.min(260,(movement-swing)/dt));art.classList.toggle('is-near-lock',near());anchor.classList.toggle('is-keychain-near',nearKeychain());
  };
- const up=e=>{if(!dragging||e.pointerId!==pointerId)return;dragging=false;pointerId=null;key.classList.remove('is-dragging');art.classList.remove('is-near-lock');anchor.classList.remove('is-keychain-near');settleSwing();if(near()){dialog.classList.add('is-open');dialog.setAttribute('aria-hidden','false');no.focus()}else if(nearKeychain()){const p=keychainTarget();key.style.transition='left .48s cubic-bezier(.18,.85,.25,1.25),top .48s cubic-bezier(.18,.85,.25,1.25)';place(p.x,p.y);setSwing(0)}};
+ const up=e=>{if(!dragging||e.pointerId!==pointerId)return;dragging=false;pointerId=null;key.classList.remove('is-dragging');art.classList.remove('is-near-lock');anchor.classList.remove('is-keychain-near');settleSwing();if(near()){hideKeyForQuestion();dialog.classList.add('is-open');dialog.setAttribute('aria-hidden','false');no.focus()}else if(nearKeychain()){const p=keychainTarget();key.style.transition='left .48s cubic-bezier(.18,.85,.25,1.25),top .48s cubic-bezier(.18,.85,.25,1.25)';place(p.x,p.y);setSwing(0)}};
  key.addEventListener('pointerdown',down);document.addEventListener('pointermove',move,{passive:false});document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
- key.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&!opening&&active()){e.preventDefault();dialog.classList.add('is-open');dialog.setAttribute('aria-hidden','false');no.focus()}});
- const close=()=>{dialog.classList.remove('is-open');dialog.setAttribute('aria-hidden','true');settleSwing()};
+ key.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&!opening&&active()){e.preventDefault();hideKeyForQuestion();dialog.classList.add('is-open');dialog.setAttribute('aria-hidden','false');no.focus()}});
+ const close=()=>{dialog.classList.remove('is-open');dialog.setAttribute('aria-hidden','true');restoreKeyAfterNo();settleSwing()};
  no.addEventListener('click',close);dialog.addEventListener('click',e=>{if(e.target===dialog)close()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dialog.classList.contains('is-open'))close()});
- const unlockAndOpen=()=>{if(opening)return;opening=true;dialog.classList.remove('is-open');dialog.setAttribute('aria-hidden','true');art.classList.add('is-unlocked');art.classList.add('is-key-turned');
+ const unlockAndOpen=()=>{if(opening)return;opening=true;hideKeyForQuestion();dialog.classList.remove('is-open');dialog.setAttribute('aria-hidden','true');art.classList.add('is-unlocked');art.classList.add('is-key-turned');
    let hearts=art.querySelector('.album-unlock-hearts');if(!hearts){hearts=document.createElement('div');hearts.className='album-unlock-hearts';hearts.setAttribute('aria-hidden','true');art.appendChild(hearts)}
    hearts.innerHTML='';for(let i=0;i<5;i++){const h=document.createElement('span');h.className='album-unlock-heart-pop';h.textContent='♥';h.style.setProperty('--heart-x',((i-2)*24)+'px');h.style.animationDelay=(i*.07)+'s';hearts.appendChild(h)}
    document.dispatchEvent(new CustomEvent('album:unlock-confirmed'));
@@ -48,7 +50,7 @@
  };
  yes.addEventListener('click',unlockAndOpen);
  document.addEventListener('album:close',()=>{book.classList.remove('is-open','is-opening');art.classList.remove('is-unlocked','is-key-turned');art.querySelector('.album-unlock-hearts')?.remove();key.classList.remove('is-inserting','is-turning');key.style.opacity='1';key.style.visibility='';key.style.transition='';opening=false;setSwing(0)});
- const sync=()=>{const show=active()&&!opening;key.style.visibility=show?'visible':'hidden';anchor.style.visibility=show?'visible':'hidden'};
+ const sync=()=>{const show=active()&&!opening&&!dialog.classList.contains('is-open');key.style.visibility=show?'visible':'hidden';anchor.style.visibility=show?'visible':'hidden'};
  new MutationObserver(sync).observe(document.getElementById('memoriesHome'),{attributes:true,attributeFilter:['data-section']});
  window.addEventListener('resize',()=>{if(!dragging&&!opening){const r=key.getBoundingClientRect();if(r.left>window.innerWidth-4)place(Math.max(8,window.innerWidth-140),r.top)}});
  const p=anchorPosition();place(p.x,p.y);setSwing(0);sync();
