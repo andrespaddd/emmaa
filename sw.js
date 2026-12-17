@@ -21,7 +21,7 @@ const APP_SHELL = [
   './js/carteapp-part-1.js',
   './js/cuoreapp-part-1.js?v=cuore-21',
   './js/album-interaction.js?v=album-15',
-  './js/album-pages.js?v=album-pages-14',
+  './js/album-pages.js?v=album-pages-15',
   './js/giochiapp-part-1.js',
   './js/shared-cuore-giochi-part-2.js',
   './js/shared-cuore-giochi-part-3.js',
