@@ -82,6 +82,10 @@
  function writeCloudState(){
   if(!cloudDb||!firebase.auth().currentUser)return Promise.resolve();
   const snapshot=JSON.parse(JSON.stringify(state));
+  if(snapshot.pages.some(page=>JSON.stringify(page).length>850000)){
+   notify('Una pagina contiene troppe immagini per la sincronizzazione. Riduci il numero o la dimensione delle foto.');
+   return Promise.resolve();
+  }
   cloudWriteChain=cloudWriteChain.then(async()=>{
    const batch=cloudDb.batch();
    snapshot.pages.forEach((page,index)=>{
@@ -396,7 +400,7 @@
     const image=new Image();
     image.onerror=reject;
     image.onload=()=>{
-     const scale=Math.min(1,900/Math.max(image.width,image.height));
+     const scale=Math.min(1,760/Math.max(image.width,image.height));
      const canvas=document.createElement('canvas');
      canvas.width=Math.max(1,Math.round(image.width*scale));
      canvas.height=Math.max(1,Math.round(image.height*scale));
@@ -404,7 +408,7 @@
      if(!context){reject(new Error('Canvas non disponibile'));return}
      context.fillStyle='#fff';context.fillRect(0,0,canvas.width,canvas.height);
      context.drawImage(image,0,0,canvas.width,canvas.height);
-     try{resolve(canvas.toDataURL('image/jpeg',.65))}catch(error){reject(error)}
+     try{resolve(canvas.toDataURL('image/jpeg',.58))}catch(error){reject(error)}
     };
     image.src=String(readerFile.result);
    };
