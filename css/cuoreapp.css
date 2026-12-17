@@ -455,7 +455,7 @@ html,body{background:var(--bg-pink,#f7e8ee)!important;color:var(--ink-color,#6E1
 .memories-shell[data-section="album"] .memory-section-indicator{transform:translateX(100%);}
 .memory-section-panel{display:none;opacity:0;transform:translateY(14px);width:100%;transition:opacity .32s ease,transform .48s cubic-bezier(.22,1,.36,1);}
 .memory-section-panel.is-active{display:block;animation:memory-panel-in .48s cubic-bezier(.22,1,.36,1) both;}
-@keyframes memory-panel-in{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes memory-panel-in{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 .album-placeholder{position:relative;min-height:42vh;align-items:center;justify-content:center;}
 .album-placeholder.is-active{display:flex;}
 
@@ -590,7 +590,7 @@ body.album-section-active .memory-add-button{display:none!important;}
 .album-lock svg{display:block;width:100%;height:100%;}
 .album-keyring{position:absolute;z-index:5;top:12px;right:clamp(12px,4vw,36px);width:84px;height:142px;display:flex;align-items:flex-start;justify-content:center;}
 .album-keyring-hoop{position:absolute;top:0;width:38px;height:38px;border:5px solid #c9a96d;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,247,218,.7),0 3px 6px rgba(58,28,30,.18);}
-.album-key{position:absolute;top:26px;left:50%;width:58px;height:110px;transform:translateX(-50%);padding:0;border:0;background:transparent;touch-action:none;cursor:grab;filter:drop-shadow(0 4px 4px rgba(54,27,31,.2));}
+.album-key{position:absolute;top:-1px;left:50%;width:58px;height:110px;transform:translateX(-50%);padding:0;border:0;background:transparent;touch-action:none;cursor:grab;filter:drop-shadow(0 4px 4px rgba(54,27,31,.2));}
 .album-key svg{width:100%;height:100%;overflow:visible;}
 .album-key.is-dragging{cursor:grabbing;transition:none;filter:drop-shadow(0 8px 9px rgba(54,27,31,.3));}
 .album-key.is-hidden{visibility:hidden;pointer-events:none;}
@@ -615,3 +615,12 @@ body.album-section-active .memory-add-button{display:none!important;}
 #albumPanel.album-placeholder.is-active{display:flex!important;min-height:54vh!important;opacity:1!important;visibility:visible!important;}
 #albumPanel .album-stage{width:100%;min-height:54vh;}
 #albumPanel .album-book{flex:0 0 auto;}
+
+
+/* Posizionamento stabile: dopo l'animazione il pannello non deve creare
+   un containing block per gli elementi fixed (pulsante + e altri controlli). */
+.memory-section-panel.is-active{transform:none;}
+
+/* Il + resta appena sopra il dock, ma più in basso rispetto alla posizione precedente. */
+.memory-add-button{bottom:calc(96px + env(safe-area-inset-bottom,0px))!important;}
+@media(min-width:700px){.memory-add-button{bottom:calc(96px + env(safe-area-inset-bottom,0px))!important;}}
