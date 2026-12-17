@@ -456,7 +456,7 @@ html,body{background:var(--bg-pink,#f7e8ee)!important;color:var(--ink-color,#6E1
 .memory-section-panel{display:none;opacity:0;transform:translateY(14px);width:100%;transition:opacity .32s ease,transform .48s cubic-bezier(.22,1,.36,1);}
 .memory-section-panel.is-active{display:block;animation:memory-panel-in .48s cubic-bezier(.22,1,.36,1) both;}
 @keyframes memory-panel-in{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
-.album-placeholder{min-height:42vh;align-items:center;justify-content:center;}
+.album-placeholder{position:relative;min-height:42vh;align-items:center;justify-content:center;}
 .album-placeholder.is-active{display:flex;}
 
 
@@ -588,7 +588,7 @@ body.album-section-active .memory-add-button{display:none!important;}
 .album-cover-heart{z-index:1;display:grid;place-items:center;width:104px;height:104px;border:1px solid rgba(238,211,172,.55);border-radius:50%;color:#f4d8b8;font-family:Georgia,serif;font-size:78px;line-height:1;text-shadow:0 4px 10px rgba(30,8,18,.3);}
 .album-lock{position:absolute;z-index:3;left:50%;top:56%;width:58px;height:70px;transform:translate(-50%,-50%);filter:drop-shadow(0 5px 5px rgba(31,13,16,.35));}
 .album-lock svg{display:block;width:100%;height:100%;}
-.album-keyring{position:absolute;z-index:5;top:14px;right:clamp(12px,7vw,68px);width:84px;height:142px;display:flex;align-items:flex-start;justify-content:center;}
+.album-keyring{position:absolute;z-index:5;top:12px;right:clamp(12px,4vw,36px);width:84px;height:142px;display:flex;align-items:flex-start;justify-content:center;}
 .album-keyring-hoop{position:absolute;top:0;width:38px;height:38px;border:5px solid #c9a96d;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,247,218,.7),0 3px 6px rgba(58,28,30,.18);}
 .album-key{position:absolute;top:26px;left:50%;width:58px;height:110px;transform:translateX(-50%);padding:0;border:0;background:transparent;touch-action:none;cursor:grab;filter:drop-shadow(0 4px 4px rgba(54,27,31,.2));}
 .album-key svg{width:100%;height:100%;overflow:visible;}
@@ -597,7 +597,7 @@ body.album-section-active .memory-add-button{display:none!important;}
 .album-instruction{margin:28px 0 0;text-align:center;color:var(--ink-soft);font-size:13px;font-weight:650;letter-spacing:.2px;}
 .album-open-dialog{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:22px;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s ease,visibility .25s ease;}
 .album-open-dialog.is-visible{opacity:1;visibility:visible;pointer-events:auto;}
-.album-open-backdrop{position:absolute;inset:0;background:rgba(38,13,29,.48);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);}
+.album-open-backdrop{position:absolute;inset:0;background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;}
 .album-open-card{position:relative;width:min(100%,360px);padding:28px 24px 22px;border:1px solid color-mix(in srgb,var(--secondary-color) 25%,#fff);border-radius:25px;background:linear-gradient(155deg,#fff9fb,#f9e6ee);box-shadow:0 22px 65px rgba(45,12,31,.25);text-align:center;transform:translateY(12px) scale(.97);transition:transform .28s cubic-bezier(.22,1,.36,1);}
 .album-open-dialog.is-visible .album-open-card{transform:translateY(0) scale(1);}
 .album-dialog-heart{display:block;margin-bottom:8px;color:var(--secondary-color);font-family:Georgia,serif;font-size:42px;line-height:1;}
@@ -606,7 +606,7 @@ body.album-section-active .memory-add-button{display:none!important;}
 .album-open-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
 .album-open-actions button{min-height:44px;border:1px solid color-mix(in srgb,var(--secondary-color) 28%,#fff);border-radius:14px;background:color-mix(in srgb,var(--primary-color) 25%,#fff);color:var(--ink-color);font:inherit;font-weight:800;cursor:pointer;}
 .album-open-actions button:last-child{border-color:transparent;background:linear-gradient(135deg,var(--secondary-color),color-mix(in srgb,var(--primary-color) 75%,var(--secondary-color)));color:#fff;}
-@media(max-width:480px){.album-stage{min-height:clamp(360px,55vh,520px);padding-top:48px}.album-book{width:min(66vw,270px);height:clamp(280px,39vh,350px);min-width:205px}.album-keyring{right:4px;top:8px}.album-instruction{max-width:250px;font-size:12px}}
+@media(max-width:480px){.album-stage{min-height:clamp(360px,55vh,520px);padding-top:48px}.album-book{width:min(66vw,270px);height:clamp(280px,39vh,350px);min-width:205px}.album-keyring{right:12px;top:10px}.album-instruction{max-width:250px;font-size:12px}}
 @media(prefers-reduced-motion:reduce){.album-open-dialog,.album-open-card{transition:none!important}}
 
 /* Correzione Album: il pannello deve prevalere sulle regole generali dei pannelli */
