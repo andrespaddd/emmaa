@@ -101,6 +101,7 @@ test('Album: chiave, prima pagina attiva e dediche sul retro', () => {
   assert.match(editor, /album-photo-flip/);
   assert.match(editor, /album-intro-add/);
   assert.match(editor, /album-orientation-intro/);
+  assert.match(editor, /if\(index===0\)return\[0,1\]/);
   assert.match(interaction, /albumDraggableKey/);
   assert.match(interaction, /albumUnlockYes/);
   assert.match(interaction, /album-reading-mode/);
