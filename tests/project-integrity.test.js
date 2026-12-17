@@ -97,7 +97,7 @@ test('Album: editor senza API native, fullscreen o rotazione forzata', () => {
   }
   assert.equal((editor.match(/makeButton\('Aggiungi \/ modifica titolo'/g) || []).length, 1);
   assert.doesNotMatch(editor, /dblclick|double.?click/i);
-  assert.match(html, /album-pages\.js\?v=album-pages-21/);
+  assert.match(html, /album-pages\.js\?v=album-pages-22/);
   assert.doesNotMatch(html, /requestFullscreen|webkitRequestFullscreen|screen\.orientation\.lock/);
   assert.equal(manifest.orientation, undefined, 'La PWA non deve imporre l’orientamento a tutte le sezioni');
   assert.match(interaction, /document\.body\.classList\.add\('album-reading-mode'\)/);
@@ -119,6 +119,10 @@ test('Album: rotazione virtuale del libro e pagina introduttiva immediata', () =
   assert.match(editor, /Visualizza in orizzontale/);
   assert.match(pages, /#albumPanel \.album-book-page\.single\{\s*background:#fff!important/);
   assert.match(editor, /class="album-engraved-turn"/);
+  assert.match(pages, /\.album-book-page\.single\{grid-column:1 \/ -1!important;border-radius:8px!important;background:#fff!important/);
+  assert.match(pages, /\.album-cover-book\.is-open::before,[\s\S]*?background:#fff!important/);
+  assert.match(editor, /Premi il pulsante per ruotare virtualmente il libro in orizzontale/);
+  assert.match(editor, /Ruota il libro/);
   assert.match(editor, /page\.appendChild\(engraved\)/);
   assert.match(editor, /album-virtual-landscape/);
   assert.match(editor, /Torna alla vista iniziale/);
