@@ -170,7 +170,7 @@ const STORAGE_KEYS = {
 })();
 
 
-/* Album — trascinamento preciso della chiave e conferma di apertura */
+/* Album — trascinamento preciso e inserimento effettivo della chiave nel lucchetto */
 (function(){
  const panel=document.getElementById('albumPanel'),key=document.getElementById('albumKey'),lock=document.getElementById('albumLock'),dialog=document.getElementById('albumOpenDialog');
  const noButton=document.getElementById('albumNotNow'),yesButton=document.getElementById('albumConfirmOpen');
@@ -189,20 +189,33 @@ const STORAGE_KEYS = {
   else key.setAttribute('style',originalStyle);
   originalParent=null;originalNextSibling=null;originalStyle=null;
  };
- const moveKey=(event)=>{
+ const moveKey=event=>{
   if(!dragging||event.pointerId!==pointerId)return;
   if(event.cancelable)event.preventDefault();
   key.style.left=(event.clientX-offsetX)+'px';
   key.style.top=(event.clientY-offsetY)+'px';
  };
- const finishDrag=(event)=>{
+ const isKeyInserted=()=>{
+  const k=key.getBoundingClientRect(),l=lock.getBoundingClientRect();
+  // Il centro dell'anello della chiave deve coincidere con la zona della
+  // toppa: una semplice vicinanza o un contatto laterale non sono sufficienti.
+  const keyHeadX=k.left+k.width*0.5;
+  const keyHeadY=k.top+k.height*(31/170);
+  const keyholeX=l.left+l.width*0.5;
+  const keyholeY=l.top+l.height*(47/76);
+  const toleranceX=Math.max(8,l.width*0.19);
+  const toleranceY=Math.max(8,l.height*0.14);
+  const dx=(keyHeadX-keyholeX)/toleranceX;
+  const dy=(keyHeadY-keyholeY)/toleranceY;
+  const overlaps= k.left<l.right && k.right>l.left && k.top<l.bottom && k.bottom>l.top;
+  return overlaps && (dx*dx+dy*dy)<=1;
+ };
+ const finishDrag=event=>{
   if(!dragging||!event||event.pointerId!==pointerId)return;
   moveKey(event);
-  const k=key.getBoundingClientRect(),l=lock.getBoundingClientRect();
-  const cx=k.left+k.width/2,cy=k.top+k.height/2;
-  const near=cx>l.left-85&&cx<l.right+85&&cy>l.top-95&&cy<l.bottom+95;
+  const inserted=isKeyInserted();
   dragging=false;key.classList.remove('is-dragging');restoreKey();pointerId=null;
-  if(near)showDialog();
+  if(inserted)showDialog();
  };
  key.addEventListener('pointerdown',event=>{
   if(!panel.classList.contains('is-active')||dialog.classList.contains('is-visible')||dragging)return;
@@ -211,9 +224,8 @@ const STORAGE_KEYS = {
   const rect=key.getBoundingClientRect();
   offsetX=event.clientX-rect.left;offsetY=event.clientY-rect.top;
   pointerId=event.pointerId;originalParent=key.parentNode;originalNextSibling=key.nextSibling;originalStyle=key.getAttribute('style');
-  // Durante il trascinamento la chiave vive direttamente nel body:
-  // così le coordinate clientX/clientY coincidono sempre con il dito,
-  // anche se il pannello che la contiene ha animazioni o trasformazioni.
+  // Durante il trascinamento la chiave viene agganciata al body, così
+  // clientX/clientY restano coordinate esatte dello schermo.
   document.body.appendChild(key);
   key.style.position='fixed';key.style.left=rect.left+'px';key.style.top=rect.top+'px';
   key.style.width=rect.width+'px';key.style.height=rect.height+'px';key.style.margin='0';
