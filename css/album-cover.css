@@ -339,23 +339,33 @@ body:has(#memoriesHome[data-section="album"]) #albumDraggableKey.album-cover-key
 @media(prefers-reduced-motion:reduce){#albumLockCylinder,#albumLockShackle,.album-unlock-heart-pop{animation:none!important;transition:none!important}}
 
 
-/* Album: invito a ruotare il telefono, solo UI interna e senza avvisi del browser. */
+/* Prima pagina d'invito: appare solo dopo Sì, in verticale; nessun blocco o rotazione automatica. */
 .album-turn-phone-notice{display:none}
 @media (orientation:portrait) and (pointer:coarse){
- #albumPanel .album-cover-book.is-open~.album-turn-phone-notice,
- #albumPanel .album-turn-phone-notice{position:fixed;inset:0;z-index:100050;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(145deg,rgba(49,14,32,.94),rgba(110,30,59,.96));}
- #albumPanel .album-turn-phone-card{display:flex;flex-direction:column;align-items:center;gap:14px;width:min(100%,360px);padding:30px 25px;border:1px solid rgba(255,255,255,.35);border-radius:26px;background:linear-gradient(145deg,#fff8fb,#f4dce6);color:#6E1E3B;text-align:center;box-shadow:0 18px 55px rgba(0,0,0,.32)}
- #albumPanel .album-turn-phone-icon{display:grid;place-items:center;width:76px;height:76px;border:2px solid #d88cab;border-radius:22px;font:400 52px/1 Georgia,serif;transform:rotate(90deg);color:#9c3d67}
- #albumPanel .album-turn-phone-card strong{font:700 23px/1.2 Georgia,serif}
- #albumPanel .album-turn-phone-card span:last-child{font:500 15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+ #albumPanel.album-placeholder.is-active:has(.album-cover-book.is-open) .album-turn-phone-notice{
+  position:fixed;inset:0;z-index:100050;display:flex;align-items:center;justify-content:center;
+  padding:22px;background:linear-gradient(145deg,#fcecf2,#f4a8c4 58%,#e987b2)
+ }
+ #albumPanel .album-turn-phone-card{
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+  width:min(88vw,520px);min-height:min(58vh,390px);padding:clamp(24px,6vw,42px);
+  border:3px double #d88cab;border-radius:5px 20px 20px 5px;
+  background:linear-gradient(105deg,#f1e4d7 0,#fffaf0 5%,#fffdf7 24%,#f8f0e5 100%);
+  color:#6E1E3B;text-align:center;box-shadow:0 16px 38px rgba(80,24,48,.25),inset 0 0 22px rgba(106,68,61,.08)
+ }
+ #albumPanel .album-turn-phone-card::before{
+  content:"";position:absolute;left:12px;top:0;bottom:0;width:5px;
+  background:linear-gradient(90deg,#d9c6b6,#fffaf0,#d9c6b6);border-radius:4px
+ }
+ #albumPanel .album-turn-phone-icon{
+  display:grid;place-items:center;width:72px;height:72px;border:2px solid #d88cab;border-radius:22px;
+  font:400 48px/1 Georgia,serif;transform:rotate(90deg);color:#9c3d67
+ }
+ #albumPanel .album-turn-phone-card strong{font:700 clamp(22px,6vw,28px)/1.2 Georgia,serif}
+ #albumPanel .album-turn-phone-card span:last-child{
+  max-width:32ch;font:500 15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif
+ }
 }
 @media (orientation:landscape) and (pointer:coarse){
  #albumPanel .album-turn-phone-notice{display:none!important}
-}
-
-/* L'invito compare soltanto quando il libro è aperto e l'Album è la sezione attiva. */
-@media (orientation:portrait) and (pointer:coarse){
- #albumPanel.album-placeholder.is-active:has(.album-cover-book.is-open) .album-turn-phone-notice{display:flex!important}
- #albumPanel:not(.is-active) .album-turn-phone-notice,
- #albumPanel.album-placeholder:not(:has(.album-cover-book.is-open)) .album-turn-phone-notice{display:none!important}
 }
