@@ -170,19 +170,59 @@ const STORAGE_KEYS = {
 })();
 
 
-/* Album — la chiave mostra la richiesta di apertura, senza aprire il libro in questa fase */
+/* Album — trascinamento preciso della chiave e conferma di apertura */
 (function(){
  const panel=document.getElementById('albumPanel'),key=document.getElementById('albumKey'),lock=document.getElementById('albumLock'),dialog=document.getElementById('albumOpenDialog');
  const noButton=document.getElementById('albumNotNow'),yesButton=document.getElementById('albumConfirmOpen');
  const dialogMessage=document.getElementById('albumOpenMessage');
  if(!panel||!key||!lock||!dialog||!noButton||!yesButton)return;
- let dragging=false,offsetX=0,offsetY=0;
+ let dragging=false,offsetX=0,offsetY=0,pointerId=null;
+ let originalParent=null,originalNextSibling=null,originalStyle=null;
  const showDialog=()=>{dialog.classList.add('is-visible');dialog.setAttribute('aria-hidden','false');key.classList.add('is-hidden');};
  const hideDialog=()=>{dialog.classList.remove('is-visible');dialog.setAttribute('aria-hidden','true');key.classList.remove('is-hidden');if(dialogMessage)dialogMessage.textContent='Un piccolo scrigno dei vostri momenti più belli.';yesButton.disabled=false;};
- key.addEventListener('pointerdown',event=>{if(!panel.classList.contains('is-active')||dialog.classList.contains('is-visible'))return;dragging=true;key.setPointerCapture(event.pointerId);const rect=key.getBoundingClientRect();offsetX=event.clientX-rect.left;offsetY=event.clientY-rect.top;key.classList.add('is-dragging');});
- key.addEventListener('pointermove',event=>{if(!dragging)return;key.style.position='fixed';key.style.left=(event.clientX-offsetX)+'px';key.style.top=(event.clientY-offsetY)+'px';key.style.zIndex='20';key.style.transform='none';});
- const finishDrag=()=>{if(!dragging)return;dragging=false;key.classList.remove('is-dragging');const k=key.getBoundingClientRect(),l=lock.getBoundingClientRect();const cx=k.left+k.width/2,cy=k.top+k.height/2;const near=cx>l.left-85&&cx<l.right+85&&cy>l.top-95&&cy<l.bottom+95;key.style.position='';key.style.left='';key.style.top='';key.style.zIndex='';key.style.transform='';if(near)showDialog();};
- key.addEventListener('pointerup',finishDrag);key.addEventListener('pointercancel',finishDrag);
+ const restoreKey=()=>{
+  if(originalParent){
+   if(originalNextSibling&&originalNextSibling.parentNode===originalParent)originalParent.insertBefore(key,originalNextSibling);
+   else originalParent.appendChild(key);
+  }
+  if(originalStyle===null)key.removeAttribute('style');
+  else key.setAttribute('style',originalStyle);
+  originalParent=null;originalNextSibling=null;originalStyle=null;
+ };
+ const moveKey=(event)=>{
+  if(!dragging||event.pointerId!==pointerId)return;
+  if(event.cancelable)event.preventDefault();
+  key.style.left=(event.clientX-offsetX)+'px';
+  key.style.top=(event.clientY-offsetY)+'px';
+ };
+ const finishDrag=(event)=>{
+  if(!dragging||!event||event.pointerId!==pointerId)return;
+  moveKey(event);
+  const k=key.getBoundingClientRect(),l=lock.getBoundingClientRect();
+  const cx=k.left+k.width/2,cy=k.top+k.height/2;
+  const near=cx>l.left-85&&cx<l.right+85&&cy>l.top-95&&cy<l.bottom+95;
+  dragging=false;key.classList.remove('is-dragging');restoreKey();pointerId=null;
+  if(near)showDialog();
+ };
+ key.addEventListener('pointerdown',event=>{
+  if(!panel.classList.contains('is-active')||dialog.classList.contains('is-visible')||dragging)return;
+  if(event.pointerType==='mouse'&&event.button!==0)return;
+  if(event.cancelable)event.preventDefault();
+  const rect=key.getBoundingClientRect();
+  offsetX=event.clientX-rect.left;offsetY=event.clientY-rect.top;
+  pointerId=event.pointerId;originalParent=key.parentNode;originalNextSibling=key.nextSibling;originalStyle=key.getAttribute('style');
+  // Durante il trascinamento la chiave vive direttamente nel body:
+  // così le coordinate clientX/clientY coincidono sempre con il dito,
+  // anche se il pannello che la contiene ha animazioni o trasformazioni.
+  document.body.appendChild(key);
+  key.style.position='fixed';key.style.left=rect.left+'px';key.style.top=rect.top+'px';
+  key.style.width=rect.width+'px';key.style.height=rect.height+'px';key.style.margin='0';
+  key.style.transform='none';key.style.zIndex='10001';
+  dragging=true;key.classList.add('is-dragging');
+ });
+ document.addEventListener('pointermove',moveKey,{passive:false});
+ document.addEventListener('pointerup',finishDrag);
+ document.addEventListener('pointercancel',finishDrag);
  noButton.addEventListener('click',hideDialog);yesButton.addEventListener('click',()=>{if(dialogMessage)dialogMessage.textContent='L’apertura dell’album verrà aggiunta nel prossimo passaggio.';yesButton.disabled=true;});
  dialog.addEventListener('click',event=>{if(event.target.classList.contains('album-open-backdrop'))hideDialog();});
  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&dialog.classList.contains('is-visible'))hideDialog();});
