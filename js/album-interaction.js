@@ -15,20 +15,18 @@
  let moved=false;
  let opening=false;
  const albumActive=()=>home&&home.dataset.section==='album';
- const dock=document.querySelector('.liquid-dock-container');
+ const shellDocument=(()=>{try{return window.parent!==window?window.parent.document:document}catch(_){return document}})();
+ const dock=shellDocument.querySelector('#emmaDock')||document.querySelector('.liquid-dock-container');
  const setDockHidden=hidden=>{
+  [document,shellDocument].filter((doc,index,all)=>doc&&all.indexOf(doc)===index).forEach(doc=>{doc.documentElement.classList.toggle('album-reading-mode',hidden);doc.body.classList.toggle('album-reading-mode',hidden)});
   if(!dock)return;
   if(hidden){
-   document.documentElement.classList.add('album-reading-mode');
-   document.body.classList.add('album-reading-mode');
    dock.setAttribute('hidden','');
    dock.setAttribute('aria-hidden','true');
    dock.style.setProperty('display','none','important');
    dock.style.setProperty('visibility','hidden','important');
    dock.style.setProperty('pointer-events','none','important');
   }else{
-   document.documentElement.classList.remove('album-reading-mode');
-   document.body.classList.remove('album-reading-mode');
    dock.removeAttribute('hidden');
    dock.removeAttribute('aria-hidden');
    dock.style.removeProperty('display');
@@ -42,14 +40,18 @@
   key.classList.remove('is-dragging');
   lock.classList.remove('is-target');
  };
- const closeQuestion=()=>{
+ const closeQuestion=(restoreKey=false)=>{
   dialog.classList.remove('is-visible');
   dialog.setAttribute('aria-hidden','true');
   document.body.classList.remove('album-unlock-pending');
+  if(restoreKey){key.style.removeProperty('visibility');key.style.removeProperty('visibility');
+  key.removeAttribute('aria-hidden');}
   resetKey();
  };
  const askToOpen=()=>{
   if(!albumActive()||opening||document.body.classList.contains('album-reading-mode'))return;
+  key.style.setProperty('visibility','hidden','important');
+  key.setAttribute('aria-hidden','true');
   dialog.classList.add('is-visible');
   dialog.setAttribute('aria-hidden','false');
   document.body.classList.add('album-unlock-pending');
@@ -59,7 +61,7 @@
  const openAlbum=()=>{
   if(opening||!albumActive())return;
   opening=true;
-  closeQuestion();
+  closeQuestion(false);
   book.classList.add('is-opening');
   lock.classList.add('is-unlocking');
   setTimeout(()=>{
@@ -81,12 +83,13 @@
   setDockHidden(false);
   book.classList.remove('is-open','is-opening');
   lock.classList.remove('is-unlocking','is-target');
+  key.style.removeProperty('visibility');
   key.removeAttribute('aria-hidden');
   resetKey();
   document.dispatchEvent(new CustomEvent('album:close'));
  };
  yes.addEventListener('click',openAlbum);
- no.addEventListener('click',closeQuestion);
+ no.addEventListener('click',()=>closeQuestion(true));
  exit.addEventListener('click',closeAlbum);
  lock.addEventListener('click',askToOpen);
  dialog.addEventListener('click',event=>{if(event.target===dialog)closeQuestion()});
@@ -146,6 +149,7 @@
  document.addEventListener('album:close',()=>{
   book.classList.remove('is-open','is-opening');
   lock.classList.remove('is-unlocking','is-target');
+  key.style.removeProperty('visibility');
   key.removeAttribute('aria-hidden');
   resetKey();
  });
