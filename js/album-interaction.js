@@ -43,6 +43,8 @@
   lock.classList.add('is-unlocking');
   setTimeout(()=>{
    document.body.classList.add('album-reading-mode');
+   const dock=document.querySelector('.liquid-dock-container');
+   if(dock){dock.setAttribute('aria-hidden','true');dock.style.display='none';}
    book.classList.remove('is-opening');
    book.classList.add('is-open');
    lock.classList.remove('is-unlocking');
@@ -57,6 +59,8 @@
   closeQuestion();
   if(!wasOpen)return;
   document.body.classList.remove('album-reading-mode','album-unlock-pending');
+  const dock=document.querySelector('.liquid-dock-container');
+  if(dock){dock.style.removeProperty('display');dock.removeAttribute('aria-hidden');}
   book.classList.remove('is-open','is-opening');
   lock.classList.remove('is-unlocking','is-target');
   key.removeAttribute('aria-hidden');
