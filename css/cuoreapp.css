@@ -608,3 +608,10 @@ body.album-section-active .memory-add-button{display:none!important;}
 .album-open-actions button:last-child{border-color:transparent;background:linear-gradient(135deg,var(--secondary-color),color-mix(in srgb,var(--primary-color) 75%,var(--secondary-color)));color:#fff;}
 @media(max-width:480px){.album-stage{min-height:clamp(360px,55vh,520px);padding-top:48px}.album-book{width:min(66vw,270px);height:clamp(280px,39vh,350px);min-width:205px}.album-keyring{right:4px;top:8px}.album-instruction{max-width:250px;font-size:12px}}
 @media(prefers-reduced-motion:reduce){.album-open-dialog,.album-open-card{transition:none!important}}
+
+/* Correzione Album: il pannello deve prevalere sulle regole generali dei pannelli */
+#memoriesPanel.is-active{display:block!important;}
+#albumPanel.album-placeholder{display:none!important;width:100%!important;min-height:0!important;align-items:stretch!important;justify-content:center!important;}
+#albumPanel.album-placeholder.is-active{display:flex!important;min-height:54vh!important;opacity:1!important;visibility:visible!important;}
+#albumPanel .album-stage{width:100%;min-height:54vh;}
+#albumPanel .album-book{flex:0 0 auto;}
