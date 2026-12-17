@@ -97,7 +97,7 @@ test('Album: editor senza API native, fullscreen o rotazione forzata', () => {
   }
   assert.equal((editor.match(/makeButton\('Aggiungi \/ modifica titolo'/g) || []).length, 1);
   assert.doesNotMatch(editor, /dblclick|double.?click/i);
-  assert.match(html, /album-pages\\.js\\?v=album-pages-16/);
+  assert.match(html, /album-pages\.js\?v=album-pages-16/);
   assert.doesNotMatch(html, /requestFullscreen|webkitRequestFullscreen|screen\.orientation\.lock/);
   assert.equal(manifest.orientation, undefined, 'La PWA non deve imporre l’orientamento a tutte le sezioni');
   assert.match(interaction, /document\.body\.classList\.add\('album-reading-mode'\)/);
