@@ -115,7 +115,7 @@ test('Album: rotazione virtuale del libro e pagina introduttiva immediata', () =
   assert.doesNotMatch(html, /album-turn-phone-notice|Ruota il telefono/);
   assert.doesNotMatch(editor, /album-book-intro|albumRotateBookBtn|stage\.appendChild\(intro\)/);
   assert.match(editor, /className='album-engraved-intro'/);
-  assert.match(editor, /passa alla visualizzazione orizzontale/);
+  assert.match(editor, /Premi il pulsante per ruotare virtualmente il libro in orizzontale/);
   assert.match(editor, /Visualizza in orizzontale/);
   assert.match(pages, /#albumPanel \.album-book-page\.single\{\s*background:#fff!important/);
   assert.match(editor, /class="album-engraved-turn"/);
