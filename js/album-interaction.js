@@ -20,7 +20,7 @@
  const active=()=>document.getElementById('memoriesHome')?.dataset.section==='album';
  const setSwing=value=>{swing=value;key.style.setProperty('--key-swing',value.toFixed(2)+'deg')};
  const hideKeyForQuestion=()=>{key.style.visibility='hidden';key.setAttribute('aria-hidden','true')};
- const restoreKeyAfterNo=()=>{if(!opening&&active()){key.style.visibility='visible';key.removeAttribute('aria-hidden')}};
+ const restoreKeyAfterNo=()=>{if(!opening&&active()){const p=keychainTarget();key.style.transition='left .42s cubic-bezier(.2,.8,.2,1),top .42s cubic-bezier(.2,.8,.2,1)';place(p.x,p.y);key.style.visibility='visible';key.removeAttribute('aria-hidden');anchor.style.visibility='visible'}};
  const settleSwing=()=>{
    cancelAnimationFrame(raf);let previous=performance.now();
    const tick=now=>{const dt=Math.min(.032,(now-previous)/1000);previous=now;
@@ -46,11 +46,11 @@
    hearts.innerHTML='';for(let i=0;i<5;i++){const h=document.createElement('span');h.className='album-unlock-heart-pop';h.textContent='♥';h.style.setProperty('--heart-x',((i-2)*24)+'px');h.style.animationDelay=(i*.07)+'s';hearts.appendChild(h)}
    document.dispatchEvent(new CustomEvent('album:unlock-confirmed'));
    window.setTimeout(()=>{book.classList.add('is-opening')},1050);
-   window.setTimeout(()=>{book.classList.remove('is-opening');book.classList.add('is-open');key.style.visibility='hidden'},3300);
+   window.setTimeout(()=>{book.classList.remove('is-opening');book.classList.add('is-open');document.body.classList.add('album-reading-mode');key.style.visibility='hidden';anchor.style.visibility='hidden'},3300);
  };
  yes.addEventListener('click',unlockAndOpen);
- document.addEventListener('album:close',()=>{book.classList.remove('is-open','is-opening');art.classList.remove('is-unlocked','is-key-turned');art.querySelector('.album-unlock-hearts')?.remove();key.classList.remove('is-inserting','is-turning');key.style.opacity='1';key.style.visibility='';key.style.transition='';opening=false;setSwing(0)});
- const sync=()=>{const show=active()&&!opening&&!dialog.classList.contains('is-open');key.style.visibility=show?'visible':'hidden';anchor.style.visibility=show?'visible':'hidden'};
+ document.addEventListener('album:close',()=>{document.body.classList.remove('album-reading-mode','album-force-landscape');book.classList.remove('is-open','is-opening');art.classList.remove('is-unlocked','is-key-turned');art.querySelector('.album-unlock-hearts')?.remove();key.classList.remove('is-inserting','is-turning');key.style.opacity='1';key.style.visibility='';key.style.transition='';opening=false;setSwing(0)});
+ const sync=()=>{const isActive=active();if(!isActive)document.body.classList.remove('album-reading-mode','album-force-landscape');else if(book.classList.contains('is-open'))document.body.classList.add('album-reading-mode');const show=isActive&&!opening&&!dialog.classList.contains('is-open');key.style.visibility=show?'visible':'hidden';anchor.style.visibility=show?'visible':'hidden'};
  new MutationObserver(sync).observe(document.getElementById('memoriesHome'),{attributes:true,attributeFilter:['data-section']});
  window.addEventListener('resize',()=>{if(!dragging&&!opening){const r=key.getBoundingClientRect();if(r.left>window.innerWidth-4)place(Math.max(8,window.innerWidth-140),r.top)}});
  const p=anchorPosition();place(p.x,p.y);setSwing(0);sync();
