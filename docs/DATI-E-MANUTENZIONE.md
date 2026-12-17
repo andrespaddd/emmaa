@@ -17,6 +17,7 @@ I nomi seguenti sono identificatori persistenti: non rinominarli senza una migra
 | Area | Identificatore | Uso noto |
 |---|---|---|
 | Blocco profili | Firestore `profileLocks_v1/{Andrea,Emma}` | Lock temporaneo per impedire l'uso simultaneo dello stesso profilo |
+| Album condiviso | Firestore `loveAppShared/album_page_v1_{index}` e `album_meta_v1` | Pagine, fotografie, titoli e dediche sincronizzati in tempo reale; un documento per pagina per rispettare il limite Firestore |
 | Stato condiviso principale | Firestore `loveAppShared/coupleState_v1` | Stato condiviso e sincronizzazione delle chiavi ammesse |
 | Foto profili | Firestore `loveAppShared/profilePhoto_Andrea` e `profilePhoto_Emma` | Foto profilo condivise |
 | Contenuti condivisi | Collezione Firestore `loveGiftShared` | Documenti usati dalle sezioni e dai contenuti condivisi |
@@ -28,7 +29,7 @@ I nomi seguenti sono identificatori persistenti: non rinominarli senza una migra
 1. Non rinominare collezioni, documenti o chiavi localStorage già in uso.
 2. Non cancellare o sovrascrivere documenti Firestore per "ripulire" dati senza una copia di sicurezza e una verifica del contenuto.
 3. Prima di introdurre un formato incompatibile, definire una versione esplicita, una migrazione idempotente e una strategia di ritorno alla versione precedente.
-4. Una migrazione deve preservare i dati originali fino alla verifica del risultato; non eseguire migrazioni automatiche solo in base alla versione del codice.
+4. Una migrazione deve preservare i dati originali fino alla verifica del risultato; non eseguire migrazioni automatiche solo in base alla versione del codice. L'Album importa i dati locali solo quando non esistono ancora pagine cloud; se esistono pagine cloud, queste sono la fonte condivisa.
 5. Le modifiche alle regole Firestore vanno pubblicate e verificate nella console Firebase: il commit nel repository, da solo, non le distribuisce.
 6. Non memorizzare password, token o credenziali nei documenti condivisi o nel repository.
 
