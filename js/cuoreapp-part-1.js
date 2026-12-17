@@ -92,7 +92,7 @@ const STORAGE_KEYS = {
 /* Memories: creazione, dettagli e sincronizzazione */
 (function(){
  const $=id=>document.getElementById(id),home=$('memoriesHome'),editor=$('memoryEditor'),form=$('memoryForm');if(!home||!editor||!form)return;
- const addButton=$('addMemoryBtn');document.body.appendChild(addButton);
+ const addButton=$('addMemoryBtn');
  const title=$('memoryTitle'),body=$('memoryText'),dateInput=$('memoryDateInput'),dateLabel=$('memoryDateLabel'),photoInput=$('memoryPhotoInput'),photoPreview=$('memoryPhotoPreview'),placeInput=$('memoryPlaceInput'),gpsStatus=$('memoryGpsStatus'),detailModal=$('memoryDetailModal');
  let selectedPhotos=[],selectedLocation=null,memories=[],unsubscribe=null,db=null,editingMemoryId=null,currentDetailMemory=null,coverPhoto='';
 
