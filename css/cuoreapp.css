@@ -640,8 +640,8 @@ body.album-section-active .memory-add-button{display:none!important;}
    dall'ingombro orizzontale del libro anche sugli schermi stretti. */
 #albumPanel .album-keyring{
   position:fixed!important;
-  top:calc(194px + env(safe-area-inset-top,0px))!important;
-  right:0!important;
+  top:calc(10px + env(safe-area-inset-top,0px))!important;
+  right:8px!important;
   width:60px!important;
   height:124px!important;
   z-index:60!important;
@@ -655,4 +655,17 @@ body.album-section-active .memory-add-button{display:none!important;}
   top:23px!important;
   width:46px!important;
   height:96px!important;
+}
+
+/* Il pulsante + appartiene esclusivamente a Ricordi e resta in basso a destra. */
+#memoriesPanel.is-active #addMemoryBtn{
+  position:fixed!important;
+  left:auto!important;
+  right:22px!important;
+  bottom:calc(112px + env(safe-area-inset-bottom,0px))!important;
+}
+@media(min-width:700px){
+  #memoriesPanel.is-active #addMemoryBtn{
+    right:max(22px,calc((100vw - 850px)/2))!important;
+  }
 }
