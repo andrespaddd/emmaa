@@ -621,6 +621,38 @@ body.album-section-active .memory-add-button{display:none!important;}
    un containing block per gli elementi fixed (pulsante + e altri controlli). */
 .memory-section-panel.is-active{transform:none;}
 
-/* Il + resta appena sopra il dock, ma più in basso rispetto alla posizione precedente. */
-.memory-add-button{bottom:calc(96px + env(safe-area-inset-bottom,0px))!important;}
-@media(min-width:700px){.memory-add-button{bottom:calc(96px + env(safe-area-inset-bottom,0px))!important;}}
+/* Posizionamento del +: angolo inferiore destro di Ricordi, come in precedenza. */
+.memory-add-button{
+  position:fixed!important;
+  left:auto!important;
+  right:22px!important;
+  bottom:calc(112px + env(safe-area-inset-bottom,0px))!important;
+}
+@media(min-width:700px){
+  .memory-add-button{
+    left:auto!important;
+    right:max(22px,calc((100vw - 850px)/2))!important;
+    bottom:calc(112px + env(safe-area-inset-bottom,0px))!important;
+  }
+}
+
+/* Portachiavi nell'angolo alto destro della pagina, completamente fuori
+   dall'ingombro orizzontale del libro anche sugli schermi stretti. */
+#albumPanel .album-keyring{
+  position:fixed!important;
+  top:calc(194px + env(safe-area-inset-top,0px))!important;
+  right:0!important;
+  width:60px!important;
+  height:124px!important;
+  z-index:60!important;
+}
+#albumPanel .album-keyring-hoop{
+  top:0!important;
+  width:32px!important;
+  height:32px!important;
+}
+#albumPanel .album-key{
+  top:23px!important;
+  width:46px!important;
+  height:96px!important;
+}
