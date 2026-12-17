@@ -7,11 +7,14 @@
  book.dataset.pagesReady='1';
  document.addEventListener('album:close',()=>document.body.classList.remove('album-virtual-landscape'));
  const STORE='emma_album_pages_v1';
- const fresh=()=>({pages:[{title:'',photos:[]}],spreadIndex:0});
+ const fresh=()=>({pages:[{title:'',photos:[]}],spreadIndex:0,pageIndex:0});
  let state;
  try{state=JSON.parse(localStorage.getItem(STORE))||fresh()}catch(e){state=fresh()}
  if(!state||!Array.isArray(state.pages)||!state.pages.length)state=fresh();
  if(!state.pages[0])state.pages.unshift({title:'',photos:[]});
+ if(!Number.isInteger(state.pageIndex))state.pageIndex=state.spreadIndex===0?0:1+((state.spreadIndex-1)*2);
+ const setPageIndex=value=>{state.pageIndex=value;state.spreadIndex=value===0?0:Math.ceil(value/2)};
+ setPageIndex(state.pageIndex);
  const save=()=>{try{localStorage.setItem(STORE,JSON.stringify(state));return true}catch(e){showMessage('Spazio di memoria esaurito. Riduci il numero o la dimensione delle foto.');return false}};
  const dialog=document.createElement('div');dialog.className='album-native-dialog';dialog.innerHTML='<div class="album-dialog-card" role="dialog" aria-modal="true"><h3 class="album-dialog-title"></h3><input class="album-dialog-input" type="text" maxlength="80" autocomplete="off"><p class="album-dialog-message"></p><div class="album-dialog-actions"><button type="button" class="album-dialog-cancel">Annulla</button><button type="button" class="album-dialog-ok">Conferma</button></div></div>';document.body.appendChild(dialog);
  const dialogTitle=dialog.querySelector('.album-dialog-title'),dialogInput=dialog.querySelector('.album-dialog-input'),dialogMessage=dialog.querySelector('.album-dialog-message'),dialogCancel=dialog.querySelector('.album-dialog-cancel'),dialogOk=dialog.querySelector('.album-dialog-ok');
@@ -39,7 +42,8 @@
  const next=document.createElement('button');next.type='button';next.textContent='›';next.setAttribute('aria-label','Pagina successiva');
  nav.append(prev,count,next);
  const photoInput=document.createElement('input');photoInput.type='file';photoInput.accept='image/*';photoInput.multiple=true;photoInput.hidden=true;
- const currentIndices=()=>state.spreadIndex===0?[0]:[1+((state.spreadIndex-1)*2),2+((state.spreadIndex-1)*2)];
+ const isLandscape=()=>document.body.classList.contains('album-virtual-landscape')||window.matchMedia('(orientation: landscape)').matches;
+ const currentIndices=()=>{const page=Math.max(0,Math.min(state.pageIndex,state.pages.length-1));if(!isLandscape()||page===0)return[page];const first=page%2===0?page-1:page;return[first,first+1].filter(index=>index<state.pages.length)};
  let selectedIndex=0;
  const currentPage=()=>state.pages[selectedIndex]||state.pages[currentIndices()[0]];
  const render=()=>{
@@ -56,9 +60,11 @@
    data.photos.forEach((src,n)=>{const frame=document.createElement('figure');frame.className='album-photo-slot';const img=document.createElement('img');img.src=src;img.alt='Foto '+(n+1);const remove=document.createElement('button');remove.type='button';remove.className='album-photo-remove';remove.textContent='×';remove.setAttribute('aria-label','Rimuovi foto');remove.addEventListener('click',()=>{data.photos.splice(n,1);save();render()});frame.append(img,remove);grid.appendChild(frame)});
    page.append(title,grid);page.addEventListener('click',()=>{selectedIndex=id;pageView.querySelectorAll('.album-book-page').forEach(p=>p.classList.remove('is-selected'));page.classList.add('is-selected')});if(id===selectedIndex)page.classList.add('is-selected');pageView.appendChild(page);
   });
-  count.textContent=state.spreadIndex===0?'Pagina 1':('Pagine '+(state.spreadIndex*2)+'–'+(state.spreadIndex*2+1));
-  prev.disabled=state.spreadIndex===0;next.disabled=state.spreadIndex>=Math.ceil((state.pages.length-1)/2);
-  deletePage.disabled=state.spreadIndex===0;
+  const first=ids[0];
+  count.textContent=ids.length===2?('Pagine '+(ids[0]+1)+'–'+(ids[1]+1)):('Pagina '+(first+1));
+  prev.disabled=isLandscape()?first===0||first===1:first===0;
+  next.disabled=isLandscape()?(first===0?state.pages.length<=1:first+2>=state.pages.length):first>=state.pages.length-1;
+  deletePage.disabled=first===0;
  };
  const editTitle=async data=>{const value=await askTitle(data.title||'');if(value===null)return;const previous=data.title||'';const next=String(value).trim();if(next===previous)return;data.title=next;if(!save())data.title=previous;render()};
  const addTitle=()=>editTitle(currentPage());
@@ -66,13 +72,19 @@
  photoInput.addEventListener('change',async()=>{const files=Array.from(photoInput.files||[]);for(const file of files){if(!file.type.startsWith('image/'))continue;const dataUrl=await new Promise(resolve=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.readAsDataURL(file)});currentPage().photos.push(dataUrl)}photoInput.value='';save();render()});
  makeButton('Aggiungi / modifica titolo','album-tool-button',addTitle,'title');
  makeButton('Aggiungi foto','album-tool-button',addPhoto,'photo');
- const addPage=makeButton('Aggiungi pagina','album-tool-button',()=>{state.pages.push({title:'',photos:[]},{title:'',photos:[]});state.spreadIndex=Math.ceil((state.pages.length-1)/2);selectedIndex=state.pages.length-2;save();render()},'page');
- const deletePage=makeButton('Elimina doppia pagina','album-tool-button danger',async()=>{if(state.spreadIndex===0)return;if(!await askConfirm('Vuoi eliminare entrambe le pagine di questa apertura?'))return;const start=1+(state.spreadIndex-1)*2;state.pages.splice(start,2);state.spreadIndex=Math.max(0,state.spreadIndex-1);selectedIndex=currentIndices()[0];save();render()},'trash');
+ const addPage=makeButton('Aggiungi pagina','album-tool-button',()=>{state.pages.push({title:'',photos:[]},{title:'',photos:[]});setPageIndex(state.pages.length-2);selectedIndex=state.pageIndex;save();render()},'page');
+ const deletePage=makeButton('Elimina doppia pagina','album-tool-button danger',async()=>{const start=currentIndices()[0];if(start===0)return;if(!await askConfirm('Vuoi eliminare le pagine di questa apertura?'))return;const count=isLandscape()?2:1;state.pages.splice(start,count);setPageIndex(Math.max(0,start-count));selectedIndex=state.pageIndex;save();render()},'trash');
  makeButton('Torna alla vista iniziale','album-tool-button album-rotate-back-button',()=>document.body.classList.remove('album-virtual-landscape'),'rotate');
  interior.append(toolbar,pageView,nav,photoInput);book.appendChild(interior);
- const flip=dir=>{const target=state.spreadIndex+dir;if(target<0||target>Math.ceil((state.pages.length-1)/2))return;state.spreadIndex=target;selectedIndex=currentIndices()[0];save();pageView.classList.add('is-changing');setTimeout(()=>{render();pageView.classList.remove('is-changing')},180)};
+ const flip=dir=>{const first=currentIndices()[0],landscape=isLandscape();const target=dir>0?(landscape?(first===0?1:first+2):first+1):(landscape?(first<=1?0:first-2):first-1);if(target<0||target>=state.pages.length)return;setPageIndex(target);selectedIndex=target;save();pageView.classList.add('is-changing');setTimeout(()=>{render();pageView.classList.remove('is-changing')},180)};
  prev.addEventListener('click',()=>flip(-1));next.addEventListener('click',()=>flip(1));
  let start=null;interior.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;start={x:e.clientX}});
  interior.addEventListener('pointerup',e=>{if(start===null)return;const dx=e.clientX-start.x;start=null;if(Math.abs(dx)>55)flip(dx<0?1:-1)});
  render();
+ // Mantiene la paginazione coerente tra vista verticale e orizzontale.
+ const albumLayoutObserver=new MutationObserver(()=>render());
+ albumLayoutObserver.observe(document.body,{attributes:true,attributeFilter:['class']});
+ const orientationQuery=window.matchMedia('(orientation: landscape)');
+ if(orientationQuery.addEventListener)orientationQuery.addEventListener('change',render);else orientationQuery.addListener(render);
+ window.addEventListener('resize',render);
 })();
