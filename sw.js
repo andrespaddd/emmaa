@@ -1,4 +1,4 @@
-const CACHE_NAME = 'love-app-v222';
+const CACHE_NAME = 'love-app-v223';
 const APP_SHELL = [
   './',
   './index.html',
@@ -12,12 +12,12 @@ const APP_SHELL = [
   './css/index.css',
   './css/app.css?v=40',
   './css/carteapp.css',
-  './css/cuoreapp.css?v=cuore-21',
+  './css/cuoreapp.css?v=cuore-22',
   './css/giochiapp.css',
   './js/index-part-1.js',
   './js/app-part-1.js?v=97',
   './js/carteapp-part-1.js',
-  './js/cuoreapp-part-1.js?v=cuore-21',
+  './js/cuoreapp-part-1.js?v=cuore-22',
   './js/giochiapp-part-1.js',
   './js/shared-cuore-giochi-part-2.js',
   './js/shared-cuore-giochi-part-3.js',
@@ -76,23 +76,15 @@ self.addEventListener('fetch', (event) => {
   if (request.mode === 'navigate') {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
-      const cachedPage = await cache.match(request);
-
-      // Se la pagina è già in cache, mostriamola subito: l'aggiornamento
-      // dal server avviene in background e non blocca più il cambio scheda.
-      const refresh = fetch(request).then(async (response) => {
+      // Online: usa sempre la pagina aggiornata dal server. La cache serve
+      // soltanto come ripiego offline, evitando di mostrare HTML obsoleto.
+      try {
+        const response = await fetch(request, { cache: 'no-store' });
         if (response && response.ok) await cache.put(request, response.clone());
         return response;
-      });
-
-      if (cachedPage) {
-        event.waitUntil(refresh.catch(() => {}));
-        return cachedPage;
-      }
-
-      try {
-        return await refresh;
       } catch (error) {
+        const cachedPage = await cache.match(request);
+        if (cachedPage) return cachedPage;
         return (await cache.match(new URL('./index.html', self.location.href).toString())) ||
           new Response('Sei offline e questa pagina non è ancora disponibile in cache.', {
             status: 503,
