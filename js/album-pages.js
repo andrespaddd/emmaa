@@ -5,7 +5,8 @@
  const book=document.querySelector('.album-cover-book');
  if(!book||book.dataset.pagesReady==='1')return;
  book.dataset.pagesReady='1';
- document.addEventListener('album:close',()=>document.body.classList.remove('album-virtual-landscape'));
+ document.addEventListener('album:close',()=>{document.body.classList.remove('album-virtual-landscape');setPageIndex(0);selectedIndex=0;save();render()});
+ document.addEventListener('album:unlock-confirmed',()=>{setPageIndex(0);selectedIndex=0;save();render()});
  const STORE='emma_album_pages_v1';
  const fresh=()=>({pages:[{title:'',photos:[]}],spreadIndex:0,pageIndex:0});
  let state;
@@ -47,7 +48,7 @@
  let selectedIndex=0;
  const currentPage=()=>state.pages[selectedIndex]||state.pages[currentIndices()[0]];
  const render=()=>{
-  const ids=currentIndices();pageView.replaceChildren();
+  const ids=currentIndices();pageView.classList.toggle('is-single-page',ids.length===1);pageView.replaceChildren();
   ids.forEach((id,i)=>{const data=state.pages[id];if(!data)return;const page=document.createElement('section');page.className='album-book-page '+(ids.length===1?'single':i===0?'left':'right');
    const title=document.createElement('h3');title.className='album-page-heading';title.textContent=data.title;title.hidden=!data.title;
    if(id===0){
