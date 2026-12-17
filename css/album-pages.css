@@ -449,3 +449,21 @@
  min-height:100%!important;
  background:transparent!important;
 }
+
+
+/* Layout finale: pagina singola in verticale, doppia pagina in orizzontale. */
+@media (orientation:portrait) and (pointer:coarse){
+ body:not(.album-virtual-landscape) #albumPanel .album-book-interior{left:0!important;right:0!important}
+ body:not(.album-virtual-landscape) #albumPanel .album-book-spread{left:0!important;right:0!important;grid-template-columns:minmax(0,1fr)!important}
+ body:not(.album-virtual-landscape) #albumPanel .album-cover-book.is-open .album-book-page.single{grid-column:1!important}
+ body.album-virtual-landscape #albumPanel .album-book-spread{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
+ body.album-virtual-landscape #albumPanel .album-cover-book.is-open .album-book-page.single{grid-column:2!important}
+ body.album-virtual-landscape .album-keychain-anchor,
+ body.album-virtual-landscape #albumDraggableKey,
+ body.album-virtual-landscape .liquid-dock-container{display:none!important;visibility:hidden!important}
+}
+@media (orientation:landscape) and (pointer:coarse){
+ body.album-reading-mode .album-keychain-anchor,
+ body.album-reading-mode #albumDraggableKey,
+ body.album-reading-mode .liquid-dock-container{display:none!important;visibility:hidden!important}
+}
