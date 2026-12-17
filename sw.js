@@ -1,4 +1,4 @@
-const CACHE_NAME = 'love-app-v203';
+const CACHE_NAME = 'love-app-v204';
 const APP_SHELL = [
   './',
   './index.html',
