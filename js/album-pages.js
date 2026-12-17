@@ -48,7 +48,7 @@
    const title=document.createElement('h3');title.className='album-page-heading';title.textContent=data.title;title.hidden=!data.title;
    if(id===0){
     const engraved=document.createElement('div');engraved.className='album-engraved-intro';
-    engraved.innerHTML='<span class="album-engraved-star" aria-hidden="true">✦</span><h2>Il nostro album</h2><p>Per vedere meglio tutte le pagine e le fotografie, passa alla visualizzazione orizzontale.</p><button type="button" class="album-engraved-turn">Visualizza in orizzontale <span aria-hidden="true">↻</span></button>';
+    engraved.innerHTML='<span class="album-engraved-star" aria-hidden="true">✦</span><h2>Il nostro album</h2><p>Premi il pulsante per ruotare virtualmente il libro in orizzontale e vedere meglio tutte le pagine e le fotografie.</p><button type="button" class="album-engraved-turn">Ruota il libro <span aria-hidden="true">↻</span></button>';
     engraved.querySelector('.album-engraved-turn').addEventListener('click',e=>{e.stopPropagation();document.body.classList.add('album-reading-mode','album-virtual-landscape')});
     page.appendChild(engraved);
    }
