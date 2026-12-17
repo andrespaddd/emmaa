@@ -573,3 +573,9 @@ body.memory-detail-open{overflow:hidden;}
 .emma-date-picker footer{display:flex;justify-content:space-between;gap:10px;margin-top:16px}
 .emma-date-picker footer button{padding:0 17px;font-size:.85rem}
 .emma-date-trigger{display:block;width:100%;text-align:left;cursor:pointer}
+
+
+/* Ricordi: pulsante + in basso a destra; durante la lettura l'app dock resta nascosta. */
+#memoriesPanel .memory-add-button{left:auto!important;right:22px!important;bottom:calc(112px + env(safe-area-inset-bottom,0px))!important;}
+@media(min-width:700px){#memoriesPanel .memory-add-button{left:auto!important;right:max(22px,calc((100vw - 850px)/2))!important;}}
+body.album-reading-mode .liquid-dock-container{display:none!important;visibility:hidden!important;pointer-events:none!important;}
