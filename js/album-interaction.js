@@ -15,6 +15,27 @@
  let moved=false;
  let opening=false;
  const albumActive=()=>home&&home.dataset.section==='album';
+ const dock=document.querySelector('.liquid-dock-container');
+ const setDockHidden=hidden=>{
+  if(!dock)return;
+  if(hidden){
+   document.documentElement.classList.add('album-reading-mode');
+   document.body.classList.add('album-reading-mode');
+   dock.setAttribute('hidden','');
+   dock.setAttribute('aria-hidden','true');
+   dock.style.setProperty('display','none','important');
+   dock.style.setProperty('visibility','hidden','important');
+   dock.style.setProperty('pointer-events','none','important');
+  }else{
+   document.documentElement.classList.remove('album-reading-mode');
+   document.body.classList.remove('album-reading-mode');
+   dock.removeAttribute('hidden');
+   dock.removeAttribute('aria-hidden');
+   dock.style.removeProperty('display');
+   dock.style.removeProperty('visibility');
+   dock.style.removeProperty('pointer-events');
+  }
+ };
  const resetKey=()=>{
   key.style.setProperty('--key-drag-x','0px');
   key.style.setProperty('--key-drag-y','0px');
@@ -42,9 +63,7 @@
   book.classList.add('is-opening');
   lock.classList.add('is-unlocking');
   setTimeout(()=>{
-   document.body.classList.add('album-reading-mode');
-   const dock=document.querySelector('.liquid-dock-container');
-   if(dock){dock.setAttribute('aria-hidden','true');dock.style.display='none';}
+   setDockHidden(true);
    book.classList.remove('is-opening');
    book.classList.add('is-open');
    lock.classList.remove('is-unlocking');
@@ -58,9 +77,8 @@
   opening=false;
   closeQuestion();
   if(!wasOpen)return;
-  document.body.classList.remove('album-reading-mode','album-unlock-pending');
-  const dock=document.querySelector('.liquid-dock-container');
-  if(dock){dock.style.removeProperty('display');dock.removeAttribute('aria-hidden');}
+  document.body.classList.remove('album-unlock-pending');
+  setDockHidden(false);
   book.classList.remove('is-open','is-opening');
   lock.classList.remove('is-unlocking','is-target');
   key.removeAttribute('aria-hidden');
