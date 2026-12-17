@@ -1,10 +1,13 @@
 /* Album personale: contenuti inseriti dall'utente, separato dai Ricordi. */
 (()=>{
  // Rimuove eventuali classi residue della vecchia modalità landscape virtuale.
- document.body.classList.remove('album-reading-mode');
+ document.body.classList.remove('album-reading-mode','album-virtual-landscape');
  const book=document.querySelector('.album-cover-book');
  if(!book||book.dataset.pagesReady==='1')return;
  book.dataset.pagesReady='1';
+ const rotateBookButton=document.getElementById('albumRotateBookBtn');
+ rotateBookButton?.addEventListener('click',()=>document.body.classList.add('album-reading-mode','album-virtual-landscape'));
+ document.addEventListener('album:close',()=>document.body.classList.remove('album-virtual-landscape'));
  const STORE='emma_album_pages_v1';
  const fresh=()=>({pages:[{title:'',photos:[]}],spreadIndex:0});
  let state;
@@ -27,6 +30,7 @@
   title:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10.8-10.8a2.1 2.1 0 0 0-4-4L4 16v4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m13.5 6.5 4 4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
   photo:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="10" r="1.7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m4 18 5-5 3 3 3-4 5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M18 2v5m-2.5-2.5h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
   page:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8l4 4V20a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 20V5a1.5 1.5 0 0 1 2-1.5Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M14 3.5V8h4M12 11v6m-3-3h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  rotate:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   trash:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m3 3v7m6-7v7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
  };
  const makeButton=(label,cls,fn,icon)=>{const b=document.createElement('button');b.type='button';b.className=cls;b.setAttribute('aria-label',label);b.title=label;b.innerHTML=icons[icon]+'<span>'+label+'</span>';b.addEventListener('click',fn);toolbar.appendChild(b);return b};
@@ -60,6 +64,7 @@
  makeButton('Aggiungi foto','album-tool-button',addPhoto,'photo');
  const addPage=makeButton('Aggiungi pagina','album-tool-button',()=>{state.pages.push({title:'',photos:[]},{title:'',photos:[]});state.spreadIndex=Math.ceil((state.pages.length-1)/2);selectedIndex=state.pages.length-2;save();render()},'page');
  const deletePage=makeButton('Elimina doppia pagina','album-tool-button danger',async()=>{if(state.spreadIndex===0)return;if(!await askConfirm('Vuoi eliminare entrambe le pagine di questa apertura?'))return;const start=1+(state.spreadIndex-1)*2;state.pages.splice(start,2);state.spreadIndex=Math.max(0,state.spreadIndex-1);selectedIndex=currentIndices()[0];save();render()},'trash');
+ makeButton('Torna alla vista iniziale','album-tool-button album-rotate-back-button',()=>document.body.classList.remove('album-virtual-landscape'),'rotate');
  interior.append(toolbar,pageView,nav,photoInput);book.appendChild(interior);
  const flip=dir=>{const target=state.spreadIndex+dir;if(target<0||target>Math.ceil((state.pages.length-1)/2))return;state.spreadIndex=target;selectedIndex=currentIndices()[0];save();pageView.classList.add('is-changing');setTimeout(()=>{render();pageView.classList.remove('is-changing')},180)};
  prev.addEventListener('click',()=>flip(-1));next.addEventListener('click',()=>flip(1));
