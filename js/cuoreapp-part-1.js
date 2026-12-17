@@ -93,6 +93,17 @@ const STORAGE_KEYS = {
 (function(){
  const $=id=>document.getElementById(id),home=$('memoriesHome'),editor=$('memoryEditor'),form=$('memoryForm');if(!home||!editor||!form)return;
  const addButton=$('addMemoryBtn');
+ if(addButton){
+  const placeMemoryPlus=()=>{
+   addButton.style.setProperty('position','fixed','important');
+   addButton.style.setProperty('left','auto','important');
+   addButton.style.setProperty('right','22px','important');
+   addButton.style.setProperty('bottom','calc(112px + env(safe-area-inset-bottom, 0px))','important');
+   addButton.style.setProperty('z-index','90','important');
+  };
+  placeMemoryPlus();
+  window.addEventListener('resize',placeMemoryPlus,{passive:true});
+ }
  const title=$('memoryTitle'),body=$('memoryText'),dateInput=$('memoryDateInput'),dateLabel=$('memoryDateLabel'),photoInput=$('memoryPhotoInput'),photoPreview=$('memoryPhotoPreview'),placeInput=$('memoryPlaceInput'),gpsStatus=$('memoryGpsStatus'),detailModal=$('memoryDetailModal');
  let selectedPhotos=[],selectedLocation=null,memories=[],unsubscribe=null,db=null,editingMemoryId=null,currentDetailMemory=null,coverPhoto='';
 
