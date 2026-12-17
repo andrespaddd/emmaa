@@ -97,7 +97,7 @@ test('Album: editor senza API native, fullscreen o rotazione forzata', () => {
   }
   assert.equal((editor.match(/makeButton\('Aggiungi \/ modifica titolo'/g) || []).length, 1);
   assert.doesNotMatch(editor, /dblclick|double.?click/i);
-  assert.match(html, /album-pages\.js\?v=album-pages-17/);
+  assert.match(html, /album-pages\.js\?v=album-pages-19/);
   assert.doesNotMatch(html, /requestFullscreen|webkitRequestFullscreen|screen\.orientation\.lock/);
   assert.equal(manifest.orientation, undefined, 'La PWA non deve imporre l’orientamento a tutte le sezioni');
   assert.match(interaction, /document\.body\.classList\.add\('album-reading-mode'\)/);
@@ -112,14 +112,16 @@ test('Album: rotazione virtuale del libro e pagina introduttiva immediata', () =
   const pages = read('css/album-pages.css');
   const editor = read('js/album-pages.js');
   const interaction = read('js/album-interaction.js');
-  assert.ok(html.includes('id="albumRotateBookBtn"'));
-  assert.ok(html.includes('senza girare il telefono'));
-  assert.ok(cover.includes(':has(.album-cover-book.is-opening)'));
-  assert.ok(editor.includes('albumRotateBookBtn'));
-  assert.ok(editor.includes('album-virtual-landscape'));
-  assert.ok(editor.includes('Torna alla vista iniziale'));
-  assert.ok(pages.includes('rotate(90deg)'));
-  assert.ok(pages.includes('body.album-virtual-landscape'));
+  assert.doesNotMatch(html, /album-turn-phone-notice|Ruota il telefono/);
+  assert.match(editor, /className='album-book-intro'/);
+  assert.match(editor, /id="albumRotateBookBtn"/);
+  assert.match(editor, /stage\.appendChild\(intro\)/);
+  assert.match(editor, /album-virtual-landscape/);
+  assert.match(editor, /Torna alla vista iniziale/);
+  assert.match(cover, /\.album-cover-book\.is-open~\.album-book-intro\{display:flex\}/);
+  assert.match(cover, /\.album-rotate-book-button/);
+  assert.match(pages, /rotate\(90deg\)/);
+  assert.match(pages, /body\.album-virtual-landscape/);
   assert.ok(interaction.includes('album-virtual-landscape'));
   for (const source of [cover, pages, editor, interaction]) {
     assert.doesNotMatch(source, /requestFullscreen|orientation\.lock|screen\.orientation\.lock/);
