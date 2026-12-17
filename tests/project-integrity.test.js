@@ -120,6 +120,7 @@ test('Album: rotazione virtuale del libro e pagina introduttiva immediata', () =
   assert.match(editor, /Torna alla vista iniziale/);
   assert.match(cover, /\.album-cover-book\.is-open~\.album-book-intro\{display:flex\}/);
   assert.match(cover, /\.album-rotate-book-button/);
+  assert.match(pages, /body\.album-virtual-landscape #albumPanel \.album-book-intro\{display:none!important\}/);
   assert.match(pages, /rotate\(90deg\)/);
   assert.match(pages, /body\.album-virtual-landscape/);
   assert.ok(interaction.includes('album-virtual-landscape'));
