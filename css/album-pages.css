@@ -533,3 +533,33 @@ body.album-virtual-landscape #albumDraggableKey{display:none!important;visibilit
   grid-column:2!important;grid-row:1!important
  }
 }
+
+/* La schermata iniziale deve restare utilizzabile anche in verticale. */
+@media (orientation:portrait) and (pointer:coarse){
+ body.album-reading-mode:not(.album-virtual-landscape) #albumPanel .album-book-interior{display:block!important}
+ body.album-reading-mode:not(.album-virtual-landscape) #albumPanel .album-book-spread{
+  display:grid!important;left:0!important;right:0!important;
+  grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important
+ }
+ body.album-reading-mode:not(.album-virtual-landscape) #albumPanel .album-book-page.single{
+  display:flex!important;grid-column:1!important;grid-row:1!important;flex-direction:column!important;
+  background:#fff!important;background-image:none!important
+ }
+ body.album-reading-mode:not(.album-virtual-landscape) #albumPanel .album-engraved-intro{display:flex!important}
+}
+/* In orizzontale l'editor resta disponibile; il dock principale rimane nascosto. */
+@media (orientation:portrait) and (pointer:coarse){
+ body.album-virtual-landscape #albumPanel .album-editor-toolbar{
+  display:flex!important;position:absolute!important;z-index:30!important;
+  top:50%!important;right:5px!important;left:auto!important;bottom:auto!important;
+  transform:translateY(-50%)!important;width:42px!important;
+  flex-direction:column!important;align-items:center!important;gap:7px!important;pointer-events:auto!important
+ }
+ body.album-virtual-landscape #albumPanel .album-tool-button{
+  display:grid!important;place-items:center!important;width:36px!important;height:36px!important;
+  min-width:36px!important;min-height:36px!important;padding:0!important;border-radius:50%!important;
+  font-size:0!important;line-height:0!important
+ }
+ body.album-virtual-landscape #albumPanel .album-tool-button svg{display:block!important;width:17px!important;height:17px!important}
+ body.album-virtual-landscape #albumPanel .album-tool-button span{display:none!important}
+}
