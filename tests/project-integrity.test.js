@@ -90,13 +90,18 @@ test('Album: editor senza API native, fullscreen o rotazione forzata', () => {
   const editor = read('js/album-pages.js');
   const interaction = read('js/album-interaction.js');
   const html = read('cuoreapp.html');
+  const manifest = JSON.parse(read('manifest.json'));
   for (const source of [editor, interaction]) {
     assert.doesNotMatch(source, /\b(?:prompt|alert|confirm)\s*\(/i);
     assert.doesNotMatch(source, /requestFullscreen|webkitRequestFullscreen|orientation\.lock|lockOrientation|screen\.orientation|orientationchange|album-force-landscape|album-rotate-notice/i);
   }
   assert.equal((editor.match(/makeButton\('Aggiungi \/ modifica titolo'/g) || []).length, 1);
   assert.doesNotMatch(editor, /dblclick|double.?click/i);
-  assert.match(html, /album-pages\.js\?v=album-pages-13/);
+  assert.match(html, /album-pages\.js\?v=album-pages-15/);
+  assert.doesNotMatch(html, /requestFullscreen|webkitRequestFullscreen|screen\.orientation\.lock/);
+  assert.equal(manifest.orientation, undefined, 'La PWA non deve imporre l’orientamento a tutte le sezioni');
+  assert.match(interaction, /document\.body\.classList\.add\('album-reading-mode'\)/);
+  assert.match(interaction, /const restoreKeyAfterNo=\(\)=>\{if\(!opening&&active\(\)\)/);
   assert.match(editor, /className='album-native-dialog'/);
   assert.match(editor, /dialogOk\.textContent='Salva'/);
 });
