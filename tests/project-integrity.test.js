@@ -142,7 +142,7 @@ test('Album: sincronizzazione Firebase condivisa e massimo quattro foto per pagi
   assert.match(editor, /onSnapshot/);
   assert.match(editor, /batch\.commit/);
   assert.match(editor, /page\.photos\.length>=4/);
-  assert.match(editor, /900\/Math\.max/);
+  assert.match(editor, /760\/Math\.max/);
   assert.match(html, /album-pages\.js/);
   assert.match(sw, /album-pages\.js/);
 });
