@@ -350,3 +350,6 @@ body:has(#memoriesHome[data-section="album"]) #albumDraggableKey.album-cover-key
 .album-rotate-book-button span{font-size:23px;line-height:1}
 @media (orientation:portrait) and (pointer:coarse){.album-book-intro{left:7%;right:7%;top:14%;bottom:14%;padding:clamp(18px,5vw,34px)}}
 @media (orientation:landscape) and (pointer:coarse){.album-book-intro{display:none!important}}
+
+/* L'introduzione vive nella prima pagina renderizzata da album-pages.js, non in un pannello sovrapposto. */
+.album-book-intro{display:none!important}
