@@ -342,6 +342,7 @@ body:has(#memoriesHome[data-section="album"]) #albumDraggableKey.album-cover-key
 /* Prima pagina d'invito: appare solo dopo Sì, in verticale; nessun blocco o rotazione automatica. */
 .album-turn-phone-notice{display:none}
 @media (orientation:portrait) and (pointer:coarse){
+ #albumPanel.album-placeholder.is-active:has(.album-cover-book.is-opening) .album-turn-phone-notice,
  #albumPanel.album-placeholder.is-active:has(.album-cover-book.is-open) .album-turn-phone-notice{
   position:fixed;inset:0;z-index:100050;display:flex;align-items:center;justify-content:center;
   padding:22px;background:linear-gradient(145deg,#fcecf2,#f4a8c4 58%,#e987b2)
@@ -368,4 +369,9 @@ body:has(#memoriesHome[data-section="album"]) #albumDraggableKey.album-cover-key
 }
 @media (orientation:landscape) and (pointer:coarse){
  #albumPanel .album-turn-phone-notice{display:none!important}
+}
+
+@media (orientation:portrait) and (pointer:coarse){
+ #albumPanel .album-rotate-book-button{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;margin-top:8px;padding:11px 22px;border:1px solid rgba(255,255,255,.7);border-radius:28px;background:linear-gradient(145deg,#E56B9A,#6E1E3B);color:#fff;box-shadow:0 6px 16px rgba(80,24,48,.22);font:700 15px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;cursor:pointer;touch-action:manipulation}
+ #albumPanel .album-rotate-book-button span{font-size:23px;line-height:1}
 }
