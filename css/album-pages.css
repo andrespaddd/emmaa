@@ -409,3 +409,16 @@
 /* La prima pagina contiene il testo inciso e lascia spazio alle eventuali foto. */
 .album-book-page.single .album-engraved-intro{flex:0 0 42%;min-height:0}
 .album-book-page.single .album-page-grid{height:auto!important;flex:1 1 0;min-height:0}
+
+/* La pagina iniziale è carta bianca, senza righe o trama da quaderno. */
+#albumPanel .album-book-page.single{
+ background:#fff!important;
+ background-image:none!important;
+}
+#albumPanel .album-book-page.single::before,
+#albumPanel .album-book-page.single::after{
+ background-image:none!important;
+}
+#albumPanel .album-book-page.single .album-engraved-intro{
+ background:transparent!important;
+}
