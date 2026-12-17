@@ -77,7 +77,7 @@
  const closeAlbum=()=>{
   const wasOpen=document.body.classList.contains('album-reading-mode')||opening;
   opening=false;
-  closeQuestion();
+  closeQuestion(true);
   if(!wasOpen)return;
   document.body.classList.remove('album-unlock-pending');
   setDockHidden(false);
