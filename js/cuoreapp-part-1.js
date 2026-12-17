@@ -197,18 +197,15 @@ const STORAGE_KEYS = {
  };
  const isKeyInserted=()=>{
   const k=key.getBoundingClientRect(),l=lock.getBoundingClientRect();
-  // Il centro dell'anello della chiave deve coincidere con la zona della
-  // toppa: una semplice vicinanza o un contatto laterale non sono sufficienti.
+  // La testa della chiave deve essere centrata proprio sul foro del lucchetto.
+  // Non basta che il corpo della chiave sia vicino o tocchi il lucchetto.
   const keyHeadX=k.left+k.width*0.5;
   const keyHeadY=k.top+k.height*(31/170);
   const keyholeX=l.left+l.width*0.5;
   const keyholeY=l.top+l.height*(47/76);
-  const toleranceX=Math.max(8,l.width*0.19);
-  const toleranceY=Math.max(8,l.height*0.14);
-  const dx=(keyHeadX-keyholeX)/toleranceX;
-  const dy=(keyHeadY-keyholeY)/toleranceY;
-  const overlaps= k.left<l.right && k.right>l.left && k.top<l.bottom && k.bottom>l.top;
-  return overlaps && (dx*dx+dy*dy)<=1;
+  const distance=Math.hypot(keyHeadX-keyholeX,keyHeadY-keyholeY);
+  const overlaps=k.left<l.right && k.right>l.left && k.top<l.bottom && k.bottom>l.top;
+  return overlaps && distance<=6;
  };
  const finishDrag=event=>{
   if(!dragging||!event||event.pointerId!==pointerId)return;
