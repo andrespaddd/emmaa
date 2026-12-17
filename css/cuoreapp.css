@@ -458,10 +458,10 @@ html,body{background:var(--bg-pink,#f7e8ee)!important;color:var(--ink-color,#6E1
 @keyframes memory-panel-in{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
 .album-placeholder{min-height:42vh;align-items:center;justify-content:center;}
 .album-placeholder.is-active{display:flex;}
-.album-placeholder-card{width:100%;max-width:520px;min-height:230px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px 24px;border-radius:26px;background:color-mix(in srgb,#fff 48%,var(--bg-pink));border:1px solid color-mix(in srgb,var(--secondary-color) 22%,#fff);box-shadow:0 12px 30px color-mix(in srgb,var(--secondary-color) 12%,transparent);}
-.album-placeholder-icon{width:66px;height:66px;display:grid;place-items:center;margin-bottom:16px;border-radius:21px;background:color-mix(in srgb,var(--primary-color) 32%,#fff);color:var(--secondary-color);font-size:27px;}
-.album-placeholder-card h2{color:var(--ink-color);font-size:24px;margin-bottom:8px;}
-.album-placeholder-card p{max-width:360px;color:var(--ink-soft);font-size:15px;line-height:1.55;}
+
+
+
+
 /* Ricordi più compatti: le singole tessere occupano meno spazio */
 .memories-list{margin-top:16px!important;display:grid!important;grid-template-columns:1fr!important;gap:12px!important;padding:12px 0 30px!important;}
 .memory-card{display:grid!important;grid-template-columns:88px minmax(0,1fr)!important;align-items:center!important;gap:13px!important;min-height:112px!important;padding:12px!important;margin:0!important;border-radius:20px!important;}
