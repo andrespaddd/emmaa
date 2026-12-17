@@ -88,3 +88,12 @@
 @media (orientation:landscape) and (max-height:500px){.album-reading-room{gap:4px}.album-reading-chapter{gap:0}.album-reading-eyebrow{font-size:8px}.album-reading-chapter strong{font-size:12px}.album-reading-room:not(.is-rotated) .album-editor-toolbar{gap:6px}.album-reading-room:not(.is-rotated) .album-tool-button{min-height:32px;font-size:10px}.album-reading-room:not(.is-rotated) .album-book-controls{min-height:30px}.album-reading-room:not(.is-rotated) .album-page-arrow{width:29px;height:29px}.album-paper-content{inset:19px 19px 26px}.album-page-grid{gap:9px}.album-photo-flipper{min-height:210px}.album-photo-front img{height:113px}.album-photo-back textarea{height:112px}}
 @media (max-width:370px){.album-tool-button{padding:0 9px}.album-tool-button svg{width:15px;height:15px}.album-paper-content{inset:18px 15px 28px}.album-page-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,125px),1fr));gap:10px}.album-photo-flipper{min-height:242px}}
 @media (prefers-reduced-motion:reduce){.album-reading-room,.album-paper,.album-photo-inner,.album-intro-star,.album-intro-add,.album-dialog-card,.album-tool-button,.album-page-arrow{animation:none!important;transition-duration:.01ms!important}}
+
+
+/* Prima schermata dell'album: pagina bianca con invito alla vista orizzontale. */
+.album-orientation-intro{display:none;flex:1;min-height:0;width:100%;align-items:center;justify-content:center;flex-direction:column;gap:22px;padding:28px;background:#fff;color:#6E1E3B;text-align:center;border-radius:4px;box-shadow:0 12px 34px rgba(80,35,55,.12)}
+.album-reading-room.is-intro>.album-orientation-intro{display:flex}
+.album-reading-room.is-intro>:not(.album-orientation-intro){display:none!important}
+.album-orientation-intro p{max-width:330px;margin:0;font:16px/1.65 Georgia,'Times New Roman',serif;color:#75435a}
+.album-orientation-button{min-height:46px;padding:0 22px;border:0;border-radius:999px;background:linear-gradient(135deg,#e987ab,#b84070);color:#fff;font-size:13px;font-weight:800;box-shadow:0 10px 22px rgba(168,55,98,.24);cursor:pointer}
+@media (orientation:landscape){.album-orientation-intro{display:none!important}}
