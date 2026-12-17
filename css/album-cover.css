@@ -352,3 +352,10 @@ body:has(#memoriesHome[data-section="album"]) #albumDraggableKey.album-cover-key
 @media (orientation:landscape) and (pointer:coarse){
  #albumPanel .album-turn-phone-notice{display:none!important}
 }
+
+/* L'invito compare soltanto quando il libro è aperto e l'Album è la sezione attiva. */
+@media (orientation:portrait) and (pointer:coarse){
+ #albumPanel.album-placeholder.is-active:has(.album-cover-book.is-open) .album-turn-phone-notice{display:flex!important}
+ #albumPanel:not(.is-active) .album-turn-phone-notice,
+ #albumPanel.album-placeholder:not(:has(.album-cover-book.is-open)) .album-turn-phone-notice{display:none!important}
+}
