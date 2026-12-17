@@ -5,8 +5,6 @@
  const book=document.querySelector('.album-cover-book');
  if(!book||book.dataset.pagesReady==='1')return;
  book.dataset.pagesReady='1';
- const rotateBookButton=document.getElementById('albumRotateBookBtn');
- rotateBookButton?.addEventListener('click',()=>document.body.classList.add('album-reading-mode','album-virtual-landscape'));
  document.addEventListener('album:close',()=>document.body.classList.remove('album-virtual-landscape'));
  const STORE='emma_album_pages_v1';
  const fresh=()=>({pages:[{title:'',photos:[]}],spreadIndex:0});
@@ -24,10 +22,6 @@
  const askTitle=(value='')=>new Promise(resolve=>{dialogTitle.textContent='Titolo della pagina';dialogMessage.textContent='Scrivi il titolo che vuoi dare a questa pagina.';dialogInput.hidden=false;dialogInput.value=value;dialogOk.textContent='Salva';dialogResolve=resolve;dialog.classList.add('is-visible');setTimeout(()=>dialogInput.focus(),50)});
  const askConfirm=message=>new Promise(resolve=>{dialogTitle.textContent='Conferma';dialogMessage.textContent=message;dialogInput.hidden=true;dialogOk.textContent='Elimina';dialogResolve=resolve;dialog.classList.add('is-visible')});
  const showMessage=message=>{let toast=document.querySelector('.album-inline-message');if(!toast){toast=document.createElement('div');toast.className='album-inline-message';document.body.appendChild(toast)}toast.textContent=message;toast.classList.add('is-visible');clearTimeout(toast._hide);toast._hide=setTimeout(()=>toast.classList.remove('is-visible'),3200)};
- const intro=document.createElement('section');intro.className='album-book-intro';intro.setAttribute('aria-label','Prima pagina dell’album');
- intro.innerHTML='<div class="album-book-intro-content"><span class="album-book-intro-ornament" aria-hidden="true">✦</span><h2>Il nostro album</h2><p>Una raccolta dei nostri momenti più belli. Premi qui sotto per girare il libro e iniziare a sfogliare le pagine.</p><button type="button" id="albumRotateBookBtn" class="album-rotate-book-button">Gira il libro <span aria-hidden="true">↻</span></button></div>';
- intro.querySelector('#albumRotateBookBtn').addEventListener('click',()=>document.body.classList.add('album-reading-mode','album-virtual-landscape'));
- stage.appendChild(intro);
  const interior=document.createElement('div');interior.className='album-book-interior';interior.setAttribute('aria-label','Pagine interne dell’album');
  const toolbar=document.createElement('div');toolbar.className='album-editor-toolbar';
  const icons={
@@ -52,6 +46,12 @@
   const ids=currentIndices();pageView.replaceChildren();
   ids.forEach((id,i)=>{const data=state.pages[id];if(!data)return;const page=document.createElement('section');page.className='album-book-page '+(ids.length===1?'single':i===0?'left':'right');
    const title=document.createElement('h3');title.className='album-page-heading';title.textContent=data.title;title.hidden=!data.title;
+   if(id===0){
+    const engraved=document.createElement('div');engraved.className='album-engraved-intro';
+    engraved.innerHTML='<span class="album-engraved-star" aria-hidden="true">✦</span><h2>Il nostro album</h2><p>Una raccolta dei nostri momenti più belli.</p><button type="button" class="album-engraved-turn">Gira il libro <span aria-hidden="true">↻</span></button>';
+    engraved.querySelector('.album-engraved-turn').addEventListener('click',e=>{e.stopPropagation();document.body.classList.add('album-reading-mode','album-virtual-landscape')});
+    page.appendChild(engraved);
+   }
    const grid=document.createElement('div');grid.className='album-page-grid';
    data.photos.forEach((src,n)=>{const frame=document.createElement('figure');frame.className='album-photo-slot';const img=document.createElement('img');img.src=src;img.alt='Foto '+(n+1);const remove=document.createElement('button');remove.type='button';remove.className='album-photo-remove';remove.textContent='×';remove.setAttribute('aria-label','Rimuovi foto');remove.addEventListener('click',()=>{data.photos.splice(n,1);save();render()});frame.append(img,remove);grid.appendChild(frame)});
    page.append(title,grid);page.addEventListener('click',()=>{selectedIndex=id;pageView.querySelectorAll('.album-book-page').forEach(p=>p.classList.remove('is-selected'));page.classList.add('is-selected')});if(id===selectedIndex)page.classList.add('is-selected');pageView.appendChild(page);
