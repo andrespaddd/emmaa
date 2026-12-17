@@ -339,39 +339,14 @@ body:has(#memoriesHome[data-section="album"]) #albumDraggableKey.album-cover-key
 @media(prefers-reduced-motion:reduce){#albumLockCylinder,#albumLockShackle,.album-unlock-heart-pop{animation:none!important;transition:none!important}}
 
 
-/* Prima pagina d'invito: appare solo dopo Sì, in verticale; nessun blocco o rotazione automatica. */
-.album-turn-phone-notice{display:none}
-@media (orientation:portrait) and (pointer:coarse){
- #albumPanel.album-placeholder.is-active:has(.album-cover-book.is-opening) .album-turn-phone-notice,
- #albumPanel.album-placeholder.is-active:has(.album-cover-book.is-open) .album-turn-phone-notice{
-  position:fixed;inset:0;z-index:100050;display:flex;align-items:center;justify-content:center;
-  padding:22px;background:linear-gradient(145deg,#fcecf2,#f4a8c4 58%,#e987b2)
- }
- #albumPanel .album-turn-phone-card{
-  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
-  width:min(88vw,520px);min-height:min(58vh,390px);padding:clamp(24px,6vw,42px);
-  border:3px double #d88cab;border-radius:5px 20px 20px 5px;
-  background:linear-gradient(105deg,#f1e4d7 0,#fffaf0 5%,#fffdf7 24%,#f8f0e5 100%);
-  color:#6E1E3B;text-align:center;box-shadow:0 16px 38px rgba(80,24,48,.25),inset 0 0 22px rgba(106,68,61,.08)
- }
- #albumPanel .album-turn-phone-card::before{
-  content:"";position:absolute;left:12px;top:0;bottom:0;width:5px;
-  background:linear-gradient(90deg,#d9c6b6,#fffaf0,#d9c6b6);border-radius:4px
- }
- #albumPanel .album-turn-phone-icon{
-  display:grid;place-items:center;width:72px;height:72px;border:2px solid #d88cab;border-radius:22px;
-  font:400 48px/1 Georgia,serif;transform:rotate(90deg);color:#9c3d67
- }
- #albumPanel .album-turn-phone-card strong{font:700 clamp(22px,6vw,28px)/1.2 Georgia,serif}
- #albumPanel .album-turn-phone-card > span:not(.album-turn-phone-icon){
-  max-width:32ch;font:500 15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif
- }
-}
-@media (orientation:landscape) and (pointer:coarse){
- #albumPanel .album-turn-phone-notice{display:none!important}
-}
-
-@media (orientation:portrait) and (pointer:coarse){
- #albumPanel .album-rotate-book-button{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;margin-top:8px;padding:11px 22px;border:1px solid rgba(255,255,255,.7);border-radius:28px;background:linear-gradient(145deg,#E56B9A,#6E1E3B);color:#fff;box-shadow:0 6px 16px rgba(80,24,48,.22);font:700 15px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;cursor:pointer;touch-action:manipulation}
- #albumPanel .album-rotate-book-button span{font-size:23px;line-height:1}
-}
+/* Prima pagina del libro: integrata nel libro aperto, senza vignette sovrapposte. */
+.album-book-intro{display:none;position:absolute;z-index:30;left:7%;right:7%;top:14%;bottom:14%;box-sizing:border-box;align-items:center;justify-content:center;padding:clamp(22px,6vw,42px);border:3px double #d88cab;border-radius:5px 24px 24px 5px;background:linear-gradient(105deg,#f1e4d7 0,#fffaf0 5%,#fffdf7 24%,#f8f0e5 100%);color:#6E1E3B;text-align:center;box-shadow:0 16px 38px rgba(80,24,48,.22),inset 0 0 22px rgba(106,68,61,.08)}
+.album-cover-book.is-open~.album-book-intro{display:flex}
+.album-book-intro-content{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(12px,3vw,20px);width:100%;height:100%}
+.album-book-intro-ornament{display:grid;place-items:center;width:68px;height:68px;border:2px solid #d88cab;border-radius:22px;color:#9c3d67;font:400 42px/1 Georgia,serif}
+.album-book-intro h2{margin:0;color:#6E1E3B;font:700 clamp(25px,6vw,34px)/1.15 Georgia,serif}
+.album-book-intro p{max-width:34ch;margin:0;color:#6E1E3B;font:500 clamp(15px,3.8vw,18px)/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.album-rotate-book-button{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;margin-top:8px;padding:11px 24px;border:1px solid rgba(255,255,255,.7);border-radius:28px;background:linear-gradient(145deg,#E56B9A,#6E1E3B);color:#fff;box-shadow:0 6px 16px rgba(80,24,48,.22);font:700 15px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;cursor:pointer;touch-action:manipulation}
+.album-rotate-book-button span{font-size:23px;line-height:1}
+@media (orientation:portrait) and (pointer:coarse){.album-book-intro{left:7%;right:7%;top:14%;bottom:14%;padding:clamp(18px,5vw,34px)}}
+@media (orientation:landscape) and (pointer:coarse){.album-book-intro{display:none!important}}
