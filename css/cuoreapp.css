@@ -579,3 +579,23 @@ body.memory-detail-open{overflow:hidden;}
 #memoriesPanel .memory-add-button{left:auto!important;right:22px!important;bottom:calc(112px + env(safe-area-inset-bottom,0px))!important;}
 @media(min-width:700px){#memoriesPanel .memory-add-button{left:auto!important;right:max(22px,calc((100vw - 850px)/2))!important;}}
 body.album-reading-mode .liquid-dock-container{display:none!important;visibility:hidden!important;pointer-events:none!important;}
+
+
+/* Posizione definitiva del pulsante di creazione Ricordi. */
+#addMemoryBtn{
+ position:fixed!important;
+ left:auto!important;
+ right:22px!important;
+ bottom:calc(112px + env(safe-area-inset-bottom,0px))!important;
+ z-index:90!important;
+}
+@media(min-width:700px){
+ #addMemoryBtn{right:max(22px,calc((100vw - 850px)/2))!important;}
+}
+/* La dock non deve essere visibile durante la lettura del libro. */
+html.album-reading-mode .liquid-dock-container,
+body.album-reading-mode .liquid-dock-container{
+ display:none!important;
+ visibility:hidden!important;
+ pointer-events:none!important;
+}

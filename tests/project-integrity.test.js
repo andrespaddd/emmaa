@@ -105,7 +105,7 @@ test('Album: chiave, prima pagina attiva e dediche sul retro', () => {
   assert.match(interaction, /album-reading-mode/);
   assert.match(html, /album-cover\.css\?v=album-27/);
   assert.match(html, /album-pages\.css\?v=album-pages-28/);
-  assert.match(html, /album-interaction\.js\?v=album-20/);
+  assert.match(html, /album-interaction\.js\?v=album-21/);
   assert.match(html, /album-pages\.js\?v=album-pages-26/);
   assert.equal(manifest.orientation, undefined, 'La PWA non deve imporre l’orientamento a tutte le sezioni');
 });
@@ -126,7 +126,7 @@ test('Album: prima pagina utilizzabile, pagine affiancate e uscita dall’album'
   assert.match(editor, /window\.matchMedia\('\(orientation: landscape\)'\)/);
   assert.match(interaction, /albumExitButton/);
   assert.match(cover, /body\.album-reading-mode \.liquid-dock-container/);
-  assert.match(sw, /love-app-v230/);
+  assert.match(sw, /love-app-v231/);
   for (const source of [cover, pages, editor, interaction]) {
     assert.doesNotMatch(source, /requestFullscreen|orientation\.lock|screen\.orientation\.lock/);
   }
