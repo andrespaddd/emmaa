@@ -44,7 +44,7 @@
   dialog.classList.remove('is-visible');
   dialog.setAttribute('aria-hidden','true');
   document.body.classList.remove('album-unlock-pending');
-  if(restoreKey){key.style.removeProperty('visibility');key.style.removeProperty('visibility');
+  if(restoreKey){key.style.removeProperty('visibility');
   key.removeAttribute('aria-hidden');}
   resetKey();
  };
