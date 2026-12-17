@@ -86,7 +86,7 @@ test('la sezione Red/Green Flag è nella vista All e ha un gruppo Answered dedic
 
 
 
-test('Album: editor senza API native, fullscreen o rotazione forzata', () => {
+test('Album: chiave, prima pagina attiva e dediche sul retro', () => {
   const editor = read('js/album-pages.js');
   const interaction = read('js/album-interaction.js');
   const html = read('cuoreapp.html');
@@ -95,43 +95,38 @@ test('Album: editor senza API native, fullscreen o rotazione forzata', () => {
     assert.doesNotMatch(source, /\b(?:prompt|alert|confirm)\s*\(/i);
     assert.doesNotMatch(source, /requestFullscreen|webkitRequestFullscreen|orientation\.lock|lockOrientation|screen\.orientation|orientationchange|album-force-landscape|album-rotate-notice/i);
   }
-  assert.equal((editor.match(/makeButton\('Aggiungi \/ modifica titolo'/g) || []).length, 1);
-  assert.doesNotMatch(editor, /dblclick|double.?click/i);
-  assert.match(html, /album-pages\.js\?v=album-pages-24/);
-  assert.doesNotMatch(html, /requestFullscreen|webkitRequestFullscreen|screen\.orientation\.lock/);
+  assert.match(editor, /emma_album_pages_v1/);
+  assert.match(editor, /dataURL/);
+  assert.match(editor, /photo\.dedication/);
+  assert.match(editor, /album-photo-flip/);
+  assert.match(editor, /album-intro-add/);
+  assert.match(interaction, /albumDraggableKey/);
+  assert.match(interaction, /albumUnlockYes/);
+  assert.match(interaction, /album-reading-mode/);
+  assert.match(html, /album-cover\.css\?v=album-26/);
+  assert.match(html, /album-pages\.css\?v=album-pages-27/);
+  assert.match(html, /album-interaction\.js\?v=album-18/);
+  assert.match(html, /album-pages\.js\?v=album-pages-25/);
   assert.equal(manifest.orientation, undefined, 'La PWA non deve imporre l’orientamento a tutte le sezioni');
-  assert.match(interaction, /document\.body\.classList\.add\('album-reading-mode'\)/);
-  assert.match(interaction, /const restoreKeyAfterNo=\(\)=>\{if\(!opening&&active\(\)\)/);
-  assert.match(editor, /className='album-native-dialog'/);
-  assert.match(editor, /dialogOk\.textContent='Salva'/);
 });
 
-test('Album: rotazione virtuale del libro e pagina introduttiva immediata', () => {
+test('Album: prima pagina utilizzabile, pagine affiancate e uscita dall’album', () => {
   const html = read('cuoreapp.html');
   const cover = read('css/album-cover.css');
   const pages = read('css/album-pages.css');
   const editor = read('js/album-pages.js');
   const interaction = read('js/album-interaction.js');
-  assert.doesNotMatch(html, /album-turn-phone-notice|Ruota il telefono/);
-  assert.doesNotMatch(editor, /album-book-intro|albumRotateBookBtn|stage\.appendChild\(intro\)/);
-  assert.match(editor, /className='album-engraved-intro'/);
-  assert.match(editor, /Premi il pulsante per ruotare virtualmente il libro in orizzontale/);
-  assert.match(editor, /Ruota il libro/);
-  assert.match(pages, /#albumPanel \.album-book-page\.single\{\s*background:#fff!important/);
-  assert.match(editor, /class="album-engraved-turn"/);
-  assert.match(pages, /\.album-book-page\.single\{grid-column:1 \/ -1!important;border-radius:8px!important;background:#fff!important/);
-  assert.match(pages, /\.album-cover-book\.is-open::before,[\s\S]*?background:#fff!important/);
-  assert.match(editor, /Premi il pulsante per ruotare virtualmente il libro in orizzontale/);
-  assert.match(editor, /Ruota il libro/);
-  assert.match(editor, /page\.appendChild\(engraved\)/);
-  assert.match(editor, /album-virtual-landscape/);
-  assert.match(editor, /Torna alla vista iniziale/);
-  assert.match(cover, /\.album-book-intro\{display:none!important\}/);
-  assert.match(pages, /body\.album-virtual-landscape #albumPanel \.album-editor-toolbar\{display:none!important\}/);
-  assert.match(pages, /body\.album-virtual-landscape #albumPanel \.album-cover-book\{left:50%!important;top:50%!important/);
-  assert.match(pages, /rotate\(90deg\)/);
-  assert.match(pages, /body\.album-virtual-landscape/);
-  assert.ok(interaction.includes('album-virtual-landscape'));
+  const sw = read('sw.js');
+  assert.match(html, /album-cover-hint/);
+  assert.match(editor, /Aggiungi la prima foto/);
+  assert.match(editor, /Pagina iniziale/);
+  assert.match(pages, /\.album-book-spread\.is-single/);
+  assert.match(pages, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(pages, /album-reading-room\.is-rotated/);
+  assert.match(editor, /window\.matchMedia\('\(orientation: landscape\)'\)/);
+  assert.match(interaction, /albumExitButton/);
+  assert.match(cover, /body\.album-reading-mode \.liquid-dock-container/);
+  assert.match(sw, /love-app-v219/);
   for (const source of [cover, pages, editor, interaction]) {
     assert.doesNotMatch(source, /requestFullscreen|orientation\.lock|screen\.orientation\.lock/);
   }
