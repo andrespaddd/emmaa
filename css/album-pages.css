@@ -77,7 +77,6 @@
 }
 @media(prefers-reduced-motion:reduce){.album-book-spread,.album-tool-button{transition:none}}
 
-
 /* Mobile polish: libro aperto, pagine leggibili e comandi sempre coerenti con Love Me. */
 @media(max-width:600px){
   #albumPanel.album-placeholder{width:100%;min-height:0;padding:12px 6px 36px;overflow:visible}
@@ -101,7 +100,6 @@
   .album-book-interior{right:-138px}
   .album-book-spread,.album-book-controls{right:138px}
 }
-
 
 /* Diario mobile: schermata dedicata in orizzontale, proporzioni corrette e toolbar a icone. */
 .album-rotate-notice{display:none}
@@ -143,7 +141,6 @@
  #albumPanel .album-book-controls button{display:grid!important;place-items:center!important;width:29px!important;height:29px!important;min-width:29px!important;padding:0!important;font-size:17px!important}
  #albumPanel .album-book-controls span{font-size:10px!important}
 }
-
 
 /* Correzione layout Album: libro aperto a due facciate e comandi laterali leggibili. */
 .album-cover-book.is-open .album-book-interior{
@@ -192,7 +189,6 @@
  .album-cover-book.is-open .album-book-page{padding:10px 7px!important}
  .album-cover-book.is-open .album-book-controls{right:116px!important}
 }
-
 
 /* Mobile final: stessa doppia pagina desktop; in landscape toolbar solo icone a destra. */
 @media (orientation:landscape) and (max-height:700px) and (pointer:coarse){
@@ -252,65 +248,6 @@
 @media (orientation:portrait) and (pointer:coarse){
  .album-rotate-notice.is-visible{display:flex!important}
 }
-
-
-/* Fallback portrait: ruota l'intero piano del diario in un viewport landscape virtuale. */
-body.album-force-landscape{overflow:hidden!important;overscroll-behavior:none!important}
-body.album-force-landscape #albumPanel.album-placeholder.is-active{
- position:fixed!important;z-index:10000!important;
- width:100dvh!important;height:100vw!important;
- left:calc((100vw - 100dvh)/2)!important;top:calc((100dvh - 100vw)/2)!important;
- min-height:0!important;margin:0!important;padding:0!important;
- transform:rotate(90deg)!important;transform-origin:center center!important;
- overflow:hidden!important;background:linear-gradient(135deg,#fcecf2,#f4a8c4 58%,#e987b2)!important
-}
-body.album-force-landscape #albumPanel .album-cover-stage{
- position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
- max-width:none!important;margin:0!important;padding:0!important;overflow:visible!important
-}
-body.album-force-landscape #albumPanel .album-cover-book{
- position:absolute!important;left:calc(50% + 45px)!important;top:3%!important;
- width:calc((100% - 90px)/2)!important;height:94%!important;min-height:0!important;
- max-width:none!important;margin:0!important;padding:0!important;transform:none!important
-}
-body.album-force-landscape #albumPanel .album-cover-face{height:100%!important;min-height:0!important;margin-left:8px!important}
-body.album-force-landscape #albumPanel .album-book-interior{
- position:absolute!important;z-index:20!important;top:1%!important;bottom:1%!important;
- left:-100%!important;right:0!important;display:block!important;overflow:visible!important;pointer-events:none!important
-}
-body.album-force-landscape #albumPanel .album-book-spread{
- position:absolute!important;inset:0 118px 0 0!important;display:grid!important;
- grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;min-width:0!important;height:100%!important;
- overflow:hidden!important;pointer-events:auto!important
-}
-body.album-force-landscape #albumPanel .album-book-page{
- display:flex!important;flex-direction:column!important;min-width:0!important;min-height:0!important;
- padding:clamp(8px,1.5vw,15px)!important;color:#6E1E3B!important
-}
-body.album-force-landscape #albumPanel .album-page-heading{font-size:clamp(12px,2vw,17px)!important;line-height:1.2!important;margin:0 0 7px!important}
-body.album-force-landscape #albumPanel .album-page-grid{
- height:calc(100% - 25px)!important;min-height:0!important;
- grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:minmax(0,1fr)!important;gap:7px!important
-}
-body.album-force-landscape #albumPanel .album-editor-toolbar{
- position:absolute!important;z-index:30!important;top:50%!important;right:5px!important;left:auto!important;
- bottom:auto!important;transform:translateY(-50%)!important;width:42px!important;
- display:flex!important;flex-direction:column!important;align-items:center!important;gap:7px!important
-}
-body.album-force-landscape #albumPanel .album-tool-button{
- display:grid!important;place-items:center!important;width:36px!important;height:36px!important;
- min-width:36px!important;min-height:36px!important;padding:0!important;border-radius:50%!important;
- border:1px solid rgba(255,255,255,.8)!important;background:linear-gradient(145deg,#E56B9A,#6E1E3B)!important;
- color:#fff!important;font-size:0!important;line-height:0!important;box-shadow:0 3px 10px rgba(75,20,45,.24)!important
-}
-body.album-force-landscape #albumPanel .album-tool-button svg{display:block!important;width:17px!important;height:17px!important}
-body.album-force-landscape #albumPanel .album-tool-button span{display:none!important}
-body.album-force-landscape #albumPanel .album-book-controls{
- position:absolute!important;left:0!important;right:118px!important;bottom:4px!important;gap:9px!important
-}
-body.album-force-landscape #albumPanel .album-book-controls button{width:29px!important;height:29px!important;min-width:29px!important;padding:0!important}
-body.album-force-landscape .album-rotate-notice{display:none!important}
-
 
 /* Dialog e notifiche native sostituiti da componenti grafici dell'app. */
 .album-native-dialog{display:none;position:fixed;inset:0;z-index:100020;align-items:center;justify-content:center;padding:20px;background:rgba(24,12,20,.62);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
