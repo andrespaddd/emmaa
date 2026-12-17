@@ -126,6 +126,16 @@
  reader.className='album-reading-room';
  reader.setAttribute('aria-label','Il nostro album fotografico');
  reader.setAttribute('aria-hidden','true');
+ const orientationIntro=document.createElement('section');
+ orientationIntro.className='album-orientation-intro';
+ orientationIntro.setAttribute('aria-label','Indicazioni per visualizzare l’album');
+ const introMessage=document.createElement('p');
+ introMessage.textContent='Per vedere meglio il vostro album, ruotate il telefono in orizzontale.';
+ const introButton=document.createElement('button');
+ introButton.type='button';
+ introButton.className='album-orientation-button';
+ introButton.textContent='Visualizza in orizzontale';
+ orientationIntro.append(introMessage,introButton);
  const header=document.createElement('header');
  header.className='album-reading-header';
  const chapter=document.createElement('div');
@@ -154,7 +164,7 @@
  dialog.className='album-native-dialog';
  dialog.setAttribute('aria-hidden','true');
  dialog.innerHTML='<div class="album-dialog-card" role="dialog" aria-modal="true" aria-labelledby="albumDialogTitle"><span class="album-dialog-flower" aria-hidden="true">✦</span><h2 class="album-dialog-title" id="albumDialogTitle"></h2><p class="album-dialog-message"></p><input class="album-dialog-input" type="text" maxlength="70" autocomplete="off"><div class="album-dialog-actions"><button type="button" class="album-dialog-cancel">Annulla</button><button type="button" class="album-dialog-ok">Salva</button></div></div>';
- reader.append(header,toolbar,spread,nav,fileInput);
+ reader.append(orientationIntro,header,toolbar,spread,nav,fileInput);
  document.body.append(reader,dialog);
  const exit=document.getElementById('albumExitButton');
  if(exit)actions.appendChild(exit);
@@ -200,6 +210,7 @@
   return element;
  };
  let rotated=false;
+ let introDismissed=false;
  let selectedIndex=state.pageIndex;
  const media=window.matchMedia('(orientation: landscape)');
  const landscape=()=>media.matches||rotated;
@@ -215,6 +226,7 @@
   reader.classList.toggle('is-wide',landscape());
   reader.classList.toggle('is-rotated',rotated&&!media.matches);
  };
+ introButton.addEventListener('click',()=>{introDismissed=true;rotated=true;setWide();render()});
  const addPhoto=()=>fileInput.click();
  const addTitle=async()=>{
   const page=currentPage();
@@ -328,6 +340,9 @@
   return page;
  };
  function render(){
+  if(media.matches)introDismissed=true;
+  const showIntro=!media.matches&&!rotated&&!introDismissed;
+  reader.classList.toggle('is-intro',showIntro);
   const ids=currentIndices();
   setWide();
   spread.classList.toggle('is-single',ids.length===1);
@@ -416,10 +431,10 @@
   });
  }
  document.addEventListener('album:unlock-confirmed',()=>{
-  state.pageIndex=0;selectedIndex=0;save();render();
+  rotated=false;introDismissed=false;state.pageIndex=0;selectedIndex=0;save();render();
  });
  document.addEventListener('album:close',()=>{
-  rotated=false;state.pageIndex=0;selectedIndex=0;save();setWide();render();
+  rotated=false;introDismissed=false;state.pageIndex=0;selectedIndex=0;save();setWide();render();
  });
  if(media.addEventListener)media.addEventListener('change',()=>{setWide();render()});
  else media.addListener(()=>{setWide();render()});
