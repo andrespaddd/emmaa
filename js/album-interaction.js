@@ -1,7 +1,7 @@
 /* Album — chiave libera con oscillazione sensibile allo spostamento. Isolato da Ricordi/Firebase. */
 (() => {
  const key=document.getElementById('albumDraggableKey'),lock=document.getElementById('albumLockTarget'),art=document.querySelector('.album-cover-art');
- const dialog=document.getElementById('albumUnlockDialog'),yes=document.getElementById('albumUnlockYes'),no=document.getElementById('albumUnlockNo'),book=document.querySelector('.album-cover-book');
+ const dialog=document.getElementById('albumUnlockDialog'),yes=document.getElementById('albumUnlockYes'),no=document.getElementById('albumUnlockNo'),book=document.querySelector('.album-cover-book'),exitButton=document.getElementById('albumExitButton');
  if(!key||!lock||!art||!dialog||!yes||!no||!book||key.dataset.albumReady==='1')return;
  key.dataset.albumReady='1';
  const anchor=document.createElement('div');anchor.className='album-keychain-anchor';anchor.setAttribute('aria-hidden','true');anchor.innerHTML='<span class="album-keychain-ring"></span><span class="album-keychain-chain"></span>';document.body.appendChild(anchor);document.body.appendChild(key);
@@ -49,8 +49,9 @@
    window.setTimeout(()=>{book.classList.remove('is-opening');book.classList.add('is-open');document.body.classList.add('album-reading-mode');key.style.visibility='hidden';anchor.style.visibility='hidden'},3300);
  };
  yes.addEventListener('click',unlockAndOpen);
- document.addEventListener('album:close',()=>{document.body.classList.remove('album-reading-mode','album-virtual-landscape');book.classList.remove('is-open','is-opening');art.classList.remove('is-unlocked','is-key-turned');art.querySelector('.album-unlock-hearts')?.remove();key.classList.remove('is-inserting','is-turning');key.style.opacity='1';key.style.visibility='';key.style.transition='';opening=false;setSwing(0)});
- const sync=()=>{const isActive=active();if(!isActive)document.body.classList.remove('album-reading-mode','album-virtual-landscape');else if(book.classList.contains('is-open'))document.body.classList.add('album-reading-mode');const show=isActive&&!opening&&!dialog.classList.contains('is-open');key.style.visibility=show?'visible':'hidden';anchor.style.visibility=show?'visible':'hidden'};
+ exitButton?.addEventListener('click',()=>{const memoriesTab=document.getElementById('memoriesTab');if(memoriesTab)memoriesTab.click();else document.dispatchEvent(new CustomEvent('album:close'))});
+ document.addEventListener('album:close',()=>{document.body.classList.remove('album-reading-mode','album-virtual-landscape');book.classList.remove('is-open','is-opening');art.classList.remove('is-unlocked','is-key-turned');art.querySelector('.album-unlock-hearts')?.remove();key.classList.remove('is-inserting','is-turning');key.style.opacity='1';key.style.visibility='';key.removeAttribute('aria-hidden');key.style.transition='';anchor.style.visibility='';opening=false;setSwing(0);sync()});
+ const sync=()=>{const isActive=active();if(!isActive){document.body.classList.remove('album-reading-mode','album-virtual-landscape');if(opening||book.classList.contains('is-open')||book.classList.contains('is-opening')){document.dispatchEvent(new CustomEvent('album:close'));return}}else if(book.classList.contains('is-open'))document.body.classList.add('album-reading-mode');const show=isActive&&!opening&&!dialog.classList.contains('is-open');key.style.visibility=show?'visible':'hidden';anchor.style.visibility=show?'visible':'hidden'};
  new MutationObserver(sync).observe(document.getElementById('memoriesHome'),{attributes:true,attributeFilter:['data-section']});
  window.addEventListener('resize',()=>{if(!dragging&&!opening){const r=key.getBoundingClientRect();if(r.left>window.innerWidth-4)place(Math.max(8,window.innerWidth-140),r.top)}});
  const p=anchorPosition();place(p.x,p.y);setSwing(0);sync();
