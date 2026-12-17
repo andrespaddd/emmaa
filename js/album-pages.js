@@ -24,6 +24,10 @@
  const askTitle=(value='')=>new Promise(resolve=>{dialogTitle.textContent='Titolo della pagina';dialogMessage.textContent='Scrivi il titolo che vuoi dare a questa pagina.';dialogInput.hidden=false;dialogInput.value=value;dialogOk.textContent='Salva';dialogResolve=resolve;dialog.classList.add('is-visible');setTimeout(()=>dialogInput.focus(),50)});
  const askConfirm=message=>new Promise(resolve=>{dialogTitle.textContent='Conferma';dialogMessage.textContent=message;dialogInput.hidden=true;dialogOk.textContent='Elimina';dialogResolve=resolve;dialog.classList.add('is-visible')});
  const showMessage=message=>{let toast=document.querySelector('.album-inline-message');if(!toast){toast=document.createElement('div');toast.className='album-inline-message';document.body.appendChild(toast)}toast.textContent=message;toast.classList.add('is-visible');clearTimeout(toast._hide);toast._hide=setTimeout(()=>toast.classList.remove('is-visible'),3200)};
+ const intro=document.createElement('section');intro.className='album-book-intro';intro.setAttribute('aria-label','Prima pagina dell’album');
+ intro.innerHTML='<div class="album-book-intro-content"><span class="album-book-intro-ornament" aria-hidden="true">✦</span><h2>Il nostro album</h2><p>Una raccolta dei nostri momenti più belli. Premi qui sotto per girare il libro e iniziare a sfogliare le pagine.</p><button type="button" id="albumRotateBookBtn" class="album-rotate-book-button">Gira il libro <span aria-hidden="true">↻</span></button></div>';
+ intro.querySelector('#albumRotateBookBtn').addEventListener('click',()=>document.body.classList.add('album-reading-mode','album-virtual-landscape'));
+ stage.appendChild(intro);
  const interior=document.createElement('div');interior.className='album-book-interior';interior.setAttribute('aria-label','Pagine interne dell’album');
  const toolbar=document.createElement('div');toolbar.className='album-editor-toolbar';
  const icons={
