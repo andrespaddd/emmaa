@@ -455,7 +455,7 @@ html,body{background:var(--bg-pink,#f7e8ee)!important;color:var(--ink-color,#6E1
 .memories-shell[data-section="album"] .memory-section-indicator{transform:translateX(100%);}
 .memory-section-panel{display:none;opacity:0;transform:translateY(14px);width:100%;transition:opacity .32s ease,transform .48s cubic-bezier(.22,1,.36,1);}
 .memory-section-panel.is-active{display:block;animation:memory-panel-in .48s cubic-bezier(.22,1,.36,1) both;}
-@keyframes memory-panel-in{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes memory-panel-in{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 .album-placeholder{min-height:42vh;align-items:center;justify-content:center;}
 .album-placeholder.is-active{display:flex;}
 
