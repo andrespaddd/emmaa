@@ -12,7 +12,7 @@
     <meta name="apple-mobile-web-app-title" content="Love Me">
     <link rel="apple-touch-icon" href="./icon-192.png">
 
-    <link rel="stylesheet" href="./css/cuoreapp.css?v=cuore-31">
+    <link rel="stylesheet" href="./css/cuoreapp.css?v=cuore-32">
 
 
     <script src="./js/page-transitions.js"></script>
@@ -48,7 +48,6 @@
                             <p>Salva il vostro primo ricordo insieme.</p>
                         </div>
                     </div>
-                    <button type="button" id="addMemoryBtn" class="memory-add-button" aria-label="Aggiungi un ricordo">+</button>
                 </section>
                 <section id="albumPanel" class="memory-section-panel album-placeholder" role="tabpanel" aria-labelledby="albumTab" aria-hidden="true">
                     <div class="album-cover-stage" aria-label="Copertina dell'album I miei ricordi">
@@ -151,6 +150,8 @@
 <section id="memoryDetailModal" class="memory-detail-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="memoryDetailTitle"><div class="memory-detail-backdrop" data-close-memory-detail></div><article class="memory-detail-card"><button type="button" class="memory-detail-close" data-close-memory-detail aria-label="Chiudi">×</button><h2 id="memoryDetailTitle"></h2><p id="memoryDetailDate" class="memory-detail-date"></p><p id="memoryDetailPlace" class="memory-detail-place"></p><p id="memoryDetailText" class="memory-detail-text"></p><div id="memoryDetailPhotos" class="memory-detail-photos"></div><button type="button" id="memoryEditBtn" class="memory-detail-edit" aria-label="Modifica ricordo"><i class="fa-solid fa-pen"></i> Modifica ricordo</button><button type="button" id="memoryDeleteBtn" class="memory-detail-delete"><i class="fa-regular fa-trash-can"></i> Elimina ricordo</button></article></section>
         </section>
     </main>
+    <!-- Il + sta fuori dai pannelli: è ancorato allo schermo della pagina Ricordi, non al singolo ricordo -->
+    <button type="button" id="addMemoryBtn" class="memory-add-button" aria-label="Aggiungi un ricordo">+</button>
 
     <!-- Menù in basso Liquid Glass -->
     <div class="liquid-dock-container">

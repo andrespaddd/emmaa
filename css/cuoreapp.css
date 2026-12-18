@@ -599,3 +599,6 @@ body.album-reading-mode .liquid-dock-container{
  visibility:hidden!important;
  pointer-events:none!important;
 }
+
+/* Il + è un figlio diretto di body: resta in basso a destra dello schermo Ricordi e sparisce fuori dalla sezione Ricordi. */
+body.album-section-active #addMemoryBtn,body.memory-detail-open #addMemoryBtn{display:none!important;}
