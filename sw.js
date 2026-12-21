@@ -1,4 +1,4 @@
-const CACHE_NAME = 'love-app-v234';
+const CACHE_NAME = 'love-app-v236';
 const APP_SHELL = [
   './',
   './index.html',
@@ -26,6 +26,8 @@ const APP_SHELL = [
   './js/shared-cuore-giochi-part-2.js',
   './js/shared-cuore-giochi-part-3.js',
   './manifest.json',
+  './js/romantic-theme.js?v=romantic-1',
+  './css/romantic-glass.css?v=romantic-1',
   './icon-192.png',
   './icon-512.png',
   'https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js',
