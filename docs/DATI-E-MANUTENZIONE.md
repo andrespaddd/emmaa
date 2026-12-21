@@ -16,7 +16,7 @@ I nomi seguenti sono identificatori persistenti: non rinominarli senza una migra
 
 | Area | Identificatore | Uso noto |
 |---|---|---|
-| Blocco profili | Firestore `profileLocks_v1/{Andrea,Emma}` | Lock temporaneo per impedire l'uso simultaneo dello stesso profilo |
+| Blocco profili | Firestore `profileLocks_v1/{Andrea,Emma}` | Contratto storico per un eventuale lock temporaneo (non attivo nel client) |
 | Album condiviso | Firestore `loveAppShared/album_page_v1_{index}` e `album_meta_v1` | Pagine, fotografie, titoli e dediche sincronizzati in tempo reale; un documento per pagina per rispettare il limite Firestore |
 | Stato condiviso principale | Firestore `loveAppShared/coupleState_v1` | Stato condiviso e sincronizzazione delle chiavi ammesse |
 | Foto profili | Firestore `loveAppShared/profilePhoto_Andrea` e `profilePhoto_Emma` | Foto profilo condivise |

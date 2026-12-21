@@ -2,7 +2,7 @@ name: Controlli Emma
 
 on:
   push:
-    branches: [main]
+    branches: [main, pre-native-stabilization]
   pull_request:
     branches: [main]
   workflow_dispatch:

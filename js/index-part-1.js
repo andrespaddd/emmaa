@@ -187,12 +187,12 @@
         }
 
         function getCloudDocRef(docName) {
-            if (!firestoreDb) return null;
+            if (!firebaseCloudReady || !firestoreDb) return null;
             return firestoreDb.collection('loveGiftShared').doc(docName);
         }
 
         function getAlbumPageCloudRef(pageIdx) {
-            if (!firestoreDb) return null;
+            if (!firebaseCloudReady || !firestoreDb) return null;
             return firestoreDb.collection('loveGiftShared').doc('album_page_' + pageIdx);
         }
 
@@ -3411,9 +3411,8 @@
 
         // Inizializzazione dopo il controllo della sessione: nessuna lettura
         // Firestore parte prima che il profilo autenticato sia stato verificato.
-        window.LoveAuth.ensurePageAccess().then((allowed) => {
-            if (!allowed) return;
-            firebaseCloudReady = !!firestoreDb;
+        window.LoveAuth.validateCurrentSession().catch(() => false).then((allowed) => {
+            firebaseCloudReady = !!firestoreDb && allowed;
             showBookPageImmediately(1);
             updateLoveMeter(0);
             syncSpatialPanelGeometry(false);

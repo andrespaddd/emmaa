@@ -31,6 +31,7 @@
  const CLOUD_META='album_meta_v1';
  let cloudDb=null,cloudReady=false,cloudInitialised=false,cloudWriteChain=Promise.resolve();
  let cloudPageIds=new Set(),cloudSaveTimer=0,applyingRemote=false;
+ let lastSavedPages=JSON.stringify(state.pages);
  function connectAlbumCloud(){
   if(!window.firebase||!firebase.firestore||!window.LoveAuth)return;
   const start=()=>{
@@ -38,7 +39,9 @@
    try{
     if(!firebase.apps.length)firebase.initializeApp({apiKey:'AIzaSyDGJJmtg_1k-_0ujE37oYqSTRPf_qhkmLo',authDomain:'emmaa-b13f5.firebaseapp.com',projectId:'emmaa-b13f5',storageBucket:'emmaa-b13f5.firebasestorage.app',messagingSenderId:'382176543301',appId:'1:382176543301:web:ff13e15f8e680c4016592c'});
     cloudDb=firebase.firestore();
-    cloudDb.collection(CLOUD_COLLECTION).where('type','==','albumPage').onSnapshot(async snapshot=>{
+    cloudDb.collection(CLOUD_COLLECTION).where('type','==','albumPage').onSnapshot({includeMetadataChanges:true},async snapshot=>{
+     // Una cache vuota non prova che il cloud sia vuoto. Attendi il server.
+     if(snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites)return;
      const remote=snapshot.docs.map(doc=>({id:doc.id,...doc.data()})).filter(item=>Number.isInteger(item.index)&&item.index>=0);
      cloudPageIds=new Set(remote.map(item=>item.index));
      if(!cloudInitialised){
@@ -54,6 +57,7 @@
        if((state.pages.length-1)%2)state.pages.push(blankPage());
        state.pageIndex=meta.exists&&Number.isInteger(meta.data().pageIndex)?Math.max(0,Math.min(meta.data().pageIndex,state.pages.length-1)):0;
        selectedIndex=state.pageIndex;
+       lastSavedPages=JSON.stringify(state.pages);
        try{localStorage.setItem(STORE,JSON.stringify(state))}catch(_){}
        render();
       }else{
@@ -71,7 +75,8 @@
      if((state.pages.length-1)%2)state.pages.push(blankPage());
      state.pageIndex=Math.max(0,Math.min(state.pageIndex,state.pages.length-1));
      selectedIndex=state.pageIndex;
-     try{localStorage.setItem(STORE,JSON.stringify(state))}catch(_){}
+     lastSavedPages=JSON.stringify(state.pages);
+       try{localStorage.setItem(STORE,JSON.stringify(state))}catch(_){}
      if(previous!==JSON.stringify(state.pages))render();
     },error=>{console.warn('Sincronizzazione album Firebase:',error);notify('Sincronizzazione non disponibile: le modifiche restano salvate su questo dispositivo.')});
    }catch(error){console.warn('Avvio sincronizzazione album:',error)}
@@ -109,7 +114,8 @@
   try{
    state.spreadIndex=state.pageIndex===0?0:Math.ceil(state.pageIndex/2);
    localStorage.setItem(STORE,JSON.stringify(state));
-   scheduleCloudSave();
+   const pagesChanged=JSON.stringify(state.pages)!==lastSavedPages;
+   if(pagesChanged){lastSavedPages=JSON.stringify(state.pages);scheduleCloudSave();}
    return true;
   }catch(_){notify('Non c’è abbastanza spazio per salvare altre immagini. Prova con una foto più leggera.');return false}
  };
