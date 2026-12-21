@@ -57,7 +57,7 @@
     <button type="button" data-emma-theme-choice="system" aria-pressed="true">Sistema</button>
   </div>
 </div>
-            <p class="welcome-version">Love Me · Versione 1.00.174</p>
+            <p class="welcome-version">Love Me · Versione 1.00.175</p>
         </div>
     </div>
 
@@ -626,7 +626,7 @@
         <div style="display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:14px;">
             <button type="button" id="switchUserBtn" class="bw-choice-btn" style="padding:0 16px;height:36px;font-size:0.78rem;">Cambia profilo (esci)</button>
             <p class="profile-swipe-caption">Trascina verso sinistra per chiudere</p>
-            <span style="font-size:0.72rem;font-weight:700;color:var(--ink-soft);opacity:0.75;letter-spacing:0.03em;">Love Me · Versione 1.00.174</span>
+            <span style="font-size:0.72rem;font-weight:700;color:var(--ink-soft);opacity:0.75;letter-spacing:0.03em;">Love Me · Versione 1.00.175</span>
         </div>
     </aside>
 
@@ -737,32 +737,65 @@
 
     <script src="./js/app-part-1.js?v=97"></script>
 <style>
-#emmaHomeEdit{display:block;margin:12px auto;padding:10px 18px;border-radius:20px;color:var(--emma-text);font:inherit;cursor:pointer}
-#emmaLayoutPanel{margin:12px 0;padding:16px;border-radius:24px;color:var(--emma-text)}
-#emmaLayoutPanel[hidden],#emmaExtraWidget[hidden]{display:none!important}
-#emmaLayoutPanel button{min-height:44px;border:1px solid var(--emma-outline);border-radius:12px;background:var(--emma-layer-solid);color:var(--emma-text);font:inherit;padding:6px 12px}
-#emmaLayoutPanel .layout-row{display:flex;align-items:center;gap:6px;margin:8px 0}
-#emmaLayoutPanel .layout-row label{flex:1}
-#emmaExtraWidget{margin:16px 0;padding:20px;border-radius:24px;text-align:center;color:var(--emma-text)}
-.emma-layout-hidden{display:none!important}
+#emmaHomeEdit{display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border-radius:50%;color:var(--emma-accent);padding:0;cursor:pointer}
+#emmaHomeEdit svg{width:17px;height:17px}
+.emma-layout-hidden,[data-emma-layout-control][hidden],#emmaWidgetCatalog[hidden],#emmaAddWidget[hidden]{display:none!important}
+.emma-layout-editing .emma-layout-block:not(.emma-layout-hidden){outline:1.5px dashed var(--emma-accent);outline-offset:3px;border-radius:22px;position:relative}
+.emma-layout-editing .emma-layout-block{margin-top:22px;margin-bottom:22px}
+.emma-layout-tool{position:absolute;top:-12px;z-index:5;width:30px;height:30px;border-radius:50%;border:1px solid var(--emma-highlight);background:var(--emma-layer-solid);color:var(--emma-accent);display:grid;place-items:center;font:700 20px/1 system-ui;box-shadow:var(--emma-shadow);padding:0;cursor:pointer}
+.emma-layout-remove{left:3px;background:var(--emma-accent);color:var(--emma-on-accent)}
+.emma-layout-grip{right:3px;touch-action:none;cursor:grab}
+.emma-layout-grip:active{cursor:grabbing}
+.emma-layout-dragging{opacity:.65}
+.emma-extra-widget{padding:20px;margin:16px 0;border-radius:24px;text-align:center;color:var(--emma-text)}
+.emma-extra-widget h2{font-size:1.1rem;margin:6px 0}
+.emma-extra-widget strong{font-size:2rem}
+.emma-extra-widget input{max-width:100%;border:1px solid var(--emma-outline);border-radius:12px;padding:8px;background:var(--emma-layer-solid);color:var(--emma-text);font:inherit}
+#emmaAddWidget{display:block;width:100%;margin:20px 0 12px;padding:14px;border:1.5px dashed var(--emma-accent);border-radius:18px;background:var(--emma-layer-soft);color:var(--emma-accent);font:700 1rem system-ui;cursor:pointer}
+#emmaWidgetCatalog{position:fixed;inset:0;z-index:99999;background:rgba(35,15,30,.38);display:flex;align-items:flex-end;justify-content:center}
+#emmaWidgetSheet{width:min(100%,520px);max-height:80dvh;overflow:auto;padding:12px 18px max(24px,env(safe-area-inset-bottom));border-radius:30px 30px 0 0;background:var(--emma-layer-solid);color:var(--emma-text);box-shadow:var(--emma-shadow);border:1px solid var(--emma-highlight)}
+#emmaWidgetSheet h2{font-size:1.4rem;margin:12px 0}
+#emmaWidgetSheet h3{font-size:.9rem;color:var(--emma-muted);margin:18px 0 8px}
+.emma-sheet-handle{width:36px;height:4px;border-radius:8px;background:var(--emma-muted);opacity:.45;margin:0 auto}
+.emma-catalog-row{display:flex;align-items:center;gap:12px;padding:10px;margin:7px 0;border:1px solid var(--emma-outline);border-radius:18px;background:var(--emma-glass);color:var(--emma-text)}
+.emma-catalog-icon{display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:13px;background:var(--emma-tint);color:var(--emma-accent);font-size:20px}
+.emma-catalog-copy{flex:1;min-width:0}.emma-catalog-copy small{display:block;color:var(--emma-muted);font-size:.75rem}
+.emma-catalog-action,#emmaWidgetClose{border:0;border-radius:50%;width:32px;height:32px;flex:none;background:var(--emma-accent);color:var(--emma-on-accent);font:700 20px system-ui}
+.emma-catalog-action:disabled{opacity:.4}
+#emmaWidgetClose{float:right}
+#emmaLayoutReset{border:0;background:none;color:var(--emma-accent);padding:12px;font:inherit;text-decoration:underline}
 </style>
 <script>
 (function(){
-const start=()=>{const page=document.getElementById('appPage0');if(!page)return;
-const defs=[['thoughts','Pensieri',page.querySelector('.couple-stage-wrap')],['spark','Daily Spark',document.getElementById('dailySparkSection')],['notes','Note e promemoria',document.getElementById('notesSparkSection')],['widgets','Widgets',document.getElementById('widgetsHomeSection')]];
-if(defs.some(x=>!x[2])||defs.some(x=>x[2].parentNode!==page))return;
-const edit=document.createElement('button');edit.id='emmaHomeEdit';edit.className='liquid-glass-surface';edit.type='button';edit.textContent='✦ Personalizza Home';edit.setAttribute('aria-expanded','false');
-const panel=document.createElement('div');panel.id='emmaLayoutPanel';panel.className='liquid-glass-surface';panel.hidden=true;
-const extra=document.createElement('section');extra.id='emmaExtraWidget';extra.className='liquid-glass-surface';extra.hidden=true;extra.innerHTML='<small>IL NOSTRO TEMPO</small><h2>♥ Giorni insieme</h2><strong style="font-size:2rem" id="emmaExtraDays"></strong>';
-page.insertBefore(edit,defs[0][2]);edit.after(panel);defs[3][2].after(extra);defs.push(['days','Giorni insieme',extra]);
-const ids=defs.map(x=>x[0]);const defaults=()=>({order:ids.slice(),hidden:['days']});let state=defaults(),key='';
-function load(){let role='';try{role=localStorage.getItem('loveApp_authenticatedRole_v2')||''}catch(e){}const next='emma.home.layout.v1.'+role;if(next===key)return;key=next;state=defaults();try{const saved=JSON.parse(localStorage.getItem(key));if(saved&&Array.isArray(saved.order)&&Array.isArray(saved.hidden)){state.order=[...new Set(saved.order.filter(x=>ids.includes(x)).concat(ids))];state.hidden=saved.hidden.filter(x=>ids.includes(x))}}catch(e){}apply();render()}
-function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch(e){}apply();render()}
-function apply(){let anchor=panel;state.order.forEach(id=>{const el=defs.find(x=>x[0]===id)[2];if(anchor.nextElementSibling!==el)anchor.after(el);el.classList.toggle('emma-layout-hidden',state.hidden.includes(id));if(id==='days')el.hidden=state.hidden.includes(id);anchor=el});}
-function render(){panel.replaceChildren();const title=document.createElement('strong');title.textContent='Organizza il tuo spazio';panel.append(title);state.order.forEach((id,i)=>{const row=document.createElement('div');row.className='layout-row';const label=document.createElement('label');const check=document.createElement('input');check.type='checkbox';check.checked=!state.hidden.includes(id);check.onchange=()=>{state.hidden=check.checked?state.hidden.filter(x=>x!==id):[...state.hidden,id];save()};label.append(check,' '+defs.find(x=>x[0]===id)[1]);row.append(label);[-1,1].forEach(d=>{const b=document.createElement('button');b.type='button';b.textContent=d<0?'↑':'↓';b.setAttribute('aria-label',(d<0?'Sposta su ':'Sposta giù ')+label.textContent);b.disabled=i+d<0||i+d>=state.order.length;b.onclick=()=>{[state.order[i],state.order[i+d]]=[state.order[i+d],state.order[i]];save()};row.append(b)});panel.append(row)});const reset=document.createElement('button');reset.type='button';reset.textContent='Ripristina originale';reset.onclick=()=>{state=defaults();save()};panel.append(reset)}
-edit.onclick=()=>{load();panel.hidden=!panel.hidden;edit.setAttribute('aria-expanded',String(!panel.hidden));edit.textContent=panel.hidden?'✦ Personalizza Home':'✓ Fine modifica'};
-const count=document.getElementById('anniversaryDaysCount');const sync=()=>{document.getElementById('emmaExtraDays').textContent=count?count.textContent:'—'};if(count)new MutationObserver(sync).observe(count,{childList:true,subtree:true,characterData:true});sync();load();window.addEventListener('storage',load);window.addEventListener('focus',load);document.addEventListener('visibilitychange',load);setInterval(load,1500);
-};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+function start(){
+const page=document.getElementById('appPage0'),header=page&&page.querySelector('.top-right-status-group'),ann=document.getElementById('anniversaryBtn');
+if(!page||!header||!ann)return;
+const defs=[['thoughts','Pensieri','♡','Le vostre nuvolette',page.querySelector('.couple-stage-wrap')],['spark','Daily Spark','✦','La domanda del giorno',document.getElementById('dailySparkSection')],['notes','Note e promemoria','▤','I vostri pensieri e impegni',document.getElementById('notesSparkSection')],['widgets','Live Distance e Canvas','⌖','I widget originali',document.getElementById('widgetsHomeSection')]];
+if(defs.some(x=>!x[4]||x[4].parentNode!==page))return;
+const edit=document.createElement('button');edit.id='emmaHomeEdit';edit.className='liquid-glass-surface';edit.type='button';ann.after(edit);
+const marker=document.createComment('emma-layout-start');defs[0][4].before(marker);
+function extra(id,name,icon,desc,html){const el=document.createElement('section');el.className='emma-extra-widget liquid-glass-surface';el.innerHTML=html;defs[defs.length-1][4].after(el);defs.push([id,name,icon,desc,el]);}
+extra('days','Giorni insieme','♥','Il contatore della vostra storia','<small>IL NOSTRO TEMPO</small><h2>Giorni insieme</h2><strong id="emmaExtraDays">—</strong>');
+extra('date','Prossima data','▦','Un appuntamento da non perdere','<h2>Prossima data</h2><strong id="emmaCountdown">—</strong><p><input type="date" id="emmaCountdownDate" aria-label="Prossima data"></p>');
+extra('message','Messaggio del giorno','♡','Una frase romantica ogni giorno','<small>PER NOI</small><h2>Messaggio del giorno</h2><p id="emmaDailyMessage"></p>');
+const add=document.createElement('button');add.id='emmaAddWidget';add.type='button';add.textContent='+ Aggiungi widget';add.hidden=true;defs[defs.length-1][4].after(add);
+const catalog=document.createElement('div');catalog.id='emmaWidgetCatalog';catalog.hidden=true;catalog.innerHTML='<section id="emmaWidgetSheet" role="dialog" aria-modal="true" aria-labelledby="emmaWidgetTitle"><div class="emma-sheet-handle"></div><button id="emmaWidgetClose" type="button" aria-label="Chiudi">×</button><h2 id="emmaWidgetTitle">Aggiungi alla Home</h2><div id="emmaWidgetList"></div><button id="emmaLayoutReset" type="button">Ripristina disposizione originale</button></section>';document.body.append(catalog);
+const ids=defs.map(d=>d[0]),defaults=()=>({order:ids.slice(),hidden:['days','date','message'],date:''});let state=defaults(),key='',editing=false,drag=null;
+const by=id=>defs.find(d=>d[0]===id)[4];const dateInput=document.getElementById('emmaCountdownDate');
+function apply(){let anchor=marker;state.order.forEach(id=>{const el=by(id);if(anchor.nextSibling!==el)anchor.after(el);el.classList.toggle('emma-layout-hidden',state.hidden.includes(id));anchor=el});if(anchor.nextSibling!==add)anchor.after(add);dateInput.value=state.date||'';refresh();}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch(e){}apply();if(!catalog.hidden)renderCatalog();}
+function load(){let role='';try{role=localStorage.getItem('loveApp_authenticatedRole_v2')||''}catch(e){}const next='emma.home.layout.v1.'+role;if(next===key)return;key=next;state=defaults();try{const s=JSON.parse(localStorage.getItem(key));if(s&&Array.isArray(s.order)&&Array.isArray(s.hidden)){state.order=[...new Set(s.order.filter(x=>ids.includes(x)).concat(ids))];state.hidden=[...new Set(s.hidden.filter(x=>ids.includes(x)).concat(ids.filter(x=>!s.order.includes(x)&&defaults().hidden.includes(x))))];state.date=typeof s.date==='string'?s.date:''}}catch(e){}apply();if(!catalog.hidden)renderCatalog();}
+function refresh(){const c=document.getElementById('anniversaryDaysCount');document.getElementById('emmaExtraDays').textContent=c?c.textContent:'—';const now=new Date();now.setHours(0,0,0,0);const target=new Date((state.date||'')+'T00:00:00');document.getElementById('emmaCountdown').textContent=Number.isFinite(+target)?Math.max(0,Math.round((target-now)/86400000))+' giorni':'Scegli una data';const phrases=['Ogni giorno con te è un piccolo regalo.','Le cose più belle sono quelle che condividiamo.','Il mio posto preferito è accanto a te.','Anche lontani, sempre vicini.','Un altro giorno, un altro ricordo insieme.'];document.getElementById('emmaDailyMessage').textContent=phrases[Math.floor(Date.now()/86400000)%phrases.length];}
+dateInput.onchange=()=>{state.date=dateInput.value;save()};
+function mode(on){editing=on;page.classList.toggle('emma-layout-editing',on);edit.setAttribute('aria-pressed',String(on));edit.setAttribute('aria-label',on?'Fine modifica':'Personalizza Home');edit.innerHTML=on?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m5 12 4 4L19 6"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m4 20 4-1 12-12-3-3L5 16z"/></svg>';page.querySelectorAll('[data-emma-layout-control]').forEach(x=>x.hidden=!on);add.hidden=!on;if(!on)close();}
+function close(){catalog.hidden=true;add.focus()}
+function renderCatalog(){const list=document.getElementById('emmaWidgetList');list.replaceChildren();for(const available of [true,false]){const h=document.createElement('h3');h.textContent=available?'Disponibili':'Già nella Home';list.append(h);defs.filter(d=>state.hidden.includes(d[0])===available).forEach(d=>{const row=document.createElement('div');row.className='emma-catalog-row';const icon=document.createElement('span');icon.className='emma-catalog-icon';icon.textContent=d[2];const copy=document.createElement('div');copy.className='emma-catalog-copy';const title=document.createElement('strong');title.textContent=d[1];const sub=document.createElement('small');sub.textContent=d[3];copy.append(title,sub);const btn=document.createElement('button');btn.type='button';btn.className='emma-catalog-action';btn.textContent=available?'+':'✓';btn.disabled=!available;btn.setAttribute('aria-label','Aggiungi '+d[1]);btn.onclick=()=>{state.hidden=state.hidden.filter(x=>x!==d[0]);save()};row.append(icon,copy,btn);list.append(row)})}}
+function move(id,target){if(id===target)return;const from=state.order.indexOf(id),to=state.order.indexOf(target);state.order.splice(from,1);state.order.splice(to,0,id);apply();}
+defs.forEach(d=>{const id=d[0],el=d[4];el.classList.add('emma-layout-block');const remove=document.createElement('button'),grip=document.createElement('button');for(const b of [remove,grip]){b.type='button';b.hidden=true;b.dataset.emmaLayoutControl='1';b.className='emma-layout-tool';el.append(b)}remove.classList.add('emma-layout-remove');remove.textContent='−';remove.setAttribute('aria-label','Nascondi '+d[1]);remove.onclick=e=>{e.stopPropagation();state.hidden=[...new Set([...state.hidden,id])];save()};grip.classList.add('emma-layout-grip');grip.textContent='⠿';grip.setAttribute('aria-label','Sposta '+d[1]+'; usa frecce su e giù');grip.addEventListener('keydown',e=>{if(!['ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();const visible=state.order.filter(x=>!state.hidden.includes(x)),target=visible[visible.indexOf(id)+(e.key==='ArrowUp'?-1:1)];if(target){move(id,target);save();grip.focus()}});grip.addEventListener('pointerdown',e=>{if(!editing||drag)return;e.preventDefault();e.stopPropagation();drag={id,pointer:e.pointerId};grip.setPointerCapture(e.pointerId);el.classList.add('emma-layout-dragging')});grip.addEventListener('pointermove',e=>{if(!drag||drag.pointer!==e.pointerId)return;const target=state.order.filter(x=>x!==id&&!state.hidden.includes(x)).find(x=>{const r=by(x).getBoundingClientRect();return e.clientY>r.top+r.height*.25&&e.clientY<r.bottom-r.height*.25});if(target){const r=by(target).getBoundingClientRect(),current=by(id).getBoundingClientRect();if((current.top<r.top&&e.clientY>r.top+r.height*.5)||(current.top>r.top&&e.clientY<r.top+r.height*.5)){move(id,target);try{grip.setPointerCapture(e.pointerId)}catch(err){}}}if(e.clientY<80||e.clientY>innerHeight-90){let sc=page;while(sc&&sc.scrollHeight<=sc.clientHeight+1)sc=sc.parentElement;(sc||document.scrollingElement).scrollBy(0,e.clientY<80?-24:24)}});function end(){if(!drag||drag.id!==id)return;drag=null;el.classList.remove('emma-layout-dragging');save()}grip.addEventListener('pointerup',end);grip.addEventListener('pointercancel',end);});
+edit.onclick=()=>{load();mode(!editing)};add.onclick=()=>{renderCatalog();catalog.hidden=false;document.getElementById('emmaWidgetClose').focus()};document.getElementById('emmaWidgetClose').onclick=close;catalog.onclick=e=>{if(e.target===catalog)close()};catalog.addEventListener('keydown',e=>{if(e.key==='Escape')close()});document.getElementById('emmaLayoutReset').onclick=()=>{state=defaults();save()};
+const count=document.getElementById('anniversaryDaysCount');if(count)new MutationObserver(refresh).observe(count,{childList:true,subtree:true,characterData:true});load();mode(false);window.addEventListener('storage',load);window.addEventListener('focus',load);setInterval(()=>{if(!drag)load()},1500);
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
 </script>
 
