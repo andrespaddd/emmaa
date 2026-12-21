@@ -1,11 +1,11 @@
-const CACHE_NAME = 'love-app-v237';
+const CACHE_NAME = 'love-app-v238';
 const APP_SHELL = [
   './',
   './index.html',
   './app.html',
   './home.html',
-  './css/emma-home-widgets.css?v=176',
-  './js/emma-home-widgets.js?v=176',
+  './css/emma-home-widgets.css?v=177',
+  './js/emma-home-widgets.js?v=177',
   './carteapp.html',
   './cuoreapp.html',
   './giochiapp.html',
