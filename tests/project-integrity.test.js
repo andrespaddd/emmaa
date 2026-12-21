@@ -129,7 +129,7 @@ test('Album: prima pagina utilizzabile, pagine affiancate e uscita dall’album'
   assert.match(editor, /window\.matchMedia\('\(orientation: landscape\)'\)/);
   assert.match(interaction, /albumExitButton/);
   assert.match(cover, /body\.album-reading-mode \.liquid-dock-container/);
-  assert.match(sw, /love-app-v236/);
+  assert.match(sw, /love-app-v237/);
   for (const source of [cover, pages, editor, interaction]) {
     assert.doesNotMatch(source, /requestFullscreen|orientation\.lock|screen\.orientation\.lock/);
   }
