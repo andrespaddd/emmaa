@@ -1,0 +1,251 @@
+/*
+ * EMMA — Romantic Liquid Glass / Fase 1
+ * Shared visual tokens. Loaded AFTER each existing app stylesheet.
+ * No sizing, scrolling or stacking changes to the album or games.
+ */
+:root {
+  color-scheme: light;
+  --emma-canvas: #fff3f6;
+  --emma-canvas-deep: #f3dbe5;
+  --emma-text: #54263e;
+  --emma-muted: #795469;
+  --emma-accent: #9c416a;
+  --emma-on-accent: #fff;
+  --emma-outline: rgba(130, 58, 95, .18);
+  --emma-highlight: rgba(255,255,255,.94);
+  --emma-layer: rgba(255,250,252,.82);
+  --emma-layer-solid: #fff6f9;
+  --emma-layer-soft: rgba(255,255,255,.47);
+  --emma-tint: color-mix(in srgb, var(--primary-color, #e6a4bc) 24%, #fff8fa);
+  --emma-glass: linear-gradient(152deg, rgba(255,255,255,.88), rgba(255,248,251,.58) 52%, rgba(251,222,235,.73));
+  --emma-shadow: 0 12px 32px rgba(104,45,77,.10), 0 2px 6px rgba(104,45,77,.05);
+  --emma-inset: inset 0 1px 0 var(--emma-highlight), inset 0 -1px 0 rgba(155,76,111,.08);
+  --emma-focus: #ab4d7b;
+  --emma-radius-card: 26px;
+  --emma-radius-control: 16px;
+  --emma-motion: 220ms cubic-bezier(.22,.75,.25,1);
+  --ink: var(--emma-text);
+}
+:root[data-emma-theme="dark"] {
+  color-scheme: dark;
+  --emma-canvas: #261924;
+  --emma-canvas-deep: #342335;
+  --emma-text: #f9eaf2;
+  --emma-muted: #d3b6c8;
+  --emma-accent: #f1acca;
+  --emma-on-accent: #321b2b;
+  --emma-outline: rgba(243,182,214,.22);
+  --emma-highlight: rgba(255,230,244,.23);
+  --emma-layer: rgba(64,43,61,.91);
+  --emma-layer-solid: #362536;
+  --emma-layer-soft: rgba(255,226,242,.075);
+  --emma-tint: color-mix(in srgb, var(--secondary-color, #c47d9d) 20%, #382537);
+  --emma-glass: linear-gradient(150deg, rgba(107,73,100,.87), rgba(54,36,52,.88) 50%, rgba(62,41,59,.92));
+  --emma-shadow: 0 12px 32px rgba(10,4,10,.27), 0 2px 6px rgba(10,4,10,.15);
+  --emma-inset: inset 0 1px 0 var(--emma-highlight), inset 0 -1px 0 rgba(255,170,213,.05);
+  --emma-focus: #f2adcd;
+  /* Override legacy light-only inline variables, retaining the chosen accent hue. */
+  --bg-pink: var(--emma-canvas) !important;
+  --ink-color: var(--emma-text) !important;
+  --ink-soft: var(--emma-muted) !important;
+  --text-burgundy: var(--emma-text);
+  --accent-crimson: var(--emma-accent);
+  --orb-1: color-mix(in srgb,var(--primary-color) 20%,#2c1a2e) !important;
+  --orb-2: color-mix(in srgb,var(--secondary-color) 24%,#291b29) !important;
+  --glass-bg-top: var(--emma-layer);
+  --glass-bg-mid: var(--emma-layer-soft);
+  --glass-bg-bot: var(--emma-tint);
+  --glass-bg: var(--emma-layer);
+}
+html,body { background-color: var(--emma-canvas); color: var(--emma-text); }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+:where(button, input, textarea, select, a):focus-visible {
+  outline: 2px solid var(--emma-focus) !important;
+  outline-offset: 3px;
+}
+:where(input,textarea) { caret-color: var(--emma-accent); }
+:is(.ambient-bg,.welcome-gate) {
+  background:
+    radial-gradient(ellipse at 9% 9%, var(--emma-layer-soft), transparent 49%),
+    radial-gradient(ellipse at 95% 22%, color-mix(in srgb,var(--secondary-color,#e6a4bc) 20%,transparent), transparent 54%),
+    radial-gradient(ellipse at 15% 92%, color-mix(in srgb,var(--primary-color,#f3dbe5) 25%,transparent), transparent 58%),
+    linear-gradient(155deg,var(--emma-canvas),var(--emma-canvas-deep));
+}
+:root[data-emma-theme="dark"] :is(.ambient-bg,.welcome-gate) {
+  background:
+    radial-gradient(ellipse at 100% 5%,color-mix(in srgb,var(--secondary-color) 16%,transparent),transparent 52%),
+    radial-gradient(ellipse at 5% 90%,color-mix(in srgb,var(--primary-color) 12%,transparent),transparent 56%),
+    linear-gradient(155deg,var(--emma-canvas),var(--emma-canvas-deep));
+}
+/* Keep expensive glass blur confined to the floating surfaces. */
+.liquid-glass-surface, .welcome-card {
+  background: var(--emma-glass);
+  border: 1px solid var(--emma-highlight);
+  box-shadow: var(--emma-shadow),var(--emma-inset);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  backdrop-filter: blur(18px) saturate(145%);
+}
+.welcome-card {
+  border-radius: 32px;
+  padding-top: 2.1rem;
+}
+.welcome-card::before { background: linear-gradient(180deg,var(--emma-highlight),transparent); }
+.welcome-title { color:var(--emma-text); font-weight: 750; letter-spacing:-.04em; }
+.welcome-subtitle,.welcome-version { color:var(--emma-muted); }
+.welcome-badge { background:var(--emma-layer-soft); color:var(--emma-accent); border-color:var(--emma-highlight); box-shadow:none; }
+.who-choice-btn {
+  background:var(--emma-glass); border:1px solid var(--emma-outline);
+  box-shadow:var(--emma-shadow),var(--emma-inset); color:var(--emma-text);
+  transition:transform var(--emma-motion),box-shadow var(--emma-motion);
+}
+.who-choice-btn:active { transform:scale(.97); }
+.who-avatar-ring { background:var(--emma-tint); color:var(--emma-accent); border-color:var(--emma-outline); box-shadow:var(--emma-inset); }
+.who-name { color:var(--emma-text); }
+/* Visible controls, shared with the welcome screen and profile. */
+.emma-theme-picker { color:var(--emma-text); width:100%; min-width:0; }
+.emma-theme-picker-label { display:block; font-size:.75rem; font-weight:750; text-align:left; color:var(--emma-muted); margin:0 0 8px; }
+.emma-theme-options {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px;
+  padding:4px; background:var(--emma-layer-soft); border:1px solid var(--emma-outline);
+  border-radius:18px; box-shadow:var(--emma-inset);
+}
+.emma-theme-options button {
+  appearance:none; border:1px solid transparent; background:transparent; color:var(--emma-muted);
+  line-height:1.2; font-size:.75rem; font-weight:700; font-family:inherit;
+  min-height:44px; padding:6px 3px; border-radius:13px; cursor:pointer;
+  transition:background var(--emma-motion),color var(--emma-motion);
+}
+.emma-theme-options button[aria-pressed="true"] { color:var(--emma-accent); background:var(--emma-layer-solid); border-color:var(--emma-outline); box-shadow:var(--emma-inset),0 2px 8px rgba(50,20,40,.08); }
+.welcome-card .emma-theme-picker { margin:18px auto 0; max-width:295px; }
+.profile-settings-list .emma-theme-picker { padding:2px 0 8px; }
+/* App chrome: material only, original dock geometry/overlay behavior intact. */
+#emmaDock .liquid-dock-bar,.liquid-dock-bar {
+  background:var(--emma-glass);
+  border-color:var(--emma-highlight);
+  box-shadow:var(--emma-shadow),var(--emma-inset);
+  -webkit-backdrop-filter:blur(20px) saturate(148%); backdrop-filter:blur(20px) saturate(148%);
+}
+#emmaDock .liquid-pill-indicator,.liquid-pill-indicator {
+  background:var(--emma-tint); box-shadow:var(--emma-inset); border:1px solid var(--emma-outline);
+}
+#emmaDock .dock-item-btn,.dock-item-btn { color:var(--emma-muted); }
+#emmaDock .dock-item-btn.is-active,.dock-item-btn.is-active { color:var(--emma-accent); }
+#emmaDock .dock-item-btn:focus-visible { outline:2px solid var(--emma-focus) !important; outline-offset:-3px; }
+#emmaLoadingOverlay { background:var(--emma-canvas); }
+.emma-frame { background:var(--emma-canvas); }
+/* Everyday controls and surfaces: do not touch images, canvas or album layouts. */
+:is(.profile-trigger-btn,.anniversary-pill-btn,.streak-badge-btn,
+.daily-spark-card,.notes-compose-card,.notes-column-bar-btn,
+.profile-settings-group,.profile-settings-detail-body,.profile-permission-card,
+.profile-permission-toggle,.thought-pill-bubble,.full-thought-card,.anniversary-popover,
+.thought-editor-popover,.widget-customize-card,.widget-doodle-card,.app-color-vignette-card,
+.widgets-permission-bar,.question-vignette,.party-vignette-card,.party-summary-card,
+.segmented-bar,.filter-mini-vignette,.answered-card,.emma-date-picker) {
+  border-color:var(--emma-outline);
+  box-shadow:var(--emma-shadow),var(--emma-inset);
+}
+.daily-spark-heading,.notes-spark-heading,.widgets-section-title,.play-title {
+  color:var(--emma-text); letter-spacing:-.035em;
+}
+.profile-drawer-panel { background:linear-gradient(155deg,var(--emma-layer-solid),var(--emma-canvas-deep)) !important; color:var(--emma-text); }
+.profile-settings-group,.profile-settings-detail-body { background:var(--emma-layer) !important; border-color:var(--emma-outline) !important; color:var(--emma-text); }
+.profile-settings-label strong,.profile-display-name,.profile-settings-detail-title { color:var(--emma-text); }
+.profile-settings-label small,.profile-settings-caption,.profile-setting-note { color:var(--emma-muted); }
+/* Full dark material for existing light UI cards, preserving meaningful answer colors. */
+:root[data-emma-theme="dark"] :is(.profile-trigger-btn,.anniversary-pill-btn,.streak-badge-btn,
+.daily-spark-card,.notes-compose-card,.notes-column-bar-btn,.thought-pill-bubble,
+.anniversary-popover,.thought-editor-popover,.full-thought-card,.all-emojis-drawer,
+.widget-customize-card,.widget-doodle-card,.app-color-vignette-card,.widgets-permission-bar,
+.profile-permission-card,.profile-permission-toggle,.password-dialog,.profile-loading-indicator,
+.question-vignette,.party-vignette-card,.party-summary-card,.filter-mini-vignette,
+.segmented-bar,.answered-card,.emma-date-picker,.party-reveal-card,.party-summary-answer) {
+  background:var(--emma-glass) !important;
+  border-color:var(--emma-outline) !important;
+  color:var(--emma-text);
+  box-shadow:var(--emma-shadow),var(--emma-inset);
+}
+:root[data-emma-theme="dark"] :is(.profile-setting-input,.profile-setting-select,.profile-setting-item,
+.profile-setting-action:not(.danger),.thought-text-input,.notes-quick-textarea,.party-textarea,
+.password-dialog input,.popover-date-input,.emoji-custom-input,.mood-chip,.quick-emoji-btn,
+.emoji-grid-item,.bw-choice-btn,.drawer-close-btn,.vignette-close-btn,
+.profile-permission-heading>b,.segmented-pill,.thought-reaction-chip,.spark-mini-avatar) {
+  background:var(--emma-layer-solid) !important; border-color:var(--emma-outline) !important; color:var(--emma-text) !important;
+}
+:root[data-emma-theme="dark"] :is(.spark-question-text,.spark-timer-row,.notes-card-top-label,
+.thought-snippet-line,.thought-more-link,.couple-name-caption,.widget-meta-kicker,
+.vignette-title,.vignette-question-text,.party-question-text,.party-reveal-value,
+.play-subtitle,.block-section-title,.block-section-tag,.seg-btn,.day-spark-heading,
+.profile-setting-label,.emma-date-picker-weekdays) { color:var(--emma-text); }
+:root[data-emma-theme="dark"] :is(.widget-meta-desc,.vignette-hint,.vignette-footer-note,.thought-hint-note,
+.party-secret-hint,.party-waiting-sub,.profile-setting-row,.notes-saved-feedback) { color:var(--emma-muted); }
+:root[data-emma-theme="dark"] :is(.thought-text-input,.notes-quick-textarea,.party-textarea,.password-dialog input)::placeholder { color:var(--emma-muted); opacity:.85; }
+:root[data-emma-theme="dark"] .party-summary-entry.has-different-answers { background:#472b3a; border-color:#975873; }
+:root[data-emma-theme="dark"] .party-summary-entry.has-matching-answers { background:#233e34; border-color:#548774; }
+:root[data-emma-theme="dark"] .party-summary-difference.is-different { color:#ffc2d6; }
+:root[data-emma-theme="dark"] .party-summary-difference.is-matching { color:#ace9c4; }
+/* Ricordi: the existing content and album remain intact; theme only the surrounding journal. */
+:root[data-emma-theme="light"][data-emma-surface="memories"] {
+  --memory-bg-top: #fff6f8 !important;
+  --memory-bg-mid: #f9e8ef !important;
+  --memory-bg-bottom: #efd6e2 !important;
+}
+:root[data-emma-theme="dark"][data-emma-surface="memories"] {
+  --memory-bg-top: #3a2436 !important;
+  --memory-bg-mid: #2a1c2a !important;
+  --memory-bg-bottom: #201622 !important;
+}
+:root[data-emma-theme="light"] :is(.memories-header h1,.memories-empty h2,.memory-card-copy strong,.memory-editor-header h2,.memory-title-input,.memory-story-input) { color:var(--emma-text) !important; }
+:root[data-emma-theme="light"] :is(.memories-header p,.memories-empty p,.memory-card-copy small,.memory-field-label,.memory-story-label,.memory-date,.memory-location-label) { color:var(--emma-muted) !important; }
+:root[data-emma-theme="light"] :is(.memory-card,.memories-empty-icon,.memory-back-button,.memory-attachments,.memory-preview-row) {
+  background:var(--emma-layer) !important; border-color:var(--emma-outline) !important; color:var(--emma-text) !important; box-shadow:var(--emma-shadow),var(--emma-inset);
+}
+:root[data-emma-theme="light"] :is(.memory-title-input,.memory-story-input)::placeholder { color:var(--emma-muted); }
+:root[data-emma-theme="light"] .memory-attachments button { color:var(--emma-accent); }
+:root[data-emma-theme="light"] .memory-preview-row :is(strong,small) { color:var(--emma-muted); }
+:root[data-emma-theme="light"] .memory-add-button { color:#fff; background:linear-gradient(145deg,#b65c82,#98436c); box-shadow:0 10px 24px #a24d7650,var(--emma-inset); }
+@media(prefers-reduced-motion:reduce) {
+  .emma-theme-options button,.welcome-card,.who-choice-btn { transition:none !important; animation:none !important; }
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  .liquid-glass-surface,.welcome-card,#emmaDock .liquid-dock-bar,.liquid-dock-bar { background:var(--emma-layer-solid); }
+}
+
+/* Material throughout the daily app, while meaning and geometry stay unchanged. */
+:is(.daily-spark-card,.notes-compose-card,.widget-customize-card,.widget-doodle-card,
+.question-vignette,.party-vignette-card,.party-summary-card,.filter-mini-vignette) {
+  background:var(--emma-glass);
+  border-color:var(--emma-outline);
+}
+:root[data-emma-theme="dark"] :is(.mood-chip.is-active,.seg-btn.is-active) {
+  color:var(--emma-accent) !important;
+  background:var(--emma-tint) !important;
+  border-color:var(--emma-accent) !important;
+}
+/* The memory journal, not the album canvas or its tools. */
+[data-emma-surface="memories"] :is(.memory-editor,.cuore-page) {
+  background:radial-gradient(ellipse at 93% 20%,color-mix(in srgb,var(--secondary-color,#e6a4bc) 14%,transparent),transparent 58%),
+    linear-gradient(160deg,var(--emma-canvas),var(--emma-canvas-deep)) !important;
+}
+[data-emma-surface="memories"] :is(.memories-empty,.memory-card,.memory-card-compact,
+.memory-detail-card,.memory-section-switch,.memory-attachments,.memory-photo-choice,
+.memory-date,.memory-place-input,.memory-story-input) {
+  background:var(--emma-layer) !important; color:var(--emma-text) !important;
+  border-color:var(--emma-outline) !important; box-shadow:var(--emma-shadow),var(--emma-inset);
+}
+[data-emma-surface="memories"] :is(.memory-card-square,.memories-empty-icon,.memory-section-indicator,
+.memory-back-button,.memory-detail-close,.memory-detail-edit,.memory-photo-cover) {
+  background:var(--emma-tint) !important; color:var(--emma-accent) !important; border-color:var(--emma-outline) !important;
+}
+[data-emma-surface="memories"] :is(.memory-section-tab,.memory-detail-date,.memory-detail-place,.memory-card-snippet,.memory-card-place,
+.memory-gps-status,.memory-location-label) { color:var(--emma-muted) !important; }
+[data-emma-surface="memories"] :is(.memory-section-tab.is-active,.memory-detail-text,.memory-detail-card h2,
+.memories-header h1,.memories-empty h2,.memory-field-label,.memory-place-label,.memory-story-label,
+.memory-editor-header h2,.memory-title-input,.memory-card-copy strong) { color:var(--emma-text) !important; }
+[data-emma-surface="memories"] :is(.memory-place-input,.memory-story-input,.memory-title-input)::placeholder { color:var(--emma-muted) !important; }
+[data-emma-surface="memories"] :is(.memory-add-button,.memory-save-button,.memory-photo-choice.is-cover .memory-photo-cover) {
+  background:linear-gradient(145deg,#b65c82,#98436c) !important; color:#fff !important;
+}
+:root[data-emma-theme="dark"][data-emma-surface="memories"] :is(.memory-add-button,.memory-save-button,.memory-photo-choice.is-cover .memory-photo-cover) {
+  background:linear-gradient(145deg,#f1acca,#ce87b0) !important; color:#321b2b !important;
+}
+:root[data-emma-theme="dark"] .memory-detail-delete { color:#ffc0d3; border-color:#a75c77; }
