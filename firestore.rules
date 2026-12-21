@@ -74,6 +74,39 @@ service cloud.firestore {
       allow read, write: if request.auth != null;
     }
 
+    // New Home widgets: never accessible to arbitrary authenticated users.
+    function widgetCouple() {
+      return request.auth != null && request.auth.uid in [
+        'fB9YZ3R9JWeOBGJVLDsKenztLlC3', 'NyahwFc5KlYothMZw0w020SAvlC2'
+      ];
+    }
+    function widgetOwn(id) {
+      return (request.auth.uid == 'fB9YZ3R9JWeOBGJVLDsKenztLlC3' &&
+          id.matches('emmaWidget_v1_(mood|photo|voice)_Andrea')) ||
+        (request.auth.uid == 'NyahwFc5KlYothMZw0w020SAvlC2' &&
+          id.matches('emmaWidget_v1_(mood|photo|voice)_Emma'));
+    }
+    match /emmaPrivateWidgets/{id} {
+      allow read: if widgetCouple() &&
+        (id == 'emmaWidget_v1_wishlist' || id.matches('emmaWidget_v1_(mood|photo|voice)_(Emma|Andrea)'));
+      allow create, update: if widgetCouple() && (
+        (id == 'emmaWidget_v1_wishlist' &&
+          request.resource.data.keys().hasOnly(['items','updatedAt']) &&
+          request.resource.data.items is list && request.resource.data.items.size() <= 60 &&
+          request.resource.data.updatedAt is int) ||
+        (widgetOwn(id) && request.resource.data.updatedAt is int && (
+          (id.matches('emmaWidget_v1_mood_.*') &&
+            request.resource.data.keys().hasOnly(['mood','day','updatedAt']) &&
+            request.resource.data.mood in ['happy','calm','tired','sad','stress','miss'] &&
+            request.resource.data.day is string && request.resource.data.day.size() == 10) ||
+          (id.matches('emmaWidget_v1_(photo|voice)_.*') &&
+            request.resource.data.keys().hasOnly(['url','updatedAt']) &&
+            request.resource.data.url is string && request.resource.data.url.size() < 900000)
+        ))
+      );
+      allow delete: if widgetCouple() && widgetOwn(id);
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
