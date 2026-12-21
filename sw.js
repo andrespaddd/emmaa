@@ -1,4 +1,4 @@
-const CACHE_NAME = 'love-app-v234';
+const CACHE_NAME = 'love-app-v235';
 const APP_SHELL = [
   './',
   './index.html',
@@ -7,7 +7,7 @@ const APP_SHELL = [
   './carteapp.html',
   './cuoreapp.html',
   './giochiapp.html',
-  './auth.js',
+  './auth.js?v=41',
   './js/page-transitions.js',
   './css/index.css',
   './css/app.css?v=40',
@@ -16,12 +16,12 @@ const APP_SHELL = [
   './css/album-cover.css?v=album-27',
   './css/album-pages.css?v=album-pages-29',
   './css/giochiapp.css',
-  './js/index-part-1.js',
-  './js/app-part-1.js?v=97',
-  './js/carteapp-part-1.js',
+  './js/index-part-1.js?v=20261221-stabilization',
+  './js/app-part-1.js?v=98',
+  './js/carteapp-part-1.js?v=6',
   './js/cuoreapp-part-1.js?v=cuore-29',
   './js/album-interaction.js?v=album-22',
-  './js/album-pages.js?v=album-pages-27',
+  './js/album-pages.js?v=album-pages-30',
   './js/giochiapp-part-1.js',
   './js/shared-cuore-giochi-part-2.js',
   './js/shared-cuore-giochi-part-3.js',
@@ -36,7 +36,11 @@ const APP_SHELL = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_SHELL))
+      .then(async (cache) => {
+        await cache.addAll(APP_SHELL.filter(url => !url.startsWith('https://')));
+        // Uno SDK esterno indisponibile non deve impedire l'installazione della shell.
+        await Promise.allSettled(APP_SHELL.filter(url => url.startsWith('https://')).map(url => cache.add(url)));
+      })
       .then(() => self.skipWaiting())
   );
 });
@@ -89,7 +93,7 @@ self.addEventListener('fetch', (event) => {
       } catch (error) {
         const cachedPage = await cache.match(request);
         if (cachedPage) return cachedPage;
-        return (await cache.match(new URL('./index.html', self.location.href).toString())) ||
+        return (await cache.match(new URL(url.pathname.split('/').pop() === 'index.html' || url.pathname.endsWith('/') ? './index.html' : './app.html', self.location.href).toString())) ||
           new Response('Sei offline e questa pagina non è ancora disponibile in cache.', {
             status: 503,
             headers: { 'Content-Type': 'text/plain; charset=utf-8' }

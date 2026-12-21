@@ -2,38 +2,27 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() {
-      return request.auth != null && (
-        request.auth.token.firebase.sign_in_provider == 'anonymous' ||
+      return request.auth != null &&
+        request.auth.token.firebase.sign_in_provider != 'anonymous' &&
         request.auth.uid in [
           'fB9YZ3R9JWeOBGJVLDsKenztLlC3',
           'NyahwFc5KlYothMZw0w020SAvlC2'
-        ]
-      );
+        ];
     }
 
     function validProfileUid(profile) {
       return (profile == 'Andrea' && request.auth.uid == 'fB9YZ3R9JWeOBGJVLDsKenztLlC3') ||
-             (profile == 'Emma' && request.auth.uid == 'NyahwFc5KlYothMZw0w020SAvlC2') ||
-             request.auth.token.firebase.sign_in_provider == 'anonymous';
+             (profile == 'Emma' && request.auth.uid == 'NyahwFc5KlYothMZw0w020SAvlC2');
     }
 
     function validLease(data) {
-      return data.uid == request.auth.uid &&
+      return data.keys().hasOnly(['uid', 'sessionId', 'leaseUntil']) &&
+        data.uid == request.auth.uid &&
         data.sessionId is string &&
+        data.sessionId.size() > 0 && data.sessionId.size() <= 128 &&
         data.leaseUntil is timestamp &&
         data.leaseUntil > request.time &&
         data.leaseUntil <= request.time + duration.value(120, 's');
-    }
-
-    function hasActiveProfileLock() {
-      let andreaPath = /databases/$(database)/documents/profileLocks_v1/Andrea;
-      let emmaPath = /databases/$(database)/documents/profileLocks_v1/Emma;
-      return (exists(andreaPath) &&
-          get(andreaPath).data.uid == request.auth.uid &&
-          get(andreaPath).data.leaseUntil > request.time) ||
-        (exists(emmaPath) &&
-          get(emmaPath).data.uid == request.auth.uid &&
-          get(emmaPath).data.leaseUntil > request.time);
     }
 
     match /profileLocks_v1/{profile} {
@@ -59,19 +48,13 @@ service cloud.firestore {
         resource.data.uid == request.auth.uid;
     }
 
-    // I documenti condivisi sono accessibili a qualsiasi sessione anonima
-    // autenticata. L'esclusività del profilo resta applicata ai documenti
-    // profileLocks_v1; non blocchiamo la sincronizzazione se il lock scade
-    // durante una richiesta o se le regole non riescono a leggerlo.
-    // I dati condivisi dell'app (incluso canvasSaved_v1) sono accessibili
-    // a qualsiasi utente Firebase autenticato. I controlli sui profili
-    // restano separati e continuano a usare signedIn()/validProfileUid().
+    // I dati della coppia sono accessibili solo ai due account storici.
     match /loveAppShared/{docId} {
-      allow read, write: if request.auth != null;
+      allow read, write: if signedIn();
     }
 
     match /loveGiftShared/{docId} {
-      allow read, write: if request.auth != null;
+      allow read, write: if signedIn();
     }
 
     match /{document=**} {

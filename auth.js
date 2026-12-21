@@ -78,6 +78,7 @@
     if (auth.currentUser) return auth.currentUser;
     return await new Promise((resolve) => {
       let settled = false;
+      let unsubscribe = null;
       const finish = (user) => {
         if (settled) return;
         settled = true;
@@ -86,10 +87,11 @@
         resolve(user || null);
       };
       const timeout = setTimeout(() => finish(auth.currentUser), 4500);
-      let unsubscribe = auth.onAuthStateChanged(
+      unsubscribe = auth.onAuthStateChanged(
         (user) => finish(user),
         () => finish(null)
       );
+      if (settled && unsubscribe) unsubscribe();
     });
   }
   async function validateCurrentSession() {

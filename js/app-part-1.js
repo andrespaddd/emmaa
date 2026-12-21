@@ -1165,29 +1165,9 @@ function markCloudflareAiQuestion(element){
                 throw new Error('Configurazione Firebase o profilo non disponibile su questo dispositivo.');
             }
 
-            // Su iOS la persistenza Auth può ripristinarsi dopo il caricamento della schermata.
-            // Attendi il ripristino e, se manca la sessione, crea una sessione anonima valida.
-            const auth = firebase.auth();
-            if (typeof auth.authStateReady === 'function') {
-                try { await auth.authStateReady(); } catch (authReadyError) {
-                    console.warn('Ripristino sessione Firebase Daily Spark:', authReadyError);
-                }
-            }
-            if (!auth.currentUser) {
-                try {
-                    await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
-                    await auth.signInAnonymously();
-                } catch (authError) {
-                    const code = authError && authError.code ? authError.code : 'auth/unknown';
-                    const detail = authError && authError.message ? authError.message : String(authError);
-                    throw new Error('Accesso Firebase non riuscito (' + code + '): ' + detail +
-                        '. Verifica che il provider Accesso anonimo sia attivo in Firebase Authentication.');
-                }
-            }
-            const activeUser = auth.currentUser;
-            const expectedUid = window.LoveAuth.uidByRole && window.LoveAuth.uidByRole[window.LoveAuth.role];
-            if (!activeUser || (!activeUser.isAnonymous && activeUser.uid !== expectedUid)) {
-                throw new Error('Firebase non ha confermato l’account corretto per questo profilo.');
+            // Non creare account anonimi: la sessione deve appartenere al profilo storico.
+            if (!(await window.LoveAuth.validateCurrentSession())) {
+                throw new Error('Sessione non valida. Accedi nuovamente al tuo profilo; il messaggio resta salvato sul dispositivo.');
             }
             // La sincronizzazione non deve dipendere dal flag UI hasLoggedUser:
             // il profilo autenticato e la sessione Firebase sono i controlli effettivi.
@@ -4046,7 +4026,7 @@ function markCloudflareAiQuestion(element){
             return `<label class="profile-setting-label">Nome della ricorrenza<input id="specialDateName" class="profile-setting-input" maxlength="40" placeholder="Es. Primo viaggio insieme"></label><input id="specialDateValue" type="hidden"><div class="profile-setting-label">Data<button type="button" id="specialDatePickerBtn" class="profile-setting-input emma-date-trigger">Scegli la data</button></div><button class="profile-setting-action" data-profile-action="add-special-date">＋ Aggiungi data speciale</button><div class="profile-setting-list">${visibleDates.length?visibleDates.map(d=>`<div class="profile-setting-item"><span><strong>${escapeHtmlText(d.name)}</strong><br>${escapeHtmlText(d.date)}</span>${d.isAnniversary?'<small>Data principale</small>':`<button data-profile-action="remove-special-date" data-index="${d.index}">Rimuovi</button>`}</div>`).join(''):'<p class="profile-setting-note">Non hai ancora aggiunto date speciali.</p>'}</div><p class="profile-setting-note">Puoi aggiungere tutte le ricorrenze che vuoi e rimuoverle quando preferisci.</p>`;
           }],
           info: ['Informazioni e attività', () => {
-            return `<div class="profile-setting-row"><span>Applicazione</span><strong>Love Me</strong></div><div class="profile-setting-row"><span>Versione installata</span><strong>1.00.169</strong></div><div class="profile-setting-row"><span>Lingua</span><strong>Italiano</strong></div><button class="profile-setting-action" data-profile-action="check-updates">Controlla aggiornamenti</button><p class="profile-setting-note">Il controllo verifica se è disponibile una nuova versione dell'app installata.</p>`;
+            return `<div class="profile-setting-row"><span>Applicazione</span><strong>Love Me</strong></div><div class="profile-setting-row"><span>Versione installata</span><strong>1.00.172</strong></div><div class="profile-setting-row"><span>Lingua</span><strong>Italiano</strong></div><button class="profile-setting-action" data-profile-action="check-updates">Controlla aggiornamenti</button><p class="profile-setting-note">Il controllo verifica se è disponibile una nuova versione dell'app installata.</p>`;
           }]
         };
         function applyProfileVisualPrefs(){
