@@ -57,7 +57,7 @@
     <button type="button" data-emma-theme-choice="system" aria-pressed="true">Sistema</button>
   </div>
 </div>
-            <p class="welcome-version">Love Me · Versione 1.00.173</p>
+            <p class="welcome-version">Love Me · Versione 1.00.174</p>
         </div>
     </div>
 
@@ -626,7 +626,7 @@
         <div style="display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:14px;">
             <button type="button" id="switchUserBtn" class="bw-choice-btn" style="padding:0 16px;height:36px;font-size:0.78rem;">Cambia profilo (esci)</button>
             <p class="profile-swipe-caption">Trascina verso sinistra per chiudere</p>
-            <span style="font-size:0.72rem;font-weight:700;color:var(--ink-soft);opacity:0.75;letter-spacing:0.03em;">Love Me · Versione 1.00.173</span>
+            <span style="font-size:0.72rem;font-weight:700;color:var(--ink-soft);opacity:0.75;letter-spacing:0.03em;">Love Me · Versione 1.00.174</span>
         </div>
     </aside>
 
@@ -736,6 +736,35 @@
     </div>
 
     <script src="./js/app-part-1.js?v=97"></script>
+<style>
+#emmaHomeEdit{display:block;margin:12px auto;padding:10px 18px;border-radius:20px;color:var(--emma-text);font:inherit;cursor:pointer}
+#emmaLayoutPanel{margin:12px 0;padding:16px;border-radius:24px;color:var(--emma-text)}
+#emmaLayoutPanel[hidden],#emmaExtraWidget[hidden]{display:none!important}
+#emmaLayoutPanel button{min-height:44px;border:1px solid var(--emma-outline);border-radius:12px;background:var(--emma-layer-solid);color:var(--emma-text);font:inherit;padding:6px 12px}
+#emmaLayoutPanel .layout-row{display:flex;align-items:center;gap:6px;margin:8px 0}
+#emmaLayoutPanel .layout-row label{flex:1}
+#emmaExtraWidget{margin:16px 0;padding:20px;border-radius:24px;text-align:center;color:var(--emma-text)}
+.emma-layout-hidden{display:none!important}
+</style>
+<script>
+(function(){
+const start=()=>{const page=document.getElementById('appPage0');if(!page)return;
+const defs=[['thoughts','Pensieri',page.querySelector('.couple-stage-wrap')],['spark','Daily Spark',document.getElementById('dailySparkSection')],['notes','Note e promemoria',document.getElementById('notesSparkSection')],['widgets','Widgets',document.getElementById('widgetsHomeSection')]];
+if(defs.some(x=>!x[2])||defs.some(x=>x[2].parentNode!==page))return;
+const edit=document.createElement('button');edit.id='emmaHomeEdit';edit.className='liquid-glass-surface';edit.type='button';edit.textContent='✦ Personalizza Home';edit.setAttribute('aria-expanded','false');
+const panel=document.createElement('div');panel.id='emmaLayoutPanel';panel.className='liquid-glass-surface';panel.hidden=true;
+const extra=document.createElement('section');extra.id='emmaExtraWidget';extra.className='liquid-glass-surface';extra.hidden=true;extra.innerHTML='<small>IL NOSTRO TEMPO</small><h2>♥ Giorni insieme</h2><strong style="font-size:2rem" id="emmaExtraDays"></strong>';
+page.insertBefore(edit,defs[0][2]);edit.after(panel);defs[3][2].after(extra);defs.push(['days','Giorni insieme',extra]);
+const ids=defs.map(x=>x[0]);const defaults=()=>({order:ids.slice(),hidden:['days']});let state=defaults(),key='';
+function load(){let role='';try{role=localStorage.getItem('loveApp_authenticatedRole_v2')||''}catch(e){}const next='emma.home.layout.v1.'+role;if(next===key)return;key=next;state=defaults();try{const saved=JSON.parse(localStorage.getItem(key));if(saved&&Array.isArray(saved.order)&&Array.isArray(saved.hidden)){state.order=[...new Set(saved.order.filter(x=>ids.includes(x)).concat(ids))];state.hidden=saved.hidden.filter(x=>ids.includes(x))}}catch(e){}apply();render()}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch(e){}apply();render()}
+function apply(){let anchor=panel;state.order.forEach(id=>{const el=defs.find(x=>x[0]===id)[2];if(anchor.nextElementSibling!==el)anchor.after(el);el.classList.toggle('emma-layout-hidden',state.hidden.includes(id));if(id==='days')el.hidden=state.hidden.includes(id);anchor=el});}
+function render(){panel.replaceChildren();const title=document.createElement('strong');title.textContent='Organizza il tuo spazio';panel.append(title);state.order.forEach((id,i)=>{const row=document.createElement('div');row.className='layout-row';const label=document.createElement('label');const check=document.createElement('input');check.type='checkbox';check.checked=!state.hidden.includes(id);check.onchange=()=>{state.hidden=check.checked?state.hidden.filter(x=>x!==id):[...state.hidden,id];save()};label.append(check,' '+defs.find(x=>x[0]===id)[1]);row.append(label);[-1,1].forEach(d=>{const b=document.createElement('button');b.type='button';b.textContent=d<0?'↑':'↓';b.setAttribute('aria-label',(d<0?'Sposta su ':'Sposta giù ')+label.textContent);b.disabled=i+d<0||i+d>=state.order.length;b.onclick=()=>{[state.order[i],state.order[i+d]]=[state.order[i+d],state.order[i]];save()};row.append(b)});panel.append(row)});const reset=document.createElement('button');reset.type='button';reset.textContent='Ripristina originale';reset.onclick=()=>{state=defaults();save()};panel.append(reset)}
+edit.onclick=()=>{load();panel.hidden=!panel.hidden;edit.setAttribute('aria-expanded',String(!panel.hidden));edit.textContent=panel.hidden?'✦ Personalizza Home':'✓ Fine modifica'};
+const count=document.getElementById('anniversaryDaysCount');const sync=()=>{document.getElementById('emmaExtraDays').textContent=count?count.textContent:'—'};if(count)new MutationObserver(sync).observe(count,{childList:true,subtree:true,characterData:true});sync();load();window.addEventListener('storage',load);window.addEventListener('focus',load);document.addEventListener('visibilitychange',load);setInterval(load,1500);
+};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+})();
+</script>
 
 
 
