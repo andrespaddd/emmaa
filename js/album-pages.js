@@ -45,6 +45,7 @@ function validate(s){
  if(bytes({cover:s.cover,page:s.pages[0]})>maxBytes)throw Error('La foto di copertina è troppo grande.');
  for(const p of s.pages)if(!p||!Array.isArray(p.photos)||!Array.isArray(p.stickers)||bytes(p)>maxBytes)throw Error('Una pagina è troppo grande per la sincronizzazione: riduci la dimensione delle fotografie.');
 }
+let backdrop=null;
 let frame=null,db=null,unsub=null,generation=0,reading=false,readAgain=false,opened=false,moving=false,started=false,missingManifest=false;
 const metaRef=()=>db.collection(collection).doc(metaId),pageRef=i=>db.collection(collection).doc(prefix+i);
 const send=(kind,data={})=>{if(frame?.contentWindow)frame.contentWindow.postMessage({type:'emma:album:'+kind,...data},location.origin)};
@@ -135,7 +136,7 @@ window.addEventListener('message',async event=>{
  }
  if(data.type==='emma:album:exit')closeAlbum();
 });
-const duration=()=>matchMedia('(prefers-reduced-motion: reduce)').matches?15:350;
+const duration=()=>matchMedia('(prefers-reduced-motion: reduce)').matches?0:390;
 const active=()=>panel.classList.contains('is-active')&&panel.getAttribute('aria-hidden')!=='true';
 function place(full=false){
  if(!frame)return;
@@ -153,33 +154,59 @@ function refresh(){
  frame.classList.toggle('visible',show);frame.tabIndex=show?0:-1;frame.inert=!show;
  if(show)place(opened);
 }
+// FLIP: la finestra cambia dimensione una sola volta, poi si muove il compositore.
+function measureBook(){
+ const outer=frame.getBoundingClientRect();
+ try{
+  const b=frame.contentWindow.EmmaAlbumMotion?.measure();
+  if(b&&b.width>1&&b.height>1)return {x:outer.left+b.left+b.width/2,y:outer.top+b.top+b.height/2,width:b.width,height:b.height};
+ }catch(_){}
+ return {x:outer.left+outer.width/2,y:outer.top+outer.height/2,width:outer.width,height:outer.height};
+}
+function morph(full,done){
+ const from=measureBook();
+ place(full);
+ const to=measureBook(),ms=duration();
+ const scale=Math.max(.1,Math.min(5,Math.min(from.width/to.width,from.height/to.height)));
+ const dx=from.x-to.x,dy=from.y-to.y;
+ // Origine al centro del libro, non al centro della finestra.
+ const box=frame.getBoundingClientRect();
+ frame.style.transformOrigin=(to.x-box.left)+'px '+(to.y-box.top)+'px';
+ frame.classList.add('moving');
+ let animation=null;
+ if(ms&&typeof frame.animate==='function'){
+  animation=frame.animate([{transform:'translate3d('+dx+'px,'+dy+'px,0) scale('+scale+')'},{transform:'translate3d(0,0,0) scale(1)'}],{duration:ms,easing:'cubic-bezier(.22,.85,.25,1)',fill:'both'});
+ }
+ const finish=()=>{animation?.cancel();frame.style.removeProperty('transform-origin');frame.classList.remove('moving');done()};
+ if(animation)animation.finished.then(finish,finish);else finish();
+}
 function openAlbum(){
  if(opened||moving||!active())return;
  opened=true;moving=true;place(false);
- frame.getBoundingClientRect();frame.classList.add('visible','moving','expanded');
- window.EmmaAlbumTransition?.set(true);
- place(true);send('opening');if(missingManifest){missingManifest=false;start(generation)}
- setTimeout(()=>{moving=false;frame.classList.remove('moving');place(true);send('opened')},duration());
+ frame.classList.add('visible','expanded');backdrop.classList.add('visible');
+ window.EmmaAlbumTransition?.set(true);send('opening');
+ morph(true,()=>{moving=false;place(true);send('opened')});
+ if(missingManifest){missingManifest=false;start(generation)}
 }
 function closeAlbum(){
  if(!opened||moving)return;
  moving=true;send('closing');
- // Prima richiudiamo il libro; poi la copertina torna nello stesso riquadro.
  setTimeout(()=>{
-  opened=false;frame.classList.add('moving');frame.classList.remove('expanded');
-  window.EmmaAlbumTransition?.set(false);place(false);
-  setTimeout(()=>{moving=false;frame.classList.remove('moving');refresh();send('closed')},duration());
- },matchMedia('(prefers-reduced-motion: reduce)').matches?0:260);
+  opened=false;frame.classList.remove('expanded');backdrop.classList.remove('visible');
+  window.EmmaAlbumTransition?.set(false);
+  morph(false,()=>{moving=false;refresh();send('closed')});
+ },matchMedia('(prefers-reduced-motion: reduce)').matches?0:235);
 }
 function mount(){
  if(frame)return;generation++;
- frame=document.createElement('iframe');frame.title='Il nostro album';frame.className='emma-album-phase3-frame';frame.src='./album-fase-3.html?v=4';
+ backdrop=document.createElement('div');backdrop.className='emma-album-motion-backdrop';backdrop.setAttribute('aria-hidden','true');document.body.append(backdrop);
+ frame=document.createElement('iframe');frame.title='Il nostro album';frame.className='emma-album-phase3-frame';frame.src='./album-fase-3.html?v=5';
  frame.setAttribute('loading','eager');frame.inert=true;frame.tabIndex=-1;
  document.body.append(frame);refresh();
  new MutationObserver(refresh).observe(panel,{attributes:true,attributeFilter:['class','aria-hidden']});
  new ResizeObserver(refresh).observe(stage);
  panel.addEventListener('animationend',refresh);
- window.addEventListener('resize',()=>{if(opened&&moving)place(true);else refresh()});
+ window.addEventListener('resize',()=>{if(!moving)refresh()});
  window.addEventListener('scroll',refresh,true);
 }
 if(typeof document.createElement==='function')mount();

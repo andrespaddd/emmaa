@@ -103,7 +103,10 @@
 /* L'iframe non viene mai ricreato fra anteprima e lettura. */
 .emma-album-phase3-frame{position:fixed;top:0;left:0;width:1px;height:1px;border:0;z-index:12500;background:transparent;opacity:0;visibility:hidden;pointer-events:none;border-radius:20px;overflow:hidden}
 .emma-album-phase3-frame.visible{opacity:1;visibility:visible;pointer-events:auto}
-.emma-album-phase3-frame.moving{transition:top .34s cubic-bezier(.22,1,.36,1),left .34s cubic-bezier(.22,1,.36,1),width .34s cubic-bezier(.22,1,.36,1),height .34s cubic-bezier(.22,1,.36,1),border-radius .34s ease,background-color .34s}
-.emma-album-phase3-frame.expanded{border-radius:0;background:#fff3f6}
-html[data-emma-theme=dark] .emma-album-phase3-frame.expanded{background:#261924}
-@media(prefers-reduced-motion:reduce){.emma-album-phase3-frame.moving{transition:none}}
+/* Solo trasformazioni e opacità: nessun layout ripetuto a ogni fotogramma. */
+.emma-album-phase3-frame.moving{will-change:transform;pointer-events:none!important}
+.emma-album-phase3-frame.expanded{border-radius:0;background:transparent}
+.emma-album-motion-backdrop{position:fixed;inset:0;z-index:12499;background:radial-gradient(ellipse at 18% 0%,#fffdfd,#fff1f6 50%,#f7cfde);opacity:0;pointer-events:none;transition:opacity .39s cubic-bezier(.22,.85,.25,1)}
+.emma-album-motion-backdrop.visible{opacity:1}
+html[data-emma-theme=dark] .emma-album-motion-backdrop{background:radial-gradient(ellipse at 18% 0%,#2e2036,#4c324d)}
+@media(prefers-reduced-motion:reduce){.emma-album-motion-backdrop{transition:none}}
