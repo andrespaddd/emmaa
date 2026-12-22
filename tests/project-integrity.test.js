@@ -94,7 +94,7 @@ test('Album fase 3: copertina unica e compatibilità documenti esistenti', () =>
   const manifest = JSON.parse(read('manifest.json'));
   for (const source of [bridge, interaction, editor]) {
     assert.doesNotMatch(source, /\b(?:prompt|alert|confirm)\s*\(/i);
-    assert.doesNotMatch(source, /requestFullscreen|webkitRequestFullscreen|orientation\.lock|lockOrientation|screen\.orientation|album-force-landscape/i);
+    assert.doesNotMatch(source, /requestFullscreen|webkitRequestFullscreen|lockOrientation|unlockOrientation|album-force-landscape|orientation\s*(?:\?\.)?\s*(?:\.\s*|\[\s*['"])(?:lock|unlock)\b|orientation\s*\?\.\s*(?:lock|unlock)\b/i);
   }
   assert.match(bridge, /emma_album_pages_v1/);
   assert.match(bridge, /dataURL/);
@@ -173,4 +173,54 @@ test('Album fase 3: migrazione non distruttiva e transazioni condivise', () => {
   assert.equal(result.pages[1].photos[0].dedication,'Per te');
   assert.equal(result.pages[2].photos[0].src,'data:image/jpeg;base64,def');
   assert.equal((result.pages.length-1)%2,0);
+});
+
+test('Album Auto: orientamento reale, sensori e ritorno in verticale', () => {
+  const editor = read('album-fase-3.html');
+  const start = editor.indexOf('const orientationHost=');
+  const end = editor.indexOf('function dimension()', start);
+  assert.ok(start >= 0 && end > start);
+  const top = {innerWidth:393,innerHeight:852,location:{origin:'https://emma.test'}};
+  top.parent=top;
+  const middle={parent:top,innerWidth:393,innerHeight:852,location:top.location};
+  const child={parent:middle,location:top.location};
+  let now=0,refreshes=0;
+  const context={window:child,location:top.location,innerWidth:393,innerHeight:852,
+    performance:{now:()=>now},refreshOrientation:()=>refreshes++,
+    view:'auto',previewMode:false,state:{pageIndex:2,pages:[0,1,2,3,4]}};
+  vm.createContext(context);
+  vm.runInContext(editor.slice(start,end)+';globalThis.api={isWide,isRotated,pageIndices,onDeviceMotion,onDeviceOrientation,orientationHost}',context);
+  const a=context.api;
+  const pages=()=>Array.from(a.pageIndices());
+  const motion=(x,y)=>a.onDeviceMotion({accelerationIncludingGravity:{x,y}});
+  const settle=(x,y)=>{motion(x,y);now+=170;motion(x,y)};
+  assert.equal(a.orientationHost(),top);
+  assert.equal(a.isWide(),false);assert.deepEqual(pages(),[2]);
+  top.innerWidth=852;top.innerHeight=393;context.innerWidth=852;context.innerHeight=393;
+  assert.equal(a.isWide(),true);assert.equal(a.isRotated(),false);assert.deepEqual(pages(),[1,2]);
+  top.innerWidth=393;top.innerHeight=852;context.innerWidth=393;context.innerHeight=852;
+  assert.equal(a.isWide(),false);assert.deepEqual(pages(),[2]);
+  motion(9,0);now+=100;motion(9,0);assert.equal(a.isWide(),false);
+  now+=70;motion(9,0);assert.equal(a.isWide(),true);assert.equal(a.isRotated(),true);
+  assert.deepEqual(pages(),[1,2]);assert.equal(refreshes,1);
+  settle(5,5);settle(0,0);settle(NaN,9);assert.equal(a.isWide(),true);
+  settle(0,9);assert.equal(a.isWide(),false);assert.deepEqual(pages(),[2]);assert.equal(refreshes,2);
+  a.onDeviceOrientation({beta:0,gamma:-80});now+=170;a.onDeviceOrientation({beta:0,gamma:-80});
+  assert.equal(a.isWide(),true);
+  a.onDeviceOrientation({beta:80,gamma:0});now+=170;a.onDeviceOrientation({beta:80,gamma:0});
+  assert.equal(a.isWide(),false);
+  context.view='landscape';assert.equal(a.isWide(),true);
+  context.view='portrait';settle(-9,0);assert.equal(a.isWide(),false);
+  context.view='auto';assert.equal(a.isWide(),true);
+  context.previewMode=true;assert.equal(a.isWide(),false);
+});
+
+test('Album: ascolto orientamento consentito, blocco nativo vietato', () => {
+  const forbidden = /requestFullscreen|webkitRequestFullscreen|lockOrientation|unlockOrientation|album-force-landscape|orientation\s*(?:\?\.)?\s*(?:\.\s*|\[\s*['"])(?:lock|unlock)\b|orientation\s*\?\.\s*(?:lock|unlock)\b/i;
+  for(const code of ["screen.orientation.addEventListener('change', refresh)", "screen.orientation?.addEventListener?.('change', refresh)"]) assert.doesNotMatch(code,forbidden);
+  for(const code of ["screen.orientation.lock('landscape')","screen.orientation?.lock?.('portrait')","screen.orientation['lock']('landscape')","screen.orientation.unlock()","screen.lockOrientation('landscape')","element.requestFullscreen()"]) assert.match(code,forbidden);
+  const editor=read('album-fase-3.html');
+  assert.match(editor,/screen\.orientation\?\.addEventListener/);
+  assert.match(editor,/addEventListener\('devicemotion',onDeviceMotion\)/);
+  assert.match(editor,/addEventListener\('deviceorientation',onDeviceOrientation\)/);
 });
