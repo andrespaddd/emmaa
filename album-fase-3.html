@@ -218,8 +218,8 @@ let editing=true,selectedPage=state.pageIndex,selection=null,activeTool='',drag=
 const app=$('app'),book=$('book'),bookspace=$('bookspace'),rail=$('rail'),inspector=$('inspector'),body=$('inspector-body');let bookW=0,bookH=0;
 function persist(){state.spreadIndex=state.pageIndex===0?0:Math.ceil(state.pageIndex/2);if(!ready)return;dirty=serial()!==base;if(dirty){syncBadge(conflict?'Modifiche in conflitto':failed?'Riprova salvataggio':'Salvataggio…');if(!failed)scheduleSave()}}function toast(message){$('toast').textContent=message;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2500)}
 // L'anteprima ha un rapporto proprio: Auto deve leggere la finestra di Cuore, non quella del libro.
-const orientationHost=()=>{try{return window.parent!==window&&window.parent.location.origin===location.origin?window.parent:window}catch(_){return window}};
-const physicalWide=()=>{const host=orientationHost();return host.innerWidth>host.innerHeight};const isWide=()=>!previewMode&&(view==='landscape'||(view==='auto'&&physicalWide()));const isRotated=()=>isWide()&&!physicalWide();const pageIndices=()=>state.pageIndex===0?[0]:isWide()?[1+2*Math.floor((state.pageIndex-1)/2),2+2*Math.floor((state.pageIndex-1)/2)].filter(x=>x<state.pages.length):[state.pageIndex];
+const orientationHost=()=>{let host=window;try{while(host.parent!==host&&host.parent.location.origin===location.origin)host=host.parent}catch(_){}return host};
+const physicalWide=()=>{const host=orientationHost();return host.innerWidth>host.innerHeight};const isWide=()=>!previewMode&&(view==='landscape'||(view==='auto'&&physicalWide()));const isRotated=()=>isWide()&&innerWidth<=innerHeight;const pageIndices=()=>state.pageIndex===0?[0]:isWide()?[1+2*Math.floor((state.pageIndex-1)/2),2+2*Math.floor((state.pageIndex-1)/2)].filter(x=>x<state.pages.length):[state.pageIndex];
 function dimension(){const ratio=state.pageIndex!==0&&isWide()?1.5:.75;const style=getComputedStyle(bookspace),w=bookspace.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight),h=bookspace.clientHeight-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom);bookW=Math.max(40,Math.min(w,h*ratio));bookH=bookW/ratio;const a=bookW+'px',b=bookH+'px';if(book.style.getPropertyValue('--book-w')!==a)book.style.setProperty('--book-w',a);if(book.style.getPropertyValue('--book-h')!==b)book.style.setProperty('--book-h',b)}
 function fitVisibleViewport(){const vv=window.visualViewport,w=Math.floor(vv?.width||innerWidth),h=Math.floor(vv?.height||innerHeight),rotated=isRotated();const html=document.documentElement;html.classList.toggle('forced-rotation',rotated);html.style.setProperty('--logical-w',(rotated?h:w)+'px');html.style.setProperty('--logical-h',(rotated?w:h)+'px');app.style.setProperty('--visible-height',Math.max(180,rotated?w:h)+'px');requestAnimationFrame(dimension)}
 window.visualViewport?.addEventListener('resize',fitVisibleViewport);fitVisibleViewport();
@@ -327,7 +327,12 @@ function refreshOrientation(){
 window.addEventListener('resize',refreshOrientation);
 const host=orientationHost();host.addEventListener('resize',refreshOrientation);host.addEventListener('orientationchange',refreshOrientation);
 host.matchMedia('(orientation: landscape)').addEventListener?.('change',refreshOrientation);
-document.addEventListener('visibilitychange',refreshOrientation);
+host.screen.orientation?.addEventListener?.('change',refreshOrientation);
+ host.visualViewport?.addEventListener('resize',refreshOrientation);
+ window.addEventListener('pageshow',refreshOrientation);
+ document.addEventListener('visibilitychange',refreshOrientation);
+ // Recheck after mobile rotation settles, even when nested iframe resize events are missed.
+ let lastOrientation='';setInterval(()=>{if(previewMode||document.hidden)return;const key=[physicalWide(),innerWidth,innerHeight].join(':');if(key!==lastOrientation){lastOrientation=key;refreshOrientation()}},250);
 new ResizeObserver(dimension).observe(bookspace);
 
 function showPreview(){
