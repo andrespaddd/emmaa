@@ -1055,3 +1055,12 @@
                 transform: scale(0.95);
             }
         }
+
+/* Sfondo unico per i tre regali */
+#giftPanelTop, #giftPanelRight, #giftPanelBottom {
+    background-color: #fff3f6;
+    background-image:
+        radial-gradient(circle at 90% 4%, rgba(230,164,188,0.45) 0%, transparent 55%),
+        radial-gradient(circle at 4% 94%, rgba(230,164,188,0.32) 0%, transparent 55%),
+        linear-gradient(170deg, #fff3f6, #f3dbe5);
+}

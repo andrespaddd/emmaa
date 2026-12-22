@@ -443,19 +443,28 @@
 
         let touchStartX = 0;
         let touchStartY = 0;
+        let touchCanLeave = true;
+        // Nelle sezioni si torna ai pacchi solo se lo scorrimento parte dal fondo.
+        const canLeaveFrom = (target) => {
+            if (!target || !target.closest) return true;
+            if (target.closest('#storySectionsMenu, .story-section-drag-handle, textarea, input')) return false;
+            const list = target.closest('#storySectionsContent');
+            return !list || list.scrollTop + list.clientHeight >= list.scrollHeight - 2;
+        };
 
         if (screen3) {
             screen3.addEventListener('touchstart', (e) => {
                 if (e.touches.length === 1) {
                     touchStartX = e.touches[0].clientX;
                     touchStartY = e.touches[0].clientY;
+                    touchCanLeave = canLeaveFrom(e.target);
                 }
             }, { passive: true });
 
             screen3.addEventListener('touchend', (e) => {
                 if (currentBookPage !== 3 || e.changedTouches.length === 0) return;
                 // Gli swipe verticali dentro il contenuto delle sezioni devono scorrere, non cambiare pacco.
-                if (e.target && e.target.closest && e.target.closest('#storySectionsContent')) return;
+                if (!touchCanLeave) return;
 
                 const dx = e.changedTouches[0].clientX - touchStartX;
                 const dy = e.changedTouches[0].clientY - touchStartY;
@@ -488,7 +497,7 @@
             screen3.addEventListener('wheel', (e) => {
                 if (currentBookPage !== 3 || currentGiftZone === 'hub') return;
                 // Lascia al contenitore delle sezioni lo scroll verticale del mouse/trackpad.
-                if (e.target && e.target.closest && e.target.closest('#storySectionsContent')) return;
+                if (!canLeaveFrom(e.target)) return;
 
                 if (currentGiftZone === 'top' && e.deltaY > 28) {
                     panSpatialCamera('hub');
