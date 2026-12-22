@@ -109,9 +109,9 @@ test('Album fase 3: copertina unica e compatibilità documenti esistenti', () =>
   assert.match(interaction, /album-reading-mode/);
   assert.match(interaction, /window\.parent/);
   assert.match(html, /album-cover\.css\?v=album-28/);
-  assert.match(html, /album-pages\.css\?v=album-pages-32/);
+  assert.match(html, /album-pages\.css\?v=album-pages-34/);
   assert.match(html, /album-interaction\.js\?v=album-23/);
-  assert.match(html, /album-pages\.js\?v=album-pages-32/);
+  assert.match(html, /album-pages\.js\?v=album-pages-34/);
   assert.equal(manifest.orientation, undefined, 'La PWA non deve imporre l’orientamento a tutte le sezioni');
 });
 
@@ -142,7 +142,7 @@ test('Album fase 3: orientamento, uscita e cache', () => {
   assert.match(bridge, /send\('closing'\)/);
   assert.match(pages, /emma-album-phase3-frame/);
   assert.match(cover, /body\.album-reading-mode \.liquid-dock-container/);
-  assert.match(sw, /love-app-v241/);
+  assert.match(sw, /love-app-v243/);
   assert.match(sw, /album-fase-3\.html\?v=5/);
   const inline = editor.match(/<script>([\s\S]*?)<\/script>/);
   assert.ok(inline);
