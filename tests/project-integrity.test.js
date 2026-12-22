@@ -111,7 +111,7 @@ test('Album fase 3: copertina unica e compatibilità documenti esistenti', () =>
   assert.match(html, /album-cover\.css\?v=album-28/);
   assert.match(html, /album-pages\.css\?v=album-pages-32/);
   assert.match(html, /album-interaction\.js\?v=album-23/);
-  assert.match(html, /album-pages\.js\?v=album-pages-34/);
+  assert.match(html, /album-pages\.js\?v=album-pages-35/);
   assert.equal(manifest.orientation, undefined, 'La PWA non deve imporre l’orientamento a tutte le sezioni');
 });
 
@@ -142,8 +142,8 @@ test('Album fase 3: orientamento, uscita e cache', () => {
   assert.match(bridge, /send\('closing'\)/);
   assert.match(pages, /emma-album-phase3-frame/);
   assert.match(cover, /body\.album-reading-mode \.liquid-dock-container/);
-  assert.match(sw, /love-app-v243/);
-  assert.match(sw, /album-fase-3\.html\?v=7/);
+  assert.match(sw, /love-app-v244/);
+  assert.match(sw, /album-fase-3\.html\?v=8/);
   const inline = editor.match(/<script>([\s\S]*?)<\/script>/);
   assert.ok(inline);
   assert.doesNotThrow(()=>new vm.Script(inline[1]));
@@ -209,6 +209,11 @@ test('Album Auto: orientamento reale, sensori e ritorno in verticale', () => {
   assert.equal(a.isWide(),true);
   a.onDeviceOrientation({beta:80,gamma:0});now+=170;a.onDeviceOrientation({beta:80,gamma:0});
   assert.equal(a.isWide(),false);
+  settle(9,0);assert.equal(a.isWide(),true);
+  top.innerWidth=852;top.innerHeight=393;context.innerWidth=852;context.innerHeight=393;
+  assert.equal(a.isWide(),true);assert.equal(a.isRotated(),false);
+  top.innerWidth=393;top.innerHeight=852;context.innerWidth=393;context.innerHeight=852;
+  assert.equal(a.isWide(),false,'un sensore rimasto orizzontale non deve riaprire il libro dopo la rotazione nativa');
   context.view='landscape';assert.equal(a.isWide(),true);
   context.view='portrait';settle(-9,0);assert.equal(a.isWide(),false);
   context.view='auto';assert.equal(a.isWide(),true);
@@ -223,4 +228,85 @@ test('Album: ascolto orientamento consentito, blocco nativo vietato', () => {
   assert.match(editor,/screen\.orientation\?\.addEventListener/);
   assert.match(editor,/addEventListener\('devicemotion',onDeviceMotion\)/);
   assert.match(editor,/addEventListener\('deviceorientation',onDeviceOrientation\)/);
+});
+
+test('Album Auto: transizione ancorata alla pagina e coordinata con la rotazione', async () => {
+  const editor = read('album-fase-3.html');
+  const start = editor.indexOf('const orientationMotion=');
+  const end = editor.indexOf('function setView(', start);
+  const animationCalls = [];
+  const classes = initial => {
+    const set = new Set(initial);
+    return {contains:k=>set.has(k),add:(...ks)=>ks.forEach(k=>set.add(k)),remove:(...ks)=>ks.forEach(k=>set.delete(k))};
+  };
+  const makeNode = (rect, cls=[]) => ({
+    classList:classes(cls),style:{setProperty(){}},offsetLeft:0,offsetTop:0,offsetWidth:rect.w,offsetHeight:rect.h,
+    getClientRects:()=>[rect],getBoundingClientRect:()=>({left:rect.x-rect.w/2,top:rect.y-rect.h/2,width:rect.w,height:rect.h}),
+    removeAttribute(){},setAttribute(){},querySelectorAll:()=>[],remove(){this.removed=true},
+    cloneNode(){return makeNode(rect,cls)},
+    animate(frames,options){let resolve;const finished=new Promise(r=>resolve=r);const a={frames,options,finished,resolve,cancel(){this.cancelled=true}};animationCalls.push(a);return a}
+  });
+  const docEl=makeNode({x:195,y:425,w:390,h:850});
+  const app=makeNode({x:195,y:425,w:390,h:850});
+  const book=makeNode({x:195,y:400,w:300,h:400});
+  const anchor=makeNode({x:195,y:400,w:300,h:400});
+  const companion=makeNode({x:150,y:190,w:240,h:320},['left']);
+  const control=makeNode({x:195,y:780,w:40,h:40});
+  const state={pageIndex:2,pages:[0,1,2,3,4]};
+  let wide=false,rotated=false,renderCount=0,reduce=false;
+  app.querySelector=k=>k==='#next'?control:null;
+  book.querySelector=k=>k.includes(':not')?(app.classList.contains('landscape')?companion:null):anchor;
+  book.querySelectorAll=()=>[];book.append=()=>{};app.append=()=>{};
+  const context={app,book,state,document:{documentElement:docEl},innerWidth:390,innerHeight:850,
+    getComputedStyle:()=>({visibility:'visible',display:'flex',opacity:'1'}),
+    previewMode:false,closingAlbum:false,turning:false,drag:null,resizeDrag:null,selection:null,swipe:null,selectedPage:2,activeTool:'',
+    reducedMotion:()=>reduce,isWide:()=>wide,isRotated:()=>rotated,
+    stopResize(){},clearHold(){},applyOrientation(){wide?app.classList.add('landscape'):app.classList.remove('landscape');rotated?docEl.classList.add('forced-rotation'):docEl.classList.remove('forced-rotation')},
+    renderBook(){renderCount++},renderInspector(){}};
+  vm.createContext(context);
+  vm.runInContext(editor.slice(start,end)+';globalThis.motion={orientationMotion,rememberOrientation,transitionOrientation,orientationDelta,cancelOrientationMotion}',context);
+  const api=context.motion;
+  api.rememberOrientation();
+  wide=true;rotated=true;api.transitionOrientation();
+  assert.equal(state.pageIndex,2);assert.equal(renderCount,1);
+  assert.equal(api.orientationMotion.busy,true);
+  assert.ok(animationCalls[0].frames[0].transform.includes('rotate(-90deg)'));
+  assert.ok(animationCalls[1].frames[0].transform.includes('rotateY'));
+  assert.ok(animationCalls[2].frames[0].translate);
+  const first=animationCalls[0];
+  wide=false;rotated=false;api.transitionOrientation();
+  assert.equal(first.cancelled,true);
+  assert.equal(state.pageIndex,2);assert.equal(renderCount,2);
+  assert.equal(api.orientationMotion.ghosts.length,1);
+  const second=api.orientationMotion.animations[0];
+  assert.ok(second.frames[0].transform.includes('rotate(90deg)'));
+  first.resolve();await Promise.resolve();
+  assert.equal(api.orientationMotion.busy,true,'un vecchio callback non deve terminare il nuovo movimento');
+  second.resolve();await Promise.resolve();
+  assert.equal(api.orientationMotion.busy,false);
+  assert.equal(api.orientationMotion.ghosts.length,0);
+  assert.equal(app.classList.contains('orientation-moving'),false);
+  assert.equal(state.pages.length,5);
+  const count=animationCalls.length;reduce=true;wide=true;api.transitionOrientation();
+  assert.equal(animationCalls.length,count);assert.equal(api.orientationMotion.busy,false);assert.equal(state.pageIndex,2);
+});
+
+test('Album Auto: rispetta movimento ridotto e non forza la rotazione nativa', () => {
+  const editor=read('album-fase-3.html');
+  assert.match(editor,/const animate=!!old&&!previewMode&&!closingAlbum&&!reducedMotion\(\)/);
+  assert.match(editor,/main\.finished\.then\(\(\)=>\{if\(m\.epoch!==epoch\)return/);
+  assert.match(editor,/if\(old!==wide\|\|rotated!==wasRotated\)\{transitionOrientation\(\)\}/);
+  assert.match(editor,/window\.visualViewport\?\.addEventListener\('resize',refreshOrientation\)/);
+  const script=editor.match(/<script>([\s\S]*?)<\/script>/)[1];
+  assert.doesNotThrow(()=>new vm.Script(script));
+});
+
+test('Emma 1.00.244: versione visibile e cache coerenti', () => {
+  for(const name of ['index.html','home.html','js/app-part-1.js']){
+    assert.match(read(name),/1\.00\.244/);
+    assert.doesNotMatch(read(name),/1\.00\.243/);
+  }
+  assert.match(read('home.html'),/app-part-1\.js\?v=99/);
+  assert.match(read('sw.js'),/app-part-1\.js\?v=99/);
+  assert.match(read('js/album-pages.js'),/album-fase-3\.html\?v=8/);
 });
