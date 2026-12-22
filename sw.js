@@ -1,4 +1,4 @@
-const CACHE_NAME = 'love-app-v248-tasti';
+const CACHE_NAME = 'love-app-v249-cover-motion';
 const APP_SHELL = [
   './',
   './index.html',
@@ -8,7 +8,7 @@ const APP_SHELL = [
   './js/emma-home-widgets.js?v=177',
   './carteapp.html',
   './cuoreapp.html',
-  './album-fase-3.html?v=8',
+  './album-fase-3.html?v=9',
   './giochiapp.html',
   './auth.js',
   './js/page-transitions.js',
@@ -20,11 +20,11 @@ const APP_SHELL = [
   './css/album-pages.css?v=album-pages-32',
   './css/giochiapp.css',
   './js/index-part-1.js',
-  './js/app-part-1.js?v=100',
+  './js/app-part-1.js?v=101',
   './js/carteapp-part-1.js',
   './js/cuoreapp-part-1.js?v=cuore-29',
   './js/album-interaction.js?v=album-23',
-  './js/album-pages.js?v=album-pages-35',
+  './js/album-pages.js?v=album-pages-36',
   './js/giochiapp-part-1.js',
   './js/shared-cuore-giochi-part-2.js',
   './js/shared-cuore-giochi-part-3.js',

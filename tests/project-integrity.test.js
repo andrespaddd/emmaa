@@ -111,7 +111,7 @@ test('Album fase 3: copertina unica e compatibilità documenti esistenti', () =>
   assert.match(html, /album-cover\.css\?v=album-28/);
   assert.match(html, /album-pages\.css\?v=album-pages-32/);
   assert.match(html, /album-interaction\.js\?v=album-23/);
-  assert.match(html, /album-pages\.js\?v=album-pages-35/);
+  assert.match(html, /album-pages\.js\?v=album-pages-36/);
   assert.equal(manifest.orientation, undefined, 'La PWA non deve imporre l’orientamento a tutte le sezioni');
 });
 
@@ -142,8 +142,8 @@ test('Album fase 3: orientamento, uscita e cache', () => {
   assert.match(bridge, /send\('closing'\)/);
   assert.match(pages, /emma-album-phase3-frame/);
   assert.match(cover, /body\.album-reading-mode \.liquid-dock-container/);
-  assert.match(sw, /love-app-v248/);
-  assert.match(sw, /album-fase-3\.html\?v=8/);
+  assert.match(sw, /love-app-v249/);
+  assert.match(sw, /album-fase-3\.html\?v=9/);
   const inline = editor.match(/<script>([\s\S]*?)<\/script>/);
   assert.ok(inline);
   assert.doesNotThrow(()=>new vm.Script(inline[1]));
@@ -301,14 +301,14 @@ test('Album Auto: rispetta movimento ridotto e non forza la rotazione nativa', (
   assert.doesNotThrow(()=>new vm.Script(script));
 });
 
-test('Emma 1.00.248: versione visibile e cache coerenti', () => {
+test('Emma 1.00.249: versione visibile e cache coerenti', () => {
   for(const name of ['index.html','home.html','js/app-part-1.js']){
-    assert.match(read(name),/1\.00\.248/);
+    assert.match(read(name),/1\.00\.249/);
     assert.doesNotMatch(read(name),/1\.00\.243/);
   }
-  assert.match(read('home.html'),/app-part-1\.js\?v=100/);
-  assert.match(read('sw.js'),/app-part-1\.js\?v=100/);
-  assert.match(read('js/album-pages.js'),/album-fase-3\.html\?v=8/);
+  assert.match(read('home.html'),/app-part-1\.js\?v=101/);
+  assert.match(read('sw.js'),/app-part-1\.js\?v=101/);
+  assert.match(read('js/album-pages.js'),/album-fase-3\.html\?v=9/);
 });
 
 
@@ -319,4 +319,54 @@ test('Cuore: intestazione e selettore centrati con cache coerente', () => {
   assert.match(css, /#memoriesHome > \.memory-section-switch\s*\{\s*margin-inline:\s*auto/);
   assert.match(read('cuoreapp.html'), /cuoreapp\.css\?v=cuore-33/);
   assert.match(read('sw.js'), /cuoreapp\.css\?v=cuore-33/);
+});
+
+test('Album: apertura e chiusura reciproche, dorso stabile e uscita dopo la copertina', async () => {
+  const editor=read('album-fase-3.html');
+  const start=editor.indexOf('const coverMotion='),end=editor.indexOf('function transitionOrientation()',start);
+  const state={pageIndex:0,pages:[{},{photos:[{id:'memory'}]},{}]};
+  const animations=[];let wide=true,reduce=false,rotated=false,done=0;
+  const node=(name,x=0,w=240,h=320)=>({
+    name,offsetLeft:x,offsetTop:0,offsetWidth:w,offsetHeight:h,
+    classList:{add(){},remove(){}},
+    style:{setProperty(){},removeProperty(){}},
+    cloneNode(){return node(name,x,w,h)},append(){},setAttribute(){},querySelectorAll(){return []},
+    remove(){this.removed=true},
+    animate(frames,options){let resolve;const finished=new Promise(r=>resolve=r);const a={frames,options,resolve,finished,cancel(){this.cancelled=true}};animations.push(a);return a}
+  });
+  const book=node('book');
+  book.querySelector=selector=>{
+    if(selector==='.cover')return state.pageIndex===0?node('cover'):null;
+    if(selector==='.paper.right')return state.pageIndex!==0&&wide?node('right',240):null;
+    if(selector==='.paper.left')return state.pageIndex!==0&&wide?node('left'):null;
+    return state.pageIndex!==0?node('single'):null;
+  };
+  const ctx={book,state,app:node('app'),selectedPage:0,selection:null,turning:false,activeTool:'',
+    reducedMotion:()=>reduce,isRotated:()=>rotated,
+    motionRect:n=>n&&({x:n.offsetLeft+n.offsetWidth/2,y:n.offsetHeight/2}),
+    makeCover:()=>node('cover'),el:(_,name)=>node(name),clearHold(){},persist(){},renderBook(){},
+    renderInspector(){},closeTool(){},rememberOrientation(){},flipState:new Set()};
+  vm.createContext(ctx);
+  vm.runInContext(editor.slice(start,end)+';globalThis.api={coverMotion,coverTransition,finishCoverMotion}',ctx);
+  const {coverMotion,coverTransition,finishCoverMotion}=ctx.api;
+  coverTransition(1);assert.equal(state.pageIndex,1);assert.equal(ctx.turning,true);
+  assert.match(animations[0].frames[0].transform,/translate\(-240px,0px\)/);
+  assert.equal(animations[1].frames[0].transform,'rotateY(0deg)');
+  assert.equal(animations[1].frames.at(-1).transform,'rotateY(-180deg)');
+  animations[0].resolve();await Promise.resolve();assert.equal(coverMotion.active,null);
+  coverTransition(0,()=>done++);assert.equal(state.pageIndex,0);assert.equal(done,0);
+  assert.equal(animations[3].frames[0].transform,'rotateY(-180deg)');
+  assert.equal(animations[3].frames.at(-1).transform,'rotateY(0deg)');
+  animations[2].resolve();await Promise.resolve();assert.equal(done,1);
+  wide=false;coverTransition(1);assert.equal(animations[5].frames.at(-1).opacity,0);
+  const interrupted=animations[4];finishCoverMotion();coverTransition(0,()=>done++);
+  interrupted.resolve();await Promise.resolve();assert.equal(ctx.turning,true);assert.equal(done,1);
+  finishCoverMotion();assert.equal(done,2);assert.equal(ctx.turning,false);
+  reduce=true;const count=animations.length;coverTransition(1);assert.equal(animations.length,count);
+  assert.equal(state.pages[1].photos[0].id,'memory');
+  assert.match(editor,/coverTransition\(0,returnToPreview\)/);
+  assert.match(editor,/const to=motionRect\(book\),ready=\(\)=>tell\('closing-ready'\)/);
+  const bridge=read('js/album-pages.js');
+  assert.match(bridge,/emma:album:closing-ready'\)finishAlbumClose\?\.\(\)/);
+  assert.match(bridge,/timer=setTimeout\(\(\)=>finishAlbumClose\?\.\(\),1800\);send\('closing'\)/);
 });
