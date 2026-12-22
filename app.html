@@ -58,6 +58,9 @@
 #emmaDock .dock-item-btn:focus,#emmaDock .dock-item-btn:focus-visible,
 #emmaDock .dock-item-btn:active{outline:none!important;box-shadow:none!important;background:transparent!important}
 /* Il dock deve sparire sopra qualsiasi popup, anche su Safari/iOS e PWA. */
+#emmaDock{transition:opacity .32s ease,transform .38s cubic-bezier(.22,1,.36,1)}
+body.album-reading-mode #emmaDock{opacity:0!important;transform:translateY(35px);pointer-events:none!important}
+body.album-reading-mode #emmaDock *{pointer-events:none!important}
 body.has-open-overlay #emmaDock{display:none!important;visibility:hidden!important;pointer-events:none!important}
 @media(prefers-reduced-motion:reduce){.emma-frame,#emmaDock .liquid-pill-indicator{transition:none!important}}
 </style>
@@ -127,6 +130,7 @@ body.has-open-overlay #emmaDock{display:none!important;visibility:hidden!importa
    try{
      const doc=frame && frame.contentDocument;
      if(doc){
+       document.body.classList.toggle('album-reading-mode',doc.body?.classList.contains('album-reading-mode')===true);
        const overlays=doc.querySelectorAll(
          '[role="dialog"], [aria-modal="true"], .review-modal-backdrop, .modal-backdrop, .popover.is-open, [data-overlay-open="true"], [data-state="open"], .profile-drawer-backdrop.is-open, .profile-drawer-panel.is-open'
        );

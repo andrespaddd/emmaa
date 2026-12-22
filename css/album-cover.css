@@ -1,47 +1,9 @@
-/* Copertina e apertura dell'album fotografico. */
+/* Una sola copertina: la stessa vista resta montata mentre si apre il libro. */
 #albumPanel.album-placeholder{position:relative;min-height:0;overflow:visible}
-#albumPanel .album-cover-stage{width:100%;min-height:clamp(330px,52vh,560px);display:grid;place-items:center;padding:12px 18px 22px;perspective:1500px;overflow:visible}
-#albumPanel .album-cover-book{position:relative;width:min(82vw,390px);height:min(56vh,470px);min-height:300px;max-height:calc(100dvh - 320px);transform-style:preserve-3d;transition:transform .65s cubic-bezier(.2,.8,.2,1),filter .4s;filter:drop-shadow(0 22px 24px rgba(85,26,52,.24))}
-#albumPanel .album-cover-book::before{content:"";position:absolute;inset:8px -12px 4px 12px;border-radius:10px 16px 16px 10px;background:repeating-linear-gradient(90deg,#f8e9dc 0 2px,#fffaf4 2px 4px);box-shadow:8px 8px 18px rgba(76,22,44,.16);transform:translateZ(-8px)}
-#albumPanel .album-cover-spine{position:absolute;z-index:2;left:0;top:0;bottom:0;width:25px;border-radius:14px 0 0 14px;background:linear-gradient(90deg,#56203c,#8b365b 40%,#4b1b35);box-shadow:inset -3px 0 5px rgba(255,232,241,.3),inset 4px 0 7px rgba(28,5,16,.22)}
-#albumPanel .album-cover-face{position:absolute;inset:0 0 0 12px;overflow:hidden;border-radius:5px 16px 16px 5px;background:linear-gradient(145deg,#8b335a 0%,#6e2045 48%,#501834 100%);box-shadow:inset 0 0 0 1px rgba(255,242,230,.42),inset -12px 0 22px rgba(28,5,17,.15),0 0 0 1px rgba(255,255,255,.62);transform-origin:left center;transition:transform .75s cubic-bezier(.2,.8,.2,1),box-shadow .45s}
-#albumPanel .album-cover-face::before{content:"";position:absolute;inset:12px;border:1px solid rgba(248,218,191,.56);border-radius:4px 11px 11px 4px;pointer-events:none}
-#albumPanel .album-cover-face::after{content:"";position:absolute;inset:20px;border:1px solid rgba(255,235,215,.15);border-radius:2px 8px 8px 2px;pointer-events:none}
-#albumPanel .album-cover-frame{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:clamp(25px,6vh,48px) 25px 22px;color:#fff4ea}
-#albumPanel .album-cover-eyebrow{font-size:clamp(10px,2.4vw,12px);font-weight:750;letter-spacing:.28em;color:#f6d8c6}
-#albumPanel .album-cover-ornament{margin:10px 0 2px;color:#f1c89d;font-size:23px;text-shadow:0 2px 12px rgba(255,224,193,.5);animation:album-cover-sparkle 3s ease-in-out infinite}
-#albumPanel .album-cover-frame h2{font-family:Georgia,"Times New Roman",serif;font-size:clamp(29px,8vw,42px);line-height:1.04;font-weight:600;letter-spacing:-.03em;text-shadow:0 4px 15px rgba(37,5,19,.25)}
-#albumPanel .album-cover-frame>p{margin-top:11px;font-size:clamp(12px,3vw,15px);line-height:1.55;color:rgba(255,241,231,.85)}
-#albumPanel .album-cover-hint{margin-top:8px;color:#f5d6b7;font-size:11px;letter-spacing:.08em}
-#albumPanel .album-cover-art{position:absolute;inset:42% 0 10%;pointer-events:none}
-#albumPanel .album-cover-lock{position:absolute;pointer-events:auto;left:50%;top:46%;width:clamp(78px,24vw,112px);height:auto;transform:translate(-50%,-50%);filter:drop-shadow(0 9px 10px rgba(27,5,17,.3));cursor:pointer;transition:filter .25s,transform .25s}
-#albumPanel .album-cover-lock:hover,#albumPanel .album-cover-lock.is-target{filter:drop-shadow(0 0 16px rgba(255,227,191,.9));transform:translate(-50%,-50%) scale(1.06)}
-#albumPanel .album-cover-lock.is-unlocking{animation:album-lock-open .42s ease-in-out}
-#albumPanel .album-cover-key{position:absolute;pointer-events:auto;left:71%;top:78%;width:clamp(76px,24vw,112px);height:auto;overflow:visible;transform:translate(calc(-50% + var(--key-drag-x,0px)),calc(-50% + var(--key-drag-y,0px))) rotate(-18deg);filter:drop-shadow(0 5px 6px rgba(25,5,15,.3));cursor:grab;touch-action:none;z-index:3;transition:filter .2s,transform .35s cubic-bezier(.2,.8,.2,1)}
-#albumPanel .album-cover-key.is-dragging{cursor:grabbing;transition:none;filter:drop-shadow(0 8px 9px rgba(25,5,15,.42))}
-#albumPanel .album-cover-key:focus-visible,#albumPanel .album-cover-lock:focus-visible{outline:3px solid #ffe6c9;outline-offset:6px;border-radius:50%}
-#albumPanel .album-cover-bottom{position:absolute;left:35px;right:18px;bottom:20px;color:#eed1bf;font-family:Georgia,"Times New Roman",serif;font-size:10px;letter-spacing:.3em}
-#albumPanel .album-cover-book.is-opening .album-cover-face{transform:rotateY(-48deg);box-shadow:inset 0 0 0 1px rgba(255,242,230,.5),0 0 40px rgba(255,233,207,.38)}
-#albumPanel .album-cover-book.is-open{filter:drop-shadow(0 0 22px rgba(255,228,203,.24))}
-#albumPanel .album-cover-book.is-open .album-cover-face{transform:rotateY(-112deg);pointer-events:none}
-@keyframes album-cover-sparkle{0%,100%{transform:scale(.92) rotate(-8deg);opacity:.74}50%{transform:scale(1.12) rotate(8deg);opacity:1}}
-@keyframes album-lock-open{0%,100%{transform:translate(-50%,-50%) rotate(0)}40%{transform:translate(-50%,-50%) rotate(-12deg)}70%{transform:translate(-50%,-50%) rotate(10deg)}}
-.album-unlock-dialog{position:fixed;inset:0;z-index:18000;display:grid;place-items:center;padding:20px;background:rgba(49,16,34,.36);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,visibility .25s}
-.album-unlock-dialog.is-visible{opacity:1;visibility:visible;pointer-events:auto}
-.album-unlock-card{width:min(90vw,360px);padding:30px 26px 24px;border:1px solid rgba(255,255,255,.92);border-radius:28px;background:linear-gradient(145deg,#fff9f9,#ffe8ef);box-shadow:0 22px 70px rgba(62,16,39,.32);text-align:center;animation:album-dialog-pop .36s cubic-bezier(.2,.8,.2,1)}
-.album-unlock-heart{display:grid;place-items:center;width:52px;height:52px;margin:0 auto 15px;border-radius:50%;background:#f9dbe5;color:#ad3a69;font-size:24px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.85)}
-.album-unlock-card h3{font-family:Georgia,"Times New Roman",serif;font-size:23px;line-height:1.25;color:var(--text-burgundy,#6E1E3B)}
-.album-unlock-actions{display:flex;justify-content:center;gap:12px;margin-top:22px}
-.album-unlock-actions button{min-width:108px;padding:12px 20px;border:1px solid rgba(131,44,77,.18);border-radius:999px;background:#fff;color:var(--text-burgundy,#6E1E3B);font:700 14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;cursor:pointer;box-shadow:0 6px 15px rgba(87,25,53,.08)}
-.album-unlock-actions #albumUnlockYes{border-color:transparent;background:linear-gradient(135deg,var(--secondary-color,#E56B9A),#b32e68);color:#fff}
-.album-unlock-actions button:active{transform:scale(.97)}
-#albumExitButton{display:none;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 15px;border:1px solid rgba(255,255,255,.9);border-radius:999px;background:rgba(255,247,249,.9);color:var(--text-burgundy,#6E1E3B);font-size:13px;font-weight:750;box-shadow:0 6px 18px rgba(78,28,49,.12);cursor:pointer}
-#albumExitButton::before{content:"‹";font-size:24px;line-height:1}
-body.album-reading-mode #albumExitButton{display:inline-flex}
-body.album-reading-mode .liquid-dock-container{display:none!important}
-body.album-reading-mode .memories-header,body.album-reading-mode .memory-section-switch{visibility:hidden!important}
-body.album-reading-mode .album-cover-stage{visibility:hidden!important}
-@keyframes album-dialog-pop{from{transform:translateY(12px) scale(.96);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
-@media (max-width:380px){#albumPanel .album-cover-stage{min-height:clamp(300px,48vh,480px);padding-inline:10px}#albumPanel .album-cover-book{width:min(80vw,340px);height:min(50vh,420px);min-height:285px}#albumPanel .album-cover-frame{padding-top:28px}#albumPanel .album-cover-art{inset:43% 0 10%}}
-@media (orientation:landscape) and (max-height:520px){#albumPanel .album-cover-stage{min-height:230px;padding:6px 10px}#albumPanel .album-cover-book{width:min(50vw,340px);height:min(68dvh,290px);min-height:210px}#albumPanel .album-cover-frame{padding-top:18px}#albumPanel .album-cover-ornament{margin:4px 0 0;font-size:18px}#albumPanel .album-cover-frame>p{margin-top:5px;font-size:12px}#albumPanel .album-cover-art{inset:40% 0 8%}#albumPanel .album-cover-lock{width:75px}#albumPanel .album-cover-key{width:78px}#albumPanel .album-cover-bottom{bottom:12px}}
-@media (prefers-reduced-motion:reduce){#albumPanel .album-cover-ornament{animation:none}#albumPanel .album-cover-book,#albumPanel .album-cover-face{transition-duration:.01ms}}
+#albumPreviewStage{width:100%;height:clamp(240px,calc(100dvh - 255px),590px);max-width:560px;margin:0 auto;position:relative}
+.memories-header,.memory-section-switch,.liquid-dock-container{transition:opacity .32s ease,transform .38s cubic-bezier(.22,1,.36,1)}
+body.album-reading-mode .memories-header,body.album-reading-mode .memory-section-switch{opacity:0;transform:translateY(-22px);pointer-events:none}
+body.album-reading-mode .liquid-dock-container{opacity:0;transform:translateY(25px);pointer-events:none!important}
+body.album-reading-mode .liquid-dock-container *{pointer-events:none!important}
+body.album-reading-mode{overflow:hidden!important}
+@media (prefers-reduced-motion:reduce){.memories-header,.memory-section-switch,.liquid-dock-container{transition:none!important}}

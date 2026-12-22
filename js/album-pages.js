@@ -2,10 +2,9 @@
  * L'editor isolato usa la sessione Firebase già verificata di Cuore. */
 (()=>{
 'use strict';
-const panel=document.getElementById('albumPanel'),exit=document.getElementById('albumExitButton');
-if(!panel||!exit||document.body.dataset.albumPagesReady==='1')return;
+const panel=document.getElementById('albumPanel'),stage=document.getElementById('albumPreviewStage');
+if(!panel||!stage||document.body.dataset.albumPagesReady==='1')return;
 document.body.dataset.albumPagesReady='1';
-exit.style.setProperty('display','none','important');
 const collection='loveAppShared',metaId='album_phase3_meta_v2',prefix='album_phase3_page_v2_';
 const maxBytes=950000, maxPages=240;
 const bytes=value=>new TextEncoder().encode(JSON.stringify(value)).length;
@@ -46,7 +45,7 @@ function validate(s){
  if(bytes({cover:s.cover,page:s.pages[0]})>maxBytes)throw Error('La foto di copertina è troppo grande.');
  for(const p of s.pages)if(!p||!Array.isArray(p.photos)||!Array.isArray(p.stickers)||bytes(p)>maxBytes)throw Error('Una pagina è troppo grande per la sincronizzazione: riduci la dimensione delle fotografie.');
 }
-let frame=null,db=null,unsub=null,generation=0,reading=false,readAgain=false;
+let frame=null,db=null,unsub=null,generation=0,reading=false,readAgain=false,opened=false,moving=false,started=false,missingManifest=false;
 const metaRef=()=>db.collection(collection).doc(metaId),pageRef=i=>db.collection(collection).doc(prefix+i);
 const send=(kind,data={})=>{if(frame?.contentWindow)frame.contentWindow.postMessage({type:'emma:album:'+kind,...data},location.origin)};
 function ensureAuth(){if(!firebase.auth().currentUser)throw Error('Accedi di nuovo a Emma per sincronizzare l’album.')}
@@ -114,7 +113,10 @@ async function start(g){
   if(!window.LoveAuth||!window.firebase||!await LoveAuth.ensurePageAccess())throw Error('Accedi a Emma per aprire il tuo album.');
   ensureAuth();if(g!==generation)return;
   db=firebase.firestore();
-  const result=await initialize();if(g!==generation)return;
+  let result=await readState();if(g!==generation)return;
+  if(!result&&!opened){missingManifest=true;return}
+  if(!result)result=await initialize();if(g!==generation)return;
+  missingManifest=false;
   send('initial',result);
   unsub?.();
   unsub=metaRef().onSnapshot(s=>{if(g===generation&&s.exists&&!s.metadata.hasPendingWrites)publishRemote(g)},()=>{if(g===generation)send('connection',{message:'Sincronizzazione momentaneamente non disponibile.'})});
@@ -124,17 +126,61 @@ window.addEventListener('message',async event=>{
  if(event.origin!==location.origin||!frame||event.source!==frame.contentWindow)return;
  const data=event.data;if(!data||typeof data.type!=='string')return;
  const g=generation;
- if(data.type==='emma:album:ready'){await start(g);return}
+ if(data.type==='emma:album:ready'){if(!started){started=true;await start(g)}return}
+ if(data.type==='emma:album:retry'){await start(g);return}
+ if(data.type==='emma:album:open'){openAlbum();return}
  if(data.type==='emma:album:save'){
   try{const result=await saveState(data.state,data.revision);if(g===generation)send('saved',{request:data.request,...result})}
   catch(e){if(g===generation)send('saved',{request:data.request,error:e.message||'Salvataggio non riuscito.'})}
  }
- if(data.type==='emma:album:exit')exit.click();
+ if(data.type==='emma:album:exit')closeAlbum();
 });
-document.addEventListener('album:unlock-confirmed',()=>{
+const duration=()=>matchMedia('(prefers-reduced-motion: reduce)').matches?15:350;
+const active=()=>panel.classList.contains('is-active')&&panel.getAttribute('aria-hidden')!=='true';
+function place(full=false){
+ if(!frame)return;
+ if(!full&&active()){
+  const top=stage.getBoundingClientRect().top+(stage.closest('.memories-shell')?.scrollTop||0);
+  const height=Math.max(180,Math.min(590,innerHeight-Math.max(0,top)-112));
+  if(stage.style.height!==height+'px')stage.style.height=height+'px';
+ }
+ const box=full?{top:0,left:0,width:innerWidth,height:innerHeight}:stage.getBoundingClientRect();
+ Object.assign(frame.style,{top:box.top+'px',left:box.left+'px',width:Math.max(1,box.width)+'px',height:Math.max(1,box.height)+'px'});
+}
+function refresh(){
+ if(!frame||moving)return;
+ const show=opened||active();
+ frame.classList.toggle('visible',show);frame.tabIndex=show?0:-1;frame.inert=!show;
+ if(show)place(opened);
+}
+function openAlbum(){
+ if(opened||moving||!active())return;
+ opened=true;moving=true;place(false);
+ frame.getBoundingClientRect();frame.classList.add('visible','moving','expanded');
+ window.EmmaAlbumTransition?.set(true);
+ place(true);send('opening');if(missingManifest){missingManifest=false;start(generation)}
+ setTimeout(()=>{moving=false;frame.classList.remove('moving');place(true);send('opened')},duration());
+}
+function closeAlbum(){
+ if(!opened||moving)return;
+ moving=true;send('closing');
+ // Prima richiudiamo il libro; poi la copertina torna nello stesso riquadro.
+ setTimeout(()=>{
+  opened=false;frame.classList.add('moving');frame.classList.remove('expanded');
+  window.EmmaAlbumTransition?.set(false);place(false);
+  setTimeout(()=>{moving=false;frame.classList.remove('moving');refresh();send('closed')},duration());
+ },matchMedia('(prefers-reduced-motion: reduce)').matches?0:260);
+}
+function mount(){
  if(frame)return;generation++;
- frame=document.createElement('iframe');frame.title='Il nostro album';frame.className='emma-album-phase3-frame';frame.src='./album-fase-3.html?v=3';
- document.body.append(frame);requestAnimationFrame(()=>frame?.classList.add('visible'));
-});
-document.addEventListener('album:close',()=>{generation++;unsub?.();unsub=null;frame?.remove();frame=null;db=null});
+ frame=document.createElement('iframe');frame.title='Il nostro album';frame.className='emma-album-phase3-frame';frame.src='./album-fase-3.html?v=4';
+ frame.setAttribute('loading','eager');frame.inert=true;frame.tabIndex=-1;
+ document.body.append(frame);refresh();
+ new MutationObserver(refresh).observe(panel,{attributes:true,attributeFilter:['class','aria-hidden']});
+ new ResizeObserver(refresh).observe(stage);
+ panel.addEventListener('animationend',refresh);
+ window.addEventListener('resize',()=>{if(opened&&moving)place(true);else refresh()});
+ window.addEventListener('scroll',refresh,true);
+}
+if(typeof document.createElement==='function')mount();
 })();

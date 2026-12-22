@@ -86,7 +86,7 @@ test('la sezione Red/Green Flag è nella vista All e ha un gruppo Answered dedic
 
 
 
-test('Album fase 3: apertura con chiave e compatibilità documenti esistenti', () => {
+test('Album fase 3: copertina unica e compatibilità documenti esistenti', () => {
   const bridge = read('js/album-pages.js');
   const interaction = read('js/album-interaction.js');
   const editor = read('album-fase-3.html');
@@ -104,14 +104,14 @@ test('Album fase 3: apertura con chiave e compatibilità documenti esistenti', (
   assert.match(editor, /makePageText/);
   assert.match(editor, /Aggiungi '\+label/);
   assert.doesNotMatch(editor, /demo:lake|Ripristina solo la demo|id="theme"/);
-  assert.match(interaction, /albumDraggableKey/);
-  assert.match(interaction, /albumUnlockYes/);
+  assert.doesNotMatch(html, /albumDraggableKey|albumUnlockYes/);
+  assert.match(html, /albumPreviewStage/);
   assert.match(interaction, /album-reading-mode/);
   assert.match(interaction, /window\.parent/);
-  assert.match(html, /album-cover\.css\?v=album-27/);
-  assert.match(html, /album-pages\.css\?v=album-pages-30/);
-  assert.match(html, /album-interaction\.js\?v=album-22/);
-  assert.match(html, /album-pages\.js\?v=album-pages-30/);
+  assert.match(html, /album-cover\.css\?v=album-28/);
+  assert.match(html, /album-pages\.css\?v=album-pages-31/);
+  assert.match(html, /album-interaction\.js\?v=album-23/);
+  assert.match(html, /album-pages\.js\?v=album-pages-31/);
   assert.equal(manifest.orientation, undefined, 'La PWA non deve imporre l’orientamento a tutte le sezioni');
 });
 
@@ -122,19 +122,24 @@ test('Album fase 3: orientamento, uscita e cache', () => {
   const editor = read('album-fase-3.html');
   const bridge = read('js/album-pages.js');
   const sw = read('sw.js');
-  assert.match(html, /album-cover-hint/);
+  assert.match(editor, /preview-stage/);
+  assert.match(editor, /rotate\(90deg\)/);
+  assert.match(editor, /--logical-h/);
   assert.match(editor, /Aggiungi foto/);
   assert.match(editor, /is-spread/);
   assert.match(editor, /matchMedia\('\(orientation: landscape\)'\)/);
   assert.match(editor, /emmaRomanticTheme_v1/);
   assert.match(editor, /Esci dall’album/);
   assert.match(bridge, /event.source!==frame.contentWindow/);
-  assert.match(bridge, /album:unlock-confirmed/);
-  assert.match(bridge, /album:close/);
+  assert.match(bridge, /emma:album:open/);
+  assert.match(bridge, /function mount\(/);
+  assert.doesNotMatch(bridge, /frame\?\.remove\(/);
+  assert.match(bridge, /emma:album:exit/);
+  assert.match(bridge, /send\('closing'\)/);
   assert.match(pages, /emma-album-phase3-frame/);
   assert.match(cover, /body\.album-reading-mode \.liquid-dock-container/);
-  assert.match(sw, /love-app-v239/);
-  assert.match(sw, /album-fase-3\.html\?v=3/);
+  assert.match(sw, /love-app-v240/);
+  assert.match(sw, /album-fase-3\.html\?v=4/);
   const inline = editor.match(/<script>([\s\S]*?)<\/script>/);
   assert.ok(inline);
   assert.doesNotThrow(()=>new vm.Script(inline[1]));
