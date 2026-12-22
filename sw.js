@@ -1,4 +1,4 @@
-const CACHE_NAME = 'love-app-v244-orientation';
+const CACHE_NAME = 'love-app-v245-cuore-centered';
 const APP_SHELL = [
   './',
   './index.html',
@@ -15,12 +15,12 @@ const APP_SHELL = [
   './css/index.css',
   './css/app.css?v=40',
   './css/carteapp.css',
-  './css/cuoreapp.css?v=cuore-32',
+  './css/cuoreapp.css?v=cuore-33',
   './css/album-cover.css?v=album-28',
   './css/album-pages.css?v=album-pages-32',
   './css/giochiapp.css',
   './js/index-part-1.js',
-  './js/app-part-1.js?v=99',
+  './js/app-part-1.js?v=100',
   './js/carteapp-part-1.js',
   './js/cuoreapp-part-1.js?v=cuore-29',
   './js/album-interaction.js?v=album-23',

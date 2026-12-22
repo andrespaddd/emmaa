@@ -602,3 +602,8 @@ body.album-reading-mode .liquid-dock-container{
 
 /* Il + è un figlio diretto di body: resta in basso a destra dello schermo Ricordi e sparisce fuori dalla sezione Ricordi. */
 body.album-section-active #addMemoryBtn,body.memory-detail-open #addMemoryBtn{display:none!important;}
+
+/* Allineamento intestazione Cuore: titolo, descrizione e selettore sullo stesso asse. */
+#memoriesHome > .memories-header { text-align: center; }
+#memoriesHome > .memories-header > p { margin-inline: auto; }
+#memoriesHome > .memory-section-switch { margin-inline: auto; }
