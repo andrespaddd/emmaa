@@ -219,7 +219,26 @@ const app=$('app'),book=$('book'),bookspace=$('bookspace'),rail=$('rail'),inspec
 function persist(){state.spreadIndex=state.pageIndex===0?0:Math.ceil(state.pageIndex/2);if(!ready)return;dirty=serial()!==base;if(dirty){syncBadge(conflict?'Modifiche in conflitto':failed?'Riprova salvataggio':'Salvataggio…');if(!failed)scheduleSave()}}function toast(message){$('toast').textContent=message;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2500)}
 // L'anteprima ha un rapporto proprio: Auto deve leggere la finestra di Cuore, non quella del libro.
 const orientationHost=()=>{let host=window;try{while(host.parent!==host&&host.parent.location.origin===location.origin)host=host.parent}catch(_){}return host};
-const physicalWide=()=>{const host=orientationHost();return host.innerWidth>host.innerHeight};const isWide=()=>!previewMode&&(view==='landscape'||(view==='auto'&&physicalWide()));const isRotated=()=>isWide()&&innerWidth<=innerHeight;const pageIndices=()=>state.pageIndex===0?[0]:isWide()?[1+2*Math.floor((state.pageIndex-1)/2),2+2*Math.floor((state.pageIndex-1)/2)].filter(x=>x<state.pages.length):[state.pageIndex];
+let sensorWide=null,sensorCandidate=null,sensorSince=0;
+ const physicalWide=()=>{const host=orientationHost();return host.innerWidth>host.innerHeight||sensorWide===true};
+ // Gravity in device coordinates works even if the installed PWA stays portrait.
+ function gravityOrientation(x,y){
+  if(!Number.isFinite(x)||!Number.isFinite(y))return;
+  const ax=Math.abs(x),ay=Math.abs(y);
+  if(Math.max(ax,ay)<3)return;
+  const candidate=ax>ay*1.35?true:ay>ax*1.35?false:null;
+  if(candidate===null){sensorCandidate=null;return}
+  if(candidate!==sensorCandidate){sensorCandidate=candidate;sensorSince=performance.now();return}
+  if(performance.now()-sensorSince>=160&&sensorWide!==candidate){sensorWide=candidate;refreshOrientation()}
+ }
+ function onDeviceMotion(e){const g=e.accelerationIncludingGravity;if(g)gravityOrientation(g.x,g.y)}
+ function onDeviceOrientation(e){if(!Number.isFinite(e.beta)||!Number.isFinite(e.gamma))return;const b=e.beta*Math.PI/180,g=e.gamma*Math.PI/180;gravityOrientation(9.81*Math.cos(b)*Math.sin(g),9.81*Math.sin(b))}
+ function enableAlbumSensors(){
+  for(const name of ['DeviceMotionEvent','DeviceOrientationEvent']){
+   const api=window[name];if(typeof api?.requestPermission==='function')api.requestPermission().catch(()=>{});
+  }
+ }
+const isWide=()=>!previewMode&&(view==='landscape'||(view==='auto'&&physicalWide()));const isRotated=()=>isWide()&&innerWidth<=innerHeight;const pageIndices=()=>state.pageIndex===0?[0]:isWide()?[1+2*Math.floor((state.pageIndex-1)/2),2+2*Math.floor((state.pageIndex-1)/2)].filter(x=>x<state.pages.length):[state.pageIndex];
 function dimension(){const ratio=state.pageIndex!==0&&isWide()?1.5:.75;const style=getComputedStyle(bookspace),w=bookspace.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight),h=bookspace.clientHeight-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom);bookW=Math.max(40,Math.min(w,h*ratio));bookH=bookW/ratio;const a=bookW+'px',b=bookH+'px';if(book.style.getPropertyValue('--book-w')!==a)book.style.setProperty('--book-w',a);if(book.style.getPropertyValue('--book-h')!==b)book.style.setProperty('--book-h',b)}
 function fitVisibleViewport(){const vv=window.visualViewport,w=Math.floor(vv?.width||innerWidth),h=Math.floor(vv?.height||innerHeight),rotated=isRotated();const html=document.documentElement;html.classList.toggle('forced-rotation',rotated);html.style.setProperty('--logical-w',(rotated?h:w)+'px');html.style.setProperty('--logical-h',(rotated?w:h)+'px');app.style.setProperty('--visible-height',Math.max(180,rotated?w:h)+'px');requestAnimationFrame(dimension)}
 window.visualViewport?.addEventListener('resize',fitVisibleViewport);fitVisibleViewport();
@@ -270,7 +289,7 @@ let confirmResolver=null,confirmFocus=null;
 function confirmApp(title,message,label='Conferma'){if(confirmResolver)return Promise.resolve(false);const root=$('app-confirm');confirmFocus=document.activeElement;$('confirm-title').textContent=title;$('confirm-text').textContent=message;$('confirm-ok').textContent=label;root.hidden=false;root.getBoundingClientRect();root.classList.add('visible');$('confirm-cancel').focus({preventScroll:true});return new Promise(resolve=>{confirmResolver=resolve})}
 function resolveConfirm(value){if(!confirmResolver)return;const resolve=confirmResolver;confirmResolver=null;const root=$('app-confirm');root.classList.remove('visible');root.hidden=true;if(confirmFocus?.isConnected)confirmFocus.focus({preventScroll:true});confirmFocus=null;resolve(value)}
 $('confirm-ok').onclick=()=>resolveConfirm(true);$('confirm-cancel').onclick=()=>resolveConfirm(false);$('app-confirm').onclick=e=>{if(e.target===$('app-confirm'))resolveConfirm(false)};
-function setView(mode){clearHold();if(drag)endDrag({pointerId:drag.pointer,type:'pointercancel'});stopResize();view=mode;$('side-view-label').textContent=({auto:'Auto',portrait:'Vert.',landscape:'Orizz.'})[mode];closeViewMenu();try{localStorage.setItem(VIEWKEY,mode)}catch(_){}document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));selectedPage=state.pageIndex;selection=null;applyOrientation();renderBook();if(activeTool)renderInspector();window.scrollTo(0,0)}
+function setView(mode){if(mode==='auto')enableAlbumSensors();clearHold();if(drag)endDrag({pointerId:drag.pointer,type:'pointercancel'});stopResize();view=mode;$('side-view-label').textContent=({auto:'Auto',portrait:'Vert.',landscape:'Orizz.'})[mode];closeViewMenu();try{localStorage.setItem(VIEWKEY,mode)}catch(_){}document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));selectedPage=state.pageIndex;selection=null;applyOrientation();renderBook();if(activeTool)renderInspector();window.scrollTo(0,0)}
 function applyOrientation(){fitVisibleViewport();const wide=isWide();if(!wide)closeViewMenu();app.classList.toggle('landscape',wide);document.documentElement.classList.toggle('landscape',wide);editing=!previewMode&&!wide&&portraitEditing;setEditing();if(wide)window.scrollTo(0,0)}
 function setTheme(){let mode='system';try{mode=localStorage.getItem('emmaRomanticTheme_v1')||'system'}catch(_){}theme=mode==='dark'||(mode==='system'&&matchMedia('(prefers-color-scheme:dark)').matches)?'dark':'light';document.documentElement.dataset.theme=theme;}
 const themeMedia=matchMedia('(prefers-color-scheme:dark)');
@@ -325,7 +344,10 @@ function refreshOrientation(){
  });
 }
 window.addEventListener('resize',refreshOrientation);
-const host=orientationHost();host.addEventListener('resize',refreshOrientation);host.addEventListener('orientationchange',refreshOrientation);
+const host=orientationHost();
+ for(const target of new Set([window,host])){target.addEventListener('devicemotion',onDeviceMotion);target.addEventListener('deviceorientation',onDeviceOrientation)}
+ document.addEventListener('click',()=>{if(view==='auto')enableAlbumSensors()},{once:true,capture:true});
+ host.addEventListener('resize',refreshOrientation);host.addEventListener('orientationchange',refreshOrientation);
 host.matchMedia('(orientation: landscape)').addEventListener?.('change',refreshOrientation);
 host.screen.orientation?.addEventListener?.('change',refreshOrientation);
  host.visualViewport?.addEventListener('resize',refreshOrientation);
