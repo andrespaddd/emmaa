@@ -1,4 +1,4 @@
-const CACHE_NAME = 'love-app-v246-sfondi-regali';
+const CACHE_NAME = 'love-app-v247-decorazioni';
 const APP_SHELL = [
   './',
   './index.html',
