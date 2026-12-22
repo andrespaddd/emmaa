@@ -111,7 +111,7 @@ test('Album fase 3: copertina unica e compatibilità documenti esistenti', () =>
   assert.match(html, /album-cover\.css\?v=album-28/);
   assert.match(html, /album-pages\.css\?v=album-pages-32/);
   assert.match(html, /album-interaction\.js\?v=album-23/);
-  assert.match(html, /album-pages\.js\?v=album-pages-36/);
+  assert.match(html, /album-pages\.js\?v=album-pages-37/);
   assert.equal(manifest.orientation, undefined, 'La PWA non deve imporre l’orientamento a tutte le sezioni');
 });
 
@@ -142,8 +142,8 @@ test('Album fase 3: orientamento, uscita e cache', () => {
   assert.match(bridge, /send\('closing'\)/);
   assert.match(pages, /emma-album-phase3-frame/);
   assert.match(cover, /body\.album-reading-mode \.liquid-dock-container/);
-  assert.match(sw, /love-app-v249/);
-  assert.match(sw, /album-fase-3\.html\?v=9/);
+  assert.match(sw, /love-app-v250/);
+  assert.match(sw, /album-fase-3\.html\?v=10/);
   const inline = editor.match(/<script>([\s\S]*?)<\/script>/);
   assert.ok(inline);
   assert.doesNotThrow(()=>new vm.Script(inline[1]));
@@ -301,14 +301,14 @@ test('Album Auto: rispetta movimento ridotto e non forza la rotazione nativa', (
   assert.doesNotThrow(()=>new vm.Script(script));
 });
 
-test('Emma 1.00.249: versione visibile e cache coerenti', () => {
+test('Emma 1.00.250: versione visibile e cache coerenti', () => {
   for(const name of ['index.html','home.html','js/app-part-1.js']){
-    assert.match(read(name),/1\.00\.249/);
+    assert.match(read(name),/1\.00\.250/);
     assert.doesNotMatch(read(name),/1\.00\.243/);
   }
-  assert.match(read('home.html'),/app-part-1\.js\?v=101/);
-  assert.match(read('sw.js'),/app-part-1\.js\?v=101/);
-  assert.match(read('js/album-pages.js'),/album-fase-3\.html\?v=9/);
+  assert.match(read('home.html'),/app-part-1\.js\?v=102/);
+  assert.match(read('sw.js'),/app-part-1\.js\?v=102/);
+  assert.match(read('js/album-pages.js'),/album-fase-3\.html\?v=10/);
 });
 
 
@@ -369,4 +369,42 @@ test('Album: apertura e chiusura reciproche, dorso stabile e uscita dopo la cope
   const bridge=read('js/album-pages.js');
   assert.match(bridge,/emma:album:closing-ready'\)finishAlbumClose\?\.\(\)/);
   assert.match(bridge,/timer=setTimeout\(\(\)=>finishAlbumClose\?\.\(\),1800\);send\('closing'\)/);
+});
+
+test('Album verticale: foglio contenuto nel libro e ripiegato dietro la pagina, in entrambe le direzioni', () => {
+  const editor=read('album-fase-3.html');
+  assert.match(editor,/\.portrait-leaf-window\{[^}]*overflow:hidden[^}]*clip-path:inset\(0/);
+  assert.match(editor,/\.book\.portrait-turning>\.paper\{[^}]*z-index:1/);
+  assert.match(editor,/@keyframes portrait-layer\{0%\{z-index:40\}50%,100%\{z-index:0\}\}/);
+  assert.match(editor,/100%\{transform:translateX\(100%\) rotateY\(-180deg\)\}/);
+  assert.match(editor,/100%\{transform:translateX\(-100%\) rotateY\(180deg\)\}/);
+  const cssNormal=editor.match(/@keyframes leaf-forward\{[^}]+\}[^}]+\}\}/)?.[0];
+  assert.match(cssNormal,/rotateY\(-179deg\)/);
+  let wide=false,reduce=false,callback;
+  const node=(name='',parent=null)=>{
+    const classes=new Set(name.split(' '));const n={parent,children:[],isConnected:true,
+      classList:{contains:k=>classes.has(k),add:(...ks)=>ks.forEach(k=>classes.add(k)),remove:(...ks)=>ks.forEach(k=>classes.delete(k))},
+      cloneNode:()=>node(name),querySelectorAll:()=>[],setAttribute(){},append(...children){for(const c of children){c.parent=n;n.children.push(c)}},
+      remove(){n.isConnected=false;if(n.parent)n.parent.children=n.parent.children.filter(c=>c!==n)},
+      addEventListener(type,fn){if(type==='animationend')callback=fn}};
+    return n;
+  };
+  const book=node(),state={pageIndex:1,pages:[0,1,2,3,4]};
+  book.querySelector=()=>node('paper');book.animate=()=>{};
+  const ctx={book,state,previewMode:false,turning:false,drag:null,resizeDrag:null,zoomItem:null,orientationMotion:{busy:false},
+    selection:null,selectedPage:1,activeTool:'',flipState:new Set(),clearHold(){},persist(){},rememberOrientation(){},
+    pageIndices:()=>wide?[1,2]:[state.pageIndex],isWide:()=>wide,matchMedia:()=>({matches:reduce}),el:(_,name)=>node(name),
+    renderBook(){book.children=[];if(wide)book.classList.add('is-spread');else book.classList.remove('is-spread')},
+    requestAnimationFrame:fn=>fn(),setTimeout(){},clamp:(v,a,b)=>Math.max(a,Math.min(v,b))};
+  const source=editor.slice(editor.indexOf('function turn(direction,to=null)'),editor.indexOf("book.addEventListener('pointerup'",editor.indexOf('function turn(direction,to=null)')));
+  vm.createContext(ctx);vm.runInContext(source+';globalThis.go=turn',ctx);
+  ctx.go(1);
+  assert.equal(state.pageIndex,2);assert.equal(ctx.turning,true);
+  let layer=book.children[0];assert.ok(layer.classList.contains('portrait-leaf-window'));
+  assert.ok(layer.children[0].classList.contains('turning'));assert.ok(!layer.children[0].classList.contains('reverse'));
+  callback();assert.equal(book.children.length,0);assert.equal(ctx.turning,false);
+  ctx.go(-1);assert.equal(state.pageIndex,1);layer=book.children[0];assert.ok(layer.children[0].classList.contains('reverse'));
+  callback();assert.equal(ctx.turning,false);
+  wide=true;ctx.go(1);assert.equal(state.pageIndex,3);assert.ok(book.children[0].classList.contains('flip-leaf'));callback();
+  wide=false;reduce=true;ctx.go(-1,2);assert.equal(state.pageIndex,2);assert.equal(book.children.length,0);assert.equal(ctx.turning,false);
 });
