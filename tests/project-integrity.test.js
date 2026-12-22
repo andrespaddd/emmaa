@@ -6,7 +6,7 @@ const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
-const pages = ['index.html', 'app.html', 'home.html', 'carteapp.html', 'cuoreapp.html', 'giochiapp.html'];
+const pages = ['index.html', 'app.html', 'home.html', 'carteapp.html', 'cuoreapp.html', 'giochiapp.html', 'album-fase-3.html'];
 
 test('tutte le pagine principali esistono', () => {
   for (const page of pages) assert.ok(fs.existsSync(path.join(root, page)), page);
@@ -86,66 +86,82 @@ test('la sezione Red/Green Flag è nella vista All e ha un gruppo Answered dedic
 
 
 
-test('Album: chiave, prima pagina attiva e dediche sul retro', () => {
-  const editor = read('js/album-pages.js');
+test('Album fase 3: apertura con chiave e compatibilità documenti esistenti', () => {
+  const bridge = read('js/album-pages.js');
   const interaction = read('js/album-interaction.js');
+  const editor = read('album-fase-3.html');
   const html = read('cuoreapp.html');
   const manifest = JSON.parse(read('manifest.json'));
-  for (const source of [editor, interaction]) {
+  for (const source of [bridge, interaction, editor]) {
     assert.doesNotMatch(source, /\b(?:prompt|alert|confirm)\s*\(/i);
-    assert.doesNotMatch(source, /requestFullscreen|webkitRequestFullscreen|orientation\.lock|lockOrientation|screen\.orientation|orientationchange|album-force-landscape|album-rotate-notice/i);
+    assert.doesNotMatch(source, /requestFullscreen|webkitRequestFullscreen|orientation\.lock|lockOrientation|screen\.orientation|album-force-landscape/i);
   }
-  assert.match(editor, /emma_album_pages_v1/);
-  assert.match(editor, /dataURL/);
-  assert.match(editor, /photo\.dedication/);
-  assert.match(editor, /album-photo-flip/);
-  assert.match(editor, /album-intro-add/);
-  assert.match(editor, /album-orientation-intro/);
-  assert.match(editor, /if\(index===0\)return\[0,1\]/);
+  assert.match(bridge, /emma_album_pages_v1/);
+  assert.match(bridge, /dataURL/);
+  assert.match(bridge, /album_phase3_page_v2_/);
+  assert.match(bridge, /album_phase3_meta_v2/);
+  assert.match(editor, /Gira foto e leggi dedica/);
+  assert.match(editor, /makePageText/);
+  assert.match(editor, /Aggiungi '\+label/);
+  assert.doesNotMatch(editor, /demo:lake|Ripristina solo la demo|id="theme"/);
   assert.match(interaction, /albumDraggableKey/);
   assert.match(interaction, /albumUnlockYes/);
   assert.match(interaction, /album-reading-mode/);
   assert.match(interaction, /window\.parent/);
   assert.match(html, /album-cover\.css\?v=album-27/);
-  assert.match(html, /album-pages\.css\?v=album-pages-29/);
+  assert.match(html, /album-pages\.css\?v=album-pages-30/);
   assert.match(html, /album-interaction\.js\?v=album-22/);
-  assert.match(html, /album-pages\.js\?v=album-pages-27/);
+  assert.match(html, /album-pages\.js\?v=album-pages-30/);
   assert.equal(manifest.orientation, undefined, 'La PWA non deve imporre l’orientamento a tutte le sezioni');
 });
 
-test('Album: prima pagina utilizzabile, pagine affiancate e uscita dall’album', () => {
+test('Album fase 3: orientamento, uscita e cache', () => {
   const html = read('cuoreapp.html');
   const cover = read('css/album-cover.css');
   const pages = read('css/album-pages.css');
-  const editor = read('js/album-pages.js');
-  const interaction = read('js/album-interaction.js');
+  const editor = read('album-fase-3.html');
+  const bridge = read('js/album-pages.js');
   const sw = read('sw.js');
   assert.match(html, /album-cover-hint/);
-  assert.match(editor, /Aggiungi la prima foto/);
-  assert.match(editor, /Pagina iniziale/);
-  assert.match(pages, /\.album-book-spread\.is-single/);
-  assert.match(pages, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
-  assert.match(pages, /album-reading-room\.is-rotated/);
-  assert.match(editor, /window\.matchMedia\('\(orientation: landscape\)'\)/);
-  assert.match(interaction, /albumExitButton/);
+  assert.match(editor, /Aggiungi foto/);
+  assert.match(editor, /is-spread/);
+  assert.match(editor, /matchMedia\('\(orientation: landscape\)'\)/);
+  assert.match(editor, /emmaRomanticTheme_v1/);
+  assert.match(editor, /Esci dall’album/);
+  assert.match(bridge, /event.source!==frame.contentWindow/);
+  assert.match(bridge, /album:unlock-confirmed/);
+  assert.match(bridge, /album:close/);
+  assert.match(pages, /emma-album-phase3-frame/);
   assert.match(cover, /body\.album-reading-mode \.liquid-dock-container/);
-  assert.match(sw, /love-app-v238/);
-  for (const source of [cover, pages, editor, interaction]) {
-    assert.doesNotMatch(source, /requestFullscreen|orientation\.lock|screen\.orientation\.lock/);
-  }
+  assert.match(sw, /love-app-v239/);
+  assert.match(sw, /album-fase-3\.html\?v=3/);
+  const inline = editor.match(/<script>([\s\S]*?)<\/script>/);
+  assert.ok(inline);
+  assert.doesNotThrow(()=>new vm.Script(inline[1]));
 });
 
-
-test('Album: sincronizzazione Firebase condivisa e massimo quattro foto per pagina', () => {
-  const editor = read('js/album-pages.js');
-  const html = read('cuoreapp.html');
+test('Album fase 3: migrazione non distruttiva e transazioni condivise', () => {
+  const bridge = read('js/album-pages.js');
+  const editor = read('album-fase-3.html');
   const sw = read('sw.js');
-  assert.match(editor, /album_page_v1_/);
-  assert.match(editor, /album_meta_v1/);
-  assert.match(editor, /onSnapshot/);
-  assert.match(editor, /batch\.commit/);
-  assert.match(editor, /page\.photos\.length>=4/);
-  assert.match(editor, /760\/Math\.max/);
-  assert.match(html, /album-pages\.js/);
+  assert.match(bridge, /where\('type','==','albumPage'\)/);
+  assert.match(bridge, /onSnapshot/);
+  assert.match(bridge, /runTransaction/);
+  assert.match(bridge, /m.data\(\).revision!==revision/);
+  assert.doesNotMatch(bridge, /tx\.delete|batch\.delete/);
+  assert.match(editor, /p\.photos\.length>=4/);
+  assert.match(editor, /175000/);
   assert.match(sw, /album-pages\.js/);
+  // Isola e verifica la migrazione senza connettersi a Firebase.
+  const source = bridge.replace('let frame=null,', 'globalThis.migrateForTest=migrate;let frame=null,');
+  const stub={style:{setProperty(){}}};
+  const context={document:{getElementById:()=>stub,body:{dataset:{}},addEventListener(){}},window:{addEventListener(){}},TextEncoder,crypto:require('node:crypto').webcrypto};
+  vm.createContext(context);vm.runInContext(source,context);
+  const original={pages:[{title:'Copertina',photos:[{src:'data:image/jpeg;base64,abc',title:'Foto copertina',dedication:'Per te'}]},{title:'Prima',photos:['data:image/jpeg;base64,def']},{title:'Seconda',photos:[]}]};
+  const before=JSON.stringify(original),result=context.migrateForTest(original);
+  assert.equal(JSON.stringify(original),before);
+  assert.equal(result.cover.title,'Copertina');
+  assert.equal(result.pages[1].photos[0].dedication,'Per te');
+  assert.equal(result.pages[2].photos[0].src,'data:image/jpeg;base64,def');
+  assert.equal((result.pages.length-1)%2,0);
 });

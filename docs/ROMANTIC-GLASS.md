@@ -12,3 +12,11 @@
 3. Rifinitura Ricordi e nuovo Album digitale con copertina personalizzabile, posizionamento libero delle foto, adesivi, dediche, cornici e sfondi.
 4. Verifica funzionale, estetica e prestazioni prima della pubblicazione.
 La conversione in app nativa non fa parte di questo lavoro. Questo ramo parte da main; la precedente proposta di stabilizzazione pre-native rimane separata e dovrà essere integrata e verificata a parte.
+
+
+
+## Fase 3 — Album
+- Il libro approvato viene aperto dall'album esistente, mantenendo la chiave e il lucchetto. Un foglio in verticale, due in orizzontale (modifica solo in verticale); copertina, foto, adesivi, cornici, sfondi e titoli personalizzabili. Il tema segue la preferenza globale di Emma.
+- L'editor non contiene contenuti dimostrativi. La migrazione legge i documenti originali `album_page_v1_*` (fallback: archivio locale v1 se il cloud non contiene pagine). Le foto della vecchia copertina diventano pagine interne, senza eliminare le dediche. I documenti v1 rimangono intatti.
+- I documenti `album_phase3_page_v2_*` e `album_phase3_meta_v2` usano la collezione già condivisa `loveAppShared`; nessuna modifica alle regole. Una transazione con revisione impedisce a un dispositivo di sovrascrivere inconsapevolmente le modifiche successive dell'altro.
+- Il salvataggio è online e richiede una sessione valida. Se fallisce, l'editor tiene le modifiche in memoria e propone un nuovo tentativo; in caso di conflitto chiede esplicitamente di ricaricare. Nessun ripristino dimostrativo o selettore del tema all'interno dell'album.

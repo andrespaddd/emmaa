@@ -17,7 +17,8 @@ I nomi seguenti sono identificatori persistenti: non rinominarli senza una migra
 | Area | Identificatore | Uso noto |
 |---|---|---|
 | Blocco profili | Firestore `profileLocks_v1/{Andrea,Emma}` | Lock temporaneo per impedire l'uso simultaneo dello stesso profilo |
-| Album condiviso | Firestore `loveAppShared/album_page_v1_{index}` e `album_meta_v1` | Pagine, fotografie, titoli e dediche sincronizzati in tempo reale; un documento per pagina per rispettare il limite Firestore |
+| Album condiviso v1 (archivio originale) | Firestore `loveAppShared/album_page_v1_{index}` e `album_meta_v1` | Dati originali preservati, letti dalla fase 3 al primo avvio |
+| Album condiviso fase 3 | Firestore `loveAppShared/album_phase3_page_v2_{index}` e `album_phase3_meta_v2` | Nuovo libro, un documento per pagina, copertina e revisione transazionale |
 | Stato condiviso principale | Firestore `loveAppShared/coupleState_v1` | Stato condiviso e sincronizzazione delle chiavi ammesse |
 | Foto profili | Firestore `loveAppShared/profilePhoto_Andrea` e `profilePhoto_Emma` | Foto profilo condivise |
 | Contenuti condivisi | Collezione Firestore `loveGiftShared` | Documenti usati dalle sezioni e dai contenuti condivisi |
@@ -43,3 +44,7 @@ I nomi seguenti sono identificatori persistenti: non rinominarli senza una migra
 ## Limiti noti
 
 I test automatici non simulano Firebase, non verificano le regole nel simulatore Firestore e non eseguono un browser headless. Il comportamento di login, blocco multi-dispositivo, sincronizzazione, foto e modalità offline continua a richiedere test manuali sui dispositivi reali.
+
+
+### Importazione Album fase 3
+Dopo l’apertura con la chiave e controllo della sessione, se non esiste ancora il manifest v2, viene creata una copia dei ricordi v1 nel nuovo formato. Nessuna scrittura o eliminazione nei documenti originali. Se esiste già il manifest v2, viene letto senza ripetere l’importazione. Aggiornare entrambi i dispositivi prima di modificare il nuovo libro; i client v1 non vedono i nuovi dati.

@@ -97,3 +97,10 @@
 .album-orientation-intro p{max-width:330px;margin:0;font:16px/1.65 Georgia,'Times New Roman',serif;color:#75435a}
 .album-orientation-button{min-height:46px;padding:0 22px;border:0;border-radius:999px;background:linear-gradient(135deg,#e987ab,#b84070);color:#fff;font-size:13px;font-weight:800;box-shadow:0 10px 22px rgba(168,55,98,.24);cursor:pointer}
 @media (orientation:landscape){.album-orientation-intro{display:none!important}}
+
+
+/* Fase 3: editor isolato a schermo intero, mantiene l'apertura con la chiave. */
+.emma-album-phase3-frame{position:fixed;inset:0;width:100%;height:100%;height:100dvh;border:0;z-index:12500;background:#fff3f6;opacity:0;transition:opacity .28s ease}
+.emma-album-phase3-frame.visible{opacity:1}
+html[data-emma-theme=dark] .emma-album-phase3-frame{background:#261924}
+@media(prefers-reduced-motion:reduce){.emma-album-phase3-frame{transition:none}}
