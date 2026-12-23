@@ -60,6 +60,7 @@ async function requestDateIdea({user,filters,history=[],signal,fetcher=fetch}){
 }
 function create(api){
  const {node,button,motion,role,ref,write,changeWish,setStatus,getData,active,renderDetail,docError}=api;
+ let gardenPreviewLevel=0;
  let gardenBusy=false,gardenDecorOpen=false,gardenFx=false,gardenFxTimer=0,session=null,filters=defaultFilters(),lastDay=utcDay();
  const serverStamp=()=>window.firebase.firestore.FieldValue.serverTimestamp();
  function gardenArt(g,compact=false){
@@ -112,13 +113,22 @@ function create(api){
  }
  function renderGarden(live){
   const g=gardenStats(getData('garden')),error=docError('garden');
-  live.append(gardenArt(g));
-  const stats=node('div','emma-garden-stats'),line=node('div','emma-garden-level'),progress=node('div','emma-garden-progress'),fill=node('span');line.append(node('strong','','Livello '+g.level),node('small','',g.progress+' / 100'));fill.style.width=g.progress+'%';progress.append(fill);stats.append(line,progress);
+  const preview=gardenPreviewLevel?gardenStats({emmaCount:(gardenPreviewLevel-1)*4,pot:gardenPreviewLevel>=4?'cream':gardenPreviewLevel>=2?'rose':'terracotta',decor:gardenPreviewLevel>=6?'stars':gardenPreviewLevel>=4?'lantern':gardenPreviewLevel>=3?'flowers':gardenPreviewLevel>=2?'butterflies':'none'}):g;
+  live.append(gardenArt(preview));
+  const demo=node('div','emma-garden-options');
+  demo.append(node('h3','','Anteprima temporanea dei livelli'),node('p','emma-garden-note','Solo anteprima: non modifica il giardino condiviso. Dal livello 4 la pianta mantiene la stessa forma.'));
+  const levels=node('div','emma-extra-chips');
+  for(const n of [0,1,2,3,4,5,6]){
+   const b=button(n?'Livello '+n:'Reale',()=>{gardenPreviewLevel=n;updateGarden()},'emma-extra-chip');
+   b.setAttribute('aria-pressed',String(gardenPreviewLevel===n));levels.append(b);
+  }
+  demo.append(levels);live.append(demo);
+  const stats=node('div','emma-garden-stats'),line=node('div','emma-garden-level'),progress=node('div','emma-garden-progress'),fill=node('span');line.append(node('strong','',(gardenPreviewLevel?'Anteprima · Livello ':'Livello ')+preview.level),node('small','',preview.progress+' / 100'));fill.style.width=preview.progress+'%';progress.append(fill);stats.append(line,progress);
   const people=node('div','emma-garden-people');for(const r of ROLES){const person=node('span','emma-garden-person'+(g.watered[r]?' done':''),r+(g.watered[r]?' ✓':' · da curare'));people.append(person)}stats.append(people);live.append(stats);
   const actions=node('div','emma-garden-actions'),waterBtn=button(g.watered[role()]?'Già annaffiato oggi':'💧 Annaffia',water),decorBtn=button('✿ Decora',()=>{gardenDecorOpen=!gardenDecorOpen;updateGarden()},'emma-action emma-secondary');
-  waterBtn.disabled=gardenBusy||!role()||!!error||g.watered[role()];decorBtn.setAttribute('aria-expanded',String(gardenDecorOpen));actions.append(waterBtn,decorBtn);live.append(actions);
+  waterBtn.disabled=!!gardenPreviewLevel||gardenBusy||!role()||!!error||g.watered[role()];decorBtn.disabled=!!gardenPreviewLevel;decorBtn.setAttribute('aria-expanded',String(gardenDecorOpen));actions.append(waterBtn,decorBtn);live.append(actions);
   if(error)live.append(node('p','emma-widget-error',error));
-  if(gardenDecorOpen){
+  if(gardenDecorOpen&&!gardenPreviewLevel){
    const area=node('div','emma-garden-options');for(const [kind,title,options] of [['pot','Vaso',POTS],['decor','Decorazioni',DECORS]]){
     area.append(node('h3','',title));const row=node('div','emma-extra-chips');
     for(const [value,name,unlock] of options){const locked=g.level<unlock,btn=button(locked?name+' · Lv '+unlock:name,()=>decorate(kind,value),'emma-extra-chip');btn.disabled=locked||gardenBusy||!role()||!!error||!getData('garden')?.updatedAt;btn.setAttribute('aria-pressed',String(g[kind]===value));row.append(btn)}area.append(row);
@@ -196,7 +206,7 @@ function create(api){
  return {
   renderPreview,build(id,body){if(id==='date')buildDate(body);else if(id==='garden')gardenDecorOpen=false;},
   render(id,live){if(id==='garden')renderGarden(live);else if(id==='date')renderDate(live);},
-  close(){cancelDate();gardenDecorOpen=false;},
+  close(){cancelDate();gardenDecorOpen=false;gardenPreviewLevel=0;},
   tick(){const day=utcDay();if(day!==lastDay){lastDay=day;updateGarden();}}
  };
 }
