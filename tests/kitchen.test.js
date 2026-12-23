@@ -15,6 +15,8 @@ test('Kitchen: favorites are a view of completed recipes; only actual photos rot
  assert.deepEqual(Array.from(K.sectionRows(rows,'favorites'),r=>r.id),['r']);
  assert.deepEqual(Array.from(K.sectionRows(rows,'planned'),r=>r.id),['p']);
  assert.equal(K.sectionRows(rows,'done').length,3);
+ assert.equal(K.recipeCounts(rows).done,3);assert.equal(K.recipeCounts(rows).planned,1);
+ const next=rows.map(r=>r.id==='p'?{...r,status:'done'}:r);assert.equal(K.recipeCounts(next).done,4);assert.equal(K.recipeCounts(next).planned,0);
  assert.deepEqual(Array.from(K.slideRows(rows),r=>r.key),['r:0','z:0','z:1']);assert.equal(K.ROTATE_MS,15000);
 });
 test('Kitchen: rules restrict collection and validate both creates and updates; assets versioned',()=>{
@@ -22,5 +24,5 @@ test('Kitchen: rules restrict collection and validate both creates and updates; 
  assert.match(rules,/match \/emmaKitchenRecipes_v1\/\{recipeId\} \{\s*allow read: if widgetCouple\(\)/);
  assert.match(rules,/allow create: if widgetCouple\(\) && kitchenShape\(request.resource.data\)/);
  assert.match(rules,/allow update: if widgetCouple\(\) && kitchenShape\(request.resource.data\)/);
- for(const file of [home,sw]){assert.match(file,/emma-kitchen\.js\?v=1/);assert.match(file,/emma-kitchen\.css\?v=1/);}
+ for(const file of [home,sw]){assert.match(file,/emma-kitchen\.js\?v=2/);assert.match(file,/emma-kitchen\.css\?v=2/);}
 });

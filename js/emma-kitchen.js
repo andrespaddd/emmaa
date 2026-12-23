@@ -6,6 +6,7 @@ const isPhoto=s=>typeof s==='string'&&s.length<=PHOTO_LIMIT&&/^data:image\/jpeg;
 const photosOf=r=>Array.isArray(r?.photos)?r.photos.filter(isPhoto).slice(0,MAX_PHOTOS):[];
 const sorted=rows=>[...rows].sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)||a.id.localeCompare(b.id));
 const sectionRows=(rows,tab)=>sorted(rows.filter(r=>tab==='favorites'?r.status==='done'&&r.favorite:r.status===tab));
+const recipeCounts=rows=>rows.reduce((counts,r)=>{if(r.status==='done')counts.done++;else if(r.status==='planned')counts.planned++;return counts},{done:0,planned:0});
 const slideRows=rows=>{const done=sorted(rows.filter(r=>r.status==='done'));return Array.from({length:MAX_PHOTOS},(_,i)=>done.flatMap(r=>{const src=photosOf(r)[i];return src?[{key:r.id+':'+i,src,title:r.title}]:[]})).flat()};
 function recipePayload(d,author,now=Date.now()){
  const trim=(v,n)=>String(v??'').trim().slice(0,n), num=(v,max)=>Math.max(0,Math.min(max,Math.floor(Number(v)||0)));
@@ -43,16 +44,33 @@ function create(api){
   try{unsubscribe=collection().onSnapshot(s=>{
    if(connected!==key)return;rows=s.docs.map(d=>({...d.data(),id:d.id}));loaded=true;error='';refreshPreview();
    if(active()==='kitchen'&&view!=='edit'&&view!=='confirm'&&!busy)render();
-  },e=>{if(connected!==key)return;loaded=false;error=e.code==='permission-denied'?'Our Kitchen: attiva le nuove regole Firebase per sincronizzare.':'Connessione non disponibile. Riprova.';if(active()==='kitchen'&&view!=='edit')render();});}
+  },e=>{if(connected!==key)return;loaded=false;paintCounters();error=e.code==='permission-denied'?'Our Kitchen: attiva le nuove regole Firebase per sincronizzare.':'Connessione non disponibile. Riprova.';if(active()==='kitchen'&&view!=='edit')render();});}
   catch(_){error='Connessione non disponibile.'}
  }
+ function paintCounters(){
+  if(!label)return;
+  const counts=recipeCounts(rows),values=loaded?[counts.done,counts.planned]:['—','—'];
+  const key=values.join(':');if(label.dataset.kitchenCounts===key)return;label.dataset.kitchenCounts=key;
+  label.classList.add('kitchen-cover-counts');
+  const icons=[
+   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/><path d="m9.5 12 1.7 1.7 3.3-3.5"/></svg>',
+   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 2v4m6-4v4M8 11h8m-8 4h5"/></svg>'
+  ];
+  label.replaceChildren();
+  for(const [i,title] of ['Fatti','Da fare'].entries()){
+   const item=node('span','kitchen-cover-count'),icon=node('span','kitchen-counter-icon'),num=node('strong','',String(values[i]));
+   icon.innerHTML=icons[i];icon.setAttribute('aria-hidden','true');
+   item.setAttribute('aria-label',(i===0?'Piatti cucinati: ':'Piatti da provare: ')+(loaded?values[i]:'non disponibili'));
+   item.append(icon,num,node('span','kitchen-counter-caption',title));label.append(item);
+  }
+ }
  function refreshPreview(){
+  paintCounters();
   const next=slideRows(rows),current=slides[slideIndex];slides=next;slideIndex=Math.max(0,slides.findIndex(s=>s.key===current?.key&&s.src===current?.src));paintSlide(false);
  }
  function paintSlide(animate){
   if(!preview||!label)return;
   const slide=slides[slideIndex],key=slide?slide.key+'|'+slide.src:'';
-  label.textContent=slide?slide.title:(sectionRows(rows,'done').length?sectionRows(rows,'done').length+' ricette insieme':'Le vostre ricette');
   if(key===slideKey&&preview.children.length)return;slideKey=key;lastRotate=Date.now();
   if(!slide){preview.replaceChildren();return;}
   const img=node('img','kitchen-cover-photo');img.src=slide.src;img.alt=slide.title;img.decoding='async';
@@ -138,5 +156,5 @@ function create(api){
  }
  return {connect,open,close,renderPreview,tick};
 }
-window.EmmaKitchen={create,recipePayload,sectionRows,slideRows,photosOf,ROTATE_MS};
+window.EmmaKitchen={create,recipePayload,sectionRows,slideRows,recipeCounts,photosOf,ROTATE_MS};
 })();

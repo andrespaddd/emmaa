@@ -1,4 +1,4 @@
-const CACHE_NAME = 'love-app-v289-our-kitchen';
+const CACHE_NAME = 'love-app-v290-kitchen-counts';
 const APP_SHELL = [
   './',
   './index.html',
@@ -6,8 +6,8 @@ const APP_SHELL = [
   './home.html',
   './css/emma-home-widgets.css?v=200',
   './js/emma-home-widgets.js?v=187',
-  './js/emma-kitchen.js?v=1',
-  './css/emma-kitchen.css?v=1',
+  './js/emma-kitchen.js?v=2',
+  './css/emma-kitchen.css?v=2',
   './js/emma-garden-3d.js?v=5',
   './js/emma-extra-widgets.js?v=23',
   './assets/emma-garden.webp',
@@ -34,7 +34,7 @@ const APP_SHELL = [
   './css/giochiapp.css',
   './js/index-part-1.js',
   './js/letter-unfold.js?v=1',
-  './js/app-part-1.js?v=139',
+  './js/app-part-1.js?v=140',
   './js/carteapp-part-1.js',
   './js/cuoreapp-part-1.js?v=cuore-29',
   './js/album-interaction.js?v=album-23',
