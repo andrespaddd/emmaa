@@ -13,6 +13,7 @@ class E {
  addEventListener(k,f){(this.events[k]||=[]).push(f)}dispatch(k,e={}){for(const f of this.events[k]||[])f({target:this,preventDefault(){},stopPropagation(){},...e});}focus(){}showModal(){this.open=true}close(){this.open=false;this.dispatch('close')}
  getClientRects(){return this.hidden||this.classList.contains('emma-layout-hidden')?[]:[this.getBoundingClientRect()]}getBoundingClientRect(){const x=this.offsetLeft,y=this.offsetTop,w=this.offsetWidth,h=this.offsetHeight;return{left:x,top:y,width:w,height:h,right:x+w,bottom:y+h}}
  getAnimations(){return []}animate(frames,options){this.animationCalls.push({frames,options});let a={cancel(){},onfinish:null};queueMicrotask(()=>a.onfinish?.());return a}setPointerCapture(){}hasPointerCapture(){return true}releasePointerCapture(){}scrollBy(){}scrollTo(options){this.scrollCalls.push(options)}
+ closest(q){for(let e=this;e;e=e.parentNode)if(q.startsWith('.')&&e.classList.contains(q.slice(1)))return e;return null}
  querySelectorAll(q){const all=[];const match=e=>q==='[id]'?!!e.id:q==='[data-emma-layout-control]'?!!e.dataset.emmaLayoutControl:q.startsWith('.')?e.classList.contains(q.slice(1)):e.tagName===q.toUpperCase();function walk(e){for(const c of e.children){if(match(c))all.push(c);walk(c)}}walk(this);return all}querySelector(q){return this.querySelectorAll(q)[0]||null}
  cloneNode(deep){const e=new E(this.tagName.toLowerCase());e.id=this.id;e.className=this.className;e._text=this._text;e.dataset={...this.dataset};e.hidden=this.hidden;if(deep)e.append(...this.children.map(c=>c.cloneNode(true)));return e}
  getContext(){return{drawImage(){}}}toDataURL(){return 'data:image/jpeg;base64,abc'}async play(){}
@@ -192,13 +193,29 @@ test('Home: il catalogo si chiude prima della comparsa e scorre verso il nuovo w
   } finally {reduceMotion=true;holdTimers=false;t.mode(false);}
 });
 
-test('Our Garden: switching preview levels preserves the real view and performs no writes',()=>{
+test('Our Garden: switching preview levels preserves the real view and performs no writes',async()=>{
  t.openWidget('garden');flushFrame();
  const b=t.detail.body,find=text=>b.querySelectorAll('button').find(x=>x.textContent===text);
  const scene=b.querySelector('.emma-garden-scene');assert.equal(scene.dataset.stage,'1');
  find('Esplora i livelli').onclick();
  find('Parti da zero').onclick();assert.equal(scene.dataset.stage,'1');
- for(let i=0;i<44;i++)find('💧 Annaffia in anteprima').onclick();
+ b.scrollCalls=[];scene.offsetTop=50;b.offsetTop=10;b.scrollTop=100;
+ for(let i=0;i<3;i++)await find('💧 Annaffia in anteprima').onclick();
+ // Fourth care reveals the next level only after the watering action begins.
+ holdTimers=true;reduceMotion=false;timers=[];
+ try{
+  const action=find('💧 Annaffia in anteprima'),done=action.onclick();
+  assert.equal(scene.dataset.stage,'1');assert.equal(b.scrollCalls.at(-1).behavior,'smooth');assert.equal(b.scrollCalls.at(-1).top,130);
+  assert.ok(find('Annaffiatura in corso…').disabled);
+  assert.equal(scene.querySelectorAll('.garden-pour-drop').length,24);
+  assert.ok(scene.querySelector('.garden-watering-can'));
+  timers.shift().f();await Promise.resolve();await Promise.resolve();await Promise.resolve();
+  assert.ok(scene.classList.contains('is-watering'));assert.equal(scene.dataset.stage,'1');
+  timers.shift().f();await Promise.resolve();await Promise.resolve();
+  assert.equal(scene.dataset.stage,'2');assert.ok(scene.classList.contains('is-watered-reaction'));
+  timers.shift().f();await done;assert.equal(scene.classList.contains('is-watering'),false);
+ }finally{holdTimers=false;reduceMotion=true;}
+ for(let i=4;i<44;i++)await find('💧 Annaffia in anteprima').onclick();
  assert.equal(scene.dataset.stage,'12');assert.ok(find('Giardino al massimo').disabled);
  find('Ricomincia da zero').onclick();assert.equal(scene.dataset.stage,'1');
  const lv=b.querySelectorAll('button').find(x=>x.attributes['aria-label']==='Anteprima livello 12');
