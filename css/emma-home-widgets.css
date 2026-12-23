@@ -133,20 +133,17 @@ html[data-emma-theme=dark] .emma-garden-scene{background:#54414a;box-shadow:inse
 .garden-weather-info{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin:0 2px 9px;font-size:.73rem;color:var(--emma-muted)}.garden-weather-status{flex:1;min-width:105px}.garden-weather-location{font-size:.7rem;min-height:30px;padding:5px 9px}.garden-weather-location[hidden]{display:none}.garden-weather-source{color:inherit;text-decoration:underline;text-underline-offset:2px;white-space:nowrap;font-size:.68rem}
 /* Painted photographic sprite, matching the botanical garden atlas. */
 .emma-garden-water{position:absolute;z-index:12;inset:0;overflow:hidden;pointer-events:none}
-.garden-watering-can{position:absolute;left:55%;top:7%;width:34%;aspect-ratio:640/320;opacity:0;transform-origin:66% 56%;transform:translate(85%,-60%) rotate(9deg);background:url('../assets/emma-garden-watering-can.webp') center/contain no-repeat;filter:drop-shadow(0 5px 5px #34283144) brightness(calc(.7 + var(--garden-prop-bright,1)*.3))}
+.garden-watering-can{position:absolute;z-index:2;left:55%;top:7%;width:34%;aspect-ratio:640/320;opacity:0;transform-origin:66% 56%;transform:translate(85%,-60%) rotate(9deg);background:url('../assets/emma-garden-watering-can.webp') center/contain no-repeat;filter:drop-shadow(0 5px 5px #34283144) brightness(calc(.7 + var(--garden-prop-bright,1)*.3))}
 .is-watering .garden-watering-can{animation:garden-can-pour 2.4s cubic-bezier(.22,.75,.22,1) both}
 @keyframes garden-can-pour{0%{opacity:0;transform:translate(85%,-60%) rotate(9deg)}16%{opacity:1;transform:translate(0,0) rotate(-8deg)}26%,67%{opacity:1;transform:translate(0,0) rotate(-52deg)}79%{opacity:1;transform:translate(0,-2%) rotate(-5deg)}100%{opacity:0;transform:translate(85%,-60%) rotate(9deg)}}
-.garden-pour-drop{position:absolute;top:var(--pour-y,36%);left:var(--pour-x,61%);width:clamp(2px,.65vw,4px);height:clamp(6px,1.8vw,11px);border-radius:70%;opacity:0;background:linear-gradient(180deg,#e9fcff,#b9e5ee 45%,#62aed0);box-shadow:0 0 4px #d4f5ff99}
-.is-watering .garden-pour-drop{animation:garden-pour-drop .66s calc(.66s + var(--i)*.033s) linear both}
-@keyframes garden-pour-drop{0%{top:var(--pour-y,36%);left:var(--pour-x,61%);opacity:0;transform:rotate(11deg) scale(.8)}15%{opacity:.94}60%{left:calc(52% + var(--spread)*.48%);opacity:.9}100%{top:calc(88% - 23% * var(--plant-growth));left:calc(50% + var(--spread)*.65%);transform:rotate(10deg) scale(.65);opacity:0}}
-.garden-water-splash{position:absolute;left:50%;top:calc(88% - 23% * var(--plant-growth));width:0;height:0}
-.garden-water-spark{position:absolute;opacity:0;width:4px;height:5px;border-radius:50%;background:#c9f4f3;box-shadow:0 0 6px #d8fff7}
-.is-watering .garden-water-spark{animation:garden-splash .6s calc(1.13s + var(--i)*.04s) ease-out both}
-@keyframes garden-splash{0%{opacity:0;transform:translate(0,0) scale(.6)}18%{opacity:1}55%{transform:translate(var(--dx),-11px);opacity:.8}100%{transform:translate(calc(var(--dx)*1.3),7px) scale(.3);opacity:0}}
+/* Transparent, physically animated fine water jets, drawn only while watering. */
+.garden-pour-canvas{position:absolute;z-index:1;inset:0;width:100%;height:100%;display:block;opacity:0;pointer-events:none}
+.is-watering .garden-pour-canvas{opacity:1}
 .is-watered-reaction .garden-canopy{animation:garden-happy-plant .95s cubic-bezier(.2,.8,.2,1) both}
 @keyframes garden-happy-plant{0%,100%{rotate:0deg;scale:var(--canopy-size,1)}38%{rotate:-2deg;scale:calc(var(--canopy-size,1)*1.07) calc(var(--canopy-size,1)*1.03)}68%{rotate:1.5deg;scale:calc(var(--canopy-size,1)*1.01) calc(var(--canopy-size,1)*1.04)}}
-@media(prefers-reduced-motion:reduce){.is-watering .garden-watering-can{opacity:1;transform:rotate(-18deg)}.is-watering .garden-pour-drop{opacity:.8;left:calc(50% + var(--spread)*.7%);top:calc(30% + var(--i)*1.65%)}}
-body.profile-reduce-motion .is-watering .garden-watering-can{animation:none;opacity:1;transform:rotate(-18deg)}body.profile-reduce-motion .is-watering .garden-pour-drop{animation:none;opacity:.8;left:calc(50% + var(--spread)*.7%);top:calc(30% + var(--i)*1.65%)}body.profile-reduce-motion .garden-water-spark,body.profile-reduce-motion .is-watered-reaction .garden-canopy{animation:none}
+@media(prefers-reduced-motion:reduce){.is-watering .garden-watering-can{opacity:1;transform:rotate(-52deg)}}
+body.profile-reduce-motion .is-watering .garden-watering-can{animation:none;opacity:1;transform:rotate(-52deg)}
+body.profile-reduce-motion .is-watered-reaction .garden-canopy{animation:none}
 .emma-garden-scene.compact .garden-tree{height:40%}.emma-garden-scene.compact .garden-lantern{height:29%}.emma-garden-scene.compact .garden-star{width:7%}
 .garden-upgrades{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.garden-upgrade{padding:8px;border-radius:10px;background:var(--emma-tint);color:var(--emma-muted);font-size:.72rem}.garden-upgrade.unlocked{background:#83b17d33;color:var(--emma-text)}.emma-garden-next{font-size:.75rem!important;color:var(--emma-muted)}
 @media(prefers-reduced-motion:reduce){.emma-garden-scene *{animation:none!important;transition:none!important}}
@@ -198,7 +195,7 @@ body.profile-reduce-motion .is-watering .garden-watering-can{animation:none;opac
 .emma-sheet .emma-date-answer-card p{color:var(--emma-text);font-size:.94rem;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.4;margin:0}
 @keyframes emma-date-reveal{from{opacity:0;transform:perspective(550px) rotateY(-65deg) scale(.91) translateY(9px)}to{opacity:1;transform:perspective(550px) rotateY(0) scale(1) translateY(0)}}
 @media(prefers-reduced-motion:reduce){.emma-date-answer-card,.emma-date-wait,.emma-date-wait-heart{animation:none!important}.emma-date-person,.emma-date-person-icon{transition:none!important}}
-@media(prefers-reduced-motion:reduce){.emma-garden-decor,.emma-garden-scene.is-watering .emma-garden-sprite,.emma-garden-water i,.emma-garden-options{animation:none!important}.emma-date-result,.emma-garden-progress span,.emma-extra-chip{transition:none!important}}
+@media(prefers-reduced-motion:reduce){.emma-garden-decor,.emma-garden-scene.is-watering .emma-garden-sprite,.emma-garden-options{animation:none!important}.emma-date-result,.emma-garden-progress span,.emma-extra-chip{transition:none!important}}
 
 .emma-date-preview-question{display:grid;place-items:center;height:100%;font-size:2rem;font-weight:600;color:var(--emma-accent)}
 

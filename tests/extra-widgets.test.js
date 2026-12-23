@@ -179,3 +179,15 @@ test('Our Garden: practice starts at zero and grows to level 12 after 44 local-o
  const root=path.join(__dirname,'..'),rules=fs.readFileSync(path.join(root,'firestore.rules'),'utf8'),home=fs.readFileSync(path.join(root,'js/emma-home-widgets.js'),'utf8');
  assert.match(home,/id==='garden'\?'emmaWidget_v2_garden'/);assert.match(rules,/emmaWidget_v1_garden\s*\{\s*allow read: if widgetCouple\(\);\s*allow write: if false/);
 });
+
+test('Our Garden: water jets converge on the soil, accelerate downwards and stop after pouring',()=>{
+ const g={width:350,height:250,x:215,y:92,tx:175,ty:178,nozzle:4,fan:18};
+ const first=G.gardenWaterPoint(g,0,0),mid=G.gardenWaterPoint(g,0,.5),last=G.gardenWaterPoint(g,0,1);
+ assert.equal(first.x,g.x);assert.equal(last.x,g.tx);assert.equal(last.y,g.ty);
+ assert.ok(mid.y-first.y<last.y-mid.y);assert.ok(mid.x<first.x&&mid.x>last.x);
+ assert.equal(G.gardenWaterPoint(g,-4,1).x,g.tx-g.fan);
+ let strokes=0;const ctx={clearRect(){strokes=0},beginPath(){},moveTo(){},lineTo(){},stroke(){strokes++},arc(){},fill(){}};
+ G.drawGardenWater(ctx,g,0);assert.equal(strokes,0);
+ G.drawGardenWater(ctx,g,1.1);assert.ok(strokes>30);
+ G.drawGardenWater(ctx,g,2.4);assert.equal(strokes,0);
+});

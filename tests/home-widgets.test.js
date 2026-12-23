@@ -207,7 +207,7 @@ test('Our Garden: switching preview levels preserves the real view and performs 
   const action=find('💧 Annaffia in anteprima'),done=action.onclick();
   assert.equal(scene.dataset.stage,'1');assert.equal(b.scrollCalls.at(-1).behavior,'smooth');assert.equal(b.scrollCalls.at(-1).top,130);
   assert.ok(find('Annaffiatura in corso…').disabled);
-  assert.equal(scene.querySelectorAll('.garden-pour-drop').length,24);
+  assert.ok(scene.querySelector('.garden-pour-canvas'));assert.equal(scene.querySelectorAll('.garden-pour-drop').length,0);
   assert.ok(scene.querySelector('.garden-watering-can'));
   timers.shift().f();await Promise.resolve();await Promise.resolve();await Promise.resolve();
   assert.ok(scene.classList.contains('is-watering'));assert.equal(scene.dataset.stage,'1');

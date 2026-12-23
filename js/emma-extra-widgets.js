@@ -83,6 +83,41 @@ function gardenState(raw={}){
  const allowed=(options,key)=>options.some(x=>x[0]===key&&level>=x[2]);
  return {emmaCount,andreaCount,emmaAt:raw.emmaAt||null,andreaAt:raw.andreaAt||null,pot:allowed(POTS,raw.pot)?raw.pot:'terracotta',decor:allowed(DECORS,raw.decor)?raw.decor:'none'};
 }
+// Water transport in scene pixels; gravity accelerates the fall from the rose to the soil.
+function gardenWaterPoint(g,lane,t){
+ const u=clamp01(t),spread=lane/4;
+ return {x:g.x+spread*g.nozzle+(g.tx+spread*g.fan-g.x-spread*g.nozzle)*(1.32*u-.32*u*u),
+  y:g.y-spread*g.nozzle*.45+(g.ty-g.y+spread*g.nozzle*.45)*(.23*u+.77*u*u)};
+}
+function drawGardenWater(ctx,g,time){
+ const {width,height}=g;ctx.clearRect(0,0,width,height);
+ const scale=Math.max(.65,Math.min(1.45,width/350));
+ const hash=n=>((n*73+19)%101)/101;
+ const stroke=(a,b,weight,color)=>{ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineWidth=weight;ctx.strokeStyle=color;ctx.stroke();};
+ ctx.lineCap='round';
+ // Nine closely-spaced jets with independent drops and a slightly irregular cadence.
+ for(let lane=-4;lane<=4;lane++){
+  const flight=.37+Math.abs(lane)*.014;
+  for(let n=0;n<34;n++){
+   const h=hash(n*13+(lane+4)*31),birth=.635+n*.027+hash(lane+4)*.018;
+   if(birth>1.55)break;
+   const age=time-birth;if(age<0||age>flight+.24)continue;
+   if(age<=flight){
+    const t=age/flight,tail=Math.max(0,t-(.03+h*.035));
+    const a=gardenWaterPoint(g,lane,tail),b=gardenWaterPoint(g,lane,t);
+    const alpha=(.44+h*.29)*Math.min(1,age/.025);
+    // A refracted cool edge and a much finer, clear specular highlight.
+    stroke(a,b,(1.15+h*.45)*scale,'rgba(91,150,167,'+(alpha*.68)+')');
+    stroke({x:a.x-.22*scale,y:a.y},{x:b.x-.22*scale,y:b.y},(.55+h*.35)*scale,'rgba(239,254,255,'+alpha+')');
+   }else if(n%3===0){
+    const t=(age-flight)/.24,hit=gardenWaterPoint(g,lane,1),direction=(h-.5)*2;
+    const x=hit.x+direction*14*scale*t,y=hit.y-(5+h*8)*scale*4*t*(1-t);
+    ctx.beginPath();ctx.arc(x,y,(.55+h*.55)*scale*(1-.45*t),0,Math.PI*2);
+    ctx.fillStyle='rgba(232,250,251,'+(.68*(1-t))+')';ctx.fill();
+   }
+  }
+ }
+}
 function gardenStats(raw,now=Date.now()){
  const g=gardenState(raw),total=g.emmaCount+g.andreaCount,level=1+Math.floor(total/4),progress=(total%4)*25;
  const watered=r=>{const t=timestampMillis(r==='Emma'?g.emmaAt:g.andreaAt);return t!==null&&gardenItalianDay(t)===gardenItalianDay(now)};
@@ -143,7 +178,7 @@ function dateAnswers(state,answers){
 function create(api){
  const {node,button,motion,role,ref,write,changeWish,setStatus,getData,active,renderDetail,docError}=api;
  let gardenDetailScene=null,gardenCompactScene=null,gardenClockUpdated=0,gardenPreviewLevel=0,gardenPracticeCount=null,gardenPreviewOpen=false,gardenPreviewPeriod='real',gardenPreviewSeason='real',gardenPreviewWeather='real',dateResetBusy=false,dateRetryAt=0,datePreview=null;
- let gardenBusy=false,gardenDecorOpen=false,gardenFx=false,gardenPour=null,session=null,lastDay=gardenItalianDay();
+ let gardenBusy=false,gardenDecorOpen=false,gardenFx=false,gardenPour=null,gardenWaterFrame=0,gardenWaterCanvas=null,session=null,lastDay=gardenItalianDay();
  const serverStamp=()=>window.firebase.firestore.FieldValue.serverTimestamp();
  let liveWeather=null,weatherFetchedAt=0,weatherAttemptAt=0,weatherPending=false,weatherStatus=null,weatherLocationButton=null;
  let weatherLocation=null,locationPending=false,locationAttemptAt=0,locationMessage='';
@@ -245,9 +280,8 @@ function create(api){
    for(let i=0;i<(compact?12:24);i++){const flake=add(snow,'garden-snow-flake');flake.style.setProperty('--i',i);flake.style.left=((i*29+3)%100)+'%';flake.style.setProperty('--cycle-index',i%5);flake.style.setProperty('--size-index',i%3);}
    if(!compact){
     const drops=add(scene,'emma-garden-water');drops.setAttribute('aria-hidden','true');
+    const waterSurface=node('canvas','garden-pour-canvas');drops.append(waterSurface);
     add(drops,'garden-watering-can');
-    for(let i=0;i<24;i++){const drop=node('i','garden-pour-drop');drop.style.setProperty('--i',i);drop.style.setProperty('--spread',((i*7)%13-6));drops.append(drop);}
-    const splash=add(drops,'garden-water-splash');for(let i=0;i<8;i++){const spark=add(splash,'garden-water-spark');spark.style.setProperty('--i',i);spark.style.setProperty('--dx',(i-3.5)*7+'px');}
    }
   }
   const period=compact||!gardenPreviewLevel?'real':gardenPreviewPeriod;
@@ -278,7 +312,11 @@ function create(api){
   }
  }
  function updateGarden(){if(active()==='garden')renderDetail();}
- function cancelGardenPour(){gardenPour=null;gardenFx=false;}
+ function cancelGardenPour(){
+  gardenPour=null;gardenFx=false;
+  if(gardenWaterFrame)cancelAnimationFrame(gardenWaterFrame);gardenWaterFrame=0;
+  if(gardenWaterCanvas){const ctx=gardenWaterCanvas.getContext('2d');ctx?.clearRect?.(0,0,gardenWaterCanvas.width,gardenWaterCanvas.height);gardenWaterCanvas=null;}
+ }
  function focusGarden(){
   const scene=gardenDetailScene,sheet=scene?.closest('.emma-sheet-body');
   if(!scene||!sheet)return;
@@ -288,15 +326,28 @@ function create(api){
   sheet.scrollTo({top,behavior:motion()?'smooth':'auto'});
  }
  // The outlet is measured on the trimmed artwork, then rotated around the CSS pivot.
- function gardenPourOrigin(scene){
-  const can=scene.querySelector('.garden-watering-can'),w=can?.offsetWidth,h=can?.offsetHeight;
-  const box=scene.getBoundingClientRect();
-  if(!w||!h||!box.width||!box.height)return;
+ function startGardenWater(pour){
+  const scene=pour.scene,can=scene.querySelector('.garden-watering-can'),canvas=scene.querySelector('.garden-pour-canvas');
+  const w=can?.offsetWidth,h=can?.offsetHeight,box=scene.getBoundingClientRect(),ctx=canvas?.getContext('2d');
+  if(!w||!h||!box.width||!box.height||!ctx?.clearRect||!ctx?.setTransform)return;
+  const width=canvas.clientWidth||box.width,height=canvas.clientHeight||box.height;
   const angle=-52*Math.PI/180,dx=(.068-.66)*w,dy=(.17-.56)*h;
-  const x=can.offsetLeft+.66*w+dx*Math.cos(angle)-dy*Math.sin(angle);
-  const y=can.offsetTop+.56*h+dx*Math.sin(angle)+dy*Math.cos(angle);
-  scene.style.setProperty('--pour-x',(x/box.width*100)+'%');
-  scene.style.setProperty('--pour-y',(y/box.height*100)+'%');
+  const growth=Math.min(1.15,.66+(pour.before.level-1)*.045);
+  const g={width,height,x:can.offsetLeft+.66*w+dx*Math.cos(angle)-dy*Math.sin(angle),
+   y:can.offsetTop+.56*h+dx*Math.sin(angle)+dy*Math.cos(angle),
+   tx:width*.5,ty:height*(.88-.23*growth),nozzle:w*.038,fan:width*.046*growth/.66};
+  const ratio=Math.min(2,window.devicePixelRatio||1);
+  canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);
+  ctx.setTransform(canvas.width/width,0,0,canvas.height/height,0,0);
+  gardenWaterCanvas=canvas;
+  if(!motion()){drawGardenWater(ctx,g,1.1);return;}
+  const start=performance.now();
+  const frame=now=>{
+   if(gardenPour!==pour||gardenWaterCanvas!==canvas)return;
+   const elapsed=(now-start)/1000;drawGardenWater(ctx,g,elapsed);
+   if(elapsed<2.35)gardenWaterFrame=requestAnimationFrame(frame);else gardenWaterFrame=0;
+  };
+  gardenWaterFrame=requestAnimationFrame(frame);
  }
  const waitGarden=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  async function pourGarden(before,commit){
@@ -306,7 +357,7 @@ function create(api){
   try{
    const [ok]=await Promise.all([commit(),waitGarden(motion()?430:0)]);
    if(!ok||gardenPour!==pour||gardenDetailScene!==pour.scene)return false;
-   gardenPourOrigin(pour.scene);gardenFx=true;updateGarden();
+   gardenFx=true;updateGarden();startGardenWater(pour);
    await waitGarden(motion()?1270:0);
    if(gardenPour!==pour)return false;
    pour.revealed=true;updateGarden();
@@ -552,5 +603,5 @@ function create(api){
   tick(){refreshGardenClock();if(gardenDetailScene||gardenCompactScene?.getClientRects?.().length)refreshGardenWeather();if(dateExpired(getData('dateRound'))){if(datePreview?.preview.isConnected)renderPreview('date',datePreview.preview,datePreview.label);updateDate();if(Date.now()>=dateRetryAt)resetDate(true);}const day=gardenItalianDay();if(day!==lastDay){lastDay=day;updateGarden();}}
  };
 }
-window.EmmaExtraWidgets={create,gardenState,gardenStats,gardenPreviewStats,gardenPracticeStats,gardenItalianDay,gardenClock,gardenSeason,gardenWeather,gardenWeatherPreview,gardenWeatherLocation,waterGardenData,decorateGardenData,dateRound,dateRevealed,dateAnswerData,dateNextData,dateAnswers,dateExpired,dateResetData,utcDay,POTS,DECORS,GARDEN_UPGRADES};
+window.EmmaExtraWidgets={create,gardenWaterPoint,drawGardenWater,gardenState,gardenStats,gardenPreviewStats,gardenPracticeStats,gardenItalianDay,gardenClock,gardenSeason,gardenWeather,gardenWeatherPreview,gardenWeatherLocation,waterGardenData,decorateGardenData,dateRound,dateRevealed,dateAnswerData,dateNextData,dateAnswers,dateExpired,dateResetData,utcDay,POTS,DECORS,GARDEN_UPGRADES};
 })();
