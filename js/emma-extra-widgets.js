@@ -50,7 +50,7 @@ function dateNextData(raw,role,round,stamp){
  const state=dateRound(raw);
  if(!ROLES.includes(role)||state.round!==round||!dateRevealed(state)||state['next'+role])throw Error('Il giro è cambiato o sei già pronto.');
  if(state['next'+otherRole(role)])return {...dateRound({round:round+1}),updatedAt:stamp};
- return {...state,...(raw.firstAt?{firstAt:raw.firstAt}:{}),['next'+role]:true,updatedAt:stamp};
+ return {...state,firstAt:raw.firstAt||raw.updatedAt,['next'+role]:true,updatedAt:stamp};
 }
 function dateAnswers(state,answers){
  if(!dateRevealed(state))return null;
@@ -60,7 +60,7 @@ function dateAnswers(state,answers){
 }
 function create(api){
  const {node,button,motion,role,ref,write,changeWish,setStatus,getData,active,renderDetail,docError}=api;
- let gardenPreviewLevel=0,dateResetBusy=false,dateRetryAt=0;
+ let gardenPreviewLevel=0,dateResetBusy=false,dateRetryAt=0,datePreview=null;
  let gardenBusy=false,gardenDecorOpen=false,gardenFx=false,gardenFxTimer=0,session=null,lastDay=utcDay();
  const serverStamp=()=>window.firebase.firestore.FieldValue.serverTimestamp();
  function gardenArt(g,compact=false){
@@ -80,6 +80,7 @@ function create(api){
    if(preview.dataset.renderKey!==key){preview.dataset.renderKey=key;preview.replaceChildren(gardenArt(g,true));}
    label.textContent='Livello '+g.level+' · Il vostro giardino';
   }else if(id==='date'){
+   datePreview={preview,label};
    if(!preview.dataset.renderKey){preview.dataset.renderKey='question';preview.replaceChildren(node('span','emma-date-preview-question','?'));}
    const raw=getData('dateRound'),d=dateRound(raw);label.textContent=dateExpired(raw)?'Giro scaduto':!raw?'Cosa vuoi fare?':dateRevealed(d)?'Risposte pronte!':d[role()]?'In attesa dell’altro':d[otherRole(role())]?'Tocca a te!':'Cosa vuoi fare?';
   }
@@ -146,7 +147,8 @@ function create(api){
    const doc=ref('dateRound');
    await window.LoveAuth.db.runTransaction(async tx=>{
     const snap=await tx.get(doc);if(role()!==r)throw Error('Il profilo è cambiato.');
-    const next=dateAnswerData(snap.exists?snap.data():{},r,round,answer,serverStamp());
+    const old=snap.exists?snap.data():{};if(dateExpired(old))throw Error('Il giro è scaduto. Riprova.');
+    const next=dateAnswerData(old,r,round,answer,serverStamp());
     tx.set(ref('dateAnswer_'+r),next.answer);tx.set(doc,next.round);
    });
   });
@@ -170,6 +172,7 @@ function create(api){
    const doc=ref('dateRound');
    await window.LoveAuth.db.runTransaction(async tx=>{
     const snap=await tx.get(doc);if(role()!==r||!snap.exists)throw Error('Il giro è cambiato.');
+    if(dateExpired(snap.data()))throw Error('Il giro è scaduto. Riprova.');
     tx.set(doc,dateNextData(snap.data(),r,round,serverStamp()));
    });
   });
@@ -233,7 +236,7 @@ function create(api){
   renderPreview,build(id,body){if(id==='date')buildDate(body);else if(id==='garden')gardenDecorOpen=false;},
   render(id,live){if(id==='garden')renderGarden(live);else if(id==='date')renderDate();},
   close(){cancelDate();gardenDecorOpen=false;gardenPreviewLevel=0;},
-  tick(){if(dateExpired(getData('dateRound'))){updateDate();if(Date.now()>=dateRetryAt)resetDate(true);}const day=utcDay();if(day!==lastDay){lastDay=day;updateGarden();}}
+  tick(){if(dateExpired(getData('dateRound'))){if(datePreview?.preview.isConnected)renderPreview('date',datePreview.preview,datePreview.label);updateDate();if(Date.now()>=dateRetryAt)resetDate(true);}const day=utcDay();if(day!==lastDay){lastDay=day;updateGarden();}}
  };
 }
 window.EmmaExtraWidgets={create,gardenState,gardenStats,waterGardenData,decorateGardenData,dateRound,dateRevealed,dateAnswerData,dateNextData,dateAnswers,dateExpired,dateResetData,utcDay,POTS,DECORS};

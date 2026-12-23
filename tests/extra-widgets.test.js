@@ -60,3 +60,5 @@ test('New widgets: private Firestore paths and images present, without public ac
 });
 
 test('Cosa facciamo: reset e scadenza dopo dodici ore dalla prima risposta',()=>{const a=G.dateAnswerData({},'Emma',1,'Cinema',t(d0));const b=G.dateAnswerData(a.round,'Andrea',1,'Picnic',t(d0+3600000));assert.equal(G.dateExpired(b.round,d0+43199999),false);assert.equal(G.dateExpired(b.round,d0+43200000),true);const reset=G.dateResetData(b.round,1,t(d1));assert.equal(reset.round,2);assert.equal(G.dateRevealed(reset),false);});
+
+test('Cosa facciamo: anche un voto su un giro precedente preserva l’inizio delle dodici ore',()=>{const old={round:1,Emma:true,Andrea:true,nextEmma:false,nextAndrea:false,updatedAt:t(d0)};const voted=G.dateNextData(old,'Emma',1,t(d0+3600000));assert.equal(G.dateExpired(voted,d0+43200000),true);});

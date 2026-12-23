@@ -213,6 +213,7 @@ service cloud.firestore {
     }
     function dateSubmit(d, old, profile) {
       return newWidgetOwn(profile) && !old[profile] && d[profile] &&
+        (!(old.Emma || old.Andrea) || request.time < (('firstAt' in old) ? old.firstAt : old.updatedAt) + duration.value(12, 'h')) &&
         d.diff(old).affectedKeys().hasOnly([profile,'updatedAt','firstAt']) &&
         d.firstAt == (('firstAt' in old) ? old.firstAt : ((old.Emma || old.Andrea) ? old.updatedAt : request.time)) &&
         dateAnswerCommitted(profile, d.round);
@@ -221,10 +222,12 @@ service cloud.firestore {
       let mine = 'next' + profile;
       let theirs = 'next' + partner;
       return newWidgetOwn(profile) && old.Emma && old.Andrea && !old[mine] &&
+        request.time < (('firstAt' in old) ? old.firstAt : old.updatedAt) + duration.value(12, 'h') &&
         ((!old[theirs] && d[mine] &&
-          d.diff(old).affectedKeys().hasOnly([mine,'updatedAt'])) ||
+          d.diff(old).affectedKeys().hasOnly([mine,'updatedAt','firstAt']) &&
+          d.firstAt == (('firstAt' in old) ? old.firstAt : old.updatedAt)) ||
          (old[theirs] && d.round == old.round + 1 &&
-          !d.Emma && !d.Andrea && !d.nextEmma && !d.nextAndrea));
+          !d.Emma && !d.Andrea && !d.nextEmma && !d.nextAndrea && !('firstAt' in d)));
     }
     function dateMayAnswer(d, profile) {
       let after = getAfter(dateRoundPath()).data;
