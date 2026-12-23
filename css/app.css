@@ -5016,3 +5016,24 @@ body.profile-reduce-motion *,body.profile-reduce-motion *::before,body.profile-r
 .emma-date-picker footer [data-confirm]{background:#a95f91;color:#fff;font-weight:800}
 .emma-date-picker footer [data-confirm]:disabled{opacity:.42}
 @media(prefers-reduced-motion:reduce){.emma-date-picker-backdrop,.emma-date-picker{transition:none!important}}
+
+/* Editable HEX values retain the custom SV/hue picker, including on mobile. */
+.picker-hex-row { flex-wrap: wrap; }
+input.picker-hex-box {
+  box-sizing: border-box; min-width: 0; width: 0; min-height: 38px;
+  font-size: 16px; font-family: inherit; text-transform: uppercase;
+  cursor: text; user-select: text; -webkit-user-select: text; touch-action: auto;
+  outline: none; transition: border-color .18s ease, box-shadow .18s ease;
+}
+input.picker-hex-box:focus { border-color: var(--secondary-color, #E56B9A); box-shadow: 0 0 0 3px rgba(229,107,154,.16); }
+input.picker-hex-box[aria-invalid="true"] { border-color: #b42338; box-shadow: 0 0 0 2px rgba(180,35,56,.12); }
+.picker-hex-error { flex: 0 0 100%; color: #a51f36; font-size: 12px; line-height: 1.35; font-weight: 650; }
+.picker-hex-error[hidden] { display: none; }
+.widget-doodle-modal.is-expanded input.picker-hex-box { font-size: 16px!important; flex: 1 1 90px!important; }
+.app-color-vignette-card { max-height: calc(100dvh - 2rem); overflow-y: auto; }
+.picker-hex-row { flex-shrink: 0; }
+@media (orientation: landscape) and (max-height: 700px) {
+  .widget-doodle-modal.is-expanded .doodle-gradient-collapse.is-open { overflow-y: auto!important; }
+  .widget-doodle-modal.is-expanded .doodle-gradient-collapse.is-open .doodle-gradient-collapse-inner,
+  .widget-doodle-modal.is-expanded .doodle-gradient-collapse.is-open .doodle-gradient-panel { height: auto!important; min-height: 100%!important; }
+}

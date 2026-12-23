@@ -553,6 +553,56 @@ const STORAGE_KEYS = {
             return { h, s, v };
         }
 
+        // Shared editable HEX field: incomplete drafts never replace a valid color.
+        function normalizePickerHex(value) {
+            const match = /^#?([0-9a-f]{6})$/i.exec(String(value).trim());
+            return match ? '#' + match[1].toUpperCase() : null;
+        }
+
+        function bindPickerHex(input, error, applyColor) {
+            let editing = false;
+            const showValidity = (valid) => {
+                input.setAttribute('aria-invalid', String(!valid));
+                error.hidden = valid;
+            };
+            const validate = (focusInvalid = false) => {
+                const hex = normalizePickerHex(input.value);
+                showValidity(Boolean(hex));
+                if (!hex) {
+                    if (focusInvalid) input.focus();
+                    return false;
+                }
+                if (editing) applyColor(hex);
+                editing = false;
+                input.value = hex;
+                return true;
+            };
+            input.addEventListener('input', () => {
+                editing = true;
+                const hex = normalizePickerHex(input.value);
+                showValidity(Boolean(hex));
+                if (hex) applyColor(hex);
+            });
+            input.addEventListener('blur', () => validate());
+            input.addEventListener('keydown', (event) => {
+                if (event.key !== 'Enter' || event.isComposing) return;
+                event.preventDefault();
+                if (validate(true)) input.blur();
+            });
+            return {
+                sync(hex) { if (!editing) { input.value = hex; showValidity(true); } },
+                replace(hex) { editing = false; input.value = hex; showValidity(true); },
+                valid() { return Boolean(normalizePickerHex(input.value)); },
+                requireValid() { return validate(true); }
+            };
+        }
+
+        const appHexEditor = bindPickerHex(pickerHexCode, document.getElementById('pickerHexCodeError'), hex => {
+            if (activeColorTarget === 'primary') primaryHsv = hexToHsv(hex);
+            else secondaryHsv = hexToHsv(hex);
+            commitAppColors(false);
+        });
+
         // Aggiorna SOLO la grafica leggera del picker (puntino, cerchio anteprima, HEX) senza ricalcolare tutti i blur dell'app
         function syncCustomPickerUiOnly() {
             const hsv = activeColorTarget === 'primary' ? primaryHsv : secondaryHsv;
@@ -575,7 +625,7 @@ const STORAGE_KEYS = {
             hueSliderThumb.style.backgroundColor = pureHueHex;
 
             pickerPreviewCircle.style.backgroundColor = currentHex;
-            pickerHexCode.textContent = currentHex;
+            appHexEditor.sync(currentHex);
 
             if (activeColorTarget === 'primary') {
                 tabPrimaryDot.style.backgroundColor = currentHex;
@@ -594,6 +644,7 @@ const STORAGE_KEYS = {
 
         // Applica i colori all'intera app e salva (chiamato al rilascio del dito, non 120 volte al secondo!)
         function commitAppColors(shouldSave = true) {
+            if (shouldSave && !appHexEditor.valid()) return;
             const pHex = hsvToHex(primaryHsv.h, primaryHsv.s, primaryHsv.v);
             const sHex = hsvToHex(secondaryHsv.h, secondaryHsv.s, secondaryHsv.v);
             const rawMode = localStorage.getItem(STORAGE_KEYS.inkMode) || 'default';
@@ -635,6 +686,7 @@ const STORAGE_KEYS = {
         }
 
         function setPickerTarget(target) {
+            if (!appHexEditor.requireValid()) return;
             activeColorTarget = target === 'secondary' ? 'secondary' : 'primary';
             tabPrimaryColor.classList.toggle('is-active', activeColorTarget === 'primary');
             tabSecondaryColor.classList.toggle('is-active', activeColorTarget === 'secondary');
@@ -685,6 +737,8 @@ const STORAGE_KEYS = {
 
         svColorArea.addEventListener('pointerdown', (e) => {
             e.preventDefault();
+            const hsv = activeColorTarget === 'primary' ? primaryHsv : secondaryHsv;
+            appHexEditor.replace(hsvToHex(hsv.h, hsv.s, hsv.v));
             draggingSv = true;
             cachedSvRect = svColorArea.getBoundingClientRect();
             if (svColorArea.setPointerCapture) {
@@ -712,6 +766,8 @@ const STORAGE_KEYS = {
 
         hueSliderTrack.addEventListener('pointerdown', (e) => {
             e.preventDefault();
+            const hsv = activeColorTarget === 'primary' ? primaryHsv : secondaryHsv;
+            appHexEditor.replace(hsvToHex(hsv.h, hsv.s, hsv.v));
             draggingHue = true;
             cachedHueRect = hueSliderTrack.getBoundingClientRect();
             if (hueSliderTrack.setPointerCapture) {
@@ -760,6 +816,7 @@ const STORAGE_KEYS = {
         });
 
         function closeAppColorVignette() {
+            if (!appHexEditor.requireValid()) return;
             commitAppColors(true);
             appColorVignette.classList.remove('is-open');
             softVibrate(12);
@@ -772,6 +829,7 @@ const STORAGE_KEYS = {
         });
 
         textColorWhiteBtn.addEventListener('click', () => {
+            if (!appHexEditor.requireValid()) return;
             const current = localStorage.getItem(STORAGE_KEYS.inkMode);
             const next = current === 'white' ? 'default' : 'white';
             localStorage.setItem(STORAGE_KEYS.inkMode, next);
@@ -780,6 +838,7 @@ const STORAGE_KEYS = {
         });
 
         textColorBlackBtn.addEventListener('click', () => {
+            if (!appHexEditor.requireValid()) return;
             const current = localStorage.getItem(STORAGE_KEYS.inkMode);
             const next = current === 'black' ? 'default' : 'black';
             localStorage.setItem(STORAGE_KEYS.inkMode, next);
@@ -2653,9 +2712,15 @@ function markCloudflareAiQuestion(element){
         const doodleHueThumb = document.getElementById('doodleHueThumb');
         const doodlePickerPreview = document.getElementById('doodlePickerPreview');
         const doodlePickerHex = document.getElementById('doodlePickerHex');
+        const doodleHexEditor = bindPickerHex(doodlePickerHex, document.getElementById('doodlePickerHexError'), hex => {
+            doodleHsv = hexToHsv(hex);
+            if (doodleBrushType === 'eraser') setDoodleBrush('pen');
+            syncDoodleGradientPickerUi();
+        });
 
         function setDoodleGradientMode(openGradient) {
             const isOpen = Boolean(openGradient);
+            if (!isOpen) doodleHexEditor.replace(doodleActiveColor);
             if (doodleSwatchCollapse) {
                 doodleSwatchCollapse.classList.toggle('is-collapsed', isOpen);
             }
@@ -2724,7 +2789,7 @@ function markCloudflareAiQuestion(element){
             }
             doodleSvArea.style.backgroundColor = pureHue;
             if (doodlePickerPreview) doodlePickerPreview.style.backgroundColor = hex;
-            if (doodlePickerHex) doodlePickerHex.textContent = hex;
+            doodleHexEditor.sync(hex);
         }
 
         function setDoodleBrush(brushName) {
@@ -2748,6 +2813,7 @@ function markCloudflareAiQuestion(element){
         if (doodleBackToSwatchesBtn) {
             doodleBackToSwatchesBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
+                if (!doodleHexEditor.requireValid()) return;
                 setDoodleGradientMode(false);
             closeAllDoodleToolSizePanels();
                 softVibrate(10);
@@ -2813,6 +2879,7 @@ function markCloudflareAiQuestion(element){
             };
             doodleSvArea.addEventListener('pointerdown', (e) => {
                 e.preventDefault();
+                doodleHexEditor.replace(doodleActiveColor);
                 draggingDoodleSv = true;
                 if (doodleSvArea.setPointerCapture) try { doodleSvArea.setPointerCapture(e.pointerId); } catch (err) {}
                 applyDoodleSv(e.clientX, e.clientY);
@@ -2838,6 +2905,7 @@ function markCloudflareAiQuestion(element){
             };
             doodleHueTrack.addEventListener('pointerdown', (e) => {
                 e.preventDefault();
+                doodleHexEditor.replace(doodleActiveColor);
                 draggingDoodleHue = true;
                 if (doodleHueTrack.setPointerCapture) try { doodleHueTrack.setPointerCapture(e.pointerId); } catch (err) {}
                 applyDoodleHue(e.clientX, e.clientY);
@@ -3295,6 +3363,7 @@ function markCloudflareAiQuestion(element){
             updateDoodleUndoButtons();
             const beginDoodleStroke = (e) => {
                 if (e.pointerType === 'mouse' && e.button !== 0) return;
+                if (!doodleHexEditor.requireValid()) return;
                 e.preventDefault();
                 activeDoodlePointerId = e.pointerId;
                 isDoodleDrawing = true;
@@ -3423,6 +3492,7 @@ function markCloudflareAiQuestion(element){
         let activeDoodleMemoryEditId = null;
         if (saveWidgetDoodleBtn && widgetDoodleBoard) {
             saveWidgetDoodleBtn.addEventListener('click', async () => {
+                if (!doodleHexEditor.requireValid()) return;
                 const authUser = window.LoveAuth && window.LoveAuth.auth
                     ? window.LoveAuth.auth.currentUser
                     : (window.firebase && firebase.auth ? firebase.auth().currentUser : null);
@@ -3526,6 +3596,7 @@ function markCloudflareAiQuestion(element){
         const openDoodleMemory = (event) => {
             event.preventDefault(); event.stopPropagation();
             if (!doodleMemoryModal || activeDoodleMemoryEditId) return;
+            if (!doodleHexEditor.requireValid()) return;
             // Una sola vignetta dei ricordi alla volta: chiudi sempre quella precedente.
             closeDoodleMemoriesArchive();
             closeDoodleMemoryLightbox();
@@ -3748,6 +3819,7 @@ function markCloudflareAiQuestion(element){
 
         if (saveDoodleMemoryBtn && widgetDoodleBoard) {
             saveDoodleMemoryBtn.addEventListener('click', async () => {
+                if (!doodleHexEditor.requireValid()) return;
                 const authUser = window.LoveAuth && window.LoveAuth.auth ? window.LoveAuth.auth.currentUser : (window.firebase && firebase.auth ? firebase.auth().currentUser : null);
                 if (!firestoreDb || !firebaseCloudReady || !authUser || !window.LoveAuth || !window.LoveAuth.role || !hasLoggedUser) {
                     alert('Salvataggio non disponibile: la sessione Firebase non è attiva. Esci dal profilo, rientra e riprova.');
@@ -3803,6 +3875,7 @@ function markCloudflareAiQuestion(element){
         const downloadWidgetDoodleBtn = document.getElementById('downloadWidgetDoodleBtn');
         if (downloadWidgetDoodleBtn && widgetDoodleBoard) {
             downloadWidgetDoodleBtn.addEventListener('click', () => {
+                if (!doodleHexEditor.requireValid()) return;
                 try {
                     const link = document.createElement('a');
                     link.href = widgetDoodleBoard.toDataURL('image/png');
@@ -4046,7 +4119,7 @@ function markCloudflareAiQuestion(element){
             return `<label class="profile-setting-label">Nome della ricorrenza<input id="specialDateName" class="profile-setting-input" maxlength="40" placeholder="Es. Primo viaggio insieme"></label><input id="specialDateValue" type="hidden"><div class="profile-setting-label">Data<button type="button" id="specialDatePickerBtn" class="profile-setting-input emma-date-trigger">Scegli la data</button></div><button class="profile-setting-action" data-profile-action="add-special-date">＋ Aggiungi data speciale</button><div class="profile-setting-list">${visibleDates.length?visibleDates.map(d=>`<div class="profile-setting-item"><span><strong>${escapeHtmlText(d.name)}</strong><br>${escapeHtmlText(d.date)}</span>${d.isAnniversary?'<small>Data principale</small>':`<button data-profile-action="remove-special-date" data-index="${d.index}">Rimuovi</button>`}</div>`).join(''):'<p class="profile-setting-note">Non hai ancora aggiunto date speciali.</p>'}</div><p class="profile-setting-note">Puoi aggiungere tutte le ricorrenze che vuoi e rimuoverle quando preferisci.</p>`;
           }],
           info: ['Informazioni e attività', () => {
-            return `<div class="profile-setting-row"><span>Applicazione</span><strong>Love Me</strong></div><div class="profile-setting-row"><span>Versione installata</span><strong>1.00.253</strong></div><div class="profile-setting-row"><span>Lingua</span><strong>Italiano</strong></div><button class="profile-setting-action" data-profile-action="check-updates">Controlla aggiornamenti</button><p class="profile-setting-note">Il controllo verifica se è disponibile una nuova versione dell'app installata.</p>`;
+            return `<div class="profile-setting-row"><span>Applicazione</span><strong>Love Me</strong></div><div class="profile-setting-row"><span>Versione installata</span><strong>1.00.254</strong></div><div class="profile-setting-row"><span>Lingua</span><strong>Italiano</strong></div><button class="profile-setting-action" data-profile-action="check-updates">Controlla aggiornamenti</button><p class="profile-setting-note">Il controllo verifica se è disponibile una nuova versione dell'app installata.</p>`;
           }]
         };
         function applyProfileVisualPrefs(){

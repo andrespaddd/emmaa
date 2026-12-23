@@ -111,7 +111,7 @@ test('Album fase 3: copertina unica e compatibilità documenti esistenti', () =>
   assert.match(html, /album-cover\.css\?v=album-28/);
   assert.match(html, /album-pages\.css\?v=album-pages-32/);
   assert.match(html, /album-interaction\.js\?v=album-23/);
-  assert.match(html, /album-pages\.js\?v=album-pages-40/);
+  assert.match(html, /album-pages\.js\?v=album-pages-41/);
   assert.equal(manifest.orientation, undefined, 'La PWA non deve imporre l’orientamento a tutte le sezioni');
 });
 
@@ -142,8 +142,8 @@ test('Album fase 3: orientamento, uscita e cache', () => {
   assert.match(bridge, /send\('closing'\)/);
   assert.match(pages, /emma-album-phase3-frame/);
   assert.match(cover, /body\.album-reading-mode \.liquid-dock-container/);
-  assert.match(sw, /love-app-v253/);
-  assert.match(sw, /album-fase-3\.html\?v=13/);
+  assert.match(sw, /love-app-v254/);
+  assert.match(sw, /album-fase-3\.html\?v=14/);
   const inline = editor.match(/<script>([\s\S]*?)<\/script>/);
   assert.ok(inline);
   assert.doesNotThrow(()=>new vm.Script(inline[1]));
@@ -301,14 +301,14 @@ test('Album Auto: rispetta movimento ridotto e non forza la rotazione nativa', (
   assert.doesNotThrow(()=>new vm.Script(script));
 });
 
-test('Emma 1.00.253: versione visibile e cache coerenti', () => {
+test('Emma 1.00.254: versione visibile e cache coerenti', () => {
   for(const name of ['index.html','home.html','js/app-part-1.js']){
-    assert.match(read(name),/1\.00\.253/);
+    assert.match(read(name),/1\.00\.254/);
     assert.doesNotMatch(read(name),/1\.00\.243/);
   }
-  assert.match(read('home.html'),/app-part-1\.js\?v=105/);
-  assert.match(read('sw.js'),/app-part-1\.js\?v=105/);
-  assert.match(read('js/album-pages.js'),/album-fase-3\.html\?v=13/);
+  assert.match(read('home.html'),/app-part-1\.js\?v=106/);
+  assert.match(read('sw.js'),/app-part-1\.js\?v=106/);
+  assert.match(read('js/album-pages.js'),/album-fase-3\.html\?v=14/);
 });
 
 
@@ -491,4 +491,40 @@ test('Album: la sincronizzazione remota si accoda durante la chiusura e riprende
   assert.match(bridge,/send\('closed'\);flushRemote\(\)/);
   assert.match(bridge,/const duration=\(\)=>matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches\?0:390/);
   assert.match(bridge,/easing:'cubic-bezier\(\.22,\.85,\.25,1\)'/);
+});
+
+test('HEX: parsing rigoroso e conversione fedele dei colori RGB', () => {
+  const script=read('js/app-part-1.js');
+  const ctx=vm.createContext({});
+  vm.runInContext(script.slice(script.indexOf('function hsvToHex('),script.indexOf('function bindPickerHex(')),ctx);
+  for(const hex of ['#000000','#FFFFFF','#12ABEF','#F4A8C4','#FF0000','#00FF00','#0000FF','#808080']){
+    const hsv=ctx.hexToHsv(hex);
+    assert.equal(ctx.hsvToHex(hsv.h,hsv.s,hsv.v),hex);
+  }
+  assert.equal(ctx.normalizePickerHex('  a1b2c3  '),'#A1B2C3');
+  for(const bad of ['','#','#12345','#1234567','#12345678','#GGGGGG','red','##123456','12 3456','123456!']) assert.equal(ctx.normalizePickerHex(bad),null,bad);
+});
+
+test('HEX: modifica live, errore persistente, correzione, conferma e selezione grafica', () => {
+  const script=read('js/app-part-1.js');
+  const ctx=vm.createContext({});
+  vm.runInContext(script.slice(script.indexOf('function normalizePickerHex('),script.indexOf('const appHexEditor =')),ctx);
+  const listeners={}, attrs={}, applied=[];
+  const input={value:'#F4A8C4',addEventListener:(type,fn)=>listeners[type]=fn,setAttribute:(k,v)=>attrs[k]=v,focus(){this.focused=true},blur(){listeners.blur()}};
+  const error={hidden:true};
+  let controller;
+  controller=ctx.bindPickerHex(input,error,hex=>{applied.push(hex);controller.sync(hex)});
+  input.value='#ZZ12';listeners.input();
+  assert.equal(error.hidden,false);assert.equal(attrs['aria-invalid'],'true');assert.equal(applied.length,0);
+  controller.sync('#FFFFFF');assert.equal(input.value,'#ZZ12','refresh must not erase the invalid draft');
+  listeners.blur();assert.equal(controller.requireValid(),false);assert.equal(input.focused,true);
+  input.value='12abef';listeners.input();assert.equal(applied.at(-1),'#12ABEF');assert.equal(error.hidden,true);
+  assert.equal(controller.requireValid(),true);assert.equal(input.value,'#12ABEF');
+  input.value='wrong';listeners.input();controller.replace('#AB1234');
+  assert.equal(controller.valid(),true);assert.equal(input.value,'#AB1234');assert.equal(error.hidden,true);
+  assert.match(script,/function closeAppColorVignette\(\)\s*\{\s*if \(!appHexEditor.requireValid\(\)\) return;/);
+  assert.match(script,/saveWidgetDoodleBtn.addEventListener\('click', async \(\) => \{\s*if \(!doodleHexEditor.requireValid\(\)\) return;/);
+  assert.match(script,/if \(!doodleMemoryModal \|\| activeDoodleMemoryEditId\) return;\s*if \(!doodleHexEditor.requireValid\(\)\) return;/);
+  for(const id of ['pickerHexCode','doodlePickerHex']) assert.match(read('home.html'),new RegExp('<input id="'+id+'"[^>]*type="text"[^>]*aria-describedby="'+id+'Error"'));
+  for(const file of ['home.html','sw.js']) assert.match(read(file),/css\/app\.css\?v=41/);
 });

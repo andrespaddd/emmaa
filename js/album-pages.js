@@ -216,7 +216,7 @@ function closeAlbum(){
 function mount(){
  if(frame)return;generation++;
  backdrop=document.createElement('div');backdrop.className='emma-album-motion-backdrop';backdrop.setAttribute('aria-hidden','true');document.body.append(backdrop);
- frame=document.createElement('iframe');frame.title='Il nostro album';frame.className='emma-album-phase3-frame';frame.src='./album-fase-3.html?v=13';
+ frame=document.createElement('iframe');frame.title='Il nostro album';frame.className='emma-album-phase3-frame';frame.src='./album-fase-3.html?v=14';
  frame.setAttribute('loading','eager');frame.inert=true;frame.tabIndex=-1;
  document.body.append(frame);refresh();
  new MutationObserver(refresh).observe(panel,{attributes:true,attributeFilter:['class','aria-hidden']});

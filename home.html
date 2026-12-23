@@ -16,7 +16,7 @@
 
     <script>try{if(localStorage.getItem("loveApp_authenticatedRole_v2"))document.documentElement.classList.add("emma-session-restored");}catch(e){}</script>
     <style>.emma-session-restored #welcomeGate{visibility:hidden!important;opacity:0!important;pointer-events:none!important;}</style>
-    <link rel="stylesheet" href="./css/app.css?v=40">
+    <link rel="stylesheet" href="./css/app.css?v=41">
     <!-- Firebase SDK (App + Firestore) per sincronizzazione universale istantanea -->
     <script src="./js/page-transitions.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -57,7 +57,7 @@
     <button type="button" data-emma-theme-choice="system" aria-pressed="true">Sistema</button>
   </div>
 </div>
-            <p class="welcome-version">Love Me · Versione 1.00.253</p>
+            <p class="welcome-version">Love Me · Versione 1.00.254</p>
         </div>
     </div>
 
@@ -520,7 +520,8 @@
                         </div>
                         <div class="picker-hex-row">
                             <span id="doodlePickerPreview" class="picker-preview-circle"></span>
-                            <div id="doodlePickerHex" class="picker-hex-box">#FF5C77</div>
+                            <input id="doodlePickerHex" class="picker-hex-box" type="text" value="#FF5C77" aria-label="Codice colore esadecimale" aria-describedby="doodlePickerHexError" aria-invalid="false" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" inputmode="text">
+                            <span id="doodlePickerHexError" class="picker-hex-error" role="status" hidden>Codice non valido. Inserisci 6 cifre HEX (es. #F4A8C4).</span>
                         </div>
                     </div>
                 </div>
@@ -626,7 +627,7 @@
         <div style="display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:14px;">
             <button type="button" id="switchUserBtn" class="bw-choice-btn" style="padding:0 16px;height:36px;font-size:0.78rem;">Cambia profilo (esci)</button>
             <p class="profile-swipe-caption">Trascina verso sinistra per chiudere</p>
-            <span style="font-size:0.72rem;font-weight:700;color:var(--ink-soft);opacity:0.75;letter-spacing:0.03em;">Love Me · Versione 1.00.253</span>
+            <span style="font-size:0.72rem;font-weight:700;color:var(--ink-soft);opacity:0.75;letter-spacing:0.03em;">Love Me · Versione 1.00.254</span>
         </div>
     </aside>
 
@@ -667,7 +668,8 @@
                 <!-- Anteprima cerchio + codice esadecimale come nella foto -->
                 <div class="picker-hex-row">
                     <span id="pickerPreviewCircle" class="picker-preview-circle"></span>
-                    <div id="pickerHexCode" class="picker-hex-box">#F4A8C4</div>
+                    <input id="pickerHexCode" class="picker-hex-box" type="text" value="#F4A8C4" aria-label="Codice colore esadecimale" aria-describedby="pickerHexCodeError" aria-invalid="false" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" inputmode="text">
+                            <span id="pickerHexCodeError" class="picker-hex-error" role="status" hidden>Codice non valido. Inserisci 6 cifre HEX (es. #F4A8C4).</span>
                 </div>
             </div>
 
@@ -735,7 +737,7 @@
         </div>
     </div>
 
-    <script src="./js/app-part-1.js?v=105"></script>
+    <script src="./js/app-part-1.js?v=106"></script>
 <link rel="stylesheet" href="./css/emma-home-widgets.css?v=177">
 <script src="./js/emma-home-widgets.js?v=177"></script>
 </body>
