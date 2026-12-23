@@ -237,7 +237,9 @@ test('Our Garden: switching preview levels preserves the real view and performs 
  }finally{reduceMotion=true;}
  const eleven=b.querySelectorAll('button').find(x=>x.attributes['aria-label']==='Anteprima livello 11');
  eleven.onclick();assert.equal(scene.classList.contains('is-interactive'),false);assert.ok(scene.classList.contains('garden-lv-11'));
- lv.onclick();assert.ok(scene.classList.contains('is-interactive'));
+ const art11=scene.querySelector('.garden-objects'),growth11=scene.style['--plant-growth'],hue11=scene.style['--bloom-hue'];
+ lv.onclick();assert.ok(scene.classList.contains('is-interactive'));assert.equal(scene.querySelector('.garden-objects'),art11);
+ assert.equal(scene.style['--plant-growth'],growth11);assert.equal(scene.style['--bloom-hue'],hue11);
 
  assert.equal(find('💧 Annaffia'),undefined);
  for(const [label,period] of [['Mattina','mattina'],['Pomeriggio','pomeriggio'],['Tramonto','tramonto'],['Notte','notte']]){

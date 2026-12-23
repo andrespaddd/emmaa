@@ -58,11 +58,11 @@
 .emma-garden-scene{position:relative;isolation:isolate;width:100%;height:clamp(210px,58vw,300px);overflow:hidden;border:1px solid var(--emma-highlight);border-radius:24px;margin:6px 0 12px;background:linear-gradient(180deg,#efc4ce,#c4d5a5);box-shadow:inset 0 1px 5px #fff8;--plant-growth:.66;--cycle:17s;--bloom-hue:0}
 .emma-garden-scene.compact{height:100%;min-height:0;border:0;border-radius:12px;margin:0}
 /* Level 12: a shallow interactive diorama, with independent parallax depth planes. */
-.garden-world{position:absolute;inset:0}
+.garden-world{position:absolute;inset:0}.garden-objects{position:absolute;inset:0;z-index:3;opacity:1}
 .is-interactive{touch-action:none;cursor:grab;--garden-look-x:0px;--garden-look-y:0px;--garden-look-yaw:0deg;--garden-look-pitch:0deg;--garden-look-zoom:1;--garden-drift-time:.42s}
 .is-interactive.is-looking{cursor:grabbing;--garden-drift-time:0s}
 .is-interactive .garden-world{transform:none}
-.is-interactive .garden-landscape{inset:-6%;translate:calc(var(--garden-look-x)*-.28) calc(var(--garden-look-y)*-.25);transition:opacity 1.1s,filter var(--garden-clock-speed,22s) linear,translate var(--garden-drift-time)}
+.is-interactive .garden-landscape{inset:0;translate:calc(var(--garden-look-x)*-.28) calc(var(--garden-look-y)*-.25);transition:opacity 1.1s,filter var(--garden-clock-speed,22s) linear,translate var(--garden-drift-time)}
 .is-interactive :is(.garden-cloud,.garden-sun,.garden-moon,.garden-night-sky){translate:calc(var(--garden-look-x)*-.16) calc(var(--garden-look-y)*-.14)}
 .is-interactive :is(.garden-fence,.garden-tree,.garden-arch){--garden-depth:.24}
 .is-interactive :is(.garden-path,.garden-pond,.garden-shadow){--garden-depth:.47}
@@ -82,9 +82,12 @@ body.profile-reduce-motion .is-interactive{touch-action:pan-y}body.profile-reduc
 /* When the true 3D renderer is available, the garden is a fixed window onto an orbiting camera.
    The original artwork remains the distant sky/landscape, independent of the model geometry. */
 .is-interactive.has-garden-3d .garden-world{transform:none;will-change:auto}
-.is-interactive.has-garden-3d .garden-landscape{inset:-1%;translate:calc(var(--garden-look-x)*-.18) calc(var(--garden-look-y)*-.12)}
-.has-garden-3d :is(.garden-path,.garden-fence,.garden-tree,.garden-pond,.garden-arch,.garden-bed-flower,.garden-shadow,.garden-plant,.garden-butterfly,.garden-bouquet,.garden-lantern){display:none}
-.garden-3d-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:7;display:block;touch-action:inherit}
+.is-interactive.has-garden-3d .garden-landscape{inset:0;translate:calc(var(--garden-look-x)*-.16) calc(var(--garden-look-y)*-.10);transition:opacity 1.1s,filter var(--garden-clock-speed,22s) linear,translate var(--garden-drift-time),scale .25s ease}
+.is-interactive.has-garden-3d .garden-world.is-rendering-volume .garden-landscape{scale:1.025}
+/* The exact source artwork remains the frontal reference. The mesh renderer
+   blends into it while orbiting; do not move the sprites a second time. */
+.is-interactive.has-garden-3d :is(.garden-path,.garden-fence,.garden-tree,.garden-pond,.garden-arch,.garden-bed-flower,.garden-shadow,.garden-plant,.garden-butterfly,.garden-bouquet,.garden-lantern){translate:none}
+.garden-3d-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:4;display:block;opacity:0;pointer-events:none;touch-action:inherit}
 .garden-landscape{position:absolute;inset:0;background-position:center;background-size:cover;background-repeat:no-repeat;z-index:0;opacity:0;filter:brightness(calc(var(--garden-land-bright,1)*var(--garden-weather-light,1))) saturate(calc(.65 + var(--garden-daylight,1)*.35));transition:opacity 1.1s ease-in-out,filter var(--garden-clock-speed,22s) linear}
 .garden-landscape.season-estate{background-image:url('../assets/emma-garden-landscape.webp');opacity:1}
 .garden-landscape.season-primavera{background-image:url('../assets/emma-garden-spring.webp')}

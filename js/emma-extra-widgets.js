@@ -277,7 +277,7 @@ function create(api){
    const canvas=node('canvas','garden-3d-canvas');canvas.setAttribute('aria-hidden','true');
    scene.querySelector('.garden-world').append(canvas);
    try{
-    scene._garden3d=window.EmmaGarden3D.create(canvas,motion,()=>{scene._garden3dFailed=true;stopGarden3D(scene);});
+    scene._garden3d=window.EmmaGarden3D.create(canvas,motion,()=>{scene._garden3dFailed=true;stopGarden3D(scene);if(scene===gardenDetailScene)updateGarden();});
     if(!scene._garden3d)throw Error('WebGL unavailable');
     scene.classList.add('has-garden-3d');
    }catch(_){scene._garden3dFailed=true;canvas.remove();return;}
@@ -292,7 +292,7 @@ function create(api){
  }
  function resetGardenLook(scene){if(!scene)return;scene.classList.remove('is-looking');setGardenLook(scene);}
  function gardenTouch(scene,target){
-  const type=target?.dataset.gardenTouch;if(!type)return;
+  const type=target?.dataset?.gardenTouch;if(!type)return;
   if(!motion())return;
   const item=type==='plant'?target.querySelector('.garden-canopy')||target:target;
   if(type==='pond'){
@@ -329,7 +329,7 @@ function create(api){
    const d=drag;drag=null;resetGardenLook(scene);
    if(scene.hasPointerCapture?.(e.pointerId))scene.releasePointerCapture?.(e.pointerId);
    if(enabled()&&!cancel&&!d.moved&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<7){
-    if(scene._garden3d){const box=scene.getBoundingClientRect();scene._garden3d.tap(e.clientX-box.left,e.clientY-box.top);}
+    if(scene._garden3d){const box=scene.getBoundingClientRect();const target=scene._garden3d.tap(e.clientX-box.left,e.clientY-box.top,d.target);gardenTouch(scene,target?.dataset?.gardenTouch?target:d.target);}
     else gardenTouch(scene,d.target);
    }
   };
@@ -338,7 +338,7 @@ function create(api){
   scene.addEventListener('lostpointercapture',e=>finish(e,true));
   scene.addEventListener('keydown',e=>{
    if(!enabled())return;
-   if(e.key==='Enter'||e.key===' '){e.preventDefault();if(scene._garden3d)scene._garden3d.tapPlant();else gardenTouch(scene,scene.querySelector('.garden-plant'));}
+   if(e.key==='Enter'||e.key===' '){e.preventDefault();scene._garden3d?.tapPlant();gardenTouch(scene,scene.querySelector('.garden-plant'));}
    else if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)&&motion()){
     e.preventDefault();const delta={ArrowLeft:[-55,0],ArrowRight:[55,0],ArrowUp:[0,-40],ArrowDown:[0,40]}[e.key];setGardenLook(scene,...delta);
    }else if(e.key==='Escape')resetGardenLook(scene);
@@ -371,7 +371,10 @@ function create(api){
    const rain=add(scene,'garden-weather-rain'),snow=add(scene,'garden-weather-snow');
    for(let i=0;i<(compact?16:30);i++){const drop=add(rain,'garden-rain-drop');drop.style.setProperty('--i',i);drop.style.left=((i*37+7)%105)+'%';drop.style.setProperty('--cycle-index',i%5);}
    for(let i=0;i<(compact?12:24);i++){const flake=add(snow,'garden-snow-flake');flake.style.setProperty('--i',i);flake.style.left=((i*29+3)%100)+'%';flake.style.setProperty('--cycle-index',i%5);flake.style.setProperty('--size-index',i%3);}
-   const layers=[...scene.children],world=node('div','garden-world');world.append(...layers);scene.append(world);
+   const layers=[...scene.children],world=node('div','garden-world'),objects=node('div','garden-objects');
+   const objectClasses=['garden-path','garden-fence','garden-tree','garden-pond','garden-arch','garden-bed-flower','garden-shadow','garden-plant','garden-butterfly','garden-bouquet','garden-lantern'];
+   for(const el of layers){if(objectClasses.some(cls=>el.classList.contains(cls)))objects.append(el);else world.append(el);}
+   world.append(objects);scene.append(world);
    if(!compact){
     const touchTypes={plant:'plant',tree:'tree',pond:'pond',arch:'arch','bed-flower':'flower',bouquet:'flower',butterfly:'butterfly',lantern:'lantern',fruit:'fruit',star:'star',fence:'fence',path:'path'};
     for(const [cls,type] of Object.entries(touchTypes))for(const item of scene.querySelectorAll('.garden-'+cls))item.dataset.gardenTouch=type;
@@ -392,7 +395,7 @@ function create(api){
   scene.setAttribute('role',interactive?'group':'img');
   scene.setAttribute('aria-label','Il vostro giardino, livello '+g.level+(interactive?' · Tocca gli elementi o trascina per esplorare':''));
   if(interactive)scene.tabIndex=0;else scene.removeAttribute('tabindex');
-  scene.style.setProperty('--plant-growth',String(Math.min(1.15,.66+(g.level-1)*.045)));
+  scene.style.setProperty('--plant-growth',Math.min(1.11,.66+(g.level-1)*.045).toFixed(3));
   scene.style.setProperty('--bloom-hue',String((Math.max(0,g.level-12)*17)%85));
   const art=g.level>=6?4:g.level>=5?3:g.level>=3?2:1;
   scene.dataset.foliage=String(art);
@@ -400,7 +403,10 @@ function create(api){
   for(const [key] of DECORS.slice(1))scene.classList.toggle('has-'+key,g.equipped.includes(key));
   scene.classList.toggle('is-watering',gardenFx&&!compact);
   scene.classList.toggle('is-watered-reaction',!compact&&!!gardenPour?.revealed&&gardenFx);
-  if(!compact)updateGarden3D(scene,g,interactive);
+  if(!compact){
+   if(g.level===11)window.EmmaGarden3D?.preload?.();
+   updateGarden3D(scene,g,interactive);
+  }
   return scene;
  }
  function renderPreview(id,preview,label){
@@ -435,7 +441,7 @@ function create(api){
   if(!w||!h||!box.width||!box.height||!ctx?.clearRect||!ctx?.setTransform)return;
   const width=canvas.clientWidth||box.width,height=canvas.clientHeight||box.height;
   const angle=-52*Math.PI/180,dx=(.068-.66)*w,dy=(.17-.56)*h;
-  const growth=Math.min(1.15,.66+(pour.before.level-1)*.045);
+  const growth=Math.min(1.11,.66+(pour.before.level-1)*.045);
   const g={width,height,x:can.offsetLeft+.66*w+dx*Math.cos(angle)-dy*Math.sin(angle),
    y:can.offsetTop+.56*h+dx*Math.sin(angle)+dy*Math.cos(angle),
    tx:width*.5,ty:height*(.88-.23*growth),nozzle:w*.038,fan:width*.046*growth/.66};
