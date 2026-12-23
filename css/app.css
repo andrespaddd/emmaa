@@ -2814,17 +2814,22 @@
             content: "";
             position: absolute;
             inset: 3px 0;
-            background: color-mix(in srgb, var(--emma-accent) 20%, var(--emma-layer-solid));
-            border-block: 1px solid color-mix(in srgb, var(--emma-accent) 22%, transparent);
             z-index: 0;
         }
-        .slancio-day-cell.is-run-start::before { border-radius: 999px 0 0 999px; border-left: 1px solid color-mix(in srgb, var(--emma-accent) 22%, transparent); }
-        .slancio-day-cell.is-run-end::before { border-radius: 0 999px 999px 0; border-right: 1px solid color-mix(in srgb, var(--emma-accent) 22%, transparent); }
+        /* Normal and perfect ribbons are mutually exclusive: no pale layer under a perfect week. */
+        .slancio-day-cell.is-streak-run:not(.is-perfect-week)::before {
+            background: color-mix(in srgb, var(--emma-accent) 20%, var(--emma-layer-solid));
+            border-block: 1px solid color-mix(in srgb, var(--emma-accent) 22%, transparent);
+        }
+        .slancio-day-cell.is-run-start::before { border-radius: 999px 0 0 999px; }
+        .slancio-day-cell.is-run-end::before { border-radius: 0 999px 999px 0; }
         .slancio-day-cell.is-run-start.is-run-end::before { border-radius: 999px; }
+        .slancio-day-cell.is-run-start:not(.is-perfect-week)::before { border-left: 1px solid color-mix(in srgb, var(--emma-accent) 22%, transparent); }
+        .slancio-day-cell.is-run-end:not(.is-perfect-week)::before { border-right: 1px solid color-mix(in srgb, var(--emma-accent) 22%, transparent); }
         .slancio-day-cell.is-perfect-week::before {
             background: linear-gradient(180deg, color-mix(in srgb, var(--emma-accent) 87%, var(--primary-color, #e6a4bc)), var(--emma-accent));
-            border-color: color-mix(in srgb, var(--emma-accent) 78%, var(--emma-highlight));
-            box-shadow: inset 0 1px 0 var(--emma-highlight), inset 0 -2px 0 rgba(68,20,45,.12);
+            border: 0;
+            box-shadow: none;
         }
         .slancio-day-num {
             position: relative;
@@ -2841,11 +2846,6 @@
             font-weight: 800;
         }
         .slancio-day-cell.is-perfect-week .slancio-day-num { color: var(--emma-on-accent); }
-        .slancio-day-cell.is-lit-day.is-run-terminal:not(.is-perfect-week) .slancio-day-num {
-            background: var(--emma-accent);
-            color: var(--emma-on-accent);
-            box-shadow: 0 2px 7px color-mix(in srgb, var(--emma-accent) 32%, transparent);
-        }
         .slancio-day-cell.is-freeze-day .slancio-day-num {
             background: linear-gradient(145deg,#f1f8ff 0%,#b4d9ef 42%,#87b6d5 43%,#d0e6f4 100%);
             border: 2px solid #e6f4ff;

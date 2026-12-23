@@ -142,7 +142,7 @@ test('Album fase 3: orientamento, uscita e cache', () => {
   assert.match(bridge, /send\('closing'\)/);
   assert.match(pages, /emma-album-phase3-frame/);
   assert.match(cover, /body\.album-reading-mode \.liquid-dock-container/);
-  assert.match(sw, /love-app-v267/);
+  assert.match(sw, /love-app-v268/);
   assert.match(sw, /album-fase-3\.html\?v=14/);
   const inline = editor.match(/<script>([\s\S]*?)<\/script>/);
   assert.ok(inline);
@@ -301,13 +301,13 @@ test('Album Auto: rispetta movimento ridotto e non forza la rotazione nativa', (
   assert.doesNotThrow(()=>new vm.Script(script));
 });
 
-test('Emma 1.00.267: versione visibile e cache coerenti', () => {
+test('Emma 1.00.268: versione visibile e cache coerenti', () => {
   for(const name of ['index.html','home.html','js/app-part-1.js']){
-    assert.match(read(name),/1\.00\.267/);
+    assert.match(read(name),/1\.00\.268/);
     assert.doesNotMatch(read(name),/1\.00\.243/);
   }
-  assert.match(read('home.html'),/app-part-1\.js\?v=118/);
-  assert.match(read('sw.js'),/app-part-1\.js\?v=118/);
+  assert.match(read('home.html'),/app-part-1\.js\?v=119/);
+  assert.match(read('sw.js'),/app-part-1\.js\?v=119/);
   assert.match(read('js/album-pages.js'),/album-fase-3\.html\?v=14/);
 });
 
@@ -526,7 +526,7 @@ test('HEX: modifica live, errore persistente, correzione, conferma e selezione g
   assert.match(script,/saveWidgetDoodleBtn.addEventListener\('click', async \(\) => \{\s*if \(!doodleHexEditor.requireValid\(\)\) return;/);
   assert.match(script,/if \(!doodleMemoryModal \|\| activeDoodleMemoryEditId\) return;\s*if \(!doodleHexEditor.requireValid\(\)\) return;/);
   for(const id of ['pickerHexCode','doodlePickerHex']) assert.match(read('home.html'),new RegExp('<input id="'+id+'"[^>]*type="text"[^>]*aria-describedby="'+id+'Error"'));
-  for(const file of ['home.html','sw.js']) assert.match(read(file),/css\/app\.css\?v=42/);
+  for(const file of ['home.html','sw.js']) assert.match(read(file),/css\/app\.css\?v=43/);
 });
 
 test('Photo Drop e Voice Love: scadono 24 ore esatte dopo l’invio, anche per dati già salvati', () => {
@@ -646,4 +646,11 @@ test('Carte: il selettore scuro conserva la pillola arrotondata animata',()=>{
   assert.match(css,/:root\[data-emma-theme="dark"\] \.segmented-bar \.seg-btn\.is-active\s*\{[^}]*background:\s*transparent !important/);
   assert.match(css,/:root\[data-emma-theme="dark"\] \.segmented-bar \.segmented-pill\s*\{[^}]*border-radius:\s*9999px/);
   for(const name of ['carteapp.html','sw.js'])assert.match(read(name),/css\/carteapp\.css\?v=267/);
+});
+
+test('Slancio: solo le settimane perfette hanno una barra intensa e nessuna sagoma sotto',()=>{
+  const css=read('css/app.css');
+  assert.match(css,/\.slancio-day-cell\.is-streak-run:not\(\.is-perfect-week\)::before\s*\{[^}]*background:/);
+  assert.match(css,/\.slancio-day-cell\.is-perfect-week::before\s*\{[^}]*border:\s*0;[^}]*box-shadow:\s*none/);
+  assert.doesNotMatch(css,/\.slancio-day-cell\.is-lit-day\.is-run-terminal/);
 });

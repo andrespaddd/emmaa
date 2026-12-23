@@ -1,4 +1,4 @@
-const CACHE_NAME = 'love-app-v267-rounded-tabs';
+const CACHE_NAME = 'love-app-v268-streak-colors';
 const APP_SHELL = [
   './',
   './index.html',
@@ -15,14 +15,14 @@ const APP_SHELL = [
   './auth.js',
   './js/page-transitions.js',
   './css/index.css',
-  './css/app.css?v=42',
+  './css/app.css?v=43',
   './css/carteapp.css?v=267',
   './css/cuoreapp.css?v=cuore-33',
   './css/album-cover.css?v=album-28',
   './css/album-pages.css?v=album-pages-32',
   './css/giochiapp.css',
   './js/index-part-1.js',
-  './js/app-part-1.js?v=118',
+  './js/app-part-1.js?v=119',
   './js/carteapp-part-1.js',
   './js/cuoreapp-part-1.js?v=cuore-29',
   './js/album-interaction.js?v=album-23',
