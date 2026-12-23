@@ -1,4 +1,4 @@
-const CACHE_NAME = 'love-app-v283-grounded-garden-3d';
+const CACHE_NAME = 'love-app-v284-lettera-3d';
 const APP_SHELL = [
   './',
   './index.html',
@@ -31,6 +31,7 @@ const APP_SHELL = [
   './css/album-pages.css?v=album-pages-32',
   './css/giochiapp.css',
   './js/index-part-1.js',
+  './js/letter-unfold.js?v=1',
   './js/app-part-1.js?v=134',
   './js/carteapp-part-1.js',
   './js/cuoreapp-part-1.js?v=cuore-29',

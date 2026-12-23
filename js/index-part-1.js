@@ -3525,6 +3525,8 @@
                 openCrumpledPaperBtn.addEventListener('click', (e) => {
                     e.preventDefault();
                     e.stopPropagation();
+                    // Apertura 3D del foglio; se non è disponibile resta quella semplice.
+                    if (window.LetterUnfold && window.LetterUnfold.play()) return;
                     triggerHapticFeedback('gift');
                     paperBallStage.classList.add('is-hidden-ball');
                     setTimeout(() => {
