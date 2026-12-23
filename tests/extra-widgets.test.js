@@ -74,3 +74,17 @@ test('Our Garden: all unlocked decor sets coexist and upgrades accumulate withou
  assert.deepEqual([...G.gardenStats(next).equipped],['butterflies','flowers']);
  assert.deepEqual(Object.keys(next).sort(),['andreaAt','andreaCount','decor','emmaAt','emmaCount','pot','updatedAt']);
 });
+
+test('Our Garden: read-only preview shows every unlocked upgrade and decoration independently of saved data',()=>{
+ const real={emmaCount:1,andreaCount:1,pot:'terracotta',decor:'none'};
+ const untouched=JSON.stringify(real);
+ for(let level=1;level<=12;level++){
+  const p=G.gardenPreviewStats(level);assert.equal(p.level,level);
+  assert.equal(p.upgrades.length,level-1);
+  assert.equal(p.equipped.length,G.DECORS.filter(d=>d[0]!=='none'&&d[2]<=level).length);
+ }
+ assert.equal(G.gardenPreviewStats(12).equipped.length,4);
+ assert.equal(JSON.stringify(real),untouched);
+ assert.equal(G.gardenStats(real).level,1);
+ assert.throws(()=>G.gardenPreviewStats(13));
+});

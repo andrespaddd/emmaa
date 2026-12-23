@@ -22,6 +22,12 @@ function gardenStats(raw,now=Date.now()){
  const upgrades=GARDEN_UPGRADES.filter(x=>x[0]<=level);
  return {...g,level,progress,stage:Math.min(12,level),equipped,upgrades,watered:{Emma:watered('Emma'),Andrea:watered('Andrea')}};
 }
+// Preview is a synthetic, read-only view. No shared document is changed.
+function gardenPreviewStats(level){
+ if(!Number.isInteger(level)||level<1||level>12)throw Error('Livello di anteprima non valido.');
+ const highest=options=>options.filter(x=>x[2]<=level).at(-1)[0];
+ return gardenStats({emmaCount:(level-1)*4,pot:highest(POTS),decor:highest(DECORS)});
+}
 function waterGardenData(raw,role,now,stamp){
  if(!ROLES.includes(role))throw Error('Profilo non valido.');
  const g=gardenStats(raw,now);if(g.watered[role])throw Error('Hai già annaffiato oggi.');
@@ -64,7 +70,7 @@ function dateAnswers(state,answers){
 }
 function create(api){
  const {node,button,motion,role,ref,write,changeWish,setStatus,getData,active,renderDetail,docError}=api;
- let gardenDetailScene=null,dateResetBusy=false,dateRetryAt=0,datePreview=null;
+ let gardenDetailScene=null,gardenPreviewLevel=0,gardenPreviewOpen=false,dateResetBusy=false,dateRetryAt=0,datePreview=null;
  let gardenBusy=false,gardenDecorOpen=false,gardenFx=false,gardenFxTimer=0,session=null,lastDay=utcDay();
  const serverStamp=()=>window.firebase.firestore.FieldValue.serverTimestamp();
  function gardenArt(g,compact=false,scene=null){
@@ -78,12 +84,7 @@ function create(api){
    for(let i=0;i<8;i++){const f=add(scene,'garden-bed-flower');f.style.setProperty('--i',i);f.style.setProperty('--row',i%3);}
    add(scene,'garden-shadow');
    const plant=add(scene,'garden-plant'),canopy=add(plant,'garden-canopy');
-   add(canopy,'garden-stem');
-   for(let i=0;i<12;i++){
-    const leaf=add(canopy,'garden-leaf '+(i%2?'right':'left'));leaf.style.setProperty('--i',i);
-    leaf.style.setProperty('--y',String(82-Math.floor(i/2)*14+(i%2)*4)+'%');
-   }
-   for(let i=0;i<5;i++){const flower=add(canopy,'garden-bloom');flower.style.setProperty('--i',i);flower.style.left=[50,23,77,32,68][i]+'%';flower.style.top=[0,25,30,53,49][i]+'%';}
+   for(let art=1;art<=4;art++)add(canopy,'garden-foliage foliage-'+art);
    for(let i=0;i<3;i++){const fruit=add(canopy,'garden-fruit');fruit.style.left=[29,69,49][i]+'%';fruit.style.top=[40,56,70][i]+'%';}
    add(plant,'garden-pot');add(plant,'garden-pot-rim');add(plant,'garden-pot-heart','♥');
    add(scene,'garden-butterfly butterfly-one');add(scene,'garden-butterfly butterfly-two');
@@ -93,10 +94,10 @@ function create(api){
   }
   scene.dataset.pot=g.pot;scene.dataset.stage=String(g.stage);
   scene.setAttribute('aria-label','Il vostro giardino, livello '+g.level);
-  scene.style.setProperty('--plant-growth',String(Math.min(1.13,.53+(g.level-1)*.055)));
+  scene.style.setProperty('--plant-growth',String(Math.min(1.15,.66+(g.level-1)*.045)));
   scene.style.setProperty('--bloom-hue',String((Math.max(0,g.level-12)*17)%85));
-  scene.querySelectorAll('.garden-leaf').forEach((leaf,i)=>leaf.classList.toggle('grown',i<Math.min(12,g.level+1)));
-  scene.querySelectorAll('.garden-bloom').forEach((flower,i)=>flower.classList.toggle('grown',g.level>=6+i));
+  const art=g.level>=6?4:g.level>=5?3:g.level>=3?2:1;
+  scene.dataset.foliage=String(art);
   for(const [level] of GARDEN_UPGRADES)scene.classList.toggle('garden-lv-'+level,g.level>=level);
   for(const [key] of DECORS.slice(1))scene.classList.toggle('has-'+key,g.equipped.includes(key));
   scene.classList.toggle('is-watering',gardenFx&&!compact);
@@ -115,7 +116,7 @@ function create(api){
  }
  function updateGarden(){if(active()==='garden')renderDetail();}
  async function water(){
-  if(gardenBusy)return;gardenBusy=true;gardenFx=true;updateGarden();
+  if(gardenBusy||gardenPreviewLevel)return;gardenBusy=true;gardenFx=true;updateGarden();
   const ok=await write('garden',async r=>{
    await window.LoveAuth.db.runTransaction(async tx=>{
     const doc=ref('garden'),snap=await tx.get(doc);if(role()!==r)throw Error('Il profilo è cambiato.');
@@ -126,7 +127,7 @@ function create(api){
   gardenFxTimer=setTimeout(()=>{gardenFx=false;updateGarden()},ok?1800:0);
  }
  async function decorate(kind,value){
-  if(gardenBusy)return;gardenBusy=true;updateGarden();
+  if(gardenBusy||gardenPreviewLevel)return;gardenBusy=true;updateGarden();
   await write('garden',async r=>window.LoveAuth.db.runTransaction(async tx=>{
    const doc=ref('garden'),snap=await tx.get(doc);if(role()!==r)throw Error('Il profilo è cambiato.');
    if(!snap.exists)throw Error('Annaffia il giardino prima di decorarlo.');
@@ -135,7 +136,25 @@ function create(api){
  }
  function renderGarden(live){
   const g=gardenStats(getData('garden')),error=docError('garden');
-  gardenDetailScene=gardenArt(g,false,gardenDetailScene);
+  const shown=gardenPreviewLevel?gardenPreviewStats(gardenPreviewLevel):g;
+  gardenDetailScene=gardenArt(shown,false,gardenDetailScene);
+  gardenDetailScene.classList.toggle('is-preview',!!gardenPreviewLevel);
+  const previewArea=node('div','garden-preview-panel'),previewHead=node('div','garden-preview-head');
+  const toggle=button(gardenPreviewOpen?'Chiudi anteprima':'Esplora i livelli',()=>{gardenPreviewOpen=!gardenPreviewOpen;gardenPreviewLevel=gardenPreviewOpen?Math.min(12,g.level):0;gardenDecorOpen=false;updateGarden()},'emma-action emma-secondary');
+  toggle.setAttribute('aria-expanded',String(gardenPreviewOpen));
+  previewHead.append(node('strong','',gardenPreviewOpen?'Anteprima · Livello '+shown.level:'Crescita del giardino'),toggle);previewArea.append(previewHead);
+  if(gardenPreviewOpen){
+   previewArea.append(node('p','garden-preview-caption','Tutti i potenziamenti e le decorazioni sbloccati a ogni livello. I progressi reali non cambiano.'));
+   const levels=node('div','garden-preview-levels');
+   for(let level=1;level<=12;level++){const b=button(String(level),()=>{gardenPreviewLevel=level;updateGarden()},'emma-extra-chip');b.setAttribute('aria-label','Anteprima livello '+level);b.setAttribute('aria-pressed',String(level===gardenPreviewLevel));levels.append(b);}
+   previewArea.append(levels);
+   const unlocked=GARDEN_UPGRADES.find(x=>x[0]===shown.level);
+   previewArea.append(node('p','garden-preview-milestone',unlocked?'Nuovo: '+unlocked[1]:'La prima piantina'));
+   previewArea.append(node('p','garden-preview-caption',shown.upgrades.length+' potenziamenti · '+shown.equipped.length+' decorazioni attive'));
+   previewArea.append(button('Torna al giardino reale · Lv '+g.level,()=>{gardenPreviewLevel=0;gardenPreviewOpen=false;updateGarden()},'emma-action garden-return'));
+  }
+  live.append(previewArea);
+  if(gardenPreviewLevel)return;
   const stats=node('div','emma-garden-stats'),line=node('div','emma-garden-level'),progress=node('div','emma-garden-progress'),fill=node('span');
   line.append(node('strong','','Livello '+g.level),node('small','',g.progress/25+' / 4 cure'));fill.style.width=g.progress+'%';progress.append(fill);stats.append(line,progress);
   const next=GARDEN_UPGRADES.find(x=>x[0]>g.level);
@@ -285,11 +304,11 @@ function create(api){
  }
  function cancelDate(){dismissDateReset(session);session=null;}
  return {
-  renderPreview,build(id,body){if(id==='date')buildDate(body);else if(id==='garden'){gardenDecorOpen=false;gardenDetailScene=gardenArt(gardenStats(getData('garden')));body.append(gardenDetailScene);}},
+  renderPreview,build(id,body){if(id==='date')buildDate(body);else if(id==='garden'){gardenDecorOpen=false;gardenPreviewLevel=0;gardenPreviewOpen=false;gardenDetailScene=gardenArt(gardenStats(getData('garden')));body.append(gardenDetailScene);}},
   render(id,live){if(id==='garden')renderGarden(live);else if(id==='date')renderDate();},
-  close(){cancelDate();gardenDecorOpen=false;gardenDetailScene=null;},
+  close(){cancelDate();gardenDecorOpen=false;gardenPreviewLevel=0;gardenPreviewOpen=false;gardenDetailScene=null;},
   tick(){if(dateExpired(getData('dateRound'))){if(datePreview?.preview.isConnected)renderPreview('date',datePreview.preview,datePreview.label);updateDate();if(Date.now()>=dateRetryAt)resetDate(true);}const day=utcDay();if(day!==lastDay){lastDay=day;updateGarden();}}
  };
 }
-window.EmmaExtraWidgets={create,gardenState,gardenStats,waterGardenData,decorateGardenData,dateRound,dateRevealed,dateAnswerData,dateNextData,dateAnswers,dateExpired,dateResetData,utcDay,POTS,DECORS,GARDEN_UPGRADES};
+window.EmmaExtraWidgets={create,gardenState,gardenStats,gardenPreviewStats,waterGardenData,decorateGardenData,dateRound,dateRevealed,dateAnswerData,dateNextData,dateAnswers,dateExpired,dateResetData,utcDay,POTS,DECORS,GARDEN_UPGRADES};
 })();

@@ -191,3 +191,18 @@ test('Home: il catalogo si chiude prima della comparsa e scorre verso il nuovo w
     assert.equal(JSON.parse(storage.get('emma.home.layout.v2.Andrea')).hidden.includes('photo'),false);
   } finally {reduceMotion=true;holdTimers=false;t.mode(false);}
 });
+
+test('Our Garden: switching preview levels preserves the real view and performs no writes',()=>{
+ t.openWidget('garden');flushFrame();
+ const b=t.detail.body,find=text=>b.querySelectorAll('button').find(x=>x.textContent===text);
+ const scene=b.querySelector('.emma-garden-scene');assert.equal(scene.dataset.stage,'1');
+ find('Esplora i livelli').onclick();
+ const lv=b.querySelectorAll('button').find(x=>x.attributes['aria-label']==='Anteprima livello 12');
+ lv.onclick();assert.equal(scene.dataset.stage,'12');
+ assert.ok(scene.classList.contains('has-stars'));assert.ok(scene.classList.contains('garden-lv-12'));
+ assert.equal(find('💧 Annaffia'),undefined);
+ find('Torna al giardino reale · Lv 1').onclick();assert.equal(scene.dataset.stage,'1');
+ assert.equal(scene.classList.contains('has-stars'),false);assert.ok(find('💧 Annaffia'));
+ assert.equal(db.emmaWidget_v1_garden,undefined);
+ t.detail.close.onclick();
+});
