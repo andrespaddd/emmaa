@@ -224,6 +224,15 @@ html.forced-rotation .toast{max-width:calc(var(--logical-w) * .8)}
 @media(max-width:350px){.app:not(.landscape) .workspace{--editor-gutter:34px}.app:not(.landscape) .workspace.panel-controls :is(#cover-link,#exit,#prev,#next){width:30px}}
 @media(prefers-reduced-motion:reduce){.app:not(.landscape) .workspace>.bottom,.app:not(.landscape) .workspace>.bookspace{transition:none!important}}
 
+
+/* Keep the editor navigation in two balanced vertical groups. */
+.app #page-count{display:none!important}
+.app:not(.landscape) .workspace.panel-controls :is(#cover-link,#exit){left:auto;right:var(--editor-side-inset,0px)}
+.app:not(.landscape) .workspace.panel-controls #cover-link{top:calc(var(--editor-book-area,200px)*.5 - 23px)}
+.app:not(.landscape) .workspace.panel-controls #exit{top:calc(var(--editor-book-area,200px)*.5 + 23px)}
+.app:not(.landscape) .workspace.panel-controls :is(#prev,#next){right:auto;left:var(--editor-side-inset,0px)}
+.app:not(.landscape) .workspace.panel-controls #prev{top:calc(var(--editor-book-area,200px)*.5 - 23px)}
+.app:not(.landscape) .workspace.panel-controls #next{top:calc(var(--editor-book-area,200px)*.5 + 23px)}
 </style>
 </head>
 <body>
@@ -368,7 +377,7 @@ function resolveConfirm(value){if(!confirmResolver)return;const resolve=confirmR
 $('confirm-ok').onclick=()=>resolveConfirm(true);$('confirm-cancel').onclick=()=>resolveConfirm(false);$('app-confirm').onclick=e=>{if(e.target===$('app-confirm'))resolveConfirm(false)};
 // Orientation FLIP: keep the current page as the physical anchor of the book.
 const orientationMotion={snapshot:null,animations:[],ghosts:[],busy:false,epoch:0,frame:0};
-const orientationControls=['.brand','.orientation','#side-view','#mode','#cover-link','#prev','#page-count','#next','#exit','#rail','#inspector'];
+const orientationControls=['.brand','.orientation','#side-view','#mode','#cover-link','#prev','#next','#exit','#rail','#inspector'];
 function motionRect(node){
  if(!node||!node.getClientRects().length||getComputedStyle(node).visibility==='hidden'||Number(getComputedStyle(node).opacity)===0)return null;
  const r=node.getBoundingClientRect();
@@ -529,7 +538,7 @@ function buildRail(){rail.replaceChildren();tools.forEach(([key,label,ico],i)=>{
 
 // FLIP the actual navigation controls, never duplicate them. ResizeObserver keeps
 // the book and its sidebar anchors in sync throughout the drawer resize.
-const panelControlIds=['cover-link','prev','page-count','next','exit'];
+const panelControlIds=['cover-link','prev','next','exit'];
 let panelControlAnimations=[];
 function cancelPanelControlsMotion(){panelControlAnimations.forEach(a=>a.cancel());panelControlAnimations=[]}
 function setPanelControls(open){
