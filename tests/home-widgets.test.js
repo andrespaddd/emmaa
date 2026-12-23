@@ -110,7 +110,7 @@ test('Home: i quadratini non accumulano scambi durante il trascinamento',()=>{
   t.mode(false);
 });
 
-test('Date Roulette: two screens, no early reads, live reveal, and mutual restart',async()=>{
+test('Cosa facciamo?: two screens, no early reads, live reveal, and mutual restart',async()=>{
  const api=scope.window.EmmaExtraWidgets;
  const roots={},players={},reads=[],store={dateRound:{}};
  // Emulated Firestore transport; only a server read of a revealed round can return
