@@ -131,22 +131,14 @@ html[data-emma-theme=dark] .emma-garden-scene{background:#54414a;box-shadow:inse
 @keyframes garden-weather-lightning{0%,55%,100%{opacity:0}57%{opacity:.22}60%{opacity:0}}
 .emma-garden-scene[data-weather=pioggia] .garden-butterfly,.emma-garden-scene[data-weather=temporale] .garden-butterfly,.emma-garden-scene[data-weather=neve] .garden-butterfly{opacity:0}
 .garden-weather-info{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin:0 2px 9px;font-size:.73rem;color:var(--emma-muted)}.garden-weather-status{flex:1;min-width:105px}.garden-weather-location{font-size:.7rem;min-height:30px;padding:5px 9px}.garden-weather-location[hidden]{display:none}.garden-weather-source{color:inherit;text-decoration:underline;text-underline-offset:2px;white-space:nowrap;font-size:.68rem}
-/* A sculpted rose enamel watering can, held above the pot while water falls. */
+/* Painted photographic sprite, matching the botanical garden atlas. */
 .emma-garden-water{position:absolute;z-index:12;inset:0;overflow:hidden;pointer-events:none}
-.garden-watering-can{position:absolute;left:55%;top:7%;width:30%;height:34%;opacity:0;transform-origin:66% 56%;transform:translate(85%,-60%) rotate(9deg);filter:drop-shadow(0 5px 5px #34283155) brightness(calc(.88 + var(--garden-prop-bright,1)*.12))}
-.garden-watering-can>div{position:absolute}
-.garden-can-handle{z-index:0;top:17%;right:0;width:38%;height:64%;border:clamp(5px,1.3vw,9px) solid #d68c9e;border-radius:49% 56% 55% 40%;box-shadow:inset 1px 2px 3px #8e4559,0 -1px 2px #ffe0e4;background:transparent;transform:rotate(-8deg)}
-.garden-can-body{z-index:2;left:28%;top:23%;width:56%;height:69%;border:1px solid #b4677d;border-radius:42% 42% 28% 28% / 27% 27% 19% 19%;background:radial-gradient(ellipse at 29% 21%,#fff5eeaa 0%,transparent 38%),linear-gradient(90deg,#ac596f 0%,#e997a9 13%,#f8c5c6 35%,#e7a0ad 65%,#bc697f 91%,#9f5169);box-shadow:inset 0 3px 4px #ffe1dcaf,inset 0 -7px 8px #97526766}
-.garden-can-neck{z-index:3;left:33%;top:14%;width:46%;height:23%;border-radius:50%;background:linear-gradient(180deg,#fbd7d9,#d88fa2 60%,#a6546a);box-shadow:0 2px 2px #94516a44}
-.garden-can-rim{z-index:4;left:37%;top:15%;width:38%;height:13%;border-radius:50%;border:2px solid #f5bfc9;background:radial-gradient(ellipse at 50% 30%,#92556a,#61394e);box-shadow:0 -1px 2px #ffe1df}
-.garden-can-spout{z-index:1;left:4%;top:28%;width:41%;height:19%;transform-origin:0 50%;transform:rotate(32deg);border-radius:15% 50% 45% 20%;background:linear-gradient(180deg,#ffe1da,#e6a3b2 30%,#b86a82 90%);box-shadow:0 2px 2px #93566c66}
-.garden-can-rose{z-index:4;left:0%;top:22%;width:13%;height:29%;transform:rotate(29deg);border-radius:38% 38% 48% 48%;border:1px solid #af805b;background:linear-gradient(90deg,#af8056,#e7c89d 45%,#fff0c8 67%,#bd8c62);box-shadow:inset 1px 0 2px #fff3d4}
-.garden-can-emblem{z-index:5;left:44%;top:47%;color:#fff1dfb8;font-size:clamp(11px,3vw,17px);text-shadow:0 -1px 1px #a95f77,0 1px 1px #fff1df77;line-height:1}
+.garden-watering-can{position:absolute;left:55%;top:7%;width:34%;aspect-ratio:640/320;opacity:0;transform-origin:66% 56%;transform:translate(85%,-60%) rotate(9deg);background:url('../assets/emma-garden-watering-can.webp') center/contain no-repeat;filter:drop-shadow(0 5px 5px #34283144) brightness(calc(.7 + var(--garden-prop-bright,1)*.3))}
 .is-watering .garden-watering-can{animation:garden-can-pour 2.4s cubic-bezier(.22,.75,.22,1) both}
-@keyframes garden-can-pour{0%{opacity:0;transform:translate(85%,-60%) rotate(9deg)}16%{opacity:1;transform:translate(0,0) rotate(-8deg)}26%,67%{opacity:1;transform:translate(0,0) rotate(-32deg)}79%{opacity:1;transform:translate(0,-2%) rotate(-5deg)}100%{opacity:0;transform:translate(85%,-60%) rotate(9deg)}}
-.garden-pour-drop{position:absolute;top:26%;left:56%;width:clamp(2px,.65vw,4px);height:clamp(6px,1.8vw,11px);border-radius:70%;opacity:0;background:linear-gradient(180deg,#e9fcff,#b9e5ee 45%,#62aed0);box-shadow:0 0 4px #d4f5ff99}
-.is-watering .garden-pour-drop{animation:garden-pour-drop .66s calc(.56s + var(--i)*.037s) linear both}
-@keyframes garden-pour-drop{0%{top:26%;left:56%;opacity:0;transform:rotate(11deg) scale(.8)}15%{opacity:.94}60%{left:calc(52% + var(--spread)*.48%);opacity:.9}100%{top:calc(88% - 23% * var(--plant-growth));left:calc(50% + var(--spread)*.65%);transform:rotate(10deg) scale(.65);opacity:0}}
+@keyframes garden-can-pour{0%{opacity:0;transform:translate(85%,-60%) rotate(9deg)}16%{opacity:1;transform:translate(0,0) rotate(-8deg)}26%,67%{opacity:1;transform:translate(0,0) rotate(-52deg)}79%{opacity:1;transform:translate(0,-2%) rotate(-5deg)}100%{opacity:0;transform:translate(85%,-60%) rotate(9deg)}}
+.garden-pour-drop{position:absolute;top:var(--pour-y,36%);left:var(--pour-x,61%);width:clamp(2px,.65vw,4px);height:clamp(6px,1.8vw,11px);border-radius:70%;opacity:0;background:linear-gradient(180deg,#e9fcff,#b9e5ee 45%,#62aed0);box-shadow:0 0 4px #d4f5ff99}
+.is-watering .garden-pour-drop{animation:garden-pour-drop .66s calc(.66s + var(--i)*.033s) linear both}
+@keyframes garden-pour-drop{0%{top:var(--pour-y,36%);left:var(--pour-x,61%);opacity:0;transform:rotate(11deg) scale(.8)}15%{opacity:.94}60%{left:calc(52% + var(--spread)*.48%);opacity:.9}100%{top:calc(88% - 23% * var(--plant-growth));left:calc(50% + var(--spread)*.65%);transform:rotate(10deg) scale(.65);opacity:0}}
 .garden-water-splash{position:absolute;left:50%;top:calc(88% - 23% * var(--plant-growth));width:0;height:0}
 .garden-water-spark{position:absolute;opacity:0;width:4px;height:5px;border-radius:50%;background:#c9f4f3;box-shadow:0 0 6px #d8fff7}
 .is-watering .garden-water-spark{animation:garden-splash .6s calc(1.13s + var(--i)*.04s) ease-out both}

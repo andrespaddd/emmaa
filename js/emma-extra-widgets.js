@@ -245,9 +245,7 @@ function create(api){
    for(let i=0;i<(compact?12:24);i++){const flake=add(snow,'garden-snow-flake');flake.style.setProperty('--i',i);flake.style.left=((i*29+3)%100)+'%';flake.style.setProperty('--cycle-index',i%5);flake.style.setProperty('--size-index',i%3);}
    if(!compact){
     const drops=add(scene,'emma-garden-water');drops.setAttribute('aria-hidden','true');
-    const can=add(drops,'garden-watering-can');
-    for(const part of ['handle','spout','neck','body','rim','rose'])add(can,'garden-can-'+part);
-    add(can,'garden-can-emblem','♥');
+    add(drops,'garden-watering-can');
     for(let i=0;i<24;i++){const drop=node('i','garden-pour-drop');drop.style.setProperty('--i',i);drop.style.setProperty('--spread',((i*7)%13-6));drops.append(drop);}
     const splash=add(drops,'garden-water-splash');for(let i=0;i<8;i++){const spark=add(splash,'garden-water-spark');spark.style.setProperty('--i',i);spark.style.setProperty('--dx',(i-3.5)*7+'px');}
    }
@@ -289,6 +287,17 @@ function create(api){
   const top=Math.max(0,sheet.scrollTop+sceneRect.top-sheetRect.top-10);
   sheet.scrollTo({top,behavior:motion()?'smooth':'auto'});
  }
+ // The outlet is measured on the trimmed artwork, then rotated around the CSS pivot.
+ function gardenPourOrigin(scene){
+  const can=scene.querySelector('.garden-watering-can'),w=can?.offsetWidth,h=can?.offsetHeight;
+  const box=scene.getBoundingClientRect();
+  if(!w||!h||!box.width||!box.height)return;
+  const angle=-52*Math.PI/180,dx=(.068-.66)*w,dy=(.17-.56)*h;
+  const x=can.offsetLeft+.66*w+dx*Math.cos(angle)-dy*Math.sin(angle);
+  const y=can.offsetTop+.56*h+dx*Math.sin(angle)+dy*Math.cos(angle);
+  scene.style.setProperty('--pour-x',(x/box.width*100)+'%');
+  scene.style.setProperty('--pour-y',(y/box.height*100)+'%');
+ }
  const waitGarden=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  async function pourGarden(before,commit){
   if(gardenPour||!gardenDetailScene)return false;
@@ -297,7 +306,7 @@ function create(api){
   try{
    const [ok]=await Promise.all([commit(),waitGarden(motion()?430:0)]);
    if(!ok||gardenPour!==pour||gardenDetailScene!==pour.scene)return false;
-   gardenFx=true;updateGarden();
+   gardenPourOrigin(pour.scene);gardenFx=true;updateGarden();
    await waitGarden(motion()?1270:0);
    if(gardenPour!==pour)return false;
    pour.revealed=true;updateGarden();

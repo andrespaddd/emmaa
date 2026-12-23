@@ -1,12 +1,12 @@
-const CACHE_NAME = 'love-app-v277-garden-watering';
+const CACHE_NAME = 'love-app-v278-realistic-watering';
 const APP_SHELL = [
   './',
   './index.html',
   './app.html',
   './home.html',
-  './css/emma-home-widgets.css?v=193',
+  './css/emma-home-widgets.css?v=194',
   './js/emma-home-widgets.js?v=186',
-  './js/emma-extra-widgets.js?v=15',
+  './js/emma-extra-widgets.js?v=16',
   './assets/emma-garden.webp',
   './assets/emma-plant-growth.webp',
   './assets/emma-garden-landscape.webp',
@@ -15,6 +15,7 @@ const APP_SHELL = [
   './assets/emma-garden-winter.webp',
   './assets/emma-garden-props.webp',
   './assets/emma-garden-moon.webp',
+  './assets/emma-garden-watering-can.webp',
   './carteapp.html',
   './cuoreapp.html',
   './album-fase-3.html?v=14',
@@ -29,7 +30,7 @@ const APP_SHELL = [
   './css/album-pages.css?v=album-pages-32',
   './css/giochiapp.css',
   './js/index-part-1.js',
-  './js/app-part-1.js?v=128',
+  './js/app-part-1.js?v=129',
   './js/carteapp-part-1.js',
   './js/cuoreapp-part-1.js?v=cuore-29',
   './js/album-interaction.js?v=album-23',

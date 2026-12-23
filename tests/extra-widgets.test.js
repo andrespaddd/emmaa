@@ -91,7 +91,7 @@ test('Our Garden: read-only preview shows every unlocked upgrade and decoration 
 
 test('Our Garden: botanical landscape, plant and twelve-prop atlas are local and precached',()=>{
  const root=path.join(__dirname,'..'),css=fs.readFileSync(path.join(root,'css/emma-home-widgets.css'),'utf8'),sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
- for(const asset of ['emma-plant-growth.webp','emma-garden-landscape.webp','emma-garden-props.webp','emma-garden-moon.webp','emma-garden-spring.webp','emma-garden-autumn.webp','emma-garden-winter.webp']){
+ for(const asset of ['emma-plant-growth.webp','emma-garden-landscape.webp','emma-garden-props.webp','emma-garden-moon.webp','emma-garden-spring.webp','emma-garden-autumn.webp','emma-garden-winter.webp','emma-garden-watering-can.webp']){
   assert.equal(fs.readFileSync(path.join(root,'assets',asset)).subarray(8,12).toString(),'WEBP');
   assert.ok(css.includes(asset));assert.ok(sw.includes('./assets/'+asset));
  }
