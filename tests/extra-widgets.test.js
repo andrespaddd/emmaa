@@ -88,3 +88,14 @@ test('Our Garden: read-only preview shows every unlocked upgrade and decoration 
  assert.equal(G.gardenStats(real).level,1);
  assert.throws(()=>G.gardenPreviewStats(13));
 });
+
+test('Our Garden: botanical landscape, plant and twelve-prop atlas are local and precached',()=>{
+ const root=path.join(__dirname,'..'),css=fs.readFileSync(path.join(root,'css/emma-home-widgets.css'),'utf8'),sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
+ for(const asset of ['emma-plant-growth.webp','emma-garden-landscape.webp','emma-garden-props.webp']){
+  assert.equal(fs.readFileSync(path.join(root,'assets',asset)).subarray(8,12).toString(),'WEBP');
+  assert.ok(css.includes(asset));assert.ok(sw.includes('./assets/'+asset));
+ }
+ assert.match(css,/background-size:300% 400%/);
+ assert.match(css,/garden-lv-8 \.garden-arch\{opacity:1\}/);
+ assert.match(css,/has-butterflies \.garden-butterfly\{opacity:1\}/);
+});

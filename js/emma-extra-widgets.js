@@ -78,15 +78,14 @@ function create(api){
    scene=node('div','emma-garden-scene'+(compact?' compact':''));
    scene.setAttribute('role','img');
    const add=(parent,cls,content)=>{const item=node('div',cls,content);parent.append(item);return item};
-   add(scene,'garden-sun');add(scene,'garden-cloud cloud-one');add(scene,'garden-cloud cloud-two');
-   add(scene,'garden-hill hill-back');add(scene,'garden-hill hill-front');add(scene,'garden-lawn');
-   add(scene,'garden-path');add(scene,'garden-fence');add(scene,'garden-tree tree-left');add(scene,'garden-tree tree-right');add(scene,'garden-pond');add(scene,'garden-arch');
-   for(let i=0;i<8;i++){const f=add(scene,'garden-bed-flower');f.style.setProperty('--i',i);f.style.setProperty('--row',i%3);}
+   add(scene,'garden-landscape');add(scene,'garden-sun');add(scene,'garden-cloud cloud-one');add(scene,'garden-cloud cloud-two');
+   add(scene,'garden-path');add(scene,'garden-fence fence-left');add(scene,'garden-fence fence-right');add(scene,'garden-tree tree-left');add(scene,'garden-tree tree-right');add(scene,'garden-pond');add(scene,'garden-arch');
+   for(let i=0;i<6;i++)add(scene,'garden-bed-flower flower-bed-'+(i+1));
    add(scene,'garden-shadow');
    const plant=add(scene,'garden-plant'),canopy=add(plant,'garden-canopy');
    for(let art=1;art<=4;art++)add(canopy,'garden-foliage foliage-'+art);
-   for(let i=0;i<3;i++){const fruit=add(canopy,'garden-fruit');fruit.style.left=[29,69,49][i]+'%';fruit.style.top=[40,56,70][i]+'%';}
-   add(plant,'garden-pot');add(plant,'garden-pot-rim');add(plant,'garden-pot-heart','♥');
+   for(let i=0;i<3;i++){const fruit=add(canopy,'garden-fruit');fruit.style.left=[30,66,50][i]+'%';fruit.style.top=[43,55,67][i]+'%';}
+   add(plant,'garden-pot');
    add(scene,'garden-butterfly butterfly-one');add(scene,'garden-butterfly butterfly-two');
    add(scene,'garden-bouquet bouquet-left');add(scene,'garden-bouquet bouquet-right');
    add(scene,'garden-lantern');for(let i=0;i<7;i++){const star=add(scene,'garden-star');star.style.setProperty('--i',i);star.style.left=[12,28,66,85,78,43,9][i]+'%';star.style.top=[30,18,14,39,66,12,57][i]+'%';}
