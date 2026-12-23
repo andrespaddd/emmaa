@@ -51,7 +51,7 @@
 /* Solo compact cards keep exactly one column's width while centered across both. */
 #emmaHomeGrid>.emma-square.emma-square-solo{width:calc((100% - var(--emma-home-grid-gap)) / 2);justify-self:center}
 
-/* Original illustrated extras: Our Garden and Date Roulette. */
+/* Original illustrated extras: Our Garden and Cosa facciamo?. */
 .emma-square-garden,.emma-catalog-icon[data-widget=garden]{--widget-tint:#698d72;--widget-wash:rgba(127,166,121,.20)}
 .emma-square-date,.emma-catalog-icon[data-widget=date]{--widget-tint:#c28074;--widget-wash:rgba(220,154,123,.22)}
 .emma-garden-scene{position:relative;display:grid;place-items:center;isolation:isolate;width:100%;height:clamp(170px,49vw,235px);overflow:hidden;border:1px solid var(--emma-outline);border-radius:24px;background:radial-gradient(ellipse at 50% 70%,rgba(161,187,125,.28),transparent 65%),linear-gradient(155deg,#fff1d2aa,rgba(168,196,157,.12),var(--emma-glass));margin:6px 0 12px}
@@ -87,17 +87,8 @@
 .emma-extra-chip{border:1px solid var(--emma-outline);border-radius:100px;padding:8px 12px;min-height:38px;cursor:pointer;background:var(--emma-glass);color:var(--emma-text);font:600 .79rem/1.2 system-ui;transition:background .22s,border-color .22s,transform .2s,box-shadow .22s}
 .emma-extra-chip[aria-pressed=true]{background:var(--emma-tint);border-color:var(--emma-accent);color:var(--emma-accent);box-shadow:0 2px 5px var(--emma-outline)}
 .emma-extra-chip:active{transform:scale(.94)}.emma-extra-chip:disabled{opacity:.48;cursor:default}
-.emma-roulette-wheel{position:relative;width:min(165px,60%);aspect-ratio:1;margin:8px auto 16px;flex:none;isolation:isolate}
-.emma-roulette-wheel.compact{width:auto;height:92%;max-width:100%;margin:0 auto}
-.emma-roulette-disc{position:absolute;inset:3%;border-radius:50%;border:4px solid #e8ba86;box-shadow:0 0 0 2px #c9886e,0 5px 12px #78513c33,inset 0 0 0 2px #fff1d9;overflow:hidden;background:conic-gradient(#f2c5bc 0deg 60deg,#f9dfb1 60deg 120deg,#d9e3b9 120deg 180deg,#d1b4cf 180deg 240deg,#f3d9b8 240deg 300deg,#ecb8ce 300deg);transform:rotate(0deg);container-type:inline-size}
-.emma-roulette-symbol{position:absolute;top:50%;left:50%;width:29%;height:29%;display:grid;place-items:center;font-size:clamp(12px,17cqi,26px);color:#75414e;transform:translate(-50%,-50%) rotate(var(--angle)) translateY(-112%) rotate(calc(-1 * var(--angle)));line-height:1;pointer-events:none}
-.emma-roulette-hub{position:absolute;inset:38%;border-radius:50%;background:radial-gradient(circle at 30% 25%,#fff5df,#e3ae83);border:2px solid #f8e4c4;box-shadow:0 2px 5px #97624677}
-.emma-roulette-pointer{position:absolute;top:-2%;left:44%;width:12%;height:21%;clip-path:polygon(0 0,100% 0,50% 100%);background:linear-gradient(110deg,#ffe4a5,#c48651);filter:drop-shadow(0 2px 1px #b67755);pointer-events:none;z-index:2}
-.emma-roulette-wheel.is-spinning .emma-roulette-disc{animation:emma-roulette-spin .8s linear infinite;will-change:transform}
-@keyframes emma-roulette-spin{to{transform:rotate(360deg)}}
 .emma-date-party{display:grid;gap:12px;padding:4px 0 0}
 .emma-date-question{display:grid;justify-items:center;gap:5px;text-align:center;padding:6px 12px 12px;border-radius:24px;border:1px solid var(--emma-outline);background:radial-gradient(ellipse at 50% 0%,rgba(220,154,123,.22),transparent 80%),var(--emma-glass)}
-.emma-date-question .emma-roulette-wheel{width:105px;margin:6px auto 0}
 .emma-sheet .emma-date-question h3{font-size:clamp(1.35rem,6vw,1.8rem);letter-spacing:-.04em;color:var(--emma-text);margin:3px 0 4px;font-weight:750}
 .emma-date-stage,.emma-date-party-form{display:grid;gap:11px}
 .emma-date-people,.emma-date-reveal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
@@ -122,4 +113,6 @@
 .emma-sheet .emma-date-answer-card p{color:var(--emma-text);font-size:.94rem;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.4;margin:0}
 @keyframes emma-date-reveal{from{opacity:0;transform:perspective(550px) rotateY(-65deg) scale(.91) translateY(9px)}to{opacity:1;transform:perspective(550px) rotateY(0) scale(1) translateY(0)}}
 @media(prefers-reduced-motion:reduce){.emma-date-answer-card,.emma-date-wait,.emma-date-wait-heart{animation:none!important}.emma-date-person,.emma-date-person-icon{transition:none!important}}
-@media(prefers-reduced-motion:reduce){.emma-garden-decor,.emma-garden-scene.is-watering .emma-garden-sprite,.emma-garden-water i,.emma-roulette-wheel.is-spinning .emma-roulette-disc,.emma-garden-options{animation:none!important}.emma-date-result,.emma-garden-progress span,.emma-extra-chip{transition:none!important}}
+@media(prefers-reduced-motion:reduce){.emma-garden-decor,.emma-garden-scene.is-watering .emma-garden-sprite,.emma-garden-water i,.emma-garden-options{animation:none!important}.emma-date-result,.emma-garden-progress span,.emma-extra-chip{transition:none!important}}
+
+.emma-date-preview-question{display:grid;place-items:center;height:100%;font-size:2rem;font-weight:600;color:var(--emma-accent)}
