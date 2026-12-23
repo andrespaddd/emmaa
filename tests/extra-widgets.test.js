@@ -191,3 +191,11 @@ test('Our Garden: water jets converge on the soil, accelerate downwards and stop
  G.drawGardenWater(ctx,g,1.1);assert.ok(strokes>30);
  G.drawGardenWater(ctx,g,2.4);assert.equal(strokes,0);
 });
+
+test('Our Garden: final three levels and limited reversible perspective',()=>{
+ assert.deepEqual(G.GARDEN_UPGRADES.slice(-3).map(x=>x[1]).join('|'),'Chioma rigogliosa|Giardino in piena fioritura|Giardino interattivo');
+ assert.equal(G.gardenPreviewStats(11).upgrades.at(-1)[1],'Giardino in piena fioritura');
+ const look=G.gardenLook(5000,-5000,350,240);
+ assert.equal(look.yaw,9);assert.equal(look.pitch,5);assert.equal(look.x,18);assert.equal(look.y,-12);
+ const center=G.gardenLook(0,0,350,240);assert.equal(center.yaw,0);assert.equal(center.zoom,1);
+});

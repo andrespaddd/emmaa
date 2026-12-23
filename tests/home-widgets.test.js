@@ -221,6 +221,24 @@ test('Our Garden: switching preview levels preserves the real view and performs 
  const lv=b.querySelectorAll('button').find(x=>x.attributes['aria-label']==='Anteprima livello 12');
  lv.onclick();assert.equal(scene.dataset.stage,'12');
  assert.ok(scene.classList.contains('has-stars'));assert.ok(scene.classList.contains('garden-lv-12'));
+ assert.ok(scene.classList.contains('is-interactive'));assert.ok(scene.querySelector('.garden-world'));
+ const plant=scene.querySelector('.garden-plant'),canopy=scene.querySelector('.garden-canopy'),tree=scene.querySelector('.garden-tree');
+ const pointer=(target,x,y)=>({target,button:0,pointerId:41,clientX:x,clientY:y,isPrimary:true});
+ reduceMotion=false;
+ try{
+  scene.dispatch('pointerdown',pointer(plant,75,80));scene.dispatch('pointerup',pointer(plant,75,80));
+  assert.equal(canopy.animationCalls.length,1);
+  scene.dispatch('pointerdown',pointer(tree,35,80));scene.dispatch('pointerup',pointer(tree,35,80));
+  assert.equal(tree.animationCalls.length,1);
+  scene.dispatch('pointerdown',pointer(plant,75,80));scene.dispatch('pointermove',pointer(plant,180,120));
+  assert.ok(scene.classList.contains('is-looking'));assert.equal(scene.style['--garden-look-yaw'],'9deg');
+  scene.dispatch('pointerup',pointer(plant,180,120));
+  assert.equal(scene.classList.contains('is-looking'),false);assert.equal(scene.style['--garden-look-yaw'],'0deg');assert.equal(canopy.animationCalls.length,1);
+ }finally{reduceMotion=true;}
+ const eleven=b.querySelectorAll('button').find(x=>x.attributes['aria-label']==='Anteprima livello 11');
+ eleven.onclick();assert.equal(scene.classList.contains('is-interactive'),false);assert.ok(scene.classList.contains('garden-lv-11'));
+ lv.onclick();assert.ok(scene.classList.contains('is-interactive'));
+
  assert.equal(find('💧 Annaffia'),undefined);
  for(const [label,period] of [['Mattina','mattina'],['Pomeriggio','pomeriggio'],['Tramonto','tramonto'],['Notte','notte']]){
   find(label).onclick();assert.equal(scene.dataset.period,period);assert.equal(scene.dataset.clockMode,period);assert.equal(scene.dataset.stage,'12');
