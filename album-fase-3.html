@@ -203,7 +203,7 @@ html.forced-rotation .toast{max-width:calc(var(--logical-w) * .8)}
 
 
 /* Tool drawer: reclaim the navigation row for the live album preview. */
-.app:not(.landscape) .workspace{--editor-nav-h:40px;--editor-gutter:39px}
+.app:not(.landscape) .workspace{--editor-nav-h:40px;--editor-gutter:44px}
 .app:not(.landscape) .workspace>.bottom{flex:0 0 var(--editor-nav-h);min-height:0;transition:flex-basis .34s cubic-bezier(.22,.75,.22,1),margin-top .34s cubic-bezier(.22,.75,.22,1)}
 .app:not(.landscape) .workspace>.bookspace{transition:padding-inline .34s cubic-bezier(.22,.75,.22,1)}
 .app:not(.landscape) .workspace.panel-controls>.bookspace{padding-inline:var(--editor-gutter)}
@@ -221,7 +221,7 @@ html.forced-rotation .toast{max-width:calc(var(--logical-w) * .8)}
 .app:not(.landscape) .workspace.panel-controls #page-count small{display:none}
 .app:not(.landscape) .workspace.panel-controls>.inspector.open{flex-basis:clamp(124px,32%,300px)}
 @media(max-height:540px){.app:not(.landscape) .workspace{--editor-nav-h:32px}.app:not(.landscape) .workspace.panel-controls>.inspector.open{flex-basis:clamp(100px,32%,200px)}}
-@media(max-width:350px){.app:not(.landscape) .workspace{--editor-gutter:34px}.app:not(.landscape) .workspace.panel-controls :is(#cover-link,#exit,#prev,#next){width:30px}}
+@media(max-width:350px){.app:not(.landscape) .workspace{--editor-gutter:39px}.app:not(.landscape) .workspace.panel-controls :is(#cover-link,#exit,#prev,#next){width:30px}}
 @media(prefers-reduced-motion:reduce){.app:not(.landscape) .workspace>.bottom,.app:not(.landscape) .workspace>.bookspace{transition:none!important}}
 
 
@@ -325,7 +325,7 @@ let sensorWide=null,sensorCandidate=null,sensorSince=0,nativeWide=null;
   }
  }
 const isWide=()=>!previewMode&&(view==='landscape'||(view==='auto'&&physicalWide()));const isRotated=()=>isWide()&&innerWidth<=innerHeight;const pageIndices=()=>state.pageIndex===0?[0]:isWide()?[1+2*Math.floor((state.pageIndex-1)/2),2+2*Math.floor((state.pageIndex-1)/2)].filter(x=>x<state.pages.length):[state.pageIndex];
-function dimension(){const ratio=state.pageIndex!==0&&isWide()?1.5:.75;const style=getComputedStyle(bookspace),w=bookspace.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight),h=bookspace.clientHeight-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom);bookW=Math.max(40,Math.min(w,h*ratio));bookH=bookW/ratio;const a=bookW+'px',b=bookH+'px';if(book.style.getPropertyValue('--book-w')!==a)book.style.setProperty('--book-w',a);if(book.style.getPropertyValue('--book-h')!==b)book.style.setProperty('--book-h',b);const workspace=$('workspace');if(workspace.classList.contains('panel-controls')){const area=bookspace.offsetHeight+'px',inset=Math.max(0,(workspace.clientWidth-bookW)/2-38)+'px';if(workspace.style.getPropertyValue('--editor-book-area')!==area)workspace.style.setProperty('--editor-book-area',area);if(workspace.style.getPropertyValue('--editor-side-inset')!==inset)workspace.style.setProperty('--editor-side-inset',inset)}}
+function dimension(){const ratio=state.pageIndex!==0&&isWide()?1.5:.75;const style=getComputedStyle(bookspace),w=bookspace.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight),h=bookspace.clientHeight-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom);bookW=Math.max(40,Math.min(w,h*ratio));bookH=bookW/ratio;const a=bookW+'px',b=bookH+'px';if(book.style.getPropertyValue('--book-w')!==a)book.style.setProperty('--book-w',a);if(book.style.getPropertyValue('--book-h')!==b)book.style.setProperty('--book-h',b);const workspace=$('workspace');if(workspace.classList.contains('panel-controls')){const area=bookspace.offsetHeight+'px',inset=Math.max(0,(workspace.clientWidth-bookW)/2-43)+'px';if(workspace.style.getPropertyValue('--editor-book-area')!==area)workspace.style.setProperty('--editor-book-area',area);if(workspace.style.getPropertyValue('--editor-side-inset')!==inset)workspace.style.setProperty('--editor-side-inset',inset)}}
 function fitVisibleViewport(){const vv=window.visualViewport,w=Math.floor(vv?.width||innerWidth),h=Math.floor(vv?.height||innerHeight),rotated=isRotated();const html=document.documentElement;html.classList.toggle('forced-rotation',rotated);html.style.setProperty('--logical-w',(rotated?h:w)+'px');html.style.setProperty('--logical-h',(rotated?w:h)+'px');app.style.setProperty('--visible-height',Math.max(180,rotated?w:h)+'px')}
 window.visualViewport?.addEventListener('resize',refreshOrientation);fitVisibleViewport();
 const reducedMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
