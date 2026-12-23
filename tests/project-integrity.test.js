@@ -111,7 +111,7 @@ test('Album fase 3: copertina unica e compatibilità documenti esistenti', () =>
   assert.match(html, /album-cover\.css\?v=album-28/);
   assert.match(html, /album-pages\.css\?v=album-pages-32/);
   assert.match(html, /album-interaction\.js\?v=album-23/);
-  assert.match(html, /album-pages\.js\?v=album-pages-39/);
+  assert.match(html, /album-pages\.js\?v=album-pages-40/);
   assert.equal(manifest.orientation, undefined, 'La PWA non deve imporre l’orientamento a tutte le sezioni');
 });
 
@@ -142,8 +142,8 @@ test('Album fase 3: orientamento, uscita e cache', () => {
   assert.match(bridge, /send\('closing'\)/);
   assert.match(pages, /emma-album-phase3-frame/);
   assert.match(cover, /body\.album-reading-mode \.liquid-dock-container/);
-  assert.match(sw, /love-app-v252/);
-  assert.match(sw, /album-fase-3\.html\?v=12/);
+  assert.match(sw, /love-app-v253/);
+  assert.match(sw, /album-fase-3\.html\?v=13/);
   const inline = editor.match(/<script>([\s\S]*?)<\/script>/);
   assert.ok(inline);
   assert.doesNotThrow(()=>new vm.Script(inline[1]));
@@ -301,14 +301,14 @@ test('Album Auto: rispetta movimento ridotto e non forza la rotazione nativa', (
   assert.doesNotThrow(()=>new vm.Script(script));
 });
 
-test('Emma 1.00.252: versione visibile e cache coerenti', () => {
+test('Emma 1.00.253: versione visibile e cache coerenti', () => {
   for(const name of ['index.html','home.html','js/app-part-1.js']){
-    assert.match(read(name),/1\.00\.252/);
+    assert.match(read(name),/1\.00\.253/);
     assert.doesNotMatch(read(name),/1\.00\.243/);
   }
-  assert.match(read('home.html'),/app-part-1\.js\?v=104/);
-  assert.match(read('sw.js'),/app-part-1\.js\?v=104/);
-  assert.match(read('js/album-pages.js'),/album-fase-3\.html\?v=12/);
+  assert.match(read('home.html'),/app-part-1\.js\?v=105/);
+  assert.match(read('sw.js'),/app-part-1\.js\?v=105/);
+  assert.match(read('js/album-pages.js'),/album-fase-3\.html\?v=13/);
 });
 
 
@@ -451,4 +451,44 @@ test('Album mobile: the hinge retains its timing and keeps the expensive shadow 
   assert.match(editor,/state.pages.slice\(1,3\)/);
   assert.match(editor,/if\(job!==warmAlbumJob\|\|!previewMode\|\|openRequested\)return/);
   assert.match(editor,/requestIdleCallback\(run,\{timeout:1000\}\)/);
+});
+
+test('Album: la copertina già visibile resta montata durante il rientro e la lettura',()=>{
+  const editor=read('album-fase-3.html');
+  const cover={name:'existing-cover'};let builds=0,replaces=0,dimensions=0;
+  const book={firstElementChild:cover,childElementCount:1,
+    replaceChildren(...children){replaces++;this.firstElementChild=children[0];this.childElementCount=children.length}};
+  const ctx={book,state:{pageIndex:0},selectedPage:0,pageIndices:()=>[0],
+    makeCover(){builds++;return {name:'new'}},dimension(){dimensions++},updateNav(){},syncSelection(){},rememberOrientation(){}};
+  vm.createContext(ctx);
+  vm.runInContext(editor.slice(editor.indexOf('function renderBook('),editor.indexOf('function updateNav('))+';globalThis.render=renderBook',ctx);
+  ctx.render(cover);assert.equal(book.firstElementChild,cover);assert.equal(replaces,0);assert.equal(builds,0);assert.equal(dimensions,1);
+  ctx.render();assert.equal(builds,1);assert.equal(replaces,1,'real cover edits must still rebuild');
+  assert.match(editor,/const oldLeft=!opening\?book\.querySelector\('\.paper\.left'\):null/);
+  assert.match(editor,/const oldRight=!opening\?oldAnchor:null/);
+  assert.match(editor,/const inside=opening\?left\.cloneNode\(true\):left/);
+  assert.equal((editor.match(/renderBook\(book\.querySelector\('\.cover'\)\)/g)||[]).length,2);
+  assert.match(editor,/duration:280,easing:'cubic-bezier\(\.22,\.78,\.22,1\)'/);
+  assert.match(editor,/duration:230,easing:'cubic-bezier\(\.2,\.8,\.2,1\)'/);
+});
+
+test('Album: la sincronizzazione remota si accoda durante la chiusura e riprende senza perdere revisioni',async()=>{
+  const bridge=read('js/album-pages.js'),sent=[];let reads=0,resolveRead;
+  const ctx={moving:true,reading:false,readAgain:false,generation:1,
+    send:(type,data)=>sent.push({type,data}),
+    readState:()=>{reads++;return new Promise(resolve=>{resolveRead=resolve})}};
+  vm.createContext(ctx);
+  vm.runInContext(bridge.slice(bridge.indexOf('let deferredRemote=null;'),bridge.indexOf('async function start(g)'))+';globalThis.api={publishRemote,flushRemote}',ctx);
+  const {publishRemote,flushRemote}=ctx.api;
+  await publishRemote(1);await publishRemote(1);assert.equal(reads,0);assert.equal(sent.length,0);
+  ctx.moving=false;flushRemote();assert.equal(reads,1);
+  ctx.moving=true;resolveRead({revision:2,state:{pages:['memory']}});await new Promise(setImmediate);
+  assert.equal(sent.length,0,'no structured clone during motion');
+  await publishRemote(1);ctx.moving=false;flushRemote();assert.equal(sent[0].data.revision,2);assert.equal(reads,2);
+  resolveRead({revision:3,state:{pages:['updated']}});await new Promise(setImmediate);
+  assert.deepEqual(sent.map(x=>x.data.revision),[2,3]);
+  assert.match(bridge,/frame\.classList\.add\('moving'\);\s*let timer/);
+  assert.match(bridge,/send\('closed'\);flushRemote\(\)/);
+  assert.match(bridge,/const duration=\(\)=>matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches\?0:390/);
+  assert.match(bridge,/easing:'cubic-bezier\(\.22,\.85,\.25,1\)'/);
 });
