@@ -1,0 +1,190 @@
+(() => {
+'use strict';
+const API='https://emma-ai.qyrorivolution.workers.dev', TABS=[['watched','Visti'],['planned','Da vedere'],['discover','Scopri']];
+const text=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';
+const path=v=>typeof v==='string'&&/^\/[A-Za-z0-9._-]{1,140}\.(jpg|jpeg|png|webp)$/i.test(v)?v:'';
+const trailerKey=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{11}$/.test(v)?v:'';
+const imageUrl=(p,size='w342')=>path(p)?'https://image.tmdb.org/t/p/'+size+p:'';
+const safeId=v=>Number.isSafeInteger(v)&&v>0;
+const sortRows=rows=>[...rows].sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+function filmData(movie,status,author,old={},note,now=Date.now()){
+ if(!safeId(movie?.id)||!text(movie.title,200)||!['planned','watched'].includes(status)||!['Emma','Andrea'].includes(author))throw Error('Film non valido.');
+ const data={title:text(movie.title,200),year:/^\d{4}$/.test(movie.year)?movie.year:'',poster:path(movie.poster),backdrop:path(movie.backdrop),overview:text(movie.overview,2000),runtime:Math.min(600,Math.max(0,Math.floor(Number(movie.runtime)||0))),trailer:trailerKey(movie.trailer)||trailerKey(old.trailer),status,author:old.author||author,noteEmma:text(old.noteEmma,1000),noteAndrea:text(old.noteAndrea,1000),updatedAt:now};
+ if(note!==undefined)data['note'+author]=text(note,1000);
+ return data;
+}
+function create(api){
+ const {node,button,motion,role,write,active,setStatus}=api;
+ let root=null,preview=null,label=null,rows=[],key='',unsub=null,loaded=false,syncError='',tab='watched',view='list',epoch=0,searchTimer=0,searchSeq=0,busy=false,feed=[],feedIndex=0,feedPage=1,feedPages=1,feedLoading=false,feedError='',current=null,searchOrigin='watched',video=null;
+ const detailCache=new Map(),catalogCache=new Map();
+ const collection=()=>window.LoveAuth.db.collection('emmaFilmMovies_v1');
+ const btn=(s,fn,secondary=false)=>button(s,fn,'emma-action'+(secondary?' emma-secondary':''));
+ const find=id=>rows.find(r=>r.id===id);
+ const count=st=>rows.filter(r=>r.status===st).length;
+ function connect(next){
+  if(next===key)return;key=next;epoch++;unsub?.();unsub=null;rows=[];loaded=false;syncError='';detailCache.clear();catalogCache.clear();feed=[];feedIndex=0;feedPage=1;feedPages=1;feedLoading=false;feedError='';renderPreview();
+  if(!key)return;
+  try{unsub=collection().onSnapshot(s=>{if(key!==next)return;rows=s.docs.map(d=>({...d.data(),id:Number(d.id)})).filter(r=>safeId(r.id));loaded=true;syncError='';renderPreview();if(root&&view==='list'&&tab!=='discover')render();else if(root&&view==='list'&&tab==='discover')refreshFeedControls();},e=>{if(key!==next)return;loaded=false;syncError=e.code==='permission-denied'?'Attiva le nuove regole Firebase per salvare i film.':'Sincronizzazione non disponibile.';renderPreview();if(root&&view==='list'&&tab!=='discover')render();});}
+  catch(_){syncError='Sincronizzazione non disponibile.';}
+ }
+ function poster(movie,cls='film-poster',size='w342'){
+  const url=imageUrl(movie.poster,size),box=node('div',cls);
+  if(url){const img=node('img');img.src=url;img.alt='Locandina di '+movie.title;img.loading='lazy';img.decoding='async';img.addEventListener('error',()=>{box.replaceChildren(node('span','film-no-poster','🎬'))},{once:true});box.append(img)}
+  else box.append(node('span','film-no-poster','🎬'));
+  return box;
+ }
+ function renderPreview(p,l){
+  if(p){preview=p;label=l}if(!preview||!label)return;
+  const movies=sortRows(rows).filter(r=>r.poster).slice(0,3),finger=movies.map(r=>r.id+':'+r.poster).join('|');
+  if(preview.dataset.filmPosters!==finger){preview.dataset.filmPosters=finger;preview.replaceChildren();if(movies.length){const coll=node('div','film-cover-posters');for(const r of movies)coll.append(poster(r,'film-cover-poster','w185'));preview.append(coll)}else preview.append(node('span','film-preview-empty','🎬'))}
+  label.classList.add('film-cover-counts');const counts=loaded?[count('watched'),count('planned')]:['—','—'];
+  const sig=counts.join(':');if(label.dataset.filmCounts===sig)return;label.dataset.filmCounts=sig;label.replaceChildren(node('span','','✓ '+counts[0]+' Visti'),node('span','','♡ '+counts[1]+' Da vedere'));
+ }
+ async function catalog(action,args={}){
+  const u=window.LoveAuth?.auth?.currentUser;if(!role()||!u)throw Error('Accedi al tuo profilo.');
+  const cacheKey=JSON.stringify([action,args]),cached=catalogCache.get(cacheKey);
+  if(cached&&Date.now()-cached.at<300000)return cached.data;
+  const token=await u.getIdToken(),res=await fetch(API,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({section:'film-catalog',action,...args}),signal:AbortSignal.timeout(15000)});
+  const data=await res.json().catch(()=>({}));if(!res.ok||!data.success)throw Error(data.error||'Il catalogo non è ancora disponibile. Riprova.');
+  if(catalogCache.size>100)catalogCache.clear();catalogCache.set(cacheKey,{at:Date.now(),data});return data;
+ }
+ async function details(movie){
+  if(detailCache.has(movie.id))return detailCache.get(movie.id);
+  const r=await catalog('details',{id:movie.id}),result=r.movie;if(!result||result.id!==movie.id)throw Error('Film non disponibile.');
+  if(detailCache.size>=80)detailCache.clear();detailCache.set(movie.id,result);return result;
+ }
+ function stopVideo(){if(video){video.remove();video=null}}
+ function close(){epoch++;searchSeq++;clearTimeout(searchTimer);stopVideo();root=null;view='list';current=null;busy=false;feedLoading=false;}
+ function open(el){root=el;tab='watched';view='list';current=null;render()}
+ function go(next){if(busy)return;feedLoading=false;epoch++;searchSeq++;clearTimeout(searchTimer);stopVideo();view=next;render();if(root?.parentNode)root.parentNode.scrollTop=0;}
+ function credit(){
+  const p=node('p','film-credit'),a=node('a','','TMDB');a.href='https://www.themoviedb.org/';a.target='_blank';a.rel='noopener noreferrer';
+  p.append(a,node('span','',' · This product uses the TMDB API but is not endorsed or certified by TMDB.'));return p;
+ }
+ function tabs(){
+  const nav=node('div','film-tabs');nav.setAttribute('role','tablist');
+  for(const [id,title] of TABS){const b=button(title,()=>{if(busy)return;tab=id;go('list')},'film-tab');b.setAttribute('role','tab');b.setAttribute('aria-selected',String(tab===id));nav.append(b)}return nav;
+ }
+ function back(title,fn){const h=node('div','film-subhead');h.append(btn('‹ Indietro',fn,true),node('h3','',title));return h;}
+ function card(r,fn){
+  const c=button('',fn,'film-card'),info=node('div','film-card-info');info.append(node('strong','',r.title),node('small','',[r.year,r.runtime?r.runtime+' min':'',r.status==='watched'?'Visto':r.status==='planned'?'Da vedere':''].filter(Boolean).join(' · ')));
+  c.append(poster(r),info,node('span','film-chevron','›'));return c;
+ }
+ async function save(movie,status,note,after){
+  if(busy)return;movie=detailCache.get(movie.id)||movie;busy=true;const e=epoch,k=key;
+  const ok=await write('film',async author=>{
+   if(k!==key||!author)throw Error('Profilo cambiato.');const doc=collection().doc(String(movie.id));
+   await window.LoveAuth.db.runTransaction(async tx=>{const snap=await tx.get(doc),old=snap.exists?snap.data():{};
+    // A feed like is idempotent and can never move an already watched title backwards.
+    const dest=status==='planned'&&old.status==='watched'?'watched':status;
+    tx.set(doc,filmData({...movie,runtime:movie.runtime||old.runtime,poster:movie.poster||old.poster,backdrop:movie.backdrop||old.backdrop,overview:movie.overview||old.overview},dest,author,old,note));
+   });
+  });if(e!==epoch)return;busy=false;if(ok)after?.();else if(view==='list'&&tab==='discover')refreshFeedControls();
+ }
+ async function remove(movie){
+  if(busy)return;busy=true;const e=epoch,k=key;const ok=await write('film',async()=>{if(k!==key)throw Error('Profilo cambiato.');await collection().doc(String(movie.id)).delete()});
+  if(e!==epoch)return;busy=false;if(ok){rows=rows.filter(r=>r.id!==movie.id);renderPreview();go('list')}
+ }
+ function openMovie(movie,fromSearch=false){current=movie;view=fromSearch?'add':'movie';go(view);}
+ function noteEditor(movie,fromFeed=false){
+  stopVideo();current=movie;view=fromFeed?'feed-note':'note';go(view);
+ }
+ function renderNote(movie,fromFeed){
+  const saved=find(movie.id),myNote=saved?.['note'+role()]||'';
+  root.append(back('La tua nota',()=>go(fromFeed?'list':'movie')),node('strong','',movie.title));
+  const form=node('form','film-note-form'),input=node('textarea');input.rows=4;input.maxLength=1000;input.placeholder='Perché vuoi vederlo? Cosa ti ispira?';input.value=myNote;input.setAttribute('aria-label','La tua nota personale');
+  const submit=btn(fromFeed?'Salva nei film da vedere':'Salva nota',()=>{});submit.type='submit';form.append(input,submit);
+  form.onsubmit=e=>{e.preventDefault();submit.disabled=true;save(saved||movie,saved?.status||'planned',input.value,()=>go(fromFeed?'list':'movie')).finally(()=>submit.disabled=false)};root.append(form);
+ }
+ function playTrailer(movie,stage){
+  const trailer=trailerKey(movie.trailer);if(!trailer)return;stopVideo();
+  const iframe=node('iframe','film-video');iframe.title='Trailer di '+movie.title;iframe.src='https://www.youtube-nocookie.com/embed/'+trailer+'?autoplay=1&playsinline=1&rel=0';iframe.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';iframe.allowFullscreen=true;iframe.referrerPolicy='strict-origin-when-cross-origin';stage.replaceChildren(iframe);video=iframe;
+ }
+ function trailerArea(movie,compact=false){
+  const stage=node('div','film-trailer-stage'),art=node('div','film-trailer-art');
+  const bg=imageUrl(movie.backdrop||movie.poster,'w780');if(bg){const img=node('img');img.src=bg;img.alt='';img.decoding='async';art.append(img)}
+  else art.append(node('span','film-no-poster','🎬'));
+  const play=button('▶ Trailer',async()=>{
+   if(play.disabled)return;play.disabled=true;const e=epoch;try{const full=trailerKey(movie.trailer)?movie:await details(movie);if(e!==epoch||!root)return;if(full.trailer){playTrailer(full,stage);link.href='https://www.youtube.com/watch?v='+full.trailer;link.hidden=false}else{play.textContent='Trailer non disponibile';play.disabled=true;return}}
+   catch(err){if(e===epoch){setStatus('film',err.message,true);play.disabled=false}}},'film-play');
+  art.append(play);stage.append(art);
+  const box=node('div','film-trailer-box'),link=node('a','film-youtube-link','Apri su YouTube');link.target='_blank';link.rel='noopener noreferrer';link.hidden=true;if(trailerKey(movie.trailer)){link.href='https://www.youtube.com/watch?v='+movie.trailer;link.hidden=false}
+  box.append(stage,link);return box;
+ }
+ function renderMovie(movie,adding){
+  const r=find(movie.id)||movie;root.append(back(r.title,()=>go(adding?'search':'list')));
+  const heading=node('div','film-detail-heading'),meta=node('div');meta.append(node('h3','',r.title),node('p','',[r.year,r.runtime?r.runtime+' min':''].filter(Boolean).join(' · ')));
+  heading.append(poster(r),meta);root.append(heading,trailerArea(r));
+  if(r.overview){const plot=node('div','film-paper');plot.append(node('h3','','Trama'),node('p','',r.overview));root.append(plot)}
+  if(adding&&!find(r.id)){
+   const form=node('form','film-note-form'),input=node('textarea');input.rows=3;input.maxLength=1000;input.placeholder='Aggiungi una nota (facoltativa)';input.setAttribute('aria-label','Nota personale');
+   const submit=btn(searchOrigin==='watched'?'Aggiungi ai film visti':'Aggiungi ai film da vedere',()=>{});submit.type='submit';form.append(input,submit);
+   form.onsubmit=e=>{e.preventDefault();submit.disabled=true;save(r,searchOrigin,input.value,()=>{tab=searchOrigin;go('list')}).finally(()=>submit.disabled=false)};root.append(form);
+   return;
+  }
+  const notes=node('div','film-paper');notes.append(node('h3','','I vostri commenti'));
+  for(const name of ['Andrea','Emma']){const comment=node('div','film-comment');comment.append(node('strong','',name),node('p','',r['note'+name]||'Nessuna nota'));notes.append(comment)}notes.append(btn('Scrivi la tua nota',()=>noteEditor(r),true));root.append(notes);
+  const actions=node('div','film-actions');
+  if(r.status==='planned')actions.append(btn('✓ Abbiamo visto questo film',()=>save(r,'watched',undefined,()=>{tab='watched';go('list')})));
+  actions.append(btn('Rimuovi dalla lista',()=>go('confirm'),true));root.append(actions);
+ }
+ function renderSearch(){
+  root.append(back('Cerca un film',()=>go('list')));
+  const input=node('input','film-search-input');input.type='text';input.placeholder='Titolo del film…';input.maxLength=120;input.setAttribute('aria-label','Cerca titolo del film');
+  const list=node('div','film-list');list.append(node('p','','Scrivi almeno due lettere.'));root.append(input,list);
+  const run=async()=>{const q=input.value.trim(),seq=++searchSeq,e=epoch;list.replaceChildren();if(q.length<2){list.append(node('p','','Scrivi almeno due lettere.'));return}
+   list.append(node('p','','Ricerca…'));try{const r=await catalog('search',{query:q});if(seq!==searchSeq||e!==epoch)return;list.replaceChildren();
+    if(!r.movies?.length){list.append(node('p','','Nessun film trovato. Prova il titolo originale o un’altra parola.'));return}
+    for(const m of r.movies.slice(0,15))list.append(card({...m,status:find(m.id)?.status},()=>openMovie(m,true)));
+   }catch(err){if(seq===searchSeq&&e===epoch)list.replaceChildren(node('p','emma-widget-error',err.message))}};
+  input.addEventListener('input',()=>{++searchSeq;clearTimeout(searchTimer);searchTimer=setTimeout(run,500)});input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(searchTimer);run()}});input.focus?.({preventScroll:true});
+ }
+ let feedControls=null;
+ function refreshFeedControls(){
+  if(!feedControls||!root||tab!=='discover'||view!=='list')return;
+  const movie=feed[feedIndex];if(!movie)return;const saved=find(movie.id);
+  feedControls.like.textContent=saved?.status==='watched'?'✓ Già visto':saved?'♥ Salvato':'♡ Mi piace';feedControls.like.disabled=busy||!!saved;feedControls.comment.disabled=busy;
+ }
+ async function loadFeed(){
+  if(feedLoading||!root)return;feedLoading=true;feedError='';const e=epoch,k=key;
+  try{const r=await catalog('discover',{page:feedPage});if(e!==epoch||k!==key)return;
+   feedPages=r.pages||1;const ids=new Set(feed.map(m=>m.id));for(const m of r.movies||[])if(!ids.has(m.id)&&find(m.id)?.status!=='watched'){feed.push(m);ids.add(m.id)}feedPage++;
+  }catch(err){if(e===epoch)feedError=err.message}finally{if(e===epoch){feedLoading=false;if(root&&view==='list'&&tab==='discover')render()}}
+ }
+ async function moveFeed(direction){
+  if(busy||feedLoading)return;stopVideo();if(direction<0){if(feedIndex>0){feedIndex--;render()}return}
+  if(feedIndex+1<feed.length){feedIndex++;render();return}
+  if(feedPage<=feedPages){const old=feed.length;await loadFeed();if(root&&tab==='discover'&&view==='list'&&feed.length>old){feedIndex=old;render()}}
+ }
+ function renderFeed(){
+  const m=feed[feedIndex];if(!m){
+   if(feedError){root.append(node('p','emma-widget-error',feedError),btn('Riprova',()=>loadFeed(),true));return}
+   if(feedPage>feedPages){root.append(node('p','','Non ci sono altri film da scoprire.'));return}
+   root.append(node('p','','Caricamento film…'));if(!feedLoading)loadFeed();return;
+  }
+  const reel=node('article','film-reel'),art=trailerArea(m,true),info=node('div','film-reel-info');info.append(node('h3','',m.title),node('small','',m.year),node('p','film-reel-plot',m.overview||'Trama non disponibile.'));
+  reel.append(art,info);
+  const like=btn('♡ Mi piace',()=>{like.disabled=true;save(m,'planned',undefined,()=>refreshFeedControls()).finally(()=>refreshFeedControls())}),comment=btn('✎ Commenta',()=>noteEditor(m,true),true);
+  const actions=node('div','film-actions');actions.append(like,comment);reel.append(actions);feedControls={like,comment};refreshFeedControls();
+  const nav=node('div','film-feed-nav'),prev=btn('↑ Precedente',()=>moveFeed(-1),true),next=btn('Successivo ↓',()=>moveFeed(1),true);prev.disabled=feedIndex===0;next.disabled=feedIndex+1>=feed.length&&feedPage>feedPages;nav.append(prev,node('small','','Scorri'),next);reel.append(nav);
+  let start=null;for(const surface of [info,art.querySelector('.film-trailer-art')].filter(Boolean)){surface.addEventListener('pointerdown',e=>{if(e.target.closest?.('button,a,iframe'))return;start={x:e.clientX,y:e.clientY,id:e.pointerId};surface.setPointerCapture?.(e.pointerId)});surface.addEventListener('pointerup',e=>{if(start?.id!==e.pointerId)return;const dy=e.clientY-start.y,dx=e.clientX-start.x;start=null;if(Math.abs(dy)>44&&Math.abs(dy)>Math.abs(dx))moveFeed(dy<0?1:-1)});surface.addEventListener('pointercancel',()=>start=null)}
+  if(feedError)reel.append(node('p','emma-widget-error',feedError));root.append(reel);
+ }
+ function render(){
+  if(!root)return;stopVideo();root.replaceChildren();feedControls=null;
+  if(!role()){root.append(node('p','','Accedi al tuo profilo per usare Our Film.'));return}
+  if(view==='search'){renderSearch();root.append(credit());return}
+  if(view==='add'||view==='movie'){if(current)renderMovie(current,view==='add');root.append(credit());return}
+  if(view==='note'||view==='feed-note'){if(current)renderNote(current,view==='feed-note');return}
+  if(view==='confirm'){root.append(back('Rimuovere il film?',()=>go('movie')),node('p','','«'+current.title+'» e i commenti saranno rimossi per entrambi.'),btn('Annulla',()=>go('movie'),true),btn('Rimuovi',()=>remove(current)));return}
+  root.append(tabs());
+  if(syncError)root.append(node('p','film-sync-error',syncError));
+  if(tab==='discover'){renderFeed();root.append(credit());return}
+  const head=node('div','film-list-head');head.append(node('span','',loaded?count(tab)+' film':'Film'),btn('＋ Aggiungi',()=>{searchOrigin=tab;go('search')}));root.append(head);
+  const list=node('div','film-list');for(const r of sortRows(rows.filter(r=>r.status===tab)))list.append(card(r,()=>openMovie(r)));root.append(list);
+  if(!count(tab)){const empty=node('div','film-empty');empty.append(node('span','','🎬'),node('strong','',tab==='watched'?'Il vostro cinema':'La prossima serata'),node('p','',tab==='watched'?'Aggiungete i film che avete già visto.':'Salvate i film da guardare insieme.'));root.append(empty)}root.append(credit());
+ }
+ return {connect,open,close,renderPreview};
+}
+window.EmmaFilm={create,filmData,sortRows,imageUrl,trailerKey};
+})();

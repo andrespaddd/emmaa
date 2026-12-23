@@ -59,7 +59,47 @@ async function dateRoulette(body,env,origin){
  const idea=await generateDateIdea(env,body.filters,body.history);
  return idea?response({success:true,idea,provider:"cloudflare-workers-ai",model:MODEL},200,origin):response({error:"L’AI non ha prodotto un’idea valida. Riprova."},502,origin);
 }
-export default {async fetch(request,env){const origin=getOrigin(request);if(origin===null)return response({error:"Origine non autorizzata."},403,"null");if(request.method==="OPTIONS")return new Response(null,{headers:{"Access-Control-Allow-Origin":origin,"Vary":"Origin","Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Authorization, Content-Type","Access-Control-Max-Age":"86400"}});if(request.method!=="POST")return response({error:"Metodo non consentito."},405,origin);const auth=(request.headers.get("Authorization")||"").match(/^Bearer\s+(.+)$/i);if(!auth)return response({error:"Sessione Firebase richiesta."},401,origin);let claims;try{if(!(await verifyFirebaseToken(auth[1])))return response({error:"Sessione Firebase non valida."},401,origin);claims=decodeJsonPart(auth[1].split(".")[1]);}catch(e){return response({error:"Verifica della sessione non riuscita."},503,origin);}if(!allowedRate(claims.sub))return response({error:"Troppe richieste ravvicinate. Attendi un minuto e riprova."},429,origin);try{const body=await request.json();if(body?.section==="date-roulette"){if(!DATE_COUPLE.has(claims.sub))return response({error:"Profilo non autorizzato."},403,origin);return await dateRoulette(body,env,origin);}const section=["daily-spark","carte","party"].includes(body.section)?body.section:null;if(!section)return response({error:"Sezione non valida."},400,origin);const mode=typeof body.mode==="string"?body.mode.slice(0,100):"";const history=Array.isArray(body.history)?body.history.filter(q=>typeof q==="string").map(q=>q.slice(0,300)).slice(-100):[];const askedTo=typeof body.askedTo==="string"&&["Andrea","Emma"].includes(body.askedTo)?body.askedTo:"persona che ha premuto il pulsante";const system="Scrivi UNA domanda in italiano rivolta direttamente alla persona che ha appena premuto il pulsante. Parla sempre in seconda persona singolare: usa tu, ti, te, tuo/a, oppure formule come Secondo te. Deve sembrare che tu stia facendo proprio a questa persona una domanda personale, non un quesito generico rivolto a un pubblico. Non inserire mai Andrea, Emma o altri nomi propri nel testo. Alterna temi di coppia e curiosità generali. Rispetta rigorosamente il formato di risposta richiesto dalla modalità. Non usare marito, moglie, coniugi, sposi, fidanzato/a, voi, né riferimenti a carte o giochi. Una sola domanda breve, naturale e concreta.";
+
+// Dedicated movie catalog. Only fixed TMDB endpoints are exposed; the read
+// token stays in the Worker secret, never in the browser or repository.
+const moviePath=v=>typeof v==="string"&&/^\/[A-Za-z0-9._-]{1,140}\.(jpg|jpeg|png|webp)$/i.test(v)?v:"";
+export function filmMovie(raw){
+ if(!raw||!Number.isSafeInteger(raw.id)||raw.id<=0||raw.adult===true||typeof raw.title!=="string"||!raw.title.trim())return null;
+ return {id:raw.id,title:raw.title.trim().slice(0,200),year:/^\d{4}-/.test(raw.release_date||"")?raw.release_date.slice(0,4):"",poster:moviePath(raw.poster_path),backdrop:moviePath(raw.backdrop_path),overview:typeof raw.overview==="string"?raw.overview.slice(0,2000):"",runtime:Number.isSafeInteger(raw.runtime)?Math.max(0,Math.min(600,raw.runtime)):0};
+}
+export function filmTrailer(videos){
+ const valid=(Array.isArray(videos)?videos:[]).filter(v=>v?.site==="YouTube"&&v.type==="Trailer"&&v.official===true&&/^[A-Za-z0-9_-]{11}$/.test(v.key||""));
+ return valid.find(v=>v.iso_639_1==="it")?.key||valid.find(v=>v.iso_639_1==="en")?.key||valid[0]?.key||"";
+}
+async function tmdb(env,path,params){
+ const token=env.TMDB_READ_TOKEN,apiKey=env.TMDB_API_KEY;if(!token&&!apiKey)throw new Error("FILM_NOT_CONFIGURED");
+ const url=new URL("https://api.themoviedb.org/3/"+path);
+ for(const [k,v] of Object.entries(params))url.searchParams.set(k,String(v));
+ if(!token)url.searchParams.set("api_key",apiKey);
+ const r=await fetch(url,{headers:{Accept:"application/json",...(token?{Authorization:"Bearer "+token}:{})},signal:AbortSignal.timeout(10000)});
+ if(!r.ok)throw new Error(r.status===401?"FILM_NOT_CONFIGURED":"FILM_UPSTREAM");
+ return r.json();
+}
+export async function filmCatalog(body,env,origin){
+ try{
+  const action=body.action,page=Number.isSafeInteger(body.page)?Math.max(1,Math.min(500,body.page)):1;
+  if(action==="search"||action==="discover"){
+   const query=typeof body.query==="string"?body.query.trim().slice(0,120):"";
+   if(action==="search"&&query.length<2)return response({success:true,movies:[],pages:1},200,origin);
+   const raw=await tmdb(env,action==="search"?"search/movie":"discover/movie",{language:"it-IT",include_adult:false,page,...(action==="search"?{query}:{sort_by:"popularity.desc","vote_count.gte":15})});
+   return response({success:true,movies:(raw.results||[]).map(filmMovie).filter(Boolean).slice(0,20),pages:Math.min(500,Number(raw.total_pages)||1)},200,origin);
+  }
+  if(action==="details"&&Number.isSafeInteger(body.id)&&body.id>0){
+   const raw=await tmdb(env,"movie/"+body.id,{language:"it-IT",append_to_response:"videos"});
+   const movie=filmMovie(raw);if(!movie)return response({error:"Film non disponibile."},404,origin);
+   let trailer=filmTrailer(raw.videos?.results);
+   if(!trailer){const fallback=await tmdb(env,"movie/"+body.id+"/videos",{language:"en-US"});trailer=filmTrailer(fallback.results);}
+   return response({success:true,movie:{...movie,trailer}},200,origin);
+  }
+  return response({error:"Richiesta film non valida."},400,origin);
+ }catch(e){return response({error:e.message==="FILM_NOT_CONFIGURED"?"Catalogo TMDB da configurare.":"Catalogo film temporaneamente non disponibile.",code:e.message==="FILM_NOT_CONFIGURED"?"FILM_NOT_CONFIGURED":"FILM_UPSTREAM"},503,origin);}
+}
+export default {async fetch(request,env){const origin=getOrigin(request);if(origin===null)return response({error:"Origine non autorizzata."},403,"null");if(request.method==="OPTIONS")return new Response(null,{headers:{"Access-Control-Allow-Origin":origin,"Vary":"Origin","Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Authorization, Content-Type","Access-Control-Max-Age":"86400"}});if(request.method!=="POST")return response({error:"Metodo non consentito."},405,origin);const auth=(request.headers.get("Authorization")||"").match(/^Bearer\s+(.+)$/i);if(!auth)return response({error:"Sessione Firebase richiesta."},401,origin);let claims;try{if(!(await verifyFirebaseToken(auth[1])))return response({error:"Sessione Firebase non valida."},401,origin);claims=decodeJsonPart(auth[1].split(".")[1]);}catch(e){return response({error:"Verifica della sessione non riuscita."},503,origin);}if(!allowedRate(claims.sub))return response({error:"Troppe richieste ravvicinate. Attendi un minuto e riprova."},429,origin);try{const body=await request.json();if(body?.section==="film-catalog"){if(!DATE_COUPLE.has(claims.sub))return response({error:"Profilo non autorizzato."},403,origin);return await filmCatalog(body,env,origin);}if(body?.section==="date-roulette"){if(!DATE_COUPLE.has(claims.sub))return response({error:"Profilo non autorizzato."},403,origin);return await dateRoulette(body,env,origin);}const section=["daily-spark","carte","party"].includes(body.section)?body.section:null;if(!section)return response({error:"Sezione non valida."},400,origin);const mode=typeof body.mode==="string"?body.mode.slice(0,100):"";const history=Array.isArray(body.history)?body.history.filter(q=>typeof q==="string").map(q=>q.slice(0,300)).slice(-100):[];const askedTo=typeof body.askedTo==="string"&&["Andrea","Emma"].includes(body.askedTo)?body.askedTo:"persona che ha premuto il pulsante";const system="Scrivi UNA domanda in italiano rivolta direttamente alla persona che ha appena premuto il pulsante. Parla sempre in seconda persona singolare: usa tu, ti, te, tuo/a, oppure formule come Secondo te. Deve sembrare che tu stia facendo proprio a questa persona una domanda personale, non un quesito generico rivolto a un pubblico. Non inserire mai Andrea, Emma o altri nomi propri nel testo. Alterna temi di coppia e curiosità generali. Rispetta rigorosamente il formato di risposta richiesto dalla modalità. Non usare marito, moglie, coniugi, sposi, fidanzato/a, voi, né riferimenti a carte o giochi. Una sola domanda breve, naturale e concreta.";
 let instruction="";
 const m=mode.toLocaleLowerCase("it");
 const addressedName="";

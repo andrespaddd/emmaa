@@ -57,3 +57,21 @@ test('Date Roulette: valida filtri, cronologia e JSON, riprova dopo duplicato',a
 test('Date Roulette: non inventa un risultato se la risposta AI non è valida',async()=>{
  const r=await invoke({section:'date-roulette',filters:{setting:'home'}},['not json','{}'],true,coupleToken);assert.equal(r.status,502);assert.equal(r.calls.length,2);
 });
+
+test('Our Film: catalog is restricted to the couple and explicitly reports a missing TMDB secret',async()=>{
+ const denied=await invoke({section:'film-catalog',action:'discover'},[]);assert.equal(denied.status,403);
+ const missing=await invoke({section:'film-catalog',action:'discover'},[],true,coupleToken);assert.equal(missing.status,503);assert.equal(missing.data.code,'FILM_NOT_CONFIGURED');
+});
+test('Our Film: normalizes Italian catalog data and prefers real official Italian trailers',async()=>{
+ const {filmMovie,filmTrailer,filmCatalog}=await import('./worker.mjs');
+ const raw={id:123,title:'Un film',overview:'Trama',poster_path:'/poster.jpg',release_date:'2024-04-04',runtime:99};
+ assert.equal(filmMovie(raw).year,'2024');assert.equal(filmMovie({...raw,adult:true}),null);
+ assert.equal(filmMovie({...raw,poster_path:'https://example.com/a.jpg'}).poster,'');
+ const it={site:'YouTube',type:'Trailer',official:true,key:'abcd1234_-X',iso_639_1:'it'},en={...it,key:'xyz12345678',iso_639_1:'en'};
+ assert.equal(filmTrailer([{...it,official:false},en,it]),it.key);
+ const old=globalThis.fetch;
+ try{let requested=[];globalThis.fetch=async(url,opts)=>{requested.push([String(url),opts]);return new Response(JSON.stringify({results:[raw,{...raw,id:124,adult:true}],total_pages:2}))};
+ const response=await filmCatalog({action:'search',query:'Film'},{TMDB_READ_TOKEN:'test-token'},'https://andrespaddd.github.io'),data=await response.json();
+ assert.equal(data.movies.length,1);assert.match(requested[0][0],/search\/movie\?/);assert.match(requested[0][0],/language=it-IT/);assert.equal(requested[0][1].headers.Authorization,'Bearer test-token');
+ }finally{globalThis.fetch=old}
+});

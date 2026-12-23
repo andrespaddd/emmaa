@@ -1,0 +1,35 @@
+/* Our Film: a compact cinema inside the same Romantic Liquid Glass sheets. */
+.emma-square-film,.emma-catalog-icon[data-widget=film]{--widget-tint:#b779ac;--widget-wash:rgba(184,115,161,.23)}
+.emma-square-film .emma-square-preview{overflow:hidden}
+.film-cover-posters{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;height:100%;padding:3px}
+.film-cover-poster{flex:1;min-width:0;height:100%;overflow:hidden;border-radius:9px;box-shadow:0 4px 10px #28132545}.film-cover-poster:only-child{flex:0 1 57%;max-width:95px}
+.emma-square-film .film-cover-poster img{height:100%;width:100%;border-radius:8px;object-fit:cover}
+.film-preview-empty{color:var(--widget-tint);font-size:clamp(28px,10vw,44px);opacity:.7}
+.emma-square-film .film-cover-counts{display:flex;justify-content:space-between;align-items:center;gap:5px;font-weight:650;white-space:nowrap;overflow:visible;font-size:clamp(.54rem,2.4vw,.71rem)}
+.film-panel{display:flex;flex-direction:column;gap:12px;min-width:0}
+.film-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:4px;border:1px solid var(--emma-outline);border-radius:18px;background:var(--emma-glass)}
+.film-tab{min-width:0;padding:11px 3px;border:0;border-radius:14px;background:transparent;color:var(--emma-muted);font:700 .83rem/1.2 system-ui;cursor:pointer;transition:background .22s,color .22s,transform .22s}.film-tab[aria-selected=true]{background:var(--emma-tint);color:var(--emma-text);box-shadow:inset 0 0 0 1px var(--emma-highlight)}
+.film-tab:active,.film-card:active{transform:scale(.97)}
+.film-list-head,.film-subhead{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--emma-muted);font-size:.82rem}.film-subhead{justify-content:flex-start}.emma-sheet .film-subhead h3{margin:0;color:var(--emma-text);font-size:1rem;overflow-wrap:anywhere}
+.film-list{display:grid;gap:9px}
+.film-card{display:flex;align-items:center;gap:12px;width:100%;min-height:77px;padding:8px 11px;border:1px solid var(--emma-outline);border-radius:20px;background:var(--emma-glass);color:var(--emma-text);text-align:left;cursor:pointer;transition:transform .22s}
+.film-poster{width:53px;aspect-ratio:2/3;flex:none;display:grid;place-items:center;overflow:hidden;border-radius:10px;background:var(--emma-tint)}.film-poster img{width:100%;height:100%;object-fit:cover}.film-no-poster{font-size:25px;color:var(--emma-muted)}
+.film-card-info{display:grid;gap:6px;flex:1;min-width:0;overflow-wrap:anywhere}.film-card-info strong{font-size:.96rem}.film-card-info small{color:var(--emma-muted);font-size:.73rem}.film-chevron{color:var(--emma-accent);font-size:24px}
+.film-empty{display:flex;flex-direction:column;align-items:center;text-align:center;padding:24px 12px 30px;background:var(--emma-glass);border:1px solid var(--emma-outline);border-radius:22px;gap:8px}.film-empty>span{font-size:2rem;color:var(--emma-accent)}.film-empty p{margin:0;max-width:260px}
+.film-detail-heading{display:flex;gap:14px;align-items:center}.film-detail-heading .film-poster{width:88px;border-radius:13px}.emma-sheet .film-detail-heading h3{margin:0;color:var(--emma-text);font-size:1.26rem}.emma-sheet .film-detail-heading p{margin:5px 0;color:var(--emma-muted)}
+.film-trailer-box{display:grid;gap:7px;min-width:0}.film-trailer-stage{position:relative;width:100%;aspect-ratio:16/9;min-height:200px;border-radius:20px;overflow:hidden;background:#1f1621}.film-trailer-art{position:absolute;inset:0;display:grid;place-items:center;color:#fff;isolation:isolate}.film-trailer-art>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.82;z-index:-1}
+.film-play{background:#281b2b99;backdrop-filter:blur(8px);color:white;border:1px solid #fff9;border-radius:22px;padding:12px 20px;font:700 .9rem system-ui;cursor:pointer;box-shadow:0 8px 20px #0004}
+.film-video{display:block;width:100%;height:100%;border:0;position:absolute;inset:0}.film-youtube-link{color:var(--emma-accent);font-size:.76rem;justify-self:end;text-decoration:underline}
+.film-paper{border:1px solid var(--emma-outline);background:var(--emma-glass);border-radius:20px;padding:14px;display:grid;gap:8px;min-width:0}.emma-sheet .film-paper h3{margin:0;color:var(--emma-text);font-size:1rem}.emma-sheet .film-paper p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.film-comment{border-top:1px solid var(--emma-outline);padding:10px 0 4px;display:grid;gap:4px}.film-comment strong{font-size:.8rem;color:var(--emma-accent)}
+.film-actions{display:flex;gap:8px;flex-wrap:wrap}.film-actions button{flex:1 1 auto}
+.film-note-form{display:grid;gap:10px}.film-note-form textarea{box-sizing:border-box;width:100%;min-height:90px;resize:vertical;border:1px solid var(--emma-outline);background:var(--emma-glass);border-radius:15px;color:var(--emma-text);padding:12px;font:400 16px/1.35 system-ui}
+.film-search-input{box-sizing:border-box;width:100%;font-size:16px!important}
+.film-reel{display:grid;gap:12px;border:1px solid var(--emma-outline);border-radius:24px;background:var(--emma-glass);padding:10px;overflow:hidden;animation:film-reel-in .28s cubic-bezier(.2,.8,.2,1) both}.film-reel .film-trailer-stage{border-radius:17px}
+.film-reel-info{touch-action:pan-x;padding:2px 6px;cursor:grab}.emma-sheet .film-reel-info h3{margin:0 0 4px;font-size:1.17rem;color:var(--emma-text)}.film-reel-info small{color:var(--emma-muted);font-size:.78rem}.emma-sheet .film-reel-plot{margin:7px 0 0;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.film-feed-nav{display:flex;align-items:center;justify-content:space-between;gap:5px}.film-feed-nav small{color:var(--emma-muted);font-size:.67rem}.film-feed-nav button{min-height:36px;font-size:.73rem;padding:8px 10px}
+.emma-sheet .film-credit{margin:0;color:var(--emma-muted);font-size:.63rem;line-height:1.4;text-align:center}.film-credit a{color:var(--emma-accent);font-weight:750}.emma-sheet .film-sync-error{color:var(--emma-muted);font-size:.74rem;margin:0}
+@keyframes film-reel-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.film-reel{animation:none}.film-card,.film-tab{transition:none}}body.profile-reduce-motion .film-reel{animation:none}
+
+.film-reel .film-trailer-art{touch-action:pan-x}

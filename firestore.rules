@@ -108,6 +108,38 @@ service cloud.firestore {
     }
 
 
+    // Our Film: one shared movie per TMDB id; comments remain individual.
+    function filmPath(path) {
+      return path is string && (path == '' ||
+        (path.size() <= 150 && path.matches('/[A-Za-z0-9._-]{1,140}[.](jpg|jpeg|png|webp)')));
+    }
+    function filmShape(d) {
+      let fields = ['title','year','poster','backdrop','overview','runtime','trailer','status','author','noteEmma','noteAndrea','updatedAt'];
+      return d.keys().hasAll(fields) && d.keys().hasOnly(fields) &&
+        d.title is string && d.title.size() > 0 && d.title.size() <= 200 &&
+        d.year is string && (d.year == '' || d.year.matches('[0-9]{4}')) &&
+        filmPath(d.poster) && filmPath(d.backdrop) &&
+        d.overview is string && d.overview.size() <= 2000 &&
+        d.runtime is int && d.runtime >= 0 && d.runtime <= 600 &&
+        d.trailer is string && (d.trailer == '' || d.trailer.matches('[A-Za-z0-9_-]{11}')) &&
+        d.status in ['planned','watched'] && d.author in ['Emma','Andrea'] &&
+        d.noteEmma is string && d.noteEmma.size() <= 1000 &&
+        d.noteAndrea is string && d.noteAndrea.size() <= 1000 &&
+        d.updatedAt is int && d.updatedAt > 0 && d.updatedAt <= 4102444800000;
+    }
+    match /emmaFilmMovies_v1/{movieId} {
+      allow read: if widgetCouple();
+      allow create: if widgetCouple() && movieId.matches('[1-9][0-9]{0,15}') &&
+        filmShape(request.resource.data) && newWidgetOwn(request.resource.data.author) &&
+        (newWidgetOwn('Emma') ? request.resource.data.noteAndrea == '' : request.resource.data.noteEmma == '');
+      allow update: if widgetCouple() && filmShape(request.resource.data) &&
+        request.resource.data.author == resource.data.author &&
+        (resource.data.status != 'watched' || request.resource.data.status == 'watched') &&
+        (newWidgetOwn('Emma') ? request.resource.data.noteAndrea == resource.data.noteAndrea :
+          request.resource.data.noteEmma == resource.data.noteEmma);
+      allow delete: if widgetCouple();
+    }
+
     // Our Kitchen: one document per recipe, shared only by the two profiles.
     // Text fields, integer times/servings, optional civil date, max 3 JPEGs,
     // planned/done state, shared favorite, immutable creator and update time.
