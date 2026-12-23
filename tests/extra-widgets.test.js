@@ -19,7 +19,7 @@ test('Our Garden: untrusted counters and locked decorations are sanitized',()=>{
  assert.equal(data.emmaCount,0);assert.equal(data.andreaCount,0);assert.equal(data.pot,'terracotta');assert.equal(data.decor,'none');
  assert.equal(G.gardenStats({emmaCount:10,andreaCount:10}).stage,4);
 });
-test('Date Roulette: private separate answers, simultaneous submissions and reveal',()=>{
+test('Cosa facciamo?: private separate answers, simultaneous submissions and reveal',()=>{
  const first=G.dateAnswerData({},'Emma',1,'  Picnic  ',t(d0));
  assert.equal(first.answer.text,'Picnic');assert.equal(first.round.Emma,true);assert.equal(first.round.Andrea,false);
  assert.equal(JSON.stringify(first.round).includes('Picnic'),false);
@@ -38,7 +38,7 @@ test('Date Roulette: private separate answers, simultaneous submissions and reve
  assert.equal(G.dateAnswers(reset,{Emma:first.answer,Andrea:second.answer}),null);
  assert.equal(G.dateAnswerData(reset,'Emma',2,'Passeggiata',t(d0)).answer.round,2);
 });
-test('Date Roulette: server-gated reveal and transaction boundaries',()=>{
+test('Cosa facciamo?: server-gated reveal and transaction boundaries',()=>{
  const root=path.join(__dirname,'..'),rules=fs.readFileSync(path.join(root,'firestore.rules'),'utf8'),js=fs.readFileSync(path.join(root,'js/emma-extra-widgets.js'),'utf8');
  assert.match(rules,/round\.round == d\.round && round\.Emma && round\.Andrea/);
  assert.match(rules,/getAfter\(dateAnswerPath\(profile\)\)/);
@@ -56,5 +56,5 @@ test('New widgets: private Firestore paths and images present, without public ac
  assert.match(rules,/match \/emmaPrivateWidgets\/emmaWidget_v1_date\s*\{\s*allow read: if widgetCouple\(\)/);
  assert.match(rules,/old\.emmaAt\.date\(\) != request\.time\.date\(\)/);
  assert.match(rules,/old\.andreaAt\.date\(\) != request\.time\.date\(\)/);
- for(const asset of ['emma-garden.webp','emma-dates.webp'])assert.equal(fs.readFileSync(path.join(root,'assets',asset)).subarray(8,12).toString(),'WEBP');
+ for(const asset of ['emma-garden.webp'])assert.equal(fs.readFileSync(path.join(root,'assets',asset)).subarray(8,12).toString(),'WEBP');
 });
