@@ -279,3 +279,20 @@ test('Our Garden: local weather requires explicit device permission and does not
  find('Torna al giardino reale · Lv 1').onclick();assert.equal(scene.dataset.weather,'pioggia');
  assert.equal(db.emmaWidget_v2_garden,undefined);t.detail.close.onclick();delete scope.fetch;delete scope.navigator.geolocation;
 });
+
+test('Our Garden: level 12 activates the true camera and releases the renderer upon exit',()=>{
+ const calls=[];scope.window.EmmaGarden3D={create(){return {update:g=>calls.push(['update',g.level]),setView:(y,p)=>calls.push(['view',y,p]),setEnvironment(){},tap:(x,y)=>calls.push(['tap',x,y]),tapPlant(){},dispose:()=>calls.push(['dispose'])}}};
+ t.openWidget('garden');flushFrame();const b=t.detail.body,find=x=>b.querySelectorAll('button').find(v=>v.textContent===x),scene=b.querySelector('.emma-garden-scene');
+ find('Esplora i livelli').onclick();b.querySelectorAll('button').find(x=>x.attributes['aria-label']==='Anteprima livello 12').onclick();
+ assert.ok(scene.classList.contains('has-garden-3d'));assert.ok(scene.querySelector('.garden-3d-canvas'));assert.ok(calls.some(c=>c[0]==='update'&&c[1]===12));
+ reduceMotion=false;
+ try{
+  const pointer=(x,y)=>({target:scene,button:0,pointerId:51,clientX:x,clientY:y,isPrimary:true});
+  scene.dispatch('pointerdown',pointer(70,80));scene.dispatch('pointermove',pointer(200,100));scene.dispatch('pointerup',pointer(200,100));
+  assert.ok(calls.some(c=>c[0]==='view'&&c[1]===23));assert.equal(calls.at(-1)[1],0);
+  scene.dispatch('pointerdown',pointer(70,80));scene.dispatch('pointerup',pointer(70,80));assert.ok(calls.some(c=>c[0]==='tap'));
+ }finally{reduceMotion=true;}
+ b.querySelectorAll('button').find(x=>x.attributes['aria-label']==='Anteprima livello 11').onclick();
+ assert.ok(!scene.classList.contains('has-garden-3d'));assert.equal(scene.querySelector('.garden-3d-canvas'),null);assert.ok(calls.some(c=>c[0]==='dispose'));
+ t.detail.close.onclick();delete scope.window.EmmaGarden3D;
+});

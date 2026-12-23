@@ -1,12 +1,13 @@
-const CACHE_NAME = 'love-app-v280-interactive-garden';
+const CACHE_NAME = 'love-app-v281-garden-3d';
 const APP_SHELL = [
   './',
   './index.html',
   './app.html',
   './home.html',
-  './css/emma-home-widgets.css?v=196',
+  './css/emma-home-widgets.css?v=197',
   './js/emma-home-widgets.js?v=186',
-  './js/emma-extra-widgets.js?v=18',
+  './js/emma-garden-3d.js?v=1',
+  './js/emma-extra-widgets.js?v=19',
   './assets/emma-garden.webp',
   './assets/emma-plant-growth.webp',
   './assets/emma-garden-landscape.webp',
@@ -30,7 +31,7 @@ const APP_SHELL = [
   './css/album-pages.css?v=album-pages-32',
   './css/giochiapp.css',
   './js/index-part-1.js',
-  './js/app-part-1.js?v=131',
+  './js/app-part-1.js?v=132',
   './js/carteapp-part-1.js',
   './js/cuoreapp-part-1.js?v=cuore-29',
   './js/album-interaction.js?v=album-23',

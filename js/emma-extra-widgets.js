@@ -197,6 +197,7 @@ function create(api){
   if(mode!=='real'||(prior&&prior!==mode))scene.style.setProperty('--garden-clock-speed','1s');
   const set=(name,value)=>scene.style.setProperty('--garden-weather-'+name,String(value));
   set('cover',weather.cover);set('light',weather.light);set('sky',weather.sky);set('wind',weather.wind);
+  scene._garden3dWeather=weather;syncGarden3DEnvironment(scene);
   set('rain',weather.rain?1:0);set('snow',weather.snow?1:0);set('fog',weather.fog?1:0);set('storm',weather.storm?1:0);
  }
  function updateWeatherStatus(){
@@ -252,6 +253,7 @@ function create(api){
   set('sun-x',clock.sunX+'%');set('sun-y',clock.sunY+'%');set('sun-opacity',clock.sunOpacity);
   set('moon-x',clock.moonX+'%');set('moon-y',clock.moonY+'%');set('night',clock.night);
   set('daylight',clock.daylight);set('warm',clock.warm*clock.daylight);
+  scene._garden3dClock=clock;syncGarden3DEnvironment(scene);
   set('land-bright',clock.landBright);set('prop-bright',clock.propBright);set('lean',clock.lean+'deg');
  }
  function refreshGardenClock(now=Date.now()){
@@ -259,8 +261,33 @@ function create(api){
   gardenClockUpdated=now;const clock=gardenClock(now);
   applyGardenClock(gardenCompactScene,clock);if(!gardenPreviewLevel)applyGardenClock(gardenDetailScene,clock);else if(gardenPreviewPeriod==='real'||gardenPreviewSeason==='real')applyGardenClock(gardenDetailScene,gardenClock(now,gardenPreviewPeriod,gardenPreviewSeason),gardenPreviewPeriod,gardenPreviewSeason);
  }
+ function syncGarden3DEnvironment(scene){
+  if(!scene?._garden3d)return;
+  const c=scene._garden3dClock,w=scene._garden3dWeather;if(!c)return;
+  scene._garden3d.setEnvironment({light:Math.max(.35,c.propBright*(w?.light??1)),warm:c.warm,night:c.night,
+   sunX:c.sunX,lean:c.lean,wind:w?.wind??0,season:c.season==='autunno'?1:c.season==='inverno'?.48:0,badWeather:!!(w?.rain||w?.snow||w?.storm)});
+ }
+ function stopGarden3D(scene){
+  if(!scene)return;scene._garden3d?.dispose();scene._garden3d=null;
+  scene.classList.remove('has-garden-3d');scene.querySelector('.garden-3d-canvas')?.remove();
+ }
+ function updateGarden3D(scene,g,interactive){
+  if(!interactive){if(scene._garden3d)stopGarden3D(scene);return;}
+  if(!scene._garden3d&&window.EmmaGarden3D&&!scene._garden3dFailed){
+   const canvas=node('canvas','garden-3d-canvas');canvas.setAttribute('aria-hidden','true');
+   scene.querySelector('.garden-world').append(canvas);
+   try{
+    scene._garden3d=window.EmmaGarden3D.create(canvas,motion,()=>{scene._garden3dFailed=true;stopGarden3D(scene);});
+    if(!scene._garden3d)throw Error('WebGL unavailable');
+    scene.classList.add('has-garden-3d');
+   }catch(_){scene._garden3dFailed=true;canvas.remove();return;}
+  }
+  try{scene._garden3d?.update(g);syncGarden3DEnvironment(scene);}
+  catch(_){scene._garden3dFailed=true;stopGarden3D(scene);}
+ }
  function setGardenLook(scene,dx=0,dy=0){
   const box=scene.getBoundingClientRect(),look=gardenLook(dx,dy,box.width,box.height);
+  scene._garden3d?.setView(look.yaw/9*23,look.pitch/5*8);
   for(const [key,value] of Object.entries(look))scene.style.setProperty('--garden-look-'+key,String(value)+(key==='x'||key==='y'?'px':key==='yaw'||key==='pitch'?'deg':''));
  }
  function resetGardenLook(scene){if(!scene)return;scene.classList.remove('is-looking');setGardenLook(scene);}
@@ -301,14 +328,17 @@ function create(api){
    if(!drag||drag.id!==e.pointerId)return;
    const d=drag;drag=null;resetGardenLook(scene);
    if(scene.hasPointerCapture?.(e.pointerId))scene.releasePointerCapture?.(e.pointerId);
-   if(enabled()&&!cancel&&!d.moved&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<7)gardenTouch(scene,d.target);
+   if(enabled()&&!cancel&&!d.moved&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<7){
+    if(scene._garden3d){const box=scene.getBoundingClientRect();scene._garden3d.tap(e.clientX-box.left,e.clientY-box.top);}
+    else gardenTouch(scene,d.target);
+   }
   };
   scene.addEventListener('pointerup',e=>finish(e));
   scene.addEventListener('pointercancel',e=>finish(e,true));
   scene.addEventListener('lostpointercapture',e=>finish(e,true));
   scene.addEventListener('keydown',e=>{
    if(!enabled())return;
-   if(e.key==='Enter'||e.key===' '){e.preventDefault();gardenTouch(scene,scene.querySelector('.garden-plant'));}
+   if(e.key==='Enter'||e.key===' '){e.preventDefault();if(scene._garden3d)scene._garden3d.tapPlant();else gardenTouch(scene,scene.querySelector('.garden-plant'));}
    else if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)&&motion()){
     e.preventDefault();const delta={ArrowLeft:[-55,0],ArrowRight:[55,0],ArrowUp:[0,-40],ArrowDown:[0,40]}[e.key];setGardenLook(scene,...delta);
    }else if(e.key==='Escape')resetGardenLook(scene);
@@ -370,6 +400,7 @@ function create(api){
   for(const [key] of DECORS.slice(1))scene.classList.toggle('has-'+key,g.equipped.includes(key));
   scene.classList.toggle('is-watering',gardenFx&&!compact);
   scene.classList.toggle('is-watered-reaction',!compact&&!!gardenPour?.revealed&&gardenFx);
+  if(!compact)updateGarden3D(scene,g,interactive);
   return scene;
  }
  function renderPreview(id,preview,label){
@@ -408,6 +439,7 @@ function create(api){
   const g={width,height,x:can.offsetLeft+.66*w+dx*Math.cos(angle)-dy*Math.sin(angle),
    y:can.offsetTop+.56*h+dx*Math.sin(angle)+dy*Math.cos(angle),
    tx:width*.5,ty:height*(.88-.23*growth),nozzle:w*.038,fan:width*.046*growth/.66};
+  if(scene._garden3d){const soil=scene._garden3d.projectSoil();if(Number.isFinite(soil.x)&&Number.isFinite(soil.y)){g.tx=soil.x;g.ty=soil.y;g.fan=width*.032;}}
   const ratio=Math.min(2,window.devicePixelRatio||1);
   canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);
   ctx.setTransform(canvas.width/width,0,0,canvas.height/height,0,0);
@@ -432,7 +464,7 @@ function create(api){
    gardenFx=true;updateGarden();startGardenWater(pour);
    await waitGarden(motion()?1270:0);
    if(gardenPour!==pour)return false;
-   pour.revealed=true;updateGarden();
+   pour.revealed=true;updateGarden();pour.scene._garden3d?.tapPlant();
    await waitGarden(motion()?1130:120);
    return true;
   }finally{
@@ -469,7 +501,7 @@ function create(api){
   const shown=gardenPour&&!gardenPour.revealed?gardenPour.before:gardenPreviewLevel?(gardenPracticeCount===null?gardenPreviewStats(gardenPreviewLevel):gardenPracticeStats(gardenPracticeCount)):g;
   gardenDetailScene=gardenArt(shown,false,gardenDetailScene);
   gardenDetailScene.classList.toggle('is-preview',!!gardenPreviewLevel);
-  if(shown.level>=12)live.append(node('p','garden-interaction-hint','Tocca gli elementi · trascina per esplorare il giardino'));
+  if(shown.level>=12)live.append(node('p','garden-interaction-hint',gardenDetailScene._garden3d?'Tocca gli elementi · trascina per esplorare in 3D':'3D non disponibile su questo dispositivo · Vista illustrata'));
   const previewArea=node('div','garden-preview-panel'),previewHead=node('div','garden-preview-head');
   const toggle=button(gardenPreviewOpen?'Chiudi anteprima':'Esplora i livelli',()=>{gardenPreviewOpen=!gardenPreviewOpen;gardenPreviewLevel=gardenPreviewOpen?Math.min(12,g.level):0;gardenPreviewPeriod='real';gardenPreviewSeason='real';gardenPreviewWeather='real';gardenPracticeCount=null;cancelGardenPour();gardenDecorOpen=false;updateGarden()},'emma-action emma-secondary');
   toggle.disabled=gardenBusy||!!gardenPour;toggle.setAttribute('aria-expanded',String(gardenPreviewOpen));
@@ -672,7 +704,7 @@ function create(api){
  return {
   renderPreview,build(id,body){if(id==='date')buildDate(body);else if(id==='garden'){gardenDecorOpen=false;gardenPreviewLevel=0;gardenPracticeCount=null;gardenPreviewOpen=false;cancelGardenPour();gardenPreviewPeriod='real';gardenPreviewSeason='real';gardenPreviewWeather='real';gardenDetailScene=gardenArt(gardenStats(getData('garden')));body.append(gardenDetailScene);refreshGardenWeather();}},
   render(id,live){if(id==='garden')renderGarden(live);else if(id==='date')renderDate();},
-  close(){cancelDate();gardenDecorOpen=false;gardenPreviewLevel=0;gardenPracticeCount=null;gardenPreviewOpen=false;cancelGardenPour();gardenPreviewPeriod='real';gardenPreviewSeason='real';gardenPreviewWeather='real';gardenDetailScene=null;weatherStatus=null;weatherLocationButton=null;},
+  close(){cancelDate();stopGarden3D(gardenDetailScene);gardenDecorOpen=false;gardenPreviewLevel=0;gardenPracticeCount=null;gardenPreviewOpen=false;cancelGardenPour();gardenPreviewPeriod='real';gardenPreviewSeason='real';gardenPreviewWeather='real';gardenDetailScene=null;weatherStatus=null;weatherLocationButton=null;},
   tick(){refreshGardenClock();if(gardenDetailScene||gardenCompactScene?.getClientRects?.().length)refreshGardenWeather();if(dateExpired(getData('dateRound'))){if(datePreview?.preview.isConnected)renderPreview('date',datePreview.preview,datePreview.label);updateDate();if(Date.now()>=dateRetryAt)resetDate(true);}const day=gardenItalianDay();if(day!==lastDay){lastDay=day;updateGarden();}}
  };
 }
