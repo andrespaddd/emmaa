@@ -113,3 +113,14 @@ test('Our Garden: clock follows Italian local time, season and smooth twilight',
  assert.ok(b.night>=a.night&&b.night-a.night<.02);
  const afterMidnight=clock('2026-12-24T00:00:00Z');assert.equal(afterMidnight.night,1);assert.ok(afterMidnight.moonX>winterNight.moonX);
 });
+
+test('Our Garden: all time previews are independent of current clock and respect the season',()=>{
+ for(const instant of ['2026-12-23T18:00:00Z','2026-06-21T09:00:00Z']){
+  const now=Date.parse(instant),real=G.gardenClock(now);
+  const a=G.gardenClock(now,'mattina'),b=G.gardenClock(now,'pomeriggio'),c=G.gardenClock(now,'tramonto'),d=G.gardenClock(now,'notte');
+  assert.equal(a.phase,'mattina');assert.equal(b.phase,'pomeriggio');assert.equal(c.phase,'tramonto');assert.equal(d.phase,'notte');
+  assert.ok(a.sunX<b.sunX&&b.sunX<c.sunX);assert.ok(c.warm>b.warm);
+  assert.equal(d.night,1);assert.equal(d.sunOpacity,0);assert.ok(c.sunOpacity>0);
+  assert.equal(G.gardenClock(now,'real').phase,real.phase);
+ }
+});

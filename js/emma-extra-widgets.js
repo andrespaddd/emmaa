@@ -13,7 +13,8 @@ const count=v=>Number.isSafeInteger(v)&&v>=0&&v<=10000?v:0;
 const gardenClockFormat=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Rome',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',second:'numeric',hourCycle:'h23'});
 const clamp01=v=>Math.min(1,Math.max(0,v));
 const smooth01=v=>{v=clamp01(v);return v*v*(3-2*v)};
-function gardenClock(now=Date.now()){
+const GARDEN_PERIODS=[['mattina','Mattina'],['pomeriggio','Pomeriggio'],['tramonto','Tramonto'],['notte','Notte'],['real','Ora reale']];
+function gardenClock(now=Date.now(),previewPeriod='real'){
  const parts=Object.fromEntries(gardenClockFormat.formatToParts(new Date(now)).filter(p=>p.type!=='literal').map(p=>[p.type,Number(p.value)]));
  const {year,month,day,hour,minute,second}=parts,localUtc=Date.UTC(year,month-1,day,hour,minute,second);
  const offset=(localUtc-Math.floor(now/1000)*1000)/60000;
@@ -23,7 +24,12 @@ function gardenClock(now=Date.now()){
  const latitude=42.5*rad,longitude=12.5;
  const noon=720-4*longitude-equation+offset;
  const halfDay=Math.acos(Math.max(-1,Math.min(1,(Math.sin(-.833*rad)-Math.sin(latitude)*Math.sin(decl))/(Math.cos(latitude)*Math.cos(decl)))))/rad*4;
- const sunrise=noon-halfDay,sunset=noon+halfDay,t=hour*60+minute+second/60;
+ const sunrise=noon-halfDay,sunset=noon+halfDay;
+ let t=hour*60+minute+second/60;
+ if(previewPeriod==='mattina')t=sunrise+(sunset-sunrise)*.17;
+ else if(previewPeriod==='pomeriggio')t=noon+(sunset-noon)*.32;
+ else if(previewPeriod==='tramonto')t=sunset-6;
+ else if(previewPeriod==='notte')t=(sunset+(sunrise+1440-sunset)*.5)%1440;
  const sunProgress=clamp01((t-sunrise)/(sunset-sunrise)),sunHeight=Math.sin(Math.PI*sunProgress);
  const dawn=smooth01((t-(sunrise-48))/70),dusk=smooth01((sunset+48-t)/70);
  const daylight=Math.min(dawn,dusk),night=1-daylight;
@@ -95,13 +101,14 @@ function dateAnswers(state,answers){
 }
 function create(api){
  const {node,button,motion,role,ref,write,changeWish,setStatus,getData,active,renderDetail,docError}=api;
- let gardenDetailScene=null,gardenCompactScene=null,gardenClockUpdated=0,gardenPreviewLevel=0,gardenPreviewOpen=false,dateResetBusy=false,dateRetryAt=0,datePreview=null;
+ let gardenDetailScene=null,gardenCompactScene=null,gardenClockUpdated=0,gardenPreviewLevel=0,gardenPreviewOpen=false,gardenPreviewPeriod='real',dateResetBusy=false,dateRetryAt=0,datePreview=null;
  let gardenBusy=false,gardenDecorOpen=false,gardenFx=false,gardenFxTimer=0,session=null,lastDay=utcDay();
  const serverStamp=()=>window.firebase.firestore.FieldValue.serverTimestamp();
- function applyGardenClock(scene,clock){
+ function applyGardenClock(scene,clock,mode='real'){
   if(!scene)return;
   scene.dataset.period=clock.phase;scene.dataset.nightActive=String(clock.night>.005);
   const set=(name,value)=>scene.style.setProperty('--garden-'+name,String(value));
+  set('clock-speed',mode!=='real'||(scene.dataset.clockMode&&scene.dataset.clockMode!==mode)?'1s':'22s');scene.dataset.clockMode=mode;
   set('sun-x',clock.sunX+'%');set('sun-y',clock.sunY+'%');set('sun-opacity',clock.sunOpacity);
   set('moon-x',clock.moonX+'%');set('moon-y',clock.moonY+'%');set('night',clock.night);
   set('daylight',clock.daylight);set('warm',clock.warm*clock.daylight);
@@ -110,7 +117,7 @@ function create(api){
  function refreshGardenClock(now=Date.now()){
   if(Math.abs(now-gardenClockUpdated)<20000)return;
   gardenClockUpdated=now;const clock=gardenClock(now);
-  applyGardenClock(gardenCompactScene,clock);applyGardenClock(gardenDetailScene,clock);
+  applyGardenClock(gardenCompactScene,clock);if(!gardenPreviewLevel||gardenPreviewPeriod==='real')applyGardenClock(gardenDetailScene,clock);
  }
  function gardenArt(g,compact=false,scene=null){
   if(!scene){
@@ -134,7 +141,8 @@ function create(api){
    add(scene,'garden-lantern');for(let i=0;i<7;i++){const star=add(scene,'garden-star');star.style.setProperty('--i',i);star.style.left=[12,28,66,85,78,43,9][i]+'%';star.style.top=[30,18,14,39,66,12,57][i]+'%';}
    const drops=add(scene,'emma-garden-water');for(let i=0;i<7;i++){const drop=node('i');drop.style.setProperty('--i',i);drops.append(drop);}
   }
-  applyGardenClock(scene,gardenClock());
+  const period=compact||!gardenPreviewLevel?'real':gardenPreviewPeriod;
+  applyGardenClock(scene,gardenClock(Date.now(),period),period);
   scene.dataset.pot=g.pot;scene.dataset.stage=String(g.stage);
   scene.setAttribute('aria-label','Il vostro giardino, livello '+g.level);
   scene.style.setProperty('--plant-growth',String(Math.min(1.15,.66+(g.level-1)*.045)));
@@ -183,7 +191,7 @@ function create(api){
   gardenDetailScene=gardenArt(shown,false,gardenDetailScene);
   gardenDetailScene.classList.toggle('is-preview',!!gardenPreviewLevel);
   const previewArea=node('div','garden-preview-panel'),previewHead=node('div','garden-preview-head');
-  const toggle=button(gardenPreviewOpen?'Chiudi anteprima':'Esplora i livelli',()=>{gardenPreviewOpen=!gardenPreviewOpen;gardenPreviewLevel=gardenPreviewOpen?Math.min(12,g.level):0;gardenDecorOpen=false;updateGarden()},'emma-action emma-secondary');
+  const toggle=button(gardenPreviewOpen?'Chiudi anteprima':'Esplora i livelli',()=>{gardenPreviewOpen=!gardenPreviewOpen;gardenPreviewLevel=gardenPreviewOpen?Math.min(12,g.level):0;gardenPreviewPeriod='real';gardenDecorOpen=false;updateGarden()},'emma-action emma-secondary');
   toggle.setAttribute('aria-expanded',String(gardenPreviewOpen));
   previewHead.append(node('strong','',gardenPreviewOpen?'Anteprima · Livello '+shown.level:'Crescita del giardino'),toggle);previewArea.append(previewHead);
   if(gardenPreviewOpen){
@@ -191,10 +199,17 @@ function create(api){
    const levels=node('div','garden-preview-levels');
    for(let level=1;level<=12;level++){const b=button(String(level),()=>{gardenPreviewLevel=level;updateGarden()},'emma-extra-chip');b.setAttribute('aria-label','Anteprima livello '+level);b.setAttribute('aria-pressed',String(level===gardenPreviewLevel));levels.append(b);}
    previewArea.append(levels);
+   previewArea.append(node('h3','garden-preview-time-title','Momento della giornata'));
+   const periods=node('div','garden-preview-times');
+   for(const [period,name] of GARDEN_PERIODS){
+    const b=button(name,()=>{gardenPreviewPeriod=period;updateGarden()},'emma-extra-chip'+(period==='real'?' garden-preview-real':''));
+    b.setAttribute('aria-pressed',String(gardenPreviewPeriod===period));periods.append(b);
+   }
+   previewArea.append(periods);
    const unlocked=GARDEN_UPGRADES.find(x=>x[0]===shown.level);
    previewArea.append(node('p','garden-preview-milestone',unlocked?'Nuovo: '+unlocked[1]:'La prima piantina'));
    previewArea.append(node('p','garden-preview-caption',shown.upgrades.length+' potenziamenti · '+shown.equipped.length+' decorazioni attive'));
-   previewArea.append(button('Torna al giardino reale · Lv '+g.level,()=>{gardenPreviewLevel=0;gardenPreviewOpen=false;updateGarden()},'emma-action garden-return'));
+   previewArea.append(button('Torna al giardino reale · Lv '+g.level,()=>{gardenPreviewLevel=0;gardenPreviewOpen=false;gardenPreviewPeriod='real';updateGarden()},'emma-action garden-return'));
   }
   live.append(previewArea);
   if(gardenPreviewLevel)return;
@@ -347,9 +362,9 @@ function create(api){
  }
  function cancelDate(){dismissDateReset(session);session=null;}
  return {
-  renderPreview,build(id,body){if(id==='date')buildDate(body);else if(id==='garden'){gardenDecorOpen=false;gardenPreviewLevel=0;gardenPreviewOpen=false;gardenDetailScene=gardenArt(gardenStats(getData('garden')));body.append(gardenDetailScene);}},
+  renderPreview,build(id,body){if(id==='date')buildDate(body);else if(id==='garden'){gardenDecorOpen=false;gardenPreviewLevel=0;gardenPreviewOpen=false;gardenPreviewPeriod='real';gardenDetailScene=gardenArt(gardenStats(getData('garden')));body.append(gardenDetailScene);}},
   render(id,live){if(id==='garden')renderGarden(live);else if(id==='date')renderDate();},
-  close(){cancelDate();gardenDecorOpen=false;gardenPreviewLevel=0;gardenPreviewOpen=false;gardenDetailScene=null;},
+  close(){cancelDate();gardenDecorOpen=false;gardenPreviewLevel=0;gardenPreviewOpen=false;gardenPreviewPeriod='real';gardenDetailScene=null;},
   tick(){refreshGardenClock();if(dateExpired(getData('dateRound'))){if(datePreview?.preview.isConnected)renderPreview('date',datePreview.preview,datePreview.label);updateDate();if(Date.now()>=dateRetryAt)resetDate(true);}const day=utcDay();if(day!==lastDay){lastDay=day;updateGarden();}}
  };
 }

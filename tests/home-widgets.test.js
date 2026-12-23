@@ -201,7 +201,14 @@ test('Our Garden: switching preview levels preserves the real view and performs 
  lv.onclick();assert.equal(scene.dataset.stage,'12');
  assert.ok(scene.classList.contains('has-stars'));assert.ok(scene.classList.contains('garden-lv-12'));
  assert.equal(find('💧 Annaffia'),undefined);
- find('Torna al giardino reale · Lv 1').onclick();assert.equal(scene.dataset.stage,'1');
+ for(const [label,period] of [['Mattina','mattina'],['Pomeriggio','pomeriggio'],['Tramonto','tramonto'],['Notte','notte']]){
+  find(label).onclick();assert.equal(scene.dataset.period,period);assert.equal(scene.dataset.clockMode,period);assert.equal(scene.dataset.stage,'12');
+ }
+ const lower=b.querySelectorAll('button').find(x=>x.attributes['aria-label']==='Anteprima livello 3');
+ lower.onclick();assert.equal(scene.dataset.stage,'3');assert.equal(scene.dataset.period,'notte');
+ find('Ora reale').onclick();assert.equal(scene.dataset.clockMode,'real');
+ find('Mattina').onclick();
+ find('Torna al giardino reale · Lv 1').onclick();assert.equal(scene.dataset.stage,'1');assert.equal(scene.dataset.clockMode,'real');
  assert.equal(scene.classList.contains('has-stars'),false);assert.ok(find('💧 Annaffia'));
  assert.equal(db.emmaWidget_v1_garden,undefined);
  t.detail.close.onclick();
