@@ -11,7 +11,7 @@ test('Level 12 reconstructs every original garden object as a textured front/bac
   assert.equal(m.vertices.length%9,0);
   assert.ok(m.vertices.every(Number.isFinite));
   assert.ok(m.indices.every(i=>i<m.vertices.length/9));
-  assert.ok(m.front.some((v,i)=>v-m.back[i]>.025),type+' has real thickness');
+  assert.ok(m.front.some((v,i)=>v-m.back[i]>(type==='path'?.012:.025)),type+' has real thickness');
   const sides=new Set();for(let i=6;i<m.vertices.length;i+=9)sides.add(m.vertices[i]);
   assert.ok(sides.has(0)&&sides.has(1)&&sides.has(2),type+' has front, back and side surfaces');
   for(let i=0;i<2*(n+1)**2*9;i+=9){
@@ -46,8 +46,8 @@ test('3D reuses the two original photographic atlases and respects local availab
  const m=G.colorMatrix('brightness(0.65) saturate(1)');
  assert.ok(Math.abs(m[0]-.65)<1e-8&&Math.abs(m[4]-.65)<1e-8&&Math.abs(m[8]-.65)<1e-8);
  const home=fs.readFileSync(path.join(__dirname,'../home.html'),'utf8'),sw=fs.readFileSync(path.join(__dirname,'../sw.js'),'utf8');
- assert.ok(home.indexOf('emma-garden-3d.js?v=3')<home.indexOf('emma-extra-widgets.js?v=21'));
- assert.ok(sw.includes('./js/emma-garden-3d.js?v=3')&&sw.includes('./assets/emma-plant-growth.webp'));
+ assert.ok(home.indexOf('emma-garden-3d.js?v=4')<home.indexOf('emma-extra-widgets.js?v=21'));
+ assert.ok(sw.includes('./js/emma-garden-3d.js?v=4')&&sw.includes('./assets/emma-plant-growth.webp'));
 });
 test('The lawn and all contacts use one ground plane and rotate around the pot foot',()=>{
  const view={width:370,height:260};
@@ -68,7 +68,7 @@ test('The pot has an actual circular rolled rim, interior soil and a fixed groun
  const view={width:370,height:260},box={origin:[132,139],axisX:[106,0],axisY:[0,106],size:106};
  const pot=G.buildPot(box,view);
  assert.ok(pot.vertices.every(Number.isFinite)&&pot.indices.every(i=>i<pot.vertices.length/9));
- assert.ok(pot.indices.length>4000);
+ assert.ok(pot.indices.length>3000&&pot.indices.length<4000);
  assert.ok(pot.soil[1]>pot.base[1]&&pot.mouth[1]>pot.soil[1]);
  const k=.12/2.35;
  assert.ok(Math.abs(pot.base[1]+k*pot.base[2]+view.height*.41)<1e-8);
@@ -77,7 +77,7 @@ test('The pot has an actual circular rolled rim, interior soil and a fixed groun
 });
 test('Seasonal terrain is an extended indexed surface with distinct spatial depths',()=>{
  const view={width:370,height:260},mesh=G.buildTerrain();
- assert.ok(mesh.indices.length>30000&&mesh.indices.every(i=>i<mesh.vertices.length/9));
+ assert.ok(mesh.indices.length>20000&&mesh.indices.length<30000&&mesh.indices.every(i=>i<mesh.vertices.length/9));
  assert.ok(mesh.vertices[0]<-1);
  assert.ok(G.terrainDepth(.5,.2,view)<G.terrainDepth(.5,.48,view));
  assert.ok(G.terrainDepth(.5,.48,view)<G.terrainDepth(.5,.82,view));
@@ -89,4 +89,41 @@ test('Camera smoothing is frame-rate independent and returns without snapping',(
  for(let i=0;i<120;i++)b=G.smoothView(b,28,1/120);
  assert.ok(Math.abs(a-b)<1e-8);
  assert.ok(G.smoothView(28,0,1/60,true)>G.smoothView(28,0,1/60,false));
+});
+
+test('The pond has a recessed water surface, individually rounded stone ridges and raised reeds',()=>{
+ const water=G.pondHeight(.505,.598),frontRim=G.pondHeight(.505,.80),leftRim=G.pondHeight(.12,.598);
+ assert.ok(frontRim>water+.04&&leftRim>water+.025);
+ assert.ok(G.pondHeight(.255,.315)>water+.08);
+ const a=G.buildRelief('pond',mask(48,(x,y)=>Math.hypot((x-.5)/.49,(y-.5)/.48)<1),48);
+ const at=(u,v)=>a.front[Math.round(v*48)*49+Math.round(u*48)];
+ assert.ok(at(.505,.80)>at(.505,.598)+.025);
+ assert.ok(a.indices.length<30000);
+});
+test('Calibrated pot rings keep one physical plane and carry the original decorative texture',()=>{
+ const view={width:370,height:260},box={origin:[132,139],axisX:[106,0],axisY:[0,106],size:106};
+ const p=G.buildPot(box,view),k=.12/2.35,D=260*2.35;
+ // Ring geometry must remain level even after the photographic UV fit.
+ for(let ring=0;ring<12;ring++){
+  let first=null;
+  for(let j=0;j<=48;j++){
+   const i=(ring*49+j)*9,z=p.base[2]+p.vertices[i+2]*box.size;
+   const y=(view.height/2-(box.origin[1]+p.vertices[i+1]*box.axisY[1]))*(D-z)/D;
+   const plane=y+k*z;if(first===null)first=plane;
+   assert.ok(Math.abs(plane-first)<.001);
+  }
+ }
+ assert.ok(p.vertices.some((val,i)=>i%9===6&&val===1),'the rear side has a real surface');
+});
+test('Camera matrix equals the grounded orbit and render tiers cap mobile work',()=>{
+ const view={width:370,height:260,pivot:[0,0,0]},p=[21,-17,48],m=G.cameraMatrix(28,6.5);
+ const expected=G.orbitPoint(p,view,28,6.5);
+ for(let i=0;i<3;i++)assert.ok(Math.abs(expected[i]-(m[i]*p[0]+m[3+i]*p[1]+m[6+i]*p[2]))<1e-8);
+ assert.ok(G.renderRatio(370,260,3,0)<=1.75);
+ assert.ok(G.renderRatio(370,260,3,2)<G.renderRatio(370,260,3,0));
+ let q={tier:0,slow:0};for(let n=0;n<6;n++)q=G.performanceTier(q,34);
+ assert.equal(q.tier,0);q=G.performanceTier(q,34);assert.equal(q.tier,1);
+ for(let n=0;n<7;n++)q=G.performanceTier(q,31);assert.equal(q.tier,2);
+ assert.equal(G.performanceTier(q,500).tier,2);
+ assert.ok(G.meshSizes.plant<72&&G.meshSizes.tree<68&&G.meshSizes.fence<60&&G.meshSizes.pond>=48);
 });

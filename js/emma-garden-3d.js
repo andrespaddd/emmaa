@@ -19,10 +19,23 @@ const ATLAS=[
 ];
 const TYPES={path:{ground:true},fence:{foot:[.5,.84]},tree:{foot:[.5,.941]},pond:{ground:true},arch:{foot:[.5,.926]},
  flower:{foot:[.488,.809]},butterfly:{air:true},bouquet:{foot:[.484,.902]},lantern:{foot:[.516,.902]},
- pot:{foot:[.496,.855]},fruit:{attached:true},plant:{foot:[.484,.922],attached:true},shadow:{ground:true},cloud:{sky:true}};
+ pot:{foot:[.496,.832]},fruit:{attached:true},plant:{foot:[.484,.922],attached:true},shadow:{ground:true},cloud:{sky:true}};
 const LANDSCAPES=['estate','primavera','autunno','inverno'];
 const LAND_PATHS=['landscape','spring','autumn','winter'].map(name=>'./assets/emma-garden-'+name+'.webp');
-const MESH_SIZE={plant:72,tree:68,pot:68,arch:68,path:60,pond:60,fence:60,bouquet:60,lantern:54,flower:54,butterfly:48,fruit:48,cloud:40};
+// Full-resolution photographic textures do the fine detail; the geometry
+// budget follows the size and silhouette of each object on a phone.
+const MESH_SIZE={plant:58,tree:46,pot:40,arch:50,path:34,pond:48,fence:38,bouquet:36,lantern:36,flower:30,butterfly:26,fruit:24,cloud:26};
+function pondHeight(u,v){
+ const x=(u-.505)/.395,y=(v-.598)/.209,r=Math.hypot(x,y),a=Math.atan2(y,x);
+ // The photographed stones are individually rounded. The calm water is
+ // below the stone crest, not a tilted decal. Vegetation rises behind it.
+ const rock=Math.exp(-(((r-.985)/.192)**2));
+ const rounded=.62+.38*(.5+.5*Math.cos(a*15+.65));
+ const reeds=.14*Math.exp(-(((u-.255)/.155)**2)-(((v-.315)/.13)**2));
+ const moss=.065*Math.exp(-(((u-.71)/.22)**2)-(((v-.34)/.09)**2));
+ const lilies=.013*Math.exp(-(((u-.51)/.115)**2)-(((v-.585)/.085)**2));
+ return .009+.087*rock*rounded+reeds+moss+lilies;
+}
 const LEAVES=[[.35,.31,.16,.13,.11],[.65,.18,.17,.13,.12],[.73,.40,.19,.16,.10],[.27,.53,.18,.17,.095],[.53,.61,.20,.18,.16],[.73,.77,.15,.15,.11],[.38,.80,.14,.18,.09]];
 function leafRelief(u,v){
  let h=0;
@@ -77,20 +90,20 @@ function buildRelief(type,alpha,n){
    case 'fruit':half=.008+rowRadius*.86*curve*edge;center=.016;break;
    case 'tree':{
     const crown=1-smooth(.59,.76,v);
-    half=.007+(.035+.23*crown)*r;
-    center=crown*(.024*Math.sin(29*u+9*v)+.023*Math.cos(21*v-5*u))*edge;break;
+    half=.007+(.04+.19*crown)*r;
+    center=crown*(.013*Math.sin(29*u+9*v)+.012*Math.cos(21*v-5*u))*edge;break;
    }
    case 'plant':{
     const h=leafRelief(u,v);
     const crown=1-smooth(.78,.93,v);
-    center=(h-.035+Math.sin(22*u+7*v)*.014)*edge*crown;
-    half=.003+(.13*r+h*.36)*edge*crown;break;
+    center=(h*.72-.025+Math.sin(22*u+7*v)*.009)*edge*crown;
+    half=.003+(.12*r+h*.29)*edge*crown;break;
    }
    case 'bouquet':center=(leafRelief(u,v)*.58+Math.sin(u*19-v*11)*.016)*edge;half=.006+.18*r;break;
-   case 'arch':half=.006+.098*r;center=.016*Math.cos(u*22)*edge;break;
+   case 'arch':half=.006+.098*r;center=.008*Math.cos(u*22)*edge;break;
    case 'fence':half=.006+.047*r;center=.011*Math.cos(u*68)*edge;break;
-   case 'pond':half=.004+.023*r;break;
-   case 'path':half=.004+.012*r+.004*Math.sin(v*53)*edge;break;
+   case 'pond':center=pondHeight(u,v)*edge;half=.003+.015*r*edge;break;
+   case 'path':center=.004*edge;half=.0025+.007*r+.003*Math.sin(v*53)*edge;break;
    case 'flower':center=.025*Math.sin(u*24)*edge;half=.006+.085*r;break;
    case 'lantern':half=.008+rowRadius*.56*curve*edge;center=.01;break;
    case 'butterfly':center=(Math.abs(u-.5)*.23-.04)*edge;half=.004+.023*r;break;
@@ -167,7 +180,7 @@ function terrainTile(view){
 }
 // The extended textured surface wraps around the garden. Its actual depth is
 // solved in the vertex shader: flat lawn, raised hedge, distant hills, sky.
-function buildTerrain(nx=88,ny=64){
+function buildTerrain(nx=72,ny=52){
  const verts=[],indices=[];
  for(let y=0;y<=ny;y++)for(let x=0;x<=nx;x++){
   const u=-2.2+x/nx*5.4,v=-1.05+y/ny*3.1;
@@ -189,45 +202,81 @@ function terrainDepth(u,v,view){
 function smoothView(current,target,dt,returning=false){
  return mix(current,target,1-Math.exp(-clamp(dt,0,.065)/(returning?.115:.045)));
 }
-// Build a genuine lathed terracotta vessel, including a separate soil disk.
-// Source UVs are projected onto the front photograph; the rear wraps that
-// same material. The soil plane and stem share a physical attachment point.
+// Calibrated to the actual pot tile: the reference rings follow the original
+// tapered silhouette, curved lip and oval opening rather than a generic pot.
+// Every reference point is unprojected onto a fixed 3D ring. The hidden clay
+// wraps around the side; the decorative heart is only on the photographed face.
+const POT_PROFILE=[
+ [.832,.215,.038],[.811,.239,.038],[.716,.267,.040],[.612,.294,.041],[.512,.321,.043],
+ [.422,.343,.049],[.368,.355,.053],[.346,.375,.060],[.285,.386,.069],
+ [.215,.388,.087],[.214,.338,.065],[.229,.321,.050]
+];
 function buildPot(box,view){
- const D=view.height*FOCAL,k=(.5-HORIZON)/FOCAL,inv=1/Math.hypot(1,k),foot=point(box,.496,.855),base=groundPoint(foot,view);
- const det=box.axisX[0]*box.axisY[1]-box.axisX[1]*box.axisY[0];
- const local=p=>{const x=p.x-box.origin[0],y=p.y-box.origin[1];return [(x*box.axisY[1]-y*box.axisY[0])/det,(y*box.axisX[0]-x*box.axisX[1])/det];};
- const axis=v=>{
+ const D=view.height*FOCAL,k=(.5-HORIZON)/FOCAL,inv=1/Math.hypot(1,k),foot=point(box,.496,POT_PROFILE[0][0]),base=groundPoint(foot,view);
+ const centerAt=v=>{
   const sy=view.height/2-point(box,.496,v)[1],rise=(sy*(D-base[2])/D-base[1])/(inv*(1+sy*k/D));
   return [base[0],base[1]+rise*inv,base[2]+rise*k*inv];
  };
- const mouth=axis(.211),soil=axis(.249),verts=[],indices=[],segments=64;
- // ring center row, apparent radius. Rounded foot, tapered body, thick rolled rim.
- const rings=[[.855,.247],[.837,.277],[.78,.292],[.68,.317],[.55,.337],[.43,.354],[.345,.371],[.333,.402],[.29,.418],[.236,.417],[.211,.398],[.211,.352],[.249,.331]];
- function ring(center,radius,kind,idx){
-  const r=radius*box.size*(D-center[2])/D;
+ const mouth=centerAt(.215),soil=centerAt(.249),verts=[],indices=[],segments=48;
+ // The entire pot is a stable surface of revolution with a slightly
+ // oval footprint, fitted to the reference photo. Keeping every ring level
+ // and the same aspect ratio avoids a lip that changes shape during orbit.
+ const det=box.axisX[0]*box.axisY[1]-box.axisX[1]*box.axisY[0];
+ function local(p){
+  const x=p.x-box.origin[0],y=p.y-box.origin[1];
+  return [(x*box.axisY[1]-y*box.axisY[0])/det,(y*box.axisX[0]-x*box.axisX[1])/det];
+ }
+ function ring([v,r,ry],idx,kind='body'){
+  const c0=centerAt(idx===POT_PROFILE.length-1?.249:v);
+  const radiusX=r*box.size*(D-c0[2])/D,radiusZ=radiusX*mix(1.16,1.42,1-smooth(.22,.83,v));
   for(let j=0;j<=segments;j++){
-   const a=j/segments*Math.PI*2,s=Math.sin(a),c=Math.cos(a);
-   const v=[center[0]+r*s,center[1]-k*r*c*inv,center[2]+r*c*inv],p=local(projectWorld(v,view));
-   const mirror=[v[0],center[1]-k*r*Math.abs(c)*inv,center[2]+r*Math.abs(c)*inv];
-   let uv=local(projectWorld(mirror,view));
-   if(kind==='soil')uv=[.5+radius/.331*s*.303,.229-radius/.331*c*.046];
-   else if(idx>=10)uv=[.5+s*radius*.96,.17+c*.055+(idx===12?.04:0)];
-   else {const margin=.018+radius*.035;uv=[clamp(uv[0],.5-radius+margin,.5+radius-margin),clamp(uv[1],.295,.855)];}
-   const n=kind==='soil'||idx>=10?[0,inv,k*inv]:norm(s,-k*c*inv,c*inv);
-   verts.push(p[0],p[1],(v[2]-base[2])/box.size,...n,c<0?1:0,uv[0],uv[1]);
+   const a=j/segments*Math.PI*2,s=Math.sin(a),c=Math.cos(a),u=.496+r*s,pv=v+ry*c;
+   const z=c0[2]+radiusZ*c*inv;
+   const projected=projectWorld([c0[0]+radiusX*s,c0[1]-k*radiusZ*c*inv,z],view);
+   const [physicalU,physicalV]=local(projected);
+   // Front UV is the exact reference view. At the rear, sample clay from
+   // the nearest flank rather than duplicating the heart and leaf motif.
+   let tu=u,tv=pv;
+   if(kind==='soil'){tu=.496+r*s*.94;tv=.221+ry*c*.90;}
+   else if(c<0&&idx<9){
+    const t=-c,flank=.496+(s<0?-1:1)*r*.74;
+    tu=mix(.496+r*s,flank,smooth(0,.84,t));tv=v+ry*Math.abs(c)*.72;
+   }else if(c<0&&idx===9){tv=v+ry*c;}
+   const inset=kind==='soil'?0:.0035;
+   tu=mix(tu,.496,inset/Math.max(r,.01));
+   // Ring normals are stable in world space, not derived from texture UVs.
+   const n=kind==='soil'||idx>=9?[0,inv,k*inv]:norm(s,-k*c*inv,c*inv*.84);
+   verts.push(physicalU,physicalV,(z-base[2])/box.size,...n,c<0?1:0,tu,tv);
   }
  }
- rings.forEach(([v,r],i)=>ring(axis(v),r,'body',i));
- for(let i=0;i<rings.length-1;i++)for(let j=0;j<segments;j++){
+ POT_PROFILE.forEach((r,i)=>ring(r,i));
+ for(let i=0;i<POT_PROFILE.length-1;i++)for(let j=0;j<segments;j++){
   const a=i*(segments+1)+j,b=a+1,c=a+segments+1,d=c+1;indices.push(a,c,b,b,c,d);
  }
- const outer=verts.length/9;ring(soil,.331,'soil',13);const middle=verts.length/9,uv=local(projectWorld(soil,view));
- verts.push(uv[0],uv[1],(soil[2]-base[2])/box.size,0,inv,k*inv,0,.5,.229);
- for(let j=0;j<segments;j++)indices.push(outer+j,middle,outer+j+1);
- // Underside cap remains on the lawn even at the edge of the permitted orbit.
- const bottom=verts.length/9;verts.push(.496,.855,0,0,-inv,-k*inv,1,.5,.845);
+ // The soil closes the interior below the inside of the lip, not above it.
+ const outer=(POT_PROFILE.length-1)*(segments+1),mid=verts.length/9;
+ verts.push(.496,.249,(soil[2]-base[2])/box.size,0,inv,k*inv,0,.496,.229);
+ for(let j=0;j<segments;j++)indices.push(outer+j,mid,outer+j+1);
+ const bottom=verts.length/9;verts.push(.496,POT_PROFILE[0][0],0,0,-inv,-k*inv,1,.496,.830);
  for(let j=0;j<segments;j++)indices.push(j,j+1,bottom);
  return {vertices:new Float32Array(verts),indices:new Uint16Array(indices),soil,base,mouth};
+}
+function cameraMatrix(yaw,pitch){
+ const v={width:1,height:1,pivot:[0,0,0]};
+ return [[1,0,0],[0,1,0],[0,0,1]].flatMap(p=>orbitPoint(p,v,yaw,pitch));
+}
+// Cap physical pixels, not texture resolution. Reduce only the drawing buffer
+// on slower devices, retaining the source art and the same model geometry.
+const PIXEL_TIERS=[{dpr:1.75,pixels:310000},{dpr:1.4,pixels:220000},{dpr:1.13,pixels:155000}];
+function renderRatio(w,h,dpr=1,tier=0){
+ const q=PIXEL_TIERS[clamp(tier,0,PIXEL_TIERS.length-1)];
+ return Math.max(.80,Math.min(dpr,q.dpr,Math.sqrt(q.pixels/Math.max(1,w*h))));
+}
+function performanceTier(state,ms){
+ if(ms<1||ms>100)return state;
+ const slow=ms>25?state.slow+1:Math.max(0,state.slow-1);
+ if(slow>=7&&state.tier<PIXEL_TIERS.length-1)return {tier:state.tier+1,slow:0};
+ return {tier:state.tier,slow};
 }
 const ID=[1,0,0,0,1,0,0,0,1];
 function multiply(a,b){const r=new Array(9).fill(0);for(let c=0;c<3;c++)for(let i=0;i<3;i++)for(let k=0;k<3;k++)r[c*3+i]+=a[k*3+i]*b[c*3+k];return r;}
@@ -283,7 +332,7 @@ function prepareArtwork(){
  if(!artworkPromise)artworkPromise=Promise.all([loadImage('./assets/emma-garden-props.webp'),loadImage('./assets/emma-plant-growth.webp'),...LAND_PATHS.map(loadImage),loadImage('./assets/emma-garden-moon.webp')]).then(([props,plant,...landscapes])=>{
   const models=[];
   for(let y=0;y<ATLAS.length;y++)for(let x=0;x<ATLAS[y].length;x++){
-   const type=ATLAS[y][x];const n=MESH_SIZE[type];
+   const type=ATLAS[y][x];if(type==='pot')continue;const n=MESH_SIZE[type];
    models.push({type,geometry:buildRelief(type,extractAlpha(props,3,4,x,y,n),n),texture:0,tile:[x/3,y/4,1/3,1/4]});
   }
   const n=MESH_SIZE.plant;
@@ -294,14 +343,16 @@ function prepareArtwork(){
 }
 const VERTEX_SHADER=`
  attribute vec2 aUV;attribute float aDepth;attribute vec3 aNormal;attribute float aSide;attribute vec2 aTex;
- uniform mediump vec2 uViewport;uniform vec2 uOrigin,uAxisX,uAxisY,uAngles;uniform vec3 uPivot;
+ uniform mediump vec2 uViewport;uniform vec2 uOrigin,uAxisX,uAxisY;uniform vec3 uPivot;uniform mat3 uRotation;
  uniform float uLayer,uSize,uSway,uAnchor;uniform mediump float uMode;uniform mediump vec4 uTile;
- varying vec2 vUV;varying vec3 vNormal;varying float vSide;varying float vDepth;
+ varying vec2 vUV;varying vec3 vNormal;varying float vSide;
  float ground(float y,float D){float v=y/uViewport.y;return clamp(D*(v-.91)/max(.012,v-.38),-D*3.4,D*.78);}
  void main(){
    vec2 p=uOrigin+uAxisX*aUV.x+uAxisY*aUV.y;
-   float D=uViewport.y*2.35,k=.12/2.35,inv=inversesqrt(1.+k*k);float z=uLayer+aDepth*uSize;
-   if(uMode>.5&&uMode<1.5)z=ground(p.y,D)+uLayer+aDepth*uSize;
+   float D=uViewport.y*2.35,k=.12/2.35;float z=uLayer+aDepth*uSize;
+   // For landscape objects, aDepth is real height above the lawn, not
+   // a camera-facing Z decal. Solve the ground ray for that height.
+   if(uMode>.5&&uMode<1.5)z=ground(p.y,D)+uLayer+aDepth*uSize/max(.075,k-(uViewport.y*.5-p.y)/D);
    if(uMode>1.5){
      vec2 t=uTile.xy+aUV*uTile.zw;
      float hedge=.565-.028*cos(t.x*6.2831853);
@@ -310,24 +361,19 @@ const VERTEX_SHADER=`
    }
    vec2 q=vec2(p.x-uViewport.x*.5,uViewport.y*.5-p.y)*(D-z)/D;
    q.x+=uSway*max(0.,1.-aUV.y/max(.01,uAnchor));
-   vec3 o=vec3(q,z)-uPivot;
-   vec3 g=vec3(o.x,(o.y+k*o.z)*inv,(o.z-k*o.y)*inv);
-   float cy=cos(uAngles.x),sy=sin(uAngles.x),cp=cos(uAngles.y),sp=sin(uAngles.y);
-   vec3 r=vec3(cy*g.x-sy*g.z,g.y,sy*g.x+cy*g.z);
-   vec3 v=vec3(r.x,cp*r.y-sp*r.z,sp*r.y+cp*r.z);
-   vec3 view=vec3(v.x,(v.y-k*v.z)*inv,(k*v.y+v.z)*inv)+uPivot;
+   vec3 view=uRotation*(vec3(q,z)-uPivot)+uPivot;
    float w=D-view.z;float n=D*.06;float f=D*10.;
    gl_Position=vec4(view.x*2.*D/uViewport.x,view.y*2.*D/uViewport.y,(f+n)/(f-n)*w-2.*f*n/(f-n),w);
    vec3 normal=aNormal;
    if(uAxisX.x<0.)normal.x=-normal.x;
-   vNormal=normal;vUV=aTex;vSide=aSide;vDepth=aDepth;
+   vNormal=normal;vUV=aTex;vSide=aSide;
  }`;
 const FRAGMENT_SHADER=`
  precision mediump float;
  uniform sampler2D uAtlas,uMoonArt;uniform vec4 uTile,uSky,uSun,uMoon;
  uniform mat3 uColor;uniform vec2 uViewport;
  uniform float uOpacity,uShade,uShadow,uPulse,uMode;
- varying vec2 vUV;varying vec3 vNormal;varying float vSide;varying float vDepth;
+ varying vec2 vUV;varying vec3 vNormal;varying float vSide;
  float mirrorUV(float v){return 1.-abs(mod(v,2.)-1.);}
  void main(){
   if(uShadow>.5){vec2 q=(vUV-.5)*2.;float a=pow(max(0.,1.-dot(q,q)),2.)*.26;gl_FragColor=vec4(.10,.18,.10,a*uOpacity);return;}
@@ -343,43 +389,46 @@ const FRAGMENT_SHADER=`
    float sky=1.-smoothstep(.24,.56,t.y);float daylight=uSky.x,night=uSky.y,warm=uSky.z,cover=uSky.w;
    color=mix(color,vec3(.07,.12,.25),night*(.23+.61*sky));
    color=mix(color,vec3(.73,.88,.99),max(0.,daylight-warm)*sky*.27);
-   vec2 sun=(vUV-uSun.xy)*vec2(uViewport.x/uViewport.y,1.);
-   float glow=exp(-dot(sun,sun)*42.)*.48+exp(-dot(sun,sun)*320.)*.72;
-   color=mix(color,vec3(1.,.89,.63),clamp(glow*uSun.z*sky*(1.-cover*.82),0.,1.));
-   vec2 moon=(vUV-uMoon.xy)*vec2(uViewport.x/uViewport.y,1.)/.165+.5;
-   if(moon.x>0.&&moon.y>0.&&moon.x<1.&&moon.y<1.){
-    vec4 m=texture2D(uMoonArt,moon);color=mix(color,m.rgb,m.a*night*sky*(1.-cover*.85));
+   if(sky>.005&&uSun.z>.005){
+    vec2 sun=(vUV-uSun.xy)*vec2(uViewport.x/uViewport.y,1.);
+    float glow=exp(-dot(sun,sun)*42.)*.48+exp(-dot(sun,sun)*320.)*.72;
+    color=mix(color,vec3(1.,.89,.63),clamp(glow*uSun.z*sky*(1.-cover*.82),0.,1.));
    }
-   // Fixed points on the distant sky, not particles falling through the scene.
-   vec2 st=(t+vec2(.073,.021))*vec2(65.,36.);
-   vec2 cell=floor(st),delta=fract(st)-.5;
-   float rnd=fract(sin(dot(cell,vec2(12.9898,78.233)))*4375.13);
-   float star=(1.-smoothstep(.025,.12,length(delta)))*step(.89,rnd)*night*sky*(1.-cover);
-   color=mix(color,vec3(.89,.95,1.),star*.86);
+   if(sky>.005&&night>.005){
+    vec2 moon=(vUV-uMoon.xy)*vec2(uViewport.x/uViewport.y,1.)/.165+.5;
+    if(moon.x>0.&&moon.y>0.&&moon.x<1.&&moon.y<1.){
+     vec4 m=texture2D(uMoonArt,moon);color=mix(color,m.rgb,m.a*night*sky*(1.-cover*.85));
+    }
+    vec2 st=(t+vec2(.073,.021))*vec2(65.,36.);
+    vec2 cell=floor(st),delta=fract(st)-.5;
+    float rnd=fract(sin(dot(cell,vec2(12.9898,78.233)))*4375.13);
+    float star=(1.-smoothstep(.025,.12,length(delta)))*step(.89,rnd)*night*sky*(1.-cover);
+    color=mix(color,vec3(.89,.95,1.),star*.86);
+   }
    color=mix(color,mix(vec3(.58,.63,.69),vec3(.21,.27,.39),night),cover*sky*.77);
    gl_FragColor=vec4(color,1.);return;
   }
   vec2 uv=clamp(vUV,.001,.999);
   vec4 art=texture2D(uAtlas,uTile.xy+uv*uTile.zw);
   if(art.a<.025)discard;
-  vec3 n=normalize(vNormal);float shade=.98+.14*dot(n,normalize(vec3(-.5,.8,.65)));
+  vec3 n=normalize(vNormal);float shade=1.+.085*dot(n,vec3(-.436,.698,.567));
   float material=mix(1.,shade,uShade);
-  material*=mix(1.,.96,smoothstep(.15,1.,vSide)*uShade);
+  material*=mix(1.,.985,smoothstep(.15,1.,vSide)*uShade);
   vec3 color=clamp(uColor*art.rgb*material+uPulse*vec3(.11,.09,.045),0.,1.);
   gl_FragColor=vec4(color,art.a*uOpacity);
  }`;
 function create(canvas,motion=()=>true,onLost=()=>{}){
- const gl=canvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:true,depth:true});if(!gl)return null;
+ const gl=canvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:true,depth:true,powerPreference:'low-power'});if(!gl)return null;
  const world=canvas.parentElement,root=world?.querySelector('.garden-objects');if(!root)return null;
  const shader=(type,source)=>{const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){const e=gl.getShaderInfoLog(s);gl.deleteShader(s);throw Error(e);}return s;};
  const program=gl.createProgram(),vs=shader(gl.VERTEX_SHADER,VERTEX_SHADER),fs=shader(gl.FRAGMENT_SHADER,FRAGMENT_SHADER);
  gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);gl.deleteShader(vs);gl.deleteShader(fs);
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
  gl.useProgram(program);
- const loc={};for(const n of ['uViewport','uOrigin','uAxisX','uAxisY','uAngles','uLayer','uSize','uSway','uMode','uAnchor','uPivot','uSky','uSun','uMoon','uMoonArt','uAtlas','uTile','uColor','uOpacity','uShade','uShadow','uPulse'])loc[n]=gl.getUniformLocation(program,n);
+ const loc={};for(const n of ['uViewport','uOrigin','uAxisX','uAxisY','uRotation','uLayer','uSize','uSway','uMode','uAnchor','uPivot','uSky','uSun','uMoon','uMoonArt','uAtlas','uTile','uColor','uOpacity','uShade','uShadow','uPulse'])loc[n]=gl.getUniformLocation(program,n);
  const attrs=['aUV','aDepth','aNormal','aSide','aTex'].map(n=>gl.getAttribLocation(program,n));
  const meshes=new Map(),textures=[],taps=new Map();
- let dead=false,ready=false,raf=0,yaw=0,pitch=0,goalYaw=0,goalPitch=0,dirty=true,items=[],lastKey='',width=0,height=0,env={},view=null,lastFrame=0,landTextures=[],moonTexture=null;
+ let dead=false,ready=false,raf=0,yaw=0,pitch=0,goalYaw=0,goalPitch=0,dirty=true,items=[],lastKey='',width=0,height=0,env={},view=null,lastFrame=0,landImages=[],landTexture=null,landIndex=-1,moonTexture=null,propsTexture=null,potKey='',perf={tier:0,slow:0};
  function uploadTexture(image){
   const t=gl.createTexture();textures.push(t);gl.bindTexture(gl.TEXTURE_2D,t);
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
@@ -392,12 +441,18 @@ function create(canvas,motion=()=>true,onLost=()=>{}){
   const old=meshes.get(type);if(old){gl.deleteBuffer(old.v);gl.deleteBuffer(old.i);}
   meshes.set(type,{v,i,count:model.indices.length,tex,tile,model});
  }
+ function landscapeTexture(season){
+  if(landIndex===season&&landTexture)return landTexture;
+  if(landTexture){gl.deleteTexture(landTexture);const i=textures.indexOf(landTexture);if(i>=0)textures.splice(i,1);}
+  landTexture=uploadTexture(landImages[season]);landIndex=season;return landTexture;
+ }
  prepareArtwork().then(({images,models})=>{
-  if(dead)return;const tex=images.map(uploadTexture);
+  if(dead)return;const tex=images.slice(0,2).map(uploadTexture);propsTexture=tex[0];
   for(const m of models)uploadMesh(m.type,m.geometry,tex[m.texture],m.tile);
-  landTextures=tex.slice(2,6);moonTexture=tex[6];
-  const propsTex=tex[0];uploadMesh('terrain',buildTerrain(),landTextures[0],[0,0,1,1]);
-  uploadMesh('shadow',{vertices:new Float32Array([0,0,0,0,0,1,0,0,0,1,0,0,0,0,1,0,1,0,0,1,0,0,0,1,0,0,1,1,1,0,0,0,1,0,1,1]),indices:new Uint16Array([0,2,1,1,2,3])},propsTex,[0,0,1,1]);
+  landImages=images.slice(2,6);moonTexture=uploadTexture(images[6]);
+  const activeLand=landscapeTexture(Math.max(0,LANDSCAPES.indexOf(env.seasonName)));
+  uploadMesh('terrain',buildTerrain(),activeLand,[0,0,1,1]);
+  uploadMesh('shadow',{vertices:new Float32Array([0,0,0,0,0,1,0,0,0,1,0,0,0,0,1,0,1,0,0,1,0,0,0,1,0,0,1,1,1,0,0,0,1,0,1,1]),indices:new Uint16Array([0,2,1,1,2,3])},propsTexture,[0,0,1,1]);
   ready=true;dirty=true;if(Math.abs(goalYaw)+Math.abs(goalPitch)>.01)schedule();
  }).catch(()=>{if(!dead)onLost();});
  const selectors={path:'.garden-path',fence:'.garden-fence',tree:'.garden-tree',pond:'.garden-pond',arch:'.garden-arch',flower:'.garden-bed-flower',butterfly:'.garden-butterfly',bouquet:'.garden-bouquet',lantern:'.garden-lantern',pot:'.garden-pot',fruit:'.garden-fruit',plant:'.foliage-4',shadow:'.garden-shadow',cloud:'.garden-cloud'};
@@ -412,8 +467,11 @@ function create(canvas,motion=()=>true,onLost=()=>{}){
   }
   const pot=items.find(i=>i.type==='pot'),plant=items.find(i=>i.type==='plant');
   if(pot){
-   const model=buildPot(pot,view);
-   uploadMesh('pot-live',model,pot.mesh.tex,pot.mesh.tile);pot.mesh=meshes.get('pot-live');pot.layer=model.base[2];view.pivot=model.base;
+   const key=[width,height,...pot.origin,...pot.axisX,...pot.axisY].map(v=>Math.round(v*4)).join(':');
+   if(key!==potKey||!meshes.has('pot-live')){
+    uploadMesh('pot-live',buildPot(pot,view),propsTexture,[0,.75,1/3,1/4]);potKey=key;
+   }
+   pot.mesh=meshes.get('pot-live');const model=pot.mesh.model;pot.layer=model.base[2];view.pivot=model.base;
    if(plant){
     const soil=projectWorld(model.soil,view),stem=point(plant,...plant.foot);
     const dx=soil.x-stem[0],dy=soil.y-stem[1];
@@ -444,24 +502,26 @@ function create(canvas,motion=()=>true,onLost=()=>{}){
  }
  function show(weight){
   // The actual original front art is used as the reference at rest. The
-  // handoff to the photo-textured geometry happens over the first 2 degrees.
+  // handoff to the photo-textured geometry happens over the first few degrees.
   // This retains exact shadows, color filters and tiny live animations at zero.
   root.style.opacity=String(1-weight);canvas.style.opacity=String(weight);
   world.classList.toggle('is-rendering-volume',weight>.01);
  }
  function draw(now){
   if(dead)return;raf=0;if(!ready)return;
-  const dt=lastFrame?Math.min(.065,(now-lastFrame)/1000):1/60;lastFrame=now;
+  const elapsed=lastFrame?now-lastFrame:0;
+  if(elapsed>0)perf=performanceTier(perf,elapsed);
+  const dt=elapsed>0?Math.min(.065,elapsed/1000):1/60;lastFrame=now;
   const returning=Math.abs(goalYaw)+Math.abs(goalPitch)<.01;
   yaw=smoothView(yaw,goalYaw,dt,returning);pitch=smoothView(pitch,goalPitch,dt,returning);
   if(Math.abs(yaw-goalYaw)<.04)yaw=goalYaw;if(Math.abs(pitch-goalPitch)<.04)pitch=goalPitch;
   const angle=Math.hypot(yaw,pitch);if(angle<.04&&Math.hypot(goalYaw,goalPitch)<.04){yaw=pitch=0;lastFrame=0;show(0);items=[];dirty=true;return;}
   if(dirty||width!==canvas.clientWidth||height!==canvas.clientHeight){if(!collect()){show(0);return;}}
-  const ratio=Math.min(2,window.devicePixelRatio||1),px=Math.round(width*ratio),py=Math.round(height*ratio);
+  const ratio=renderRatio(width,height,window.devicePixelRatio||1,perf.tier),px=Math.round(width*ratio),py=Math.round(height*ratio);
   if(canvas.width!==px||canvas.height!==py){canvas.width=px;canvas.height=py;}
   gl.viewport(0,0,px,py);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-  gl.uniform2f(loc.uViewport,width,height);gl.uniform2f(loc.uAngles,rad(yaw),rad(pitch));gl.uniform1i(loc.uAtlas,0);gl.uniform3fv(loc.uPivot,view.pivot);
+  gl.uniform2f(loc.uViewport,width,height);gl.uniformMatrix3fv(loc.uRotation,false,cameraMatrix(yaw,pitch));gl.uniform1i(loc.uAtlas,0);gl.uniform3fv(loc.uPivot,view.pivot);
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,moonTexture);gl.uniform1i(loc.uMoonArt,1);gl.activeTexture(gl.TEXTURE0);
   gl.uniform4f(loc.uSky,env.daylight??1,env.night??0,env.warm??0,env.cover??0);
   gl.uniform4f(loc.uSun,(env.sunX??20)/100,(env.sunY??10)/100+.039,env.sunOpacity??1,0);
@@ -469,16 +529,20 @@ function create(canvas,motion=()=>true,onLost=()=>{}){
   const terrain=meshes.get('terrain'),tile=terrainTile(view);
   const season=Math.max(0,LANDSCAPES.indexOf(env.seasonName));
   const landColor=colorMatrix('brightness('+(env.landLight??1)+') saturate('+(.65+(env.daylight??1)*.35)+')');
+  let boundMesh=null,boundTexture=null;
   function bindMesh(m){
-   gl.bindBuffer(gl.ARRAY_BUFFER,m.v);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.i);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,m.tex);
-   attrs.forEach((v,i)=>{gl.enableVertexAttribArray(v);gl.vertexAttribPointer(v,[2,1,3,1,2][i],gl.FLOAT,false,36,[0,8,12,24,28][i]);});
+   if(boundTexture!==m.tex){gl.bindTexture(gl.TEXTURE_2D,m.tex);boundTexture=m.tex;}
+   if(boundMesh!==m){
+    gl.bindBuffer(gl.ARRAY_BUFFER,m.v);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.i);
+    attrs.forEach((v,i)=>{gl.enableVertexAttribArray(v);gl.vertexAttribPointer(v,[2,1,3,1,2][i],gl.FLOAT,false,36,[0,8,12,24,28][i]);});boundMesh=m;
+   }
   }
-  terrain.tex=landTextures[season];bindMesh(terrain);
+  terrain.tex=landscapeTexture(season);bindMesh(terrain);
   gl.uniform2f(loc.uOrigin,0,0);gl.uniform2f(loc.uAxisX,width,0);gl.uniform2f(loc.uAxisY,0,height);
   gl.uniform1f(loc.uMode,2);gl.uniform1f(loc.uSize,1);gl.uniform1f(loc.uSway,0);gl.uniform1f(loc.uLayer,0);gl.uniform1f(loc.uAnchor,1);
   gl.uniform4fv(loc.uTile,tile);gl.uniformMatrix3fv(loc.uColor,false,landColor);gl.uniform1f(loc.uOpacity,1);gl.uniform1f(loc.uShadow,0);gl.uniform1f(loc.uPulse,0);
   gl.depthMask(true);gl.drawElements(gl.TRIANGLES,terrain.count,gl.UNSIGNED_SHORT,0);
-  gl.uniform1f(loc.uShade,smooth(0,19,angle)*.64);
+  const orbitShade=smooth(0,19,angle);
   for(const item of items){
    const {mesh:m}=item;if(!m)continue;
    if(item.type==='butterfly'&&env.badWeather)continue;
@@ -486,6 +550,7 @@ function create(canvas,motion=()=>true,onLost=()=>{}){
    const sway=motion()&&['plant','tree','flower','butterfly'].includes(item.type)?Math.sin(now*.0016+item.origin[0]*.013)*item.size*(.0035+(env.wind||0)*.005)*smooth(0,4,angle)+Math.sin(age*.013)*impact*item.size*.034:0;
    gl.depthMask(!['shadow','cloud'].includes(item.type));bindMesh(m);
    gl.uniform1f(loc.uMode,item.mode);gl.uniform1f(loc.uAnchor,item.foot[1]);
+   gl.uniform1f(loc.uShade,orbitShade*(item.type==='pond'?.85:item.type==='pot'?.35:.48));
    gl.uniform2fv(loc.uOrigin,item.origin);gl.uniform2fv(loc.uAxisX,item.axisX);gl.uniform2fv(loc.uAxisY,item.axisY);
    gl.uniform1f(loc.uLayer,item.layer);gl.uniform1f(loc.uSize,item.size);gl.uniform4fv(loc.uTile,m.tile);
    gl.uniformMatrix3fv(loc.uColor,false,item.color);gl.uniform1f(loc.uOpacity,item.opacity);
@@ -494,8 +559,8 @@ function create(canvas,motion=()=>true,onLost=()=>{}){
    gl.uniform1f(loc.uPulse,(motion()&&['pond','lantern'].includes(item.type)?impact*.7:0)+(item.type==='lantern'?(env.night||0)*.18:0));
    gl.drawElements(gl.TRIANGLES,m.count,gl.UNSIGNED_SHORT,0);
   }
-  gl.depthMask(true);show(smooth(.04,2.1,angle));
-  if(Math.abs(goalYaw-yaw)+Math.abs(goalPitch-pitch)>.015||Math.hypot(goalYaw,goalPitch)>.04)schedule();
+  gl.depthMask(true);show(smooth(.04,3.2,angle));
+  if(Math.abs(goalYaw-yaw)+Math.abs(goalPitch-pitch)>.015)schedule();else lastFrame=0;
  }
  function schedule(){if(!dead&&!raf)raf=requestAnimationFrame(draw);}
  function update(g){const next=[g.pot,...(g.equipped||[])].join(':');if(next!==lastKey){lastKey=next;dirty=true;}}
@@ -515,5 +580,5 @@ function create(canvas,motion=()=>true,onLost=()=>{}){
  tap,tapPlant(){const foliage=root.querySelector('.foliage-4');if(foliage)taps.set(foliage,performance.now());},projectSoil:soil,
  dispose(){dead=true;cancelAnimationFrame(raf);raf=0;show(0);canvas.removeEventListener('webglcontextlost',lost);for(const m of meshes.values()){gl.deleteBuffer(m.v);gl.deleteBuffer(m.i);}for(const t of textures)gl.deleteTexture(t);gl.deleteProgram(program);}};
 }
-window.EmmaGarden3D={create,preload:()=>{prepareArtwork().catch(()=>{});},buildRelief,buildTerrain,buildPot,groundPoint,groundDepth,terrainDepth,terrainTile,smoothView,orbitPoint,projectPoint,projectWorld,colorMatrix,types:Object.keys(TYPES),vertexShader:VERTEX_SHADER,fragmentShader:FRAGMENT_SHADER};
+window.EmmaGarden3D={create,preload:()=>{prepareArtwork().catch(()=>{});},buildRelief,buildTerrain,buildPot,pondHeight,meshSizes:MESH_SIZE,cameraMatrix,renderRatio,performanceTier,groundPoint,groundDepth,terrainDepth,terrainTile,smoothView,orbitPoint,projectPoint,projectWorld,colorMatrix,types:Object.keys(TYPES),vertexShader:VERTEX_SHADER,fragmentShader:FRAGMENT_SHADER};
 })();

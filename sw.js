@@ -1,4 +1,4 @@
-const CACHE_NAME = 'love-app-v284-lettera-3d';
+const CACHE_NAME = 'love-app-v285-garden-quality';
 const APP_SHELL = [
   './',
   './index.html',
@@ -6,7 +6,7 @@ const APP_SHELL = [
   './home.html',
   './css/emma-home-widgets.css?v=199',
   './js/emma-home-widgets.js?v=186',
-  './js/emma-garden-3d.js?v=3',
+  './js/emma-garden-3d.js?v=4',
   './js/emma-extra-widgets.js?v=21',
   './assets/emma-garden.webp',
   './assets/emma-plant-growth.webp',
@@ -32,7 +32,7 @@ const APP_SHELL = [
   './css/giochiapp.css',
   './js/index-part-1.js',
   './js/letter-unfold.js?v=1',
-  './js/app-part-1.js?v=134',
+  './js/app-part-1.js?v=135',
   './js/carteapp-part-1.js',
   './js/cuoreapp-part-1.js?v=cuore-29',
   './js/album-interaction.js?v=album-23',
