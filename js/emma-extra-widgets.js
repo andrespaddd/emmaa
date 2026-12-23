@@ -21,6 +21,9 @@ function gardenSeason(month,day){
  return md>=320&&md<621?'primavera':md>=621&&md<922?'estate':md>=922&&md<1221?'autunno':'inverno';
 }
 const gardenLocalParts=now=>Object.fromEntries(gardenClockFormat.formatToParts(new Date(now)).filter(p=>p.type!=='literal').map(p=>[p.type,Number(p.value)]));
+function gardenItalianDay(now=Date.now()){
+ const {year,month,day}=gardenLocalParts(now);return year+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0');
+}
 function gardenClock(now=Date.now(),previewPeriod='real',previewSeason='real'){
  const local=gardenLocalParts(now),{year,hour,minute,second}=local;
  const simulated=Object.prototype.hasOwnProperty.call(GARDEN_SEASON_MONTH,previewSeason);
@@ -82,16 +85,20 @@ function gardenState(raw={}){
 }
 function gardenStats(raw,now=Date.now()){
  const g=gardenState(raw),total=g.emmaCount+g.andreaCount,level=1+Math.floor(total/4),progress=(total%4)*25;
- const watered=r=>{const t=timestampMillis(r==='Emma'?g.emmaAt:g.andreaAt);return t!==null&&utcDay(t)===utcDay(now)};
+ const watered=r=>{const t=timestampMillis(r==='Emma'?g.emmaAt:g.andreaAt);return t!==null&&gardenItalianDay(t)===gardenItalianDay(now)};
  const equipped=DECORS.slice(1).filter(x=>x[2]<=DECORS.find(d=>d[0]===g.decor)[2]).map(x=>x[0]);
  const upgrades=GARDEN_UPGRADES.filter(x=>x[0]<=level);
  return {...g,level,progress,stage:Math.min(12,level),equipped,upgrades,watered:{Emma:watered('Emma'),Andrea:watered('Andrea')}};
 }
 // Preview is a synthetic, read-only view. No shared document is changed.
+function gardenPracticeStats(cares){
+ const total=Math.max(0,Math.min(44,Number.isInteger(cares)?cares:0)),level=1+Math.floor(total/4);
+ const highest=options=>options.filter(x=>x[2]<=level).at(-1)[0];
+ return gardenStats({emmaCount:total,pot:highest(POTS),decor:highest(DECORS)});
+}
 function gardenPreviewStats(level){
  if(!Number.isInteger(level)||level<1||level>12)throw Error('Livello di anteprima non valido.');
- const highest=options=>options.filter(x=>x[2]<=level).at(-1)[0];
- return gardenStats({emmaCount:(level-1)*4,pot:highest(POTS),decor:highest(DECORS)});
+ return gardenPracticeStats((level-1)*4);
 }
 function waterGardenData(raw,role,now,stamp){
  if(!ROLES.includes(role))throw Error('Profilo non valido.');
@@ -135,8 +142,8 @@ function dateAnswers(state,answers){
 }
 function create(api){
  const {node,button,motion,role,ref,write,changeWish,setStatus,getData,active,renderDetail,docError}=api;
- let gardenDetailScene=null,gardenCompactScene=null,gardenClockUpdated=0,gardenPreviewLevel=0,gardenPreviewOpen=false,gardenPreviewPeriod='real',gardenPreviewSeason='real',gardenPreviewWeather='real',dateResetBusy=false,dateRetryAt=0,datePreview=null;
- let gardenBusy=false,gardenDecorOpen=false,gardenFx=false,gardenFxTimer=0,session=null,lastDay=utcDay();
+ let gardenDetailScene=null,gardenCompactScene=null,gardenClockUpdated=0,gardenPreviewLevel=0,gardenPracticeCount=null,gardenPreviewOpen=false,gardenPreviewPeriod='real',gardenPreviewSeason='real',gardenPreviewWeather='real',dateResetBusy=false,dateRetryAt=0,datePreview=null;
+ let gardenBusy=false,gardenDecorOpen=false,gardenFx=false,gardenFxTimer=0,session=null,lastDay=gardenItalianDay();
  const serverStamp=()=>window.firebase.firestore.FieldValue.serverTimestamp();
  let liveWeather=null,weatherFetchedAt=0,weatherAttemptAt=0,weatherPending=false,weatherStatus=null,weatherLocationButton=null;
  let weatherLocation=null,locationPending=false,locationAttemptAt=0,locationMessage='';
@@ -286,18 +293,34 @@ function create(api){
  }
  function renderGarden(live){
   const g=gardenStats(getData('garden')),error=docError('garden');
-  const shown=gardenPreviewLevel?gardenPreviewStats(gardenPreviewLevel):g;
+  const shown=gardenPreviewLevel?(gardenPracticeCount===null?gardenPreviewStats(gardenPreviewLevel):gardenPracticeStats(gardenPracticeCount)):g;
   gardenDetailScene=gardenArt(shown,false,gardenDetailScene);
   gardenDetailScene.classList.toggle('is-preview',!!gardenPreviewLevel);
   const previewArea=node('div','garden-preview-panel'),previewHead=node('div','garden-preview-head');
-  const toggle=button(gardenPreviewOpen?'Chiudi anteprima':'Esplora i livelli',()=>{gardenPreviewOpen=!gardenPreviewOpen;gardenPreviewLevel=gardenPreviewOpen?Math.min(12,g.level):0;gardenPreviewPeriod='real';gardenPreviewSeason='real';gardenPreviewWeather='real';gardenDecorOpen=false;updateGarden()},'emma-action emma-secondary');
+  const toggle=button(gardenPreviewOpen?'Chiudi anteprima':'Esplora i livelli',()=>{gardenPreviewOpen=!gardenPreviewOpen;gardenPreviewLevel=gardenPreviewOpen?Math.min(12,g.level):0;gardenPreviewPeriod='real';gardenPreviewSeason='real';gardenPreviewWeather='real';gardenPracticeCount=null;gardenFx=false;clearTimeout(gardenFxTimer);gardenDecorOpen=false;updateGarden()},'emma-action emma-secondary');
   toggle.setAttribute('aria-expanded',String(gardenPreviewOpen));
   previewHead.append(node('strong','',gardenPreviewOpen?'Anteprima · Livello '+shown.level:'Crescita del giardino'),toggle);previewArea.append(previewHead);
   if(gardenPreviewOpen){
    previewArea.append(node('p','garden-preview-caption','Tutti i potenziamenti e le decorazioni sbloccati a ogni livello. I progressi reali non cambiano.'));
    const levels=node('div','garden-preview-levels');
-   for(let level=1;level<=12;level++){const b=button(String(level),()=>{gardenPreviewLevel=level;updateGarden()},'emma-extra-chip');b.setAttribute('aria-label','Anteprima livello '+level);b.setAttribute('aria-pressed',String(level===gardenPreviewLevel));levels.append(b);}
+   for(let level=1;level<=12;level++){const b=button(String(level),()=>{gardenPracticeCount=null;gardenFx=false;clearTimeout(gardenFxTimer);gardenPreviewLevel=level;updateGarden()},'emma-extra-chip');b.setAttribute('aria-label','Anteprima livello '+level);b.setAttribute('aria-pressed',String(level===gardenPreviewLevel));levels.append(b);}
    previewArea.append(levels);
+   const practice=node('div','garden-practice');
+   const start=button(gardenPracticeCount===null?'Parti da zero':'Ricomincia da zero',()=>{gardenPracticeCount=0;gardenFx=false;clearTimeout(gardenFxTimer);gardenPreviewLevel=1;updateGarden()},'emma-action emma-secondary');
+   practice.append(start);
+   if(gardenPracticeCount!==null){
+    const max=gardenPracticeCount>=44;
+    practice.append(node('p','garden-practice-count',max?'Giardino completamente cresciuto!':gardenPracticeCount+' / 44 cure · '+shown.progress/25+' / 4 per il prossimo livello'));
+    const bar=node('div','emma-garden-progress');const fill=node('span');fill.style.width=(gardenPracticeCount/44*100)+'%';bar.append(fill);practice.append(bar);
+    const testWater=button(max?'Giardino al massimo':'💧 Annaffia in anteprima',()=>{
+     if(gardenPracticeCount===null||gardenPracticeCount>=44)return;
+     gardenPracticeCount++;gardenPreviewLevel=gardenPracticeStats(gardenPracticeCount).level;
+     clearTimeout(gardenFxTimer);gardenFx=true;
+     if(gardenDetailScene){gardenDetailScene.classList.remove('is-watering');void gardenDetailScene.offsetWidth;}
+     updateGarden();gardenFxTimer=setTimeout(()=>{gardenFx=false;updateGarden()},1400);
+    });testWater.disabled=max;practice.append(testWater);
+   }
+   previewArea.append(practice);
    previewArea.append(node('h3','garden-preview-time-title','Momento della giornata'));
    const periods=node('div','garden-preview-times');
    for(const [period,name] of GARDEN_PERIODS){
@@ -322,7 +345,7 @@ function create(api){
    const unlocked=GARDEN_UPGRADES.find(x=>x[0]===shown.level);
    previewArea.append(node('p','garden-preview-milestone',unlocked?'Nuovo: '+unlocked[1]:'La prima piantina'));
    previewArea.append(node('p','garden-preview-caption',shown.upgrades.length+' potenziamenti · '+shown.equipped.length+' decorazioni attive'));
-   previewArea.append(button('Torna al giardino reale · Lv '+g.level,()=>{gardenPreviewLevel=0;gardenPreviewOpen=false;gardenPreviewPeriod='real';gardenPreviewSeason='real';gardenPreviewWeather='real';updateGarden()},'emma-action garden-return'));
+   previewArea.append(button('Torna al giardino reale · Lv '+g.level,()=>{gardenPreviewLevel=0;gardenPracticeCount=null;gardenPreviewOpen=false;gardenFx=false;clearTimeout(gardenFxTimer);gardenPreviewPeriod='real';gardenPreviewSeason='real';gardenPreviewWeather='real';updateGarden()},'emma-action garden-return'));
   }
   const weatherInfo=node('div','garden-weather-info');weatherStatus=node('span','garden-weather-status');weatherStatus.setAttribute('role','status');
   const attribution=node('a','garden-weather-source','Open-Meteo');attribution.href='https://open-meteo.com/';attribution.target='_blank';attribution.rel='noopener noreferrer';
@@ -349,7 +372,7 @@ function create(api){
    area.append(node('h3','','Potenziamenti permanenti'));const upgrades=node('div','garden-upgrades');
    for(const [level,name] of GARDEN_UPGRADES){const item=node('span','garden-upgrade'+(g.level>=level?' unlocked':''),g.level>=level?'✓ '+name:'Lv '+level+' · '+name);upgrades.append(item)}area.append(upgrades);live.append(area);
   }
-  live.append(node('p','emma-garden-note','Una cura al giorno per ciascuno, senza perdere i progressi.'));
+  live.append(node('p','emma-garden-note','Una cura a testa ogni giorno. Si sblocca a mezzanotte italiana.'));
  }
  function buildDate(body){
   cancelDate();
@@ -477,11 +500,11 @@ function create(api){
  }
  function cancelDate(){dismissDateReset(session);session=null;}
  return {
-  renderPreview,build(id,body){if(id==='date')buildDate(body);else if(id==='garden'){gardenDecorOpen=false;gardenPreviewLevel=0;gardenPreviewOpen=false;gardenPreviewPeriod='real';gardenPreviewSeason='real';gardenPreviewWeather='real';gardenDetailScene=gardenArt(gardenStats(getData('garden')));body.append(gardenDetailScene);refreshGardenWeather();}},
+  renderPreview,build(id,body){if(id==='date')buildDate(body);else if(id==='garden'){gardenDecorOpen=false;gardenPreviewLevel=0;gardenPracticeCount=null;gardenPreviewOpen=false;gardenFx=false;clearTimeout(gardenFxTimer);gardenPreviewPeriod='real';gardenPreviewSeason='real';gardenPreviewWeather='real';gardenDetailScene=gardenArt(gardenStats(getData('garden')));body.append(gardenDetailScene);refreshGardenWeather();}},
   render(id,live){if(id==='garden')renderGarden(live);else if(id==='date')renderDate();},
-  close(){cancelDate();gardenDecorOpen=false;gardenPreviewLevel=0;gardenPreviewOpen=false;gardenPreviewPeriod='real';gardenPreviewSeason='real';gardenPreviewWeather='real';gardenDetailScene=null;weatherStatus=null;weatherLocationButton=null;},
-  tick(){refreshGardenClock();if(gardenDetailScene||gardenCompactScene?.getClientRects?.().length)refreshGardenWeather();if(dateExpired(getData('dateRound'))){if(datePreview?.preview.isConnected)renderPreview('date',datePreview.preview,datePreview.label);updateDate();if(Date.now()>=dateRetryAt)resetDate(true);}const day=utcDay();if(day!==lastDay){lastDay=day;updateGarden();}}
+  close(){cancelDate();gardenDecorOpen=false;gardenPreviewLevel=0;gardenPracticeCount=null;gardenPreviewOpen=false;gardenFx=false;clearTimeout(gardenFxTimer);gardenPreviewPeriod='real';gardenPreviewSeason='real';gardenPreviewWeather='real';gardenDetailScene=null;weatherStatus=null;weatherLocationButton=null;},
+  tick(){refreshGardenClock();if(gardenDetailScene||gardenCompactScene?.getClientRects?.().length)refreshGardenWeather();if(dateExpired(getData('dateRound'))){if(datePreview?.preview.isConnected)renderPreview('date',datePreview.preview,datePreview.label);updateDate();if(Date.now()>=dateRetryAt)resetDate(true);}const day=gardenItalianDay();if(day!==lastDay){lastDay=day;updateGarden();}}
  };
 }
-window.EmmaExtraWidgets={create,gardenState,gardenStats,gardenPreviewStats,gardenClock,gardenSeason,gardenWeather,gardenWeatherPreview,gardenWeatherLocation,waterGardenData,decorateGardenData,dateRound,dateRevealed,dateAnswerData,dateNextData,dateAnswers,dateExpired,dateResetData,utcDay,POTS,DECORS,GARDEN_UPGRADES};
+window.EmmaExtraWidgets={create,gardenState,gardenStats,gardenPreviewStats,gardenPracticeStats,gardenItalianDay,gardenClock,gardenSeason,gardenWeather,gardenWeatherPreview,gardenWeatherLocation,waterGardenData,decorateGardenData,dateRound,dateRevealed,dateAnswerData,dateNextData,dateAnswers,dateExpired,dateResetData,utcDay,POTS,DECORS,GARDEN_UPGRADES};
 })();

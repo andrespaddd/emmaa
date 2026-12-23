@@ -108,7 +108,7 @@ service cloud.firestore {
     }
 
 
-    // Our Garden: one care per authenticated profile per UTC day. Growth
+    // Our Garden v2: one care per authenticated profile per Italian civil day. Growth
     // and unlocked decorations are derived from counters, never client XP.
     function gardenShape(d) {
       return d.keys().hasAll(['emmaCount','andreaCount','emmaAt','andreaAt','pot','decor','updatedAt']) &&
@@ -137,19 +137,33 @@ service cloud.firestore {
         (newWidgetOwn('Andrea') && d.andreaCount == 1 && d.andreaAt == request.time && d.emmaCount == 0)
       );
     }
+    // Europe/Rome: EU daylight-saving time starts/ends at 01:00 UTC
+    // on the last Sundays of March and October respectively.
+    function gardenItalianDate(t) {
+      let march = timestamp.date(t.year(), 3, 31);
+      let october = timestamp.date(t.year(), 10, 31);
+      let start = march - duration.value(march.dayOfWeek() % 7, 'd') + duration.value(1, 'h');
+      let end = october - duration.value(october.dayOfWeek() % 7, 'd') + duration.value(1, 'h');
+      return (t + duration.value(t >= start && t < end ? 2 : 1, 'h')).date();
+    }
     function gardenCareEmma(d, old) {
       return newWidgetOwn('Emma') &&
         d.diff(old).affectedKeys().hasOnly(['emmaCount','emmaAt','updatedAt']) &&
         d.emmaCount == old.emmaCount + 1 && d.emmaAt == request.time &&
-        (old.emmaAt == null || old.emmaAt.date() != request.time.date());
+        (old.emmaAt == null || gardenItalianDate(old.emmaAt) != gardenItalianDate(request.time));
     }
     function gardenCareAndrea(d, old) {
       return newWidgetOwn('Andrea') &&
         d.diff(old).affectedKeys().hasOnly(['andreaCount','andreaAt','updatedAt']) &&
         d.andreaCount == old.andreaCount + 1 && d.andreaAt == request.time &&
-        (old.andreaAt == null || old.andreaAt.date() != request.time.date());
+        (old.andreaAt == null || gardenItalianDate(old.andreaAt) != gardenItalianDate(request.time));
     }
+    // Previous garden is archived read-only; v2 begins with zero shared care.
     match /emmaPrivateWidgets/emmaWidget_v1_garden {
+      allow read: if widgetCouple();
+      allow write: if false;
+    }
+    match /emmaPrivateWidgets/emmaWidget_v2_garden {
       allow read: if widgetCouple();
       allow create: if widgetCouple() && gardenShape(request.resource.data) && gardenStart(request.resource.data);
       allow update: if widgetCouple() && gardenShape(request.resource.data) && (

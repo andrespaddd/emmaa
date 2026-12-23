@@ -52,10 +52,10 @@ test('Cosa facciamo?: server-gated reveal and transaction boundaries',()=>{
 });
 test('New widgets: private Firestore paths and images present, without public access',()=>{
  const root=path.join(__dirname,'..'),rules=fs.readFileSync(path.join(root,'firestore.rules'),'utf8');
- assert.match(rules,/match \/emmaPrivateWidgets\/emmaWidget_v1_garden\s*\{\s*allow read: if widgetCouple\(\)/);
+ assert.match(rules,/match \/emmaPrivateWidgets\/emmaWidget_v2_garden\s*\{\s*allow read: if widgetCouple\(\)/);
  assert.match(rules,/match \/emmaPrivateWidgets\/emmaWidget_v1_date\s*\{\s*allow read: if widgetCouple\(\)/);
- assert.match(rules,/old\.emmaAt\.date\(\) != request\.time\.date\(\)/);
- assert.match(rules,/old\.andreaAt\.date\(\) != request\.time\.date\(\)/);
+ assert.match(rules,/gardenItalianDate\(old\.emmaAt\) != gardenItalianDate\(request\.time\)/);
+ assert.match(rules,/gardenItalianDate\(old\.andreaAt\) != gardenItalianDate\(request\.time\)/);
  for(const asset of ['emma-garden.webp'])assert.equal(fs.readFileSync(path.join(root,'assets',asset)).subarray(8,12).toString(),'WEBP');
 });
 
@@ -161,4 +161,21 @@ test('Our Garden: location sent to the weather API is approximate and validated'
  assert.equal(loc.latitude,45.46);assert.equal(loc.longitude,9.19);
  assert.equal(G.gardenWeatherLocation({latitude:123,longitude:9}),null);
  assert.equal(G.gardenWeatherLocation(null),null);
+});
+
+test('Our Garden: Italy midnight unlocks both profiles, including daylight saving time',()=>{
+ for(const [before,after] of [['2026-12-23T22:59:59Z','2026-12-23T23:00:00Z'],['2026-07-14T21:59:59Z','2026-07-14T22:00:00Z'],['2026-03-29T21:59:59Z','2026-03-29T22:00:00Z'],['2026-10-25T22:59:59Z','2026-10-25T23:00:00Z']]){
+  const a=Date.parse(before),b=Date.parse(after);
+  let data=G.waterGardenData({},'Emma',a,t(a));data=G.waterGardenData(data,'Andrea',a,t(a));
+  assert.equal(G.gardenStats(data,a).watered.Emma,true);assert.equal(G.gardenStats(data,b).watered.Emma,false);assert.equal(G.gardenStats(data,b).watered.Andrea,false);
+  data=G.waterGardenData(data,'Emma',b,t(b));assert.equal(data.emmaCount,2);assert.throws(()=>G.waterGardenData(data,'Emma',b,t(b)),/già annaffiato/);
+ }
+});
+test('Our Garden: practice starts at zero and grows to level 12 after 44 local-only cares',()=>{
+ assert.equal(G.gardenPracticeStats(0).level,1);assert.equal(G.gardenPracticeStats(0).emmaCount,0);
+ assert.equal(G.gardenPracticeStats(3).level,1);assert.equal(G.gardenPracticeStats(3).progress,75);
+ assert.equal(G.gardenPracticeStats(4).level,2);assert.equal(G.gardenPracticeStats(44).level,12);
+ assert.equal(G.gardenPracticeStats(45).emmaCount,44);
+ const root=path.join(__dirname,'..'),rules=fs.readFileSync(path.join(root,'firestore.rules'),'utf8'),home=fs.readFileSync(path.join(root,'js/emma-home-widgets.js'),'utf8');
+ assert.match(home,/id==='garden'\?'emmaWidget_v2_garden'/);assert.match(rules,/emmaWidget_v1_garden\s*\{\s*allow read: if widgetCouple\(\);\s*allow write: if false/);
 });

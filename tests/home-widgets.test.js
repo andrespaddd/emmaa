@@ -197,6 +197,10 @@ test('Our Garden: switching preview levels preserves the real view and performs 
  const b=t.detail.body,find=text=>b.querySelectorAll('button').find(x=>x.textContent===text);
  const scene=b.querySelector('.emma-garden-scene');assert.equal(scene.dataset.stage,'1');
  find('Esplora i livelli').onclick();
+ find('Parti da zero').onclick();assert.equal(scene.dataset.stage,'1');
+ for(let i=0;i<44;i++)find('💧 Annaffia in anteprima').onclick();
+ assert.equal(scene.dataset.stage,'12');assert.ok(find('Giardino al massimo').disabled);
+ find('Ricomincia da zero').onclick();assert.equal(scene.dataset.stage,'1');
  const lv=b.querySelectorAll('button').find(x=>x.attributes['aria-label']==='Anteprima livello 12');
  lv.onclick();assert.equal(scene.dataset.stage,'12');
  assert.ok(scene.classList.contains('has-stars'));assert.ok(scene.classList.contains('garden-lv-12'));
@@ -220,7 +224,7 @@ test('Our Garden: switching preview levels preserves the real view and performs 
  find('Mattina').onclick();find('Autunno').onclick();
  find('Torna al giardino reale · Lv 1').onclick();assert.equal(scene.dataset.stage,'1');assert.equal(scene.dataset.clockMode,'real');assert.equal(scene.dataset.seasonMode,'real');assert.equal(scene.dataset.weatherMode,'real');
  assert.equal(scene.classList.contains('has-stars'),false);assert.ok(find('💧 Annaffia'));
- assert.equal(db.emmaWidget_v1_garden,undefined);
+ assert.equal(db.emmaWidget_v2_garden,undefined);
  t.detail.close.onclick();
 });
 
@@ -238,5 +242,5 @@ test('Our Garden: local weather requires explicit device permission and does not
  find('Esplora i livelli').onclick();find('Neve').onclick();
  assert.equal(scene.dataset.weather,'neve');
  find('Torna al giardino reale · Lv 1').onclick();assert.equal(scene.dataset.weather,'pioggia');
- assert.equal(db.emmaWidget_v1_garden,undefined);t.detail.close.onclick();delete scope.fetch;delete scope.navigator.geolocation;
+ assert.equal(db.emmaWidget_v2_garden,undefined);t.detail.close.onclick();delete scope.fetch;delete scope.navigator.geolocation;
 });
