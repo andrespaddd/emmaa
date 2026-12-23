@@ -151,7 +151,7 @@ function create(api){
   form.append(optionGroup('setting','Dove siete?',change));outside.append(optionGroup('destination','Dove vi va?'));
   const zoneLabel=node('label','emma-date-field'),zone=node('input');zone.type='text';zone.maxLength=80;zone.placeholder='Es. Milano (facoltativo)';zone.value=filters.zone;zone.setAttribute('aria-label','Zona o città');zone.addEventListener('input',()=>filters.zone=zone.value);zoneLabel.append(node('strong','','Zona o città'),zone);outside.append(zoneLabel);form.append(outside);change();
   form.append(optionGroup('budget','Budget totale'),optionGroup('duration','Quanto tempo?'),optionGroup('mood','Che atmosfera?'));
-  const generate=button('✦ Gira la roulette',()=>spin(s),'emma-action emma-date-generate');s.generate=generate;form.append(generate);form.append(node('small','emma-date-ai-note','Idee generate con l’AI'));body.append(form);
+  const generate=button('✦ Gira la roulette',()=>spin(s),'emma-action emma-date-generate');s.generate=generate;form.append(generate);body.append(form);
   const result=node('div','emma-date-result');s.result=result;body.append(result);
  }
  function showDateResult(s,idea,chosen){
