@@ -1,7 +1,7 @@
 /* Home layout: original sections are full width; compact widgets share a two-column grid. */
 #emmaHomeEdit{display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border-radius:50%;color:var(--emma-accent);padding:0;cursor:pointer;transition:transform .24s,background .24s}
 #emmaHomeEdit svg{width:17px;height:17px}#emmaHomeEdit:active{transform:scale(.88)}
-#emmaHomeGrid{position:relative;width:100%;max-width:440px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start;justify-items:center;flex:none;padding-bottom:8px;isolation:isolate}
+#emmaHomeGrid{position:relative;width:100%;max-width:440px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));--emma-home-grid-gap:14px;gap:var(--emma-home-grid-gap);align-items:start;justify-items:center;flex:none;padding-bottom:8px;isolation:isolate}
 #emmaHomeGrid>.emma-layout-block{grid-column:1/-1;min-width:0;position:relative;transition:outline-color .24s,box-shadow .24s}
 #emmaHomeGrid>.emma-square{grid-column:span 1;width:100%;aspect-ratio:1;align-self:start;margin:0;min-width:0}
 .emma-layout-hidden,[data-emma-layout-control][hidden],#emmaAddWidget[hidden],.emma-modal[hidden]{display:none!important}
@@ -48,6 +48,5 @@
 .emma-sheet button:focus-visible,.emma-square-main:focus-visible,.emma-layout-tool:focus-visible{outline:2px solid var(--emma-accent);outline-offset:3px}
 @media(prefers-reduced-motion:reduce){#emmaHomeEdit,#emmaHomeGrid>.emma-layout-block,.emma-modal,.emma-sheet,.emma-square-main,.emma-layout-tool,.emma-action,.emma-waveform span{transition:none!important}}
 
-/* Empty cells are intentional; show a subtle drop area only during editing. */
-#emmaHomeGrid>.emma-vacant-slot{display:none;pointer-events:none;min-width:0;width:100%;align-self:stretch;border-radius:22px}
-.emma-layout-editing #emmaHomeGrid>.emma-vacant-slot:not([hidden]){display:block;border:1px dashed color-mix(in srgb,var(--emma-accent) 38%,transparent);margin:12px 0 8px;box-sizing:border-box}
+/* Solo compact cards keep exactly one column's width while centered across both. */
+#emmaHomeGrid>.emma-square.emma-square-solo{width:calc((100% - var(--emma-home-grid-gap)) / 2);justify-self:center}

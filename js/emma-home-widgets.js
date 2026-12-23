@@ -47,8 +47,13 @@ function relocateHomeWidget(rows,id,target,isCompact){
  const copy=rows.map(row=>row.slice()),col=copy[from].indexOf(id),small=isCompact(id);
  if(target.kind==='slot'){
   const dest=copy[target.row];if(!small||dest?.length!==2||![0,1].includes(target.col))return rows;
-  if(dest[target.col]===id)return rows;
-  const displaced=dest[target.col];copy[from][col]=displaced;dest[target.col]=id;
+  if(dest[target.col]===id||from===target.row&&dest.filter(Boolean).length===1)return rows;
+  // A centered solo card can be joined from either side without displacing it to another row.
+  if(from!==target.row&&dest.filter(Boolean).length===1){
+   const existing=dest.find(Boolean);copy[from][col]=null;dest[1-target.col]=existing;dest[target.col]=id;
+  }else{
+   const displaced=dest[target.col];copy[from][col]=displaced;dest[target.col]=id;
+  }
  }else if(target.kind==='insert'){
   const index=Math.max(0,Math.min(copy.length,target.row));
   copy[from][col]=null;
@@ -89,7 +94,6 @@ function start(){
    ico.append(makeIcon(icon));head.append(ico,heading);main.append(head,preview,label);card.append(main);previews[id]=preview;labels[id]=label;defs.push([id,title,icon,desc,card]);
  }
  const ids=defs.map(d=>d[0]),by=id=>defs.find(d=>d[0]===id)[4],isCompact=id=>optionalIds.includes(id),defaults=()=>({order:ids.slice(),hidden:optionalIds.slice(),rows:normalizeHomeRows(ids,optionalIds,null,isCompact)});
- const vacantSlots=[];
  const add=button('+ Aggiungi widget',()=>{renderCatalog();openModal(catalog,add)},'');add.id='emmaAddWidget';add.hidden=true;
  function makeModal(id,title){
    const modal=node('div','emma-modal');modal.id=id;modal.hidden=true;
@@ -116,14 +120,14 @@ function start(){
    state.rows=normalizeHomeRows(state.order,state.hidden,state.rows,isCompact);
    const visible=state.rows.flat().filter(Boolean);state.order=[...visible,...state.order.filter(id=>!visible.includes(id))];
    let anchor=null;for(const id of state.order){const el=by(id);if((anchor?anchor.nextElementSibling:grid.firstElementChild)!==el)grid.insertBefore(el,anchor?anchor.nextElementSibling:grid.firstElementChild);el.classList.toggle('emma-layout-hidden',state.hidden.includes(id));anchor=el;}
-   let n=0;
-   state.rows.forEach((row,i)=>row.forEach((id,col)=>{
-     if(id){const el=by(id);el.style.gridRow=String(i+1);el.style.gridColumn=row.length===1?'1 / -1':String(col+1);}
-     else if(row.length===2){
-       let slot=vacantSlots[n++];if(!slot){slot=node('div','emma-vacant-slot');slot.setAttribute('aria-hidden','true');vacantSlots.push(slot);grid.append(slot);}slot.hidden=false;slot.style.gridRow=String(i+1);slot.style.gridColumn=String(col+1);
-     }
-   }));
-   for(let i=n;i<vacantSlots.length;i++)vacantSlots[i].hidden=true;
+   state.rows.forEach((row,i)=>{
+     const solo=row.length===2&&row.filter(Boolean).length===1;
+     row.forEach((id,col)=>{
+       if(!id)return;const el=by(id);
+       el.classList.toggle('emma-square-solo',solo);
+       el.style.gridRow=String(i+1);el.style.gridColumn=row.length===1||solo?'1 / -1':String(col+1);
+     });
+   });
    add.style.gridRow=String(state.rows.length+1);if(grid.lastElementChild!==add)grid.append(add);animateLayout(prev);
  }
  function persist(){try{localStorage.setItem(layoutKey,JSON.stringify(state))}catch(_){}if(catalog.opened)renderCatalog();}

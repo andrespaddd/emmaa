@@ -34,13 +34,16 @@ test('Home: posizione reale dei singoli quadratini e salvataggio senza ricomporr
   for(const title of ['Mood Together','Photo Drop'])t.catalog.body.querySelectorAll('button').find(x=>x.attributes['aria-label']==='Aggiungi '+title).onclick();
   t.catalog.close.onclick();
   t.moveTo('photo',{kind:'insert',row:1,col:1});
-  assert.equal(t.by('photo').style.gridRow,'2');assert.equal(t.by('photo').style.gridColumn,'2');
+  assert.equal(t.by('photo').style.gridRow,'2');assert.equal(t.by('photo').style.gridColumn,'1 / -1');assert.ok(t.by('photo').classList.contains('emma-square-solo'));
   assert.equal(t.by('thoughts').style.gridColumn,'1 / -1');
   const saved=JSON.parse(storage.get('emma.home.layout.v2.Andrea'));
   assert.deepEqual(saved.rows[1],[null,'photo']);
   assert.deepEqual(saved.rows.at(-1),['mood',null]);
-  assert.equal(t.by('mood').style.gridColumn,'1');
+  assert.equal(t.by('mood').style.gridColumn,'1 / -1');assert.ok(t.by('mood').classList.contains('emma-square-solo'));
   t.moveTo('photo',{kind:'slot',row:saved.rows.length-1,col:1});
   assert.deepEqual(JSON.parse(storage.get('emma.home.layout.v2.Andrea')).rows.at(-1),['mood','photo']);
+  assert.equal(t.by('mood').style.gridColumn,'1');assert.equal(t.by('photo').style.gridColumn,'2');assert.equal(t.by('photo').classList.contains('emma-square-solo'),false);
+  t.by('photo').querySelector('.emma-layout-remove').onclick({stopPropagation(){}});
+  assert.equal(t.by('mood').style.gridColumn,'1 / -1');assert.ok(t.by('mood').classList.contains('emma-square-solo'));
   t.mode(false);
 });
