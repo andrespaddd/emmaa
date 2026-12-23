@@ -2760,89 +2760,121 @@
 
         .slancio-cal-grid {
             display: grid;
-            grid-template-columns: repeat(7, 1fr);
-            row-gap: 6px;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            row-gap: 9px;
             align-items: center;
-            justify-items: center;
         }
 
+        /* Theme-aware surfaces for the surrounding Slancio panel. */
+        .streak-vignette-card {
+            background: var(--emma-glass);
+            border: 1px solid var(--emma-highlight);
+            box-shadow: var(--emma-shadow), var(--emma-inset);
+            color: var(--emma-text);
+        }
+        .slancio-freeze-box, .slancio-emblem-badge {
+            background: var(--emma-layer-soft);
+            border-color: var(--emma-outline);
+            box-shadow: var(--emma-inset);
+        }
+        .slancio-count-big, .slancio-count-sub, .slancio-emblem-badge { color: var(--emma-accent); }
+        .streak-vignette-card .freeze-slot-chip:not(.is-charged) {
+            background: var(--emma-layer-solid);
+            border-color: var(--emma-outline);
+            color: var(--emma-muted);
+        }
+        .slancio-freeze-progress-track { background: var(--emma-tint); }
+
+        /* One ribbon per contiguous run, clipped and rounded at week boundaries. */
+        .slancio-calendar-card {
+            background: var(--emma-glass);
+            border-color: var(--emma-outline);
+            color: var(--emma-text);
+            box-shadow: var(--emma-shadow), var(--emma-inset);
+        }
+        .slancio-cal-nav-btn {
+            background: var(--emma-layer-solid);
+            border-color: var(--emma-outline);
+            color: var(--emma-accent);
+        }
         .slancio-day-cell {
             position: relative;
+            isolation: isolate;
             width: 100%;
-            height: 32px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 0.84rem;
-            font-weight: 700;
-            color: var(--ink-soft);
+            height: 39px;
+            display: grid;
+            place-items: center;
+            font-size: .88rem;
+            font-weight: 750;
+            color: var(--emma-muted);
         }
-
-        .slancio-day-cell.is-empty {
-            pointer-events: none;
-        }
-
+        .slancio-day-cell.is-empty { pointer-events: none; }
+        .slancio-day-cell.is-future-day { opacity: .48; }
         .slancio-day-cell.is-streak-run::before {
             content: "";
             position: absolute;
-            top: 2px;
-            bottom: 2px;
-            left: 0;
-            right: 0;
-            background: color-mix(in srgb, var(--secondary-color) 24%, rgba(255, 255, 255, 0.65));
+            inset: 3px 0;
+            background: color-mix(in srgb, var(--emma-accent) 20%, var(--emma-layer-solid));
+            border-block: 1px solid color-mix(in srgb, var(--emma-accent) 22%, transparent);
             z-index: 0;
         }
-
-        .slancio-day-cell.is-streak-run.is-run-start::before {
-            left: 4px;
-            border-top-left-radius: 9999px;
-            border-bottom-left-radius: 9999px;
+        .slancio-day-cell.is-run-start::before { border-radius: 999px 0 0 999px; border-left: 1px solid color-mix(in srgb, var(--emma-accent) 22%, transparent); }
+        .slancio-day-cell.is-run-end::before { border-radius: 0 999px 999px 0; border-right: 1px solid color-mix(in srgb, var(--emma-accent) 22%, transparent); }
+        .slancio-day-cell.is-run-start.is-run-end::before { border-radius: 999px; }
+        .slancio-day-cell.is-perfect-week::before {
+            background: linear-gradient(180deg, color-mix(in srgb, var(--emma-accent) 87%, var(--primary-color, #e6a4bc)), var(--emma-accent));
+            border-color: color-mix(in srgb, var(--emma-accent) 78%, var(--emma-highlight));
+            box-shadow: inset 0 1px 0 var(--emma-highlight), inset 0 -2px 0 rgba(68,20,45,.12);
         }
-
-        .slancio-day-cell.is-streak-run.is-run-end::before {
-            right: 4px;
-            border-top-right-radius: 9999px;
-            border-bottom-right-radius: 9999px;
-        }
-
-        .slancio-day-cell.is-streak-run.is-run-start.is-run-end::before {
-            left: 4px;
-            right: 4px;
-            border-radius: 9999px;
-        }
-
         .slancio-day-num {
             position: relative;
             z-index: 1;
-            width: 28px;
-            height: 28px;
-            border-radius: 9999px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
+            width: min(31px, 94%);
+            aspect-ratio: 1;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            line-height: 1;
         }
-
         .slancio-day-cell.is-lit-day .slancio-day-num {
-            background: var(--secondary-color);
-            color: #FFFFFF;
+            color: var(--emma-accent);
             font-weight: 800;
-            box-shadow: 0 3px 10px color-mix(in srgb, var(--secondary-color) 36%, transparent);
         }
-
+        .slancio-day-cell.is-perfect-week .slancio-day-num { color: var(--emma-on-accent); }
+        .slancio-day-cell.is-lit-day.is-run-terminal:not(.is-perfect-week) .slancio-day-num {
+            background: var(--emma-accent);
+            color: var(--emma-on-accent);
+            box-shadow: 0 2px 7px color-mix(in srgb, var(--emma-accent) 32%, transparent);
+        }
         .slancio-day-cell.is-freeze-day .slancio-day-num {
-            background: #0284C7;
-            color: #FFFFFF;
+            background: linear-gradient(145deg,#f1f8ff 0%,#b4d9ef 42%,#87b6d5 43%,#d0e6f4 100%);
+            border: 2px solid #e6f4ff;
+            color: #23465d;
             font-weight: 800;
-            box-shadow: 0 3px 10px rgba(2, 132, 199, 0.34);
+            box-shadow: 0 2px 8px rgba(67,119,155,.24), inset 0 1px 0 rgba(255,255,255,.85);
         }
-
-        .slancio-day-cell.is-today-mark:not(.is-lit-day):not(.is-freeze-day) .slancio-day-num {
-            border: 1.5px solid var(--secondary-color);
-            color: var(--ink-color);
+        .slancio-freeze-mark {
+            position: absolute;
+            right: 0;
+            bottom: 0;
+            z-index: 2;
+            color: #477d9e;
+            background: #e8f5ff;
+            border: 1px solid #b6d7e9;
+            border-radius: 50%;
+            width: 13px;
+            height: 13px;
+            display: grid;
+            place-items: center;
+            font-size: 10px;
+            line-height: 1;
+        }
+        .slancio-day-cell.is-today-mark:not(.is-streak-run) .slancio-day-num {
+            background: var(--emma-tint);
+            border: 1px solid var(--emma-outline);
+            color: var(--emma-text);
             font-weight: 800;
         }
-
-
 
         /* =====================================================================
            FINESTRA CONVERSAZIONE DAILY SPARK STILE WHATSAPP LIQUID GLASS

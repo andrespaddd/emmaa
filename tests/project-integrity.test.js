@@ -142,7 +142,7 @@ test('Album fase 3: orientamento, uscita e cache', () => {
   assert.match(bridge, /send\('closing'\)/);
   assert.match(pages, /emma-album-phase3-frame/);
   assert.match(cover, /body\.album-reading-mode \.liquid-dock-container/);
-  assert.match(sw, /love-app-v265/);
+  assert.match(sw, /love-app-v266/);
   assert.match(sw, /album-fase-3\.html\?v=14/);
   const inline = editor.match(/<script>([\s\S]*?)<\/script>/);
   assert.ok(inline);
@@ -301,13 +301,13 @@ test('Album Auto: rispetta movimento ridotto e non forza la rotazione nativa', (
   assert.doesNotThrow(()=>new vm.Script(script));
 });
 
-test('Emma 1.00.265: versione visibile e cache coerenti', () => {
+test('Emma 1.00.266: versione visibile e cache coerenti', () => {
   for(const name of ['index.html','home.html','js/app-part-1.js']){
-    assert.match(read(name),/1\.00\.265/);
+    assert.match(read(name),/1\.00\.266/);
     assert.doesNotMatch(read(name),/1\.00\.243/);
   }
-  assert.match(read('home.html'),/app-part-1\.js\?v=116/);
-  assert.match(read('sw.js'),/app-part-1\.js\?v=116/);
+  assert.match(read('home.html'),/app-part-1\.js\?v=117/);
+  assert.match(read('sw.js'),/app-part-1\.js\?v=117/);
   assert.match(read('js/album-pages.js'),/album-fase-3\.html\?v=14/);
 });
 
@@ -526,7 +526,7 @@ test('HEX: modifica live, errore persistente, correzione, conferma e selezione g
   assert.match(script,/saveWidgetDoodleBtn.addEventListener\('click', async \(\) => \{\s*if \(!doodleHexEditor.requireValid\(\)\) return;/);
   assert.match(script,/if \(!doodleMemoryModal \|\| activeDoodleMemoryEditId\) return;\s*if \(!doodleHexEditor.requireValid\(\)\) return;/);
   for(const id of ['pickerHexCode','doodlePickerHex']) assert.match(read('home.html'),new RegExp('<input id="'+id+'"[^>]*type="text"[^>]*aria-describedby="'+id+'Error"'));
-  for(const file of ['home.html','sw.js']) assert.match(read(file),/css\/app\.css\?v=41/);
+  for(const file of ['home.html','sw.js']) assert.match(read(file),/css\/app\.css\?v=42/);
 });
 
 test('Photo Drop e Voice Love: scadono 24 ore esatte dopo l’invio, anche per dati già salvati', () => {
@@ -618,4 +618,25 @@ test('Home: bersagli di trascinamento consentono righe singole, metà vuote e in
     assert.match(read(file),/emma-home-widgets\.css\?v=184/);
   }
   assert.match(read('css/emma-home-widgets.css'),/#emmaHomeGrid>\.emma-square\.emma-square-solo\{width:calc\(\(100% - var\(--emma-home-grid-gap\)\) \/ 2\);justify-self:center\}/);
+});
+
+test('Slancio: settimane perfette, Freeze, interruzioni e confini del mese', () => {
+  const script=read('js/app-part-1.js'), ctx=vm.createContext({});
+  vm.runInContext(script.slice(script.indexOf('function utcMsToDateKey('),script.indexOf('// Aggiorna la streak')),ctx);
+  vm.runInContext(script.slice(script.indexOf('function buildSlancioCalendarCells('),script.indexOf('function renderSlancioCalendarMonth(')),ctx);
+  const history={'2026-11-30':'lit'};
+  for(let day=1;day<=13;day++)history['2026-12-'+String(day).padStart(2,'0')]='lit';
+  history['2026-12-08']='freeze';
+  history['2026-12-16']='lit';history['2026-12-17']='lit';history['2026-12-18']='lit';
+  const cells=ctx.buildSlancioCalendarCells(2026,11,history,'2026-12-17');
+  const get=day=>cells.find(c=>c?.day===day);
+  assert.equal(get(1).perfect,true);assert.equal(get(6).perfect,true);
+  assert.equal(get(1).start,true);assert.equal(get(6).end,true);
+  assert.equal(get(7).start,true);assert.equal(get(7).perfect,false);
+  assert.equal(get(8).status,'freeze');assert.equal(get(8).start,false);assert.equal(get(8).end,false);
+  assert.equal(get(13).terminal,true);assert.equal(get(14).status,'');
+  assert.equal(get(16).start,true);assert.equal(get(17).terminal,true);
+  assert.equal(get(18).future,true);assert.equal(get(18).status,'');
+  delete history['2026-11-30'];
+  assert.equal(ctx.buildSlancioCalendarCells(2026,11,history,'2026-12-17').find(c=>c?.day===1).perfect,false);
 });

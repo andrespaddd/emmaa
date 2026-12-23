@@ -1790,60 +1790,56 @@ function markCloudflareAiQuestion(element){
             renderSlancioCalendarMonth(slancioViewYear, slancioViewMonth);
         }
 
+        // Each calendar row is a Monday–Sunday week. Only seven real lit
+        // days make a perfect week; a freeze keeps the streak but not perfection.
+        function buildSlancioCalendarCells(year, month, historyMap, todayKey) {
+            const dayMs = 86400000;
+            const first = Date.UTC(year, month, 1);
+            const startWeekday = (new Date(first).getUTCDay() + 6) % 7;
+            const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+            const statusAt = ms => {
+                const key = utcMsToDateKey(ms);
+                return key <= todayKey && ['lit', 'freeze'].includes(historyMap[key]) ? historyMap[key] : '';
+            };
+            const activeAt = ms => Boolean(statusAt(ms));
+            const perfectWeek = ms => Array.from({length: 7}, (_, i) => statusAt(ms + i * dayMs)).every(status => status === 'lit');
+            const cells = Array.from({length: startWeekday}, () => null);
+            for (let day = 1; day <= daysInMonth; day++) {
+                const ms = first + (day - 1) * dayMs;
+                const column = (startWeekday + day - 1) % 7;
+                const key = utcMsToDateKey(ms), status = statusAt(ms);
+                const active = Boolean(status), previous = activeAt(ms - dayMs), next = activeAt(ms + dayMs);
+                cells.push({
+                    day, key, status, today: key === todayKey, future: key > todayKey,
+                    perfect: active && perfectWeek(ms - column * dayMs),
+                    start: active && (column === 0 || day === 1 || !previous),
+                    end: active && (column === 6 || day === daysInMonth || !next),
+                    terminal: active && !next
+                });
+            }
+            return cells;
+        }
+
         function renderSlancioCalendarMonth(year, month) {
             if (!slancioCalGrid || !slancioCalMonthLabel) return;
             slancioCalMonthLabel.textContent = `${ITALIAN_MONTHS[month]} ${year}`;
-
-            const firstDayOfMonth = new Date(year, month, 1);
-            // Lunedì = 0 ... Domenica = 6
-            const startWeekday = (firstDayOfMonth.getDay() + 6) % 7;
-            const daysInMonth = new Date(year, month + 1, 0).getDate();
-            const todayKey = getDateKeyOffset(0);
-            const historyMap = getStreakHistoryMap();
-
-            const cells = [];
-            for (let i = 0; i < startWeekday; i++) {
-                cells.push('<div class="slancio-day-cell is-empty" aria-hidden="true"></div>');
-            }
-
-            for (let day = 1; day <= daysInMonth; day++) {
-                const mm = String(month + 1).padStart(2, '0');
-                const dd = String(day).padStart(2, '0');
-                const key = `${year}-${mm}-${dd}`;
-                const status = historyMap[key] || '';
-                const isActiveDay = status === 'lit' || status === 'freeze';
-
-                const prevDay = day > 1 ? new Date(year, month, day - 1) : null;
-                const nextDay = day < daysInMonth ? new Date(year, month, day + 1) : null;
-
-                const prevKey = prevDay
-                    ? `${prevDay.getFullYear()}-${String(prevDay.getMonth() + 1).padStart(2, '0')}-${String(prevDay.getDate()).padStart(2, '0')}`
-                    : '';
-                const nextKey = nextDay
-                    ? `${nextDay.getFullYear()}-${String(nextDay.getMonth() + 1).padStart(2, '0')}-${String(nextDay.getDate()).padStart(2, '0')}`
-                    : '';
-
-                const prevActive = Boolean(prevKey && (historyMap[prevKey] === 'lit' || historyMap[prevKey] === 'freeze'));
-                const nextActive = Boolean(nextKey && (historyMap[nextKey] === 'lit' || historyMap[nextKey] === 'freeze'));
-
+            const cells = buildSlancioCalendarCells(year, month, getStreakHistoryMap(), getDateKeyOffset(0));
+            slancioCalGrid.innerHTML = cells.map(cell => {
+                if (!cell) return '<div class="slancio-day-cell is-empty" aria-hidden="true"></div>';
+                const {day, key, status, today, future, perfect, start, end, terminal} = cell;
                 const classes = ['slancio-day-cell'];
                 if (status === 'lit') classes.push('is-lit-day');
                 if (status === 'freeze') classes.push('is-freeze-day');
-                if (key === todayKey) classes.push('is-today-mark');
-                if (isActiveDay) {
-                    classes.push('is-streak-run');
-                    if (!prevActive) classes.push('is-run-start');
-                    if (!nextActive) classes.push('is-run-end');
-                }
-
-                cells.push(`
-                    <div class="${classes.join(' ')}" data-date="${key}">
-                        <span class="slancio-day-num">${day}</span>
-                    </div>
-                `);
-            }
-
-            slancioCalGrid.innerHTML = cells.join('');
+                if (today) classes.push('is-today-mark');
+                if (future) classes.push('is-future-day');
+                if (status) classes.push('is-streak-run');
+                if (perfect) classes.push('is-perfect-week');
+                if (start) classes.push('is-run-start');
+                if (end) classes.push('is-run-end');
+                if (terminal) classes.push('is-run-terminal');
+                const label = `${day} ${ITALIAN_MONTHS[month]}: ${status === 'freeze' ? 'Slancio protetto dal Freeze' : status === 'lit' ? (perfect ? 'Slancio, settimana perfetta' : 'Slancio completato') : today ? 'Oggi, da completare' : future ? 'Giorno futuro' : 'Nessuno slancio'}`;
+                return `<div class="${classes.join(' ')}" data-date="${key}" aria-label="${label}"><span class="slancio-day-num">${day}</span>${status === 'freeze' ? '<span class="slancio-freeze-mark" aria-hidden="true">❄</span>' : ''}</div>`;
+            }).join('');
         }
 
         function openStreakSlancioModal() {
@@ -4119,7 +4115,7 @@ function markCloudflareAiQuestion(element){
             return `<label class="profile-setting-label">Nome della ricorrenza<input id="specialDateName" class="profile-setting-input" maxlength="40" placeholder="Es. Primo viaggio insieme"></label><input id="specialDateValue" type="hidden"><div class="profile-setting-label">Data<button type="button" id="specialDatePickerBtn" class="profile-setting-input emma-date-trigger">Scegli la data</button></div><button class="profile-setting-action" data-profile-action="add-special-date">＋ Aggiungi data speciale</button><div class="profile-setting-list">${visibleDates.length?visibleDates.map(d=>`<div class="profile-setting-item"><span><strong>${escapeHtmlText(d.name)}</strong><br>${escapeHtmlText(d.date)}</span>${d.isAnniversary?'<small>Data principale</small>':`<button data-profile-action="remove-special-date" data-index="${d.index}">Rimuovi</button>`}</div>`).join(''):'<p class="profile-setting-note">Non hai ancora aggiunto date speciali.</p>'}</div><p class="profile-setting-note">Puoi aggiungere tutte le ricorrenze che vuoi e rimuoverle quando preferisci.</p>`;
           }],
           info: ['Informazioni e attività', () => {
-            return `<div class="profile-setting-row"><span>Applicazione</span><strong>Love Me</strong></div><div class="profile-setting-row"><span>Versione installata</span><strong>1.00.265</strong></div><div class="profile-setting-row"><span>Lingua</span><strong>Italiano</strong></div><button class="profile-setting-action" data-profile-action="check-updates">Controlla aggiornamenti</button><p class="profile-setting-note">Il controllo verifica se è disponibile una nuova versione dell'app installata.</p>`;
+            return `<div class="profile-setting-row"><span>Applicazione</span><strong>Love Me</strong></div><div class="profile-setting-row"><span>Versione installata</span><strong>1.00.266</strong></div><div class="profile-setting-row"><span>Lingua</span><strong>Italiano</strong></div><button class="profile-setting-action" data-profile-action="check-updates">Controlla aggiornamenti</button><p class="profile-setting-note">Il controllo verifica se è disponibile una nuova versione dell'app installata.</p>`;
           }]
         };
         function applyProfileVisualPrefs(){
