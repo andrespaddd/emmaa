@@ -46,8 +46,8 @@ test('3D reuses the two original photographic atlases and respects local availab
  const m=G.colorMatrix('brightness(0.65) saturate(1)');
  assert.ok(Math.abs(m[0]-.65)<1e-8&&Math.abs(m[4]-.65)<1e-8&&Math.abs(m[8]-.65)<1e-8);
  const home=fs.readFileSync(path.join(__dirname,'../home.html'),'utf8'),sw=fs.readFileSync(path.join(__dirname,'../sw.js'),'utf8');
- assert.ok(home.indexOf('emma-garden-3d.js?v=4')<home.indexOf('emma-extra-widgets.js?v=21'));
- assert.ok(sw.includes('./js/emma-garden-3d.js?v=4')&&sw.includes('./assets/emma-plant-growth.webp'));
+ assert.ok(home.indexOf('emma-garden-3d.js?v=5')<home.indexOf('emma-extra-widgets.js?v=22'));
+ assert.ok(sw.includes('./js/emma-garden-3d.js?v=5')&&sw.includes('./assets/emma-plant-growth.webp'));
 });
 test('The lawn and all contacts use one ground plane and rotate around the pot foot',()=>{
  const view={width:370,height:260};
@@ -126,4 +126,39 @@ test('Camera matrix equals the grounded orbit and render tiers cap mobile work',
  for(let n=0;n<7;n++)q=G.performanceTier(q,31);assert.equal(q.tier,2);
  assert.equal(G.performanceTier(q,500).tier,2);
  assert.ok(G.meshSizes.plant<72&&G.meshSizes.tree<68&&G.meshSizes.fence<60&&G.meshSizes.pond>=48);
+});
+test('Mobile starts at a much smaller pixel budget and degrades quickly only under sustained load',()=>{
+ const w=370,h=260;
+ assert.ok(G.renderRatio(w,h,3,0,true)<1.1);
+ assert.ok(G.renderRatio(w,h,3,0,true)**2/G.renderRatio(w,h,3,0,false)**2<.40);
+ let q={tier:0,slow:0};
+ for(let i=0;i<2;i++)q=G.performanceTier(q,37,true);assert.equal(q.tier,0);
+ q=G.performanceTier(q,37,true);assert.equal(q.tier,1);
+ for(let i=0;i<6;i++)q=G.performanceTier(q,37,true);assert.equal(q.tier,3);
+ assert.ok(G.renderRatio(w,h,3,3,true)<.67);
+ assert.ok(G.mobileMeshSizes.arch<G.meshSizes.arch&&G.mobileMeshSizes.plant<G.meshSizes.plant);
+});
+test('Repeated objects are baked together into GPU batches, with original UVs, colors and depth',()=>{
+ const view={width:370,height:260},model=G.buildRelief('pond',mask(24,(x,y)=>Math.hypot((x-.5)/.49,(y-.5)/.48)<1),24,true);
+ const color=[.8,0,0,0,.8,0,0,0,.8],mesh={model,texture:0,tile:[0,.25,1/3,.25]};
+ const item={type:'pond',origin:[19,150],axisX:[85,0],axisY:[0,85],size:85,layer:0,mode:1,opacity:.9,color,mesh};
+ const second={...item,origin:[201,148]};
+ const b=G.batchScene([item,second],view);
+ assert.equal(b.length,1);assert.equal(b[0].kind,'props');
+ assert.equal(b[0].indices.length,model.indices.length*2);
+ assert.ok(b[0].indices.every(i=>i<b[0].vertices.length/G.batchStride));
+ const pt=G.batchWorld(item,model,123,view),offset=123*G.batchStride;
+ for(let j=0;j<3;j++)assert.ok(Math.abs(b[0].vertices[offset+j]-pt[j])<.0001);
+ assert.ok(Math.abs(b[0].vertices[offset+6]-.9)<1e-6);
+ for(let j=0;j<9;j++)assert.ok(Math.abs(b[0].vertices[offset+7+j]-color[j])<1e-6);
+ const full=G.buildRelief('pond',mask(24,(x,y)=>Math.hypot((x-.5)/.49,(y-.5)/.48)<1),24);
+ assert.ok(model.indices.length<full.indices.length*.65,'hidden underside is not drawn on phones');
+ assert.ok(Math.max(...model.front)>.07,'visible height field retains real rock geometry');
+});
+test('Pointer frames use static GPU batches and no layout reads or geometry uploads',()=>{
+ const draw=src.slice(src.indexOf(' function draw(now)'),src.indexOf(' function schedule()'));
+ assert.doesNotMatch(draw,/getBoundingClientRect|clientWidth|bufferData|placement\(/);
+ assert.match(src,/antialias:!mobile/);
+ assert.match(src,/is-volume-exclusive/);
+ assert.match(src,/releaseBatches\(\)/);
 });

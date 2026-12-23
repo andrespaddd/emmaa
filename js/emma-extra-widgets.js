@@ -269,7 +269,7 @@ function create(api){
  }
  function stopGarden3D(scene){
   if(!scene)return;scene._garden3d?.dispose();scene._garden3d=null;
-  scene.classList.remove('has-garden-3d');scene.querySelector('.garden-3d-canvas')?.remove();
+  scene.classList.remove('has-garden-3d');scene.querySelector('.garden-3d-canvas')?.remove();gardenCompactScene?.classList.remove('garden-suspended');
  }
  function updateGarden3D(scene,g,interactive){
   if(!interactive){if(scene._garden3d)stopGarden3D(scene);return;}
@@ -279,15 +279,18 @@ function create(api){
    try{
     scene._garden3d=window.EmmaGarden3D.create(canvas,motion,()=>{scene._garden3dFailed=true;stopGarden3D(scene);if(scene===gardenDetailScene)updateGarden();});
     if(!scene._garden3d)throw Error('WebGL unavailable');
-    scene.classList.add('has-garden-3d');
+    scene.classList.add('has-garden-3d');gardenCompactScene?.classList.add('garden-suspended');
    }catch(_){scene._garden3dFailed=true;canvas.remove();return;}
   }
   try{scene._garden3d?.update(g);syncGarden3DEnvironment(scene);}
   catch(_){scene._garden3dFailed=true;stopGarden3D(scene);}
  }
- function setGardenLook(scene,dx=0,dy=0){
-  const box=scene.getBoundingClientRect(),look=gardenLook(dx,dy,box.width,box.height);
-  scene._garden3d?.setView(look.yaw/9*28,look.pitch/5*6.5);
+ function setGardenLook(scene,dx=0,dy=0,dimensions=null){
+  // The actual 3D camera does not use CSS parallax. Do not query layout
+  // or invalidate hundreds of descendant styles on every pointer event.
+  if(scene._garden3d&&dx===0&&dy===0){scene._garden3d.setView(0,0);return;}
+  const box=dimensions||scene.getBoundingClientRect(),look=gardenLook(dx,dy,box.width,box.height);
+  if(scene._garden3d){scene._garden3d.setView(look.yaw/9*28,look.pitch/5*6.5);return;}
   for(const [key,value] of Object.entries(look))scene.style.setProperty('--garden-look-'+key,String(value)+(key==='x'||key==='y'?'px':key==='yaw'||key==='pitch'?'deg':''));
  }
  function resetGardenLook(scene){if(!scene)return;scene.classList.remove('is-looking');setGardenLook(scene);}
@@ -314,15 +317,17 @@ function create(api){
   scene.addEventListener('pointerdown',e=>{
    if(!enabled()||drag||e.isPrimary===false||e.button!==0)return;
    let target=e.target;while(target&&target!==scene&&!target.dataset?.gardenTouch)target=target.parentNode;
-   drag={id:e.pointerId,x:e.clientX,y:e.clientY,target:target===scene?null:target,moved:false};
+   const box=scene.getBoundingClientRect();
+   drag={id:e.pointerId,x:e.clientX,y:e.clientY,target:target===scene?null:target,moved:false,width:box.width,height:box.height};
+   scene._garden3d?.prepare?.();
    scene.setPointerCapture?.(e.pointerId);
   });
   scene.addEventListener('pointermove',e=>{
    if(!drag||drag.id!==e.pointerId||!enabled())return;
    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
    if(!drag.moved&&Math.hypot(dx,dy)<7)return;
-   drag.moved=true;if(!motion())return;
-   scene.classList.add('is-looking');setGardenLook(scene,dx,dy);
+   if(!drag.moved){drag.moved=true;if(motion())scene.classList.add('is-looking');}
+   if(!motion())return;setGardenLook(scene,dx,dy,drag);
   });
   const finish=(e,cancel=false)=>{
    if(!drag||drag.id!==e.pointerId)return;

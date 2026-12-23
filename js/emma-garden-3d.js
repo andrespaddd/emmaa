@@ -25,6 +25,10 @@ const LAND_PATHS=['landscape','spring','autumn','winter'].map(name=>'./assets/em
 // Full-resolution photographic textures do the fine detail; the geometry
 // budget follows the size and silhouette of each object on a phone.
 const MESH_SIZE={plant:58,tree:46,pot:40,arch:50,path:34,pond:48,fence:38,bouquet:36,lantern:36,flower:30,butterfly:26,fruit:24,cloud:26};
+const MOBILE_MESH_SIZE={plant:40,tree:30,pot:32,arch:34,path:24,pond:34,fence:26,bouquet:24,lantern:24,flower:20,butterfly:18,fruit:18,cloud:18};
+function mobileRenderer(){
+ return !!(window.matchMedia?.('(pointer: coarse)')?.matches||((window.navigator?.maxTouchPoints||0)>0&&(window.innerWidth||800)<1100));
+}
 function pondHeight(u,v){
  const x=(u-.505)/.395,y=(v-.598)/.209,r=Math.hypot(x,y),a=Math.atan2(y,x);
  // The photographed stones are individually rounded. The calm water is
@@ -59,13 +63,14 @@ function distanceField(alpha,n){
   if(y<n-1&&x)d[i]=Math.min(d[i],d[i+n-1]+1.414);
  }return d;
 }
-function buildRelief(type,alpha,n){
+function buildRelief(type,alpha,n,mobile=false){
  if(alpha.length!==n*n||n<4||n>96)throw Error('Invalid garden relief mask');
  const distances=distanceField(alpha,n),rows=[];
  for(let y=0;y<n;y++){
   let left=n,right=-1;for(let x=0;x<n;x++)if(alpha[y*n+x]>20){left=Math.min(left,x);right=Math.max(right,x);}
   rows.push(right>=left?[(left+.5)/n,(right+.5)/n]:[.5,.5]);
  }
+ const surfaceOnly=mobile&&['path','pond','cloud'].includes(type),softContour=mobile&&['plant','tree','arch','flower','bouquet','butterfly','cloud'].includes(type);
  const width=n+1,vCount=width*width,front=new Float32Array(vCount),back=new Float32Array(vCount),verts=[],indices=[];
  const sample=(x,y)=>distances[clamp(y,0,n-1)*n+clamp(x,0,n-1)]/n;
  const inside=(x,y)=>x>=0&&y>=0&&x<n&&y<n&&alpha[y*n+x]>3;
@@ -112,17 +117,20 @@ function buildRelief(type,alpha,n){
  }
  const at=(grid,x,y)=>grid[clamp(y,0,n)*width+clamp(x,0,n)];
  function push(u,v,z,normal,side,tu=u,tv=v){verts.push(u,v,z,...normal,side,tu,tv);return verts.length/9-1;}
- for(const [grid,side,sign] of [[front,0,1],[back,1,-1]])for(let y=0;y<=n;y++)for(let x=0;x<=n;x++){
+ for(const [grid,side,sign] of (surfaceOnly?[[front,0,1]]:[[front,0,1],[back,1,-1]]))for(let y=0;y<=n;y++)for(let x=0;x<=n;x++){
   const dx=(at(grid,x+1,y)-at(grid,x-1,y))*n/2,dy=(at(grid,x,y+1)-at(grid,x,y-1))*n/2;
   push(x/n,y/n,grid[y*width+x],norm(-dx*sign,dy*sign,sign),side);
  }
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
   if(!visible(x,y))continue;
   const a=y*width+x,b=a+1,c=a+width+1,d=a+width;
-  indices.push(a,d,b,b,d,c,a+vCount,b+vCount,d+vCount,b+vCount,c+vCount,d+vCount);
+  indices.push(a,d,b,b,d,c);
+  if(!surfaceOnly)indices.push(a+vCount,b+vCount,d+vCount,b+vCount,c+vCount,d+vCount);
   // Close the shell on its opaque outline (not the padded antialias margin).
   // Closing the padded margin creates tiny detached dark slivers in an orbit.
-  if(!solid(x,y))continue;
+  // The back of ground relief is fully hidden by the 3D lawn; thin foliage
+  // uses its original alpha contour rather than opaque square edge caps.
+  if(surfaceOnly||softContour||!solid(x,y))continue;
   // On these side walls sample the
   // nearest opaque source texel, so the photographic material wraps the edge.
   for(const [nx,ny,p,q,nn] of [[x,y-1,a,b,[0,1,0]],[x+1,y,b,c,[1,0,0]],[x,y+1,c,d,[0,-1,0]],[x-1,y,d,a,[-1,0,0]]]){
@@ -199,8 +207,8 @@ function terrainDepth(u,v,view){
  const hill=mix(far,-D*1.48,smooth(.29,hedge,tv));
  return mix(hill,ground,smooth(hedge-.025,hedge+.024,tv));
 }
-function smoothView(current,target,dt,returning=false){
- return mix(current,target,1-Math.exp(-clamp(dt,0,.065)/(returning?.115:.045)));
+function smoothView(current,target,dt,returning=false,mobile=false){
+ return mix(current,target,1-Math.exp(-clamp(dt,0,.1)/(returning?(mobile?.085:.115):(mobile?.026:.045))));
 }
 // Calibrated to the actual pot tile: the reference rings follow the original
 // tapered silhouette, curved lip and oval opening rather than a generic pot.
@@ -211,13 +219,13 @@ const POT_PROFILE=[
  [.422,.343,.049],[.368,.355,.053],[.346,.375,.060],[.285,.386,.069],
  [.215,.388,.087],[.214,.338,.065],[.229,.321,.050]
 ];
-function buildPot(box,view){
+function buildPot(box,view,segments=48){
  const D=view.height*FOCAL,k=(.5-HORIZON)/FOCAL,inv=1/Math.hypot(1,k),foot=point(box,.496,POT_PROFILE[0][0]),base=groundPoint(foot,view);
  const centerAt=v=>{
   const sy=view.height/2-point(box,.496,v)[1],rise=(sy*(D-base[2])/D-base[1])/(inv*(1+sy*k/D));
   return [base[0],base[1]+rise*inv,base[2]+rise*k*inv];
  };
- const mouth=centerAt(.215),soil=centerAt(.249),verts=[],indices=[],segments=48;
+ const mouth=centerAt(.215),soil=centerAt(.249),verts=[],indices=[];
  // The entire pot is a stable surface of revolution with a slightly
  // oval footprint, fitted to the reference photo. Keeping every ring level
  // and the same aspect ratio avoids a lip that changes shape during orbit.
@@ -268,14 +276,15 @@ function cameraMatrix(yaw,pitch){
 // Cap physical pixels, not texture resolution. Reduce only the drawing buffer
 // on slower devices, retaining the source art and the same model geometry.
 const PIXEL_TIERS=[{dpr:1.75,pixels:310000},{dpr:1.4,pixels:220000},{dpr:1.13,pixels:155000}];
-function renderRatio(w,h,dpr=1,tier=0){
- const q=PIXEL_TIERS[clamp(tier,0,PIXEL_TIERS.length-1)];
- return Math.max(.80,Math.min(dpr,q.dpr,Math.sqrt(q.pixels/Math.max(1,w*h))));
+const MOBILE_PIXEL_TIERS=[{dpr:1.04,pixels:115000},{dpr:.88,pixels:79000},{dpr:.73,pixels:56000},{dpr:.62,pixels:42000}];
+function renderRatio(w,h,dpr=1,tier=0,mobile=false){
+ const tiers=mobile?MOBILE_PIXEL_TIERS:PIXEL_TIERS,q=tiers[clamp(tier,0,tiers.length-1)];
+ return Math.max(mobile?.60:.80,Math.min(dpr,q.dpr,Math.sqrt(q.pixels/Math.max(1,w*h))));
 }
-function performanceTier(state,ms){
- if(ms<1||ms>100)return state;
- const slow=ms>25?state.slow+1:Math.max(0,state.slow-1);
- if(slow>=7&&state.tier<PIXEL_TIERS.length-1)return {tier:state.tier+1,slow:0};
+function performanceTier(state,ms,mobile=false){
+ if(ms<1||ms>(mobile?400:100))return state;
+ const slow=ms>(mobile?22:25)?state.slow+1:Math.max(0,state.slow-1);
+ if(slow>=(mobile?3:7)&&state.tier<(mobile?MOBILE_PIXEL_TIERS:PIXEL_TIERS).length-1)return {tier:state.tier+1,slow:0};
  return {tier:state.tier,slow};
 }
 const ID=[1,0,0,0,1,0,0,0,1];
@@ -327,56 +336,97 @@ function extractAlpha(image,columns,rows,x,y,n){
 }
 // Keep CPU geometry in memory for quick repeated previews. GPU resources
 // belong only to the currently open level-12 scene and are released on exit.
-let artworkPromise=null;
-function prepareArtwork(){
- if(!artworkPromise)artworkPromise=Promise.all([loadImage('./assets/emma-garden-props.webp'),loadImage('./assets/emma-plant-growth.webp'),...LAND_PATHS.map(loadImage),loadImage('./assets/emma-garden-moon.webp')]).then(([props,plant,...landscapes])=>{
-  const models=[];
-  for(let y=0;y<ATLAS.length;y++)for(let x=0;x<ATLAS[y].length;x++){
-   const type=ATLAS[y][x];if(type==='pot')continue;const n=MESH_SIZE[type];
-   models.push({type,geometry:buildRelief(type,extractAlpha(props,3,4,x,y,n),n),texture:0,tile:[x/3,y/4,1/3,1/4]});
+const artworkPromises=new Map();
+function prepareArtwork(mobile=mobileRenderer()){
+ if(!artworkPromises.has(mobile)){
+  const promise=Promise.all([loadImage('./assets/emma-garden-props.webp'),loadImage('./assets/emma-plant-growth.webp'),...LAND_PATHS.map(loadImage),loadImage('./assets/emma-garden-moon.webp')]).then(([props,plant,...landscapes])=>{
+   const models=[],sizes=mobile?MOBILE_MESH_SIZE:MESH_SIZE;
+   for(let y=0;y<ATLAS.length;y++)for(let x=0;x<ATLAS[y].length;x++){
+    const type=ATLAS[y][x];if(type==='pot')continue;const n=sizes[type];
+    models.push({type,geometry:buildRelief(type,extractAlpha(props,3,4,x,y,n),n,mobile),texture:0,tile:[x/3,y/4,1/3,1/4]});
+   }
+   const n=sizes.plant;
+   models.push({type:'plant',geometry:buildRelief('plant',extractAlpha(plant,2,2,1,1,n),n,mobile),texture:1,tile:[.5,.5,.5,.5]});
+   return {images:[props,plant,...landscapes],models};
+  }).catch(error=>{artworkPromises.delete(mobile);throw error;});
+  artworkPromises.set(mobile,promise);
+ }return artworkPromises.get(mobile);
+}
+// Bake the reference projection, supports, height fields, and material
+// colors ONCE. At every camera frame only the camera matrix changes.
+// One batch per atlas/transparent material instead of a draw per decoration.
+const BATCH_STRIDE=16;
+function batchWorld(item,model,vertex,view){
+ const v=model.vertices,i=vertex*9,u=v[i],vv=v[i+1],depth=v[i+2];
+ const p=point(item,u,vv),D=view.height*FOCAL,k=(.5-HORIZON)/FOCAL;
+ let z=item.layer+depth*item.size;
+ if(item.mode===1)z=groundDepth(p[1],view)+item.layer+depth*item.size/Math.max(.075,k-(view.height*.5-p[1])/D);
+ else if(item.mode===2)z=terrainDepth(u,vv,view)-.6;
+ return unproject(p,z,view);
+}
+function batchScene(items,view){
+ const out=[],open=new Map();
+ for(const item of items){
+  const m=item.mesh;if(!m?.model?.indices.length)continue;
+  const type=item.type,kind=type==='terrain'?'terrain':type==='cloud'?'cloud':type==='shadow'?'shadow':m.texture===1?'plant':'props';
+  let b=open.get(kind);
+  const count=m.model.vertices.length/9;
+  if(!b||b.vertexCount+count>65000){
+   b={kind,texture:m.texture,entries:[],vertexCount:0,indexCount:0};out.push(b);open.set(kind,b);
   }
-  const n=MESH_SIZE.plant;
-  models.push({type:'plant',geometry:buildRelief('plant',extractAlpha(plant,2,2,1,1,n),n),texture:1,tile:[.5,.5,.5,.5]});
-  return {images:[props,plant,...landscapes],models};
- }).catch(error=>{artworkPromise=null;throw error;});
- return artworkPromise;
+  b.entries.push(item);b.vertexCount+=count;b.indexCount+=m.model.indices.length;
+ }
+ const order={terrain:0,cloud:1,shadow:2,props:3,plant:4};
+ // Allocate typed buffers directly. No huge temporary JS number arrays or
+ // per-vertex objects remain for the phone's garbage collector.
+ return out.sort((a,b)=>order[a.kind]-order[b.kind]).map(b=>{
+  const vertices=new Float32Array(b.vertexCount*BATCH_STRIDE),indices=new Uint16Array(b.indexCount);
+  let base=0,offset=0;
+  const D=view.height*FOCAL,k=(.5-HORIZON)/FOCAL;
+  for(const item of b.entries){
+   const model=item.mesh.model,tile=item.mesh.tile,v=model.vertices,type=item.type,kind=b.kind;
+   const shadeStrength=type==='pond'?.85:type==='pot'?.35:.48,c=item.color||ID;
+   for(let j=0;j<v.length;j+=9){
+    const u=v[j],vv=v[j+1],depth=v[j+2];
+    const px=item.origin[0]+item.axisX[0]*u+item.axisY[0]*vv,py=item.origin[1]+item.axisX[1]*u+item.axisY[1]*vv;
+    let z=item.layer+depth*item.size;
+    if(item.mode===1)z=groundDepth(py,view)+item.layer+depth*item.size/Math.max(.075,k-(view.height*.5-py)/D);
+    else if(item.mode===2)z=terrainDepth(u,vv,view)-.6;
+    const i=(base+j/9)*BATCH_STRIDE,f=(D-z)/D;
+    vertices[i]=(px-view.width*.5)*f;vertices[i+1]=(view.height*.5-py)*f;vertices[i+2]=z;
+    vertices[i+3]=kind==='terrain'||kind==='shadow'?v[j+7]:tile[0]+clamp(v[j+7],.001,.999)*tile[2];
+    vertices[i+4]=kind==='terrain'||kind==='shadow'?v[j+8]:tile[1]+clamp(v[j+8],.001,.999)*tile[3];
+    const nx=v[j+3]*(item.axisX[0]<0?-1:1);
+    vertices[i+5]=(.085*(nx*-.436+v[j+4]*.698+v[j+5]*.567)-.015*smooth(.15,1,v[j+6]))*shadeStrength;
+    vertices[i+6]=item.opacity;
+    for(let n=0;n<9;n++)vertices[i+7+n]=c[n];
+   }
+   for(const i of model.indices)indices[offset++]=base+i;
+   base+=v.length/9;
+  }
+  return {kind:b.kind,texture:b.texture,vertices,indices};
+ });
 }
 const VERTEX_SHADER=`
- attribute vec2 aUV;attribute float aDepth;attribute vec3 aNormal;attribute float aSide;attribute vec2 aTex;
- uniform mediump vec2 uViewport;uniform vec2 uOrigin,uAxisX,uAxisY;uniform vec3 uPivot;uniform mat3 uRotation;
- uniform float uLayer,uSize,uSway,uAnchor;uniform mediump float uMode;uniform mediump vec4 uTile;
- varying vec2 vUV;varying vec3 vNormal;varying float vSide;
- float ground(float y,float D){float v=y/uViewport.y;return clamp(D*(v-.91)/max(.012,v-.38),-D*3.4,D*.78);}
+ attribute vec3 aPosition;attribute vec2 aTex;attribute vec2 aMeta;
+ attribute vec3 aColor0,aColor1,aColor2;
+ uniform vec3 uPivot;uniform mat3 uRotation;uniform vec4 uProjection;
+ varying vec2 vUV,vMeta;varying vec3 vColor0,vColor1,vColor2;
  void main(){
-   vec2 p=uOrigin+uAxisX*aUV.x+uAxisY*aUV.y;
-   float D=uViewport.y*2.35,k=.12/2.35;float z=uLayer+aDepth*uSize;
-   // For landscape objects, aDepth is real height above the lawn, not
-   // a camera-facing Z decal. Solve the ground ray for that height.
-   if(uMode>.5&&uMode<1.5)z=ground(p.y,D)+uLayer+aDepth*uSize/max(.075,k-(uViewport.y*.5-p.y)/D);
-   if(uMode>1.5){
-     vec2 t=uTile.xy+aUV*uTile.zw;
-     float hedge=.565-.028*cos(t.x*6.2831853);
-     float hill=mix(-D*(3.05+.22*cos(t.x*3.7)),-D*1.48,smoothstep(.29,hedge,t.y));
-     z=mix(hill,ground(p.y,D),smoothstep(hedge-.025,hedge+.024,t.y))-.6;
-   }
-   vec2 q=vec2(p.x-uViewport.x*.5,uViewport.y*.5-p.y)*(D-z)/D;
-   q.x+=uSway*max(0.,1.-aUV.y/max(.01,uAnchor));
-   vec3 view=uRotation*(vec3(q,z)-uPivot)+uPivot;
-   float w=D-view.z;float n=D*.06;float f=D*10.;
-   gl_Position=vec4(view.x*2.*D/uViewport.x,view.y*2.*D/uViewport.y,(f+n)/(f-n)*w-2.*f*n/(f-n),w);
-   vec3 normal=aNormal;
-   if(uAxisX.x<0.)normal.x=-normal.x;
-   vNormal=normal;vUV=aTex;vSide=aSide;
+   vec3 view=uRotation*(aPosition-uPivot)+uPivot;
+   float w=uProjection.z-view.z;
+   gl_Position=vec4(view.x*uProjection.x,view.y*uProjection.y,uProjection.w*w-uProjection.z*.120724346,w);
+   vUV=aTex;vMeta=aMeta;vColor0=aColor0;vColor1=aColor1;vColor2=aColor2;
  }`;
 const FRAGMENT_SHADER=`
  precision mediump float;
  uniform sampler2D uAtlas,uMoonArt;uniform vec4 uTile,uSky,uSun,uMoon;
  uniform mat3 uColor;uniform vec2 uViewport;
- uniform float uOpacity,uShade,uShadow,uPulse,uMode;
- varying vec2 vUV;varying vec3 vNormal;varying float vSide;
+ uniform float uShade,uMode;
+ varying vec2 vUV,vMeta;varying vec3 vColor0,vColor1,vColor2;
  float mirrorUV(float v){return 1.-abs(mod(v,2.)-1.);}
  void main(){
-  if(uShadow>.5){vec2 q=(vUV-.5)*2.;float a=pow(max(0.,1.-dot(q,q)),2.)*.26;gl_FragColor=vec4(.10,.18,.10,a*uOpacity);return;}
+  if(uMode>.5&&uMode<1.5){vec2 q=(vUV-.5)*2.;float r=max(0.,1.-dot(q,q));gl_FragColor=vec4(.10,.18,.10,r*r*.26*vMeta.y);return;}
   if(uMode>1.5){
    vec2 t=uTile.xy+vUV*uTile.zw;
    float ty=t.y;
@@ -401,66 +451,89 @@ const FRAGMENT_SHADER=`
     }
     vec2 st=(t+vec2(.073,.021))*vec2(65.,36.);
     vec2 cell=floor(st),delta=fract(st)-.5;
-    float rnd=fract(sin(dot(cell,vec2(12.9898,78.233)))*4375.13);
+    vec2 h=fract(cell*vec2(.1031,.11369));h+=dot(h,h.yx+19.19);float rnd=fract(h.x*h.y);
     float star=(1.-smoothstep(.025,.12,length(delta)))*step(.89,rnd)*night*sky*(1.-cover);
     color=mix(color,vec3(.89,.95,1.),star*.86);
    }
    color=mix(color,mix(vec3(.58,.63,.69),vec3(.21,.27,.39),night),cover*sky*.77);
    gl_FragColor=vec4(color,1.);return;
   }
-  vec2 uv=clamp(vUV,.001,.999);
-  vec4 art=texture2D(uAtlas,uTile.xy+uv*uTile.zw);
+  vec4 art=texture2D(uAtlas,vUV);
   if(art.a<.025)discard;
-  vec3 n=normalize(vNormal);float shade=1.+.085*dot(n,vec3(-.436,.698,.567));
-  float material=mix(1.,shade,uShade);
-  material*=mix(1.,.985,smoothstep(.15,1.,vSide)*uShade);
-  vec3 color=clamp(uColor*art.rgb*material+uPulse*vec3(.11,.09,.045),0.,1.);
-  gl_FragColor=vec4(color,art.a*uOpacity);
+  vec3 color=clamp((vColor0*art.r+vColor1*art.g+vColor2*art.b)*(1.+vMeta.x*uShade),0.,1.);
+  gl_FragColor=vec4(color,art.a*vMeta.y);
  }`;
 function create(canvas,motion=()=>true,onLost=()=>{}){
- const gl=canvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:true,depth:true,powerPreference:'low-power'});if(!gl)return null;
+ const mobile=mobileRenderer();
+ // Mobile photo textures are already antialiased; MSAA multiplies the
+ // framebuffer bandwidth on tile-based phone GPUs and is not required.
+ const gl=canvas.getContext('webgl',{alpha:true,antialias:!mobile,premultipliedAlpha:true,depth:true,powerPreference:'high-performance',desynchronized:true});if(!gl)return null;
  const world=canvas.parentElement,root=world?.querySelector('.garden-objects');if(!root)return null;
  const shader=(type,source)=>{const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){const e=gl.getShaderInfoLog(s);gl.deleteShader(s);throw Error(e);}return s;};
  const program=gl.createProgram(),vs=shader(gl.VERTEX_SHADER,VERTEX_SHADER),fs=shader(gl.FRAGMENT_SHADER,FRAGMENT_SHADER);
  gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);gl.deleteShader(vs);gl.deleteShader(fs);
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
  gl.useProgram(program);
- const loc={};for(const n of ['uViewport','uOrigin','uAxisX','uAxisY','uRotation','uLayer','uSize','uSway','uMode','uAnchor','uPivot','uSky','uSun','uMoon','uMoonArt','uAtlas','uTile','uColor','uOpacity','uShade','uShadow','uPulse'])loc[n]=gl.getUniformLocation(program,n);
- const attrs=['aUV','aDepth','aNormal','aSide','aTex'].map(n=>gl.getAttribLocation(program,n));
- const meshes=new Map(),textures=[],taps=new Map();
- let dead=false,ready=false,raf=0,yaw=0,pitch=0,goalYaw=0,goalPitch=0,dirty=true,items=[],lastKey='',width=0,height=0,env={},view=null,lastFrame=0,landImages=[],landTexture=null,landIndex=-1,moonTexture=null,propsTexture=null,potKey='',perf={tier:0,slow:0};
+ const loc={};for(const n of ['uViewport','uRotation','uProjection','uMode','uPivot','uSky','uSun','uMoon','uMoonArt','uAtlas','uTile','uColor','uShade'])loc[n]=gl.getUniformLocation(program,n);
+ const attrs=['aPosition','aTex','aMeta','aColor0','aColor1','aColor2'].map(n=>gl.getAttribLocation(program,n));
+ const meshes=new Map(),textures=[];let batches=[];
+ let dead=false,ready=false,raf=0,yaw=0,pitch=0,goalYaw=0,goalPitch=0,dirty=true,items=[],lastKey='',width=0,height=0,env={},view=null,lastFrame=0,landImages=[],landTexture=null,landIndex=-1,moonTexture=null,propsTexture=null,plantTexture=null,potKey='',perf={tier:0,slow:0},visibleWeight=-1,resizeDirty=false,warmTimer=0,settleTimer=0;
+ let skyState=null,layoutObserver=null;
+ const orbiting=()=>Math.hypot(yaw,pitch,goalYaw,goalPitch)>.03;
  function uploadTexture(image){
-  const t=gl.createTexture();textures.push(t);gl.bindTexture(gl.TEXTURE_2D,t);
+  const t=gl.createTexture();textures.push(t);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return t;
- }
- function uploadMesh(type,model,tex,tile){
-  const v=gl.createBuffer(),i=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,v);gl.bufferData(gl.ARRAY_BUFFER,model.vertices,gl.STATIC_DRAW);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,i);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,model.indices,gl.STATIC_DRAW);
-  const old=meshes.get(type);if(old){gl.deleteBuffer(old.v);gl.deleteBuffer(old.i);}
-  meshes.set(type,{v,i,count:model.indices.length,tex,tile,model});
  }
  function landscapeTexture(season){
   if(landIndex===season&&landTexture)return landTexture;
   if(landTexture){gl.deleteTexture(landTexture);const i=textures.indexOf(landTexture);if(i>=0)textures.splice(i,1);}
   landTexture=uploadTexture(landImages[season]);landIndex=season;return landTexture;
  }
- prepareArtwork().then(({images,models})=>{
-  if(dead)return;const tex=images.slice(0,2).map(uploadTexture);propsTexture=tex[0];
-  for(const m of models)uploadMesh(m.type,m.geometry,tex[m.texture],m.tile);
+ function releaseBatches(){for(const b of batches){gl.deleteBuffer(b.v);gl.deleteBuffer(b.i);}batches=[];}
+ function uploadBatches(models){
+  // Buffers change only with the scene, not the camera. Never upload vertex
+  // or index data during ordinary pointer motion.
+  releaseBatches();
+  for(const b of models){
+   const v=gl.createBuffer(),i=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,v);gl.bufferData(gl.ARRAY_BUFFER,b.vertices,gl.STATIC_DRAW);
+   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,i);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,b.indices,gl.STATIC_DRAW);
+   batches.push({v,i,kind:b.kind,texture:b.texture,count:b.indices.length});
+  }
+ }
+ function cacheSky(){
+  skyState={
+   tile:terrainTile(view),season:Math.max(0,LANDSCAPES.indexOf(env.seasonName)),
+   sky:[env.daylight??1,env.night??0,env.warm??0,env.cover??0],
+   sun:[(env.sunX??20)/100,(env.sunY??10)/100+.039,env.sunOpacity??1,0],
+   moon:[(env.moonX??20)/100,(env.moonY??10)/100+.088,0,0],
+   color:colorMatrix('brightness('+(env.landLight??1)+') saturate('+(.65+(env.daylight??1)*.35)+')')
+  };
+ }
+ function queueWarm(delay=90){
+  if(dead)return;clearTimeout(warmTimer);
+  warmTimer=setTimeout(()=>{warmTimer=0;if(!dead&&ready&&!orbiting()&&canvas.isConnected&&(dirty||!batches.length||resizeDirty)){try{collect();}catch(_){if(!dead)onLost();}}},delay);
+ }
+ prepareArtwork(mobile).then(({images,models})=>{
+  if(dead)return;propsTexture=uploadTexture(images[0]);plantTexture=uploadTexture(images[1]);
+  for(const m of models)meshes.set(m.type,{model:m.geometry,texture:m.texture,tile:m.tile});
   landImages=images.slice(2,6);moonTexture=uploadTexture(images[6]);
-  const activeLand=landscapeTexture(Math.max(0,LANDSCAPES.indexOf(env.seasonName)));
-  uploadMesh('terrain',buildTerrain(),activeLand,[0,0,1,1]);
-  uploadMesh('shadow',{vertices:new Float32Array([0,0,0,0,0,1,0,0,0,1,0,0,0,0,1,0,1,0,0,1,0,0,0,1,0,0,1,1,1,0,0,0,1,0,1,1]),indices:new Uint16Array([0,2,1,1,2,3])},propsTexture,[0,0,1,1]);
-  ready=true;dirty=true;if(Math.abs(goalYaw)+Math.abs(goalPitch)>.01)schedule();
+  landscapeTexture(Math.max(0,LANDSCAPES.indexOf(env.seasonName)));
+  meshes.set('terrain',{model:mobile?buildTerrain(48,38):buildTerrain(),texture:2,tile:[0,0,1,1]});
+  meshes.set('shadow',{model:{vertices:new Float32Array([0,0,0,0,0,1,0,0,0,1,0,0,0,0,1,0,1,0,0,1,0,0,0,1,0,0,1,1,1,0,0,0,1,0,1,1]),indices:new Uint16Array([0,2,1,1,2,3])},texture:0,tile:[0,0,1,1]});
+  ready=true;dirty=true;queueWarm(75);if(orbiting())schedule();
  }).catch(()=>{if(!dead)onLost();});
+ if(typeof ResizeObserver==='function'){
+  layoutObserver=new ResizeObserver(()=>{if(!dead&&(canvas.clientWidth!==width||canvas.clientHeight!==height)){resizeDirty=true;dirty=true;if(orbiting())schedule();else queueWarm();}});
+  layoutObserver.observe(canvas);
+ }
  const selectors={path:'.garden-path',fence:'.garden-fence',tree:'.garden-tree',pond:'.garden-pond',arch:'.garden-arch',flower:'.garden-bed-flower',butterfly:'.garden-butterfly',bouquet:'.garden-bouquet',lantern:'.garden-lantern',pot:'.garden-pot',fruit:'.garden-fruit',plant:'.foliage-4',shadow:'.garden-shadow',cloud:'.garden-cloud'};
  function collect(){
   width=canvas.clientWidth;height=canvas.clientHeight;if(!width||!height)return false;items=[];
   view={width,height};
   for(const [type,sel] of Object.entries(selectors))for(const el of (type==='cloud'?world:root).querySelectorAll(sel)){
-   const box=placement(el,type==='cloud'?world:root);if(!box||box.opacity<.025)continue;
+   const box=placement(el,type==='cloud'?world:root);if(!box||box.opacity<.025||(type==='butterfly'&&env.badWeather))continue;
    const spec=TYPES[type],mesh=meshes.get(type),foot=spec.foot||[.5,.90];
    let layer=spec.ground?0:spec.sky?-height*FOCAL*2:spec.air?groundDepth(height*.79,view):groundDepth(point(box,...foot)[1],view)-depthCenter(mesh?.model,...foot)*box.size;
    items.push({type,el,...box,foot,layer,mesh,mode:spec.ground?1:0});
@@ -469,7 +542,7 @@ function create(canvas,motion=()=>true,onLost=()=>{}){
   if(pot){
    const key=[width,height,...pot.origin,...pot.axisX,...pot.axisY].map(v=>Math.round(v*4)).join(':');
    if(key!==potKey||!meshes.has('pot-live')){
-    uploadMesh('pot-live',buildPot(pot,view),propsTexture,[0,.75,1/3,1/4]);potKey=key;
+    meshes.set('pot-live',{model:buildPot(pot,view,mobile?32:48),texture:0,tile:[0,.75,1/3,1/4]});potKey=key;
    }
    pot.mesh=meshes.get('pot-live');const model=pot.mesh.model;pot.layer=model.base[2];view.pivot=model.base;
    if(plant){
@@ -493,92 +566,95 @@ function create(canvas,motion=()=>true,onLost=()=>{}){
   // Contact shadows are on the same lawn as their supports, and never
   // follow the upper canopy or float in front of other objects.
   for(const item of [...items]){
-   if(!['fence','tree','arch','flower','bouquet','lantern'].includes(item.type))continue;
+   if(!(mobile?['tree','arch','lantern']:['fence','tree','arch','flower','bouquet','lantern']).includes(item.type))continue;
    const pos=point(item,...item.foot),w=item.size*.43,h=item.size*.095;
    items.push({type:'shadow',el:item.el,origin:[pos[0]-w*.5,pos[1]-h*.47],axisX:[w,0],axisY:[0,h],size:w,layer:.4,mode:1,foot:[.5,1],mesh:meshes.get('shadow'),color:ID,opacity:.64});
   }
   items.sort((a,b)=>(a.type==='cloud'?-1:a.type==='shadow'?0:1)-(b.type==='cloud'?-1:b.type==='shadow'?0:1)||a.layer-b.layer);
-  dirty=false;return items.length>0;
+  const terrain={type:'terrain',origin:[0,0],axisX:[width,0],axisY:[0,height],layer:0,mode:2,size:1,color:ID,opacity:1,mesh:meshes.get('terrain')};
+  uploadBatches(batchScene([terrain,...items],view));cacheSky();landscapeTexture(skyState.season);
+  dirty=false;resizeDirty=false;return batches.length>0;
  }
  function show(weight){
-  // The actual original front art is used as the reference at rest. The
-  // handoff to the photo-textured geometry happens over the first few degrees.
-  // This retains exact shadows, color filters and tiny live animations at zero.
+  if(Math.abs(weight-visibleWeight)<.001)return;
+  visibleWeight=weight;
   root.style.opacity=String(1-weight);canvas.style.opacity=String(weight);
   world.classList.toggle('is-rendering-volume',weight>.01);
+  world.classList.toggle('is-volume-exclusive',weight>=.999);
  }
  function draw(now){
   if(dead)return;raf=0;if(!ready)return;
   const elapsed=lastFrame?now-lastFrame:0;
-  if(elapsed>0)perf=performanceTier(perf,elapsed);
-  const dt=elapsed>0?Math.min(.065,elapsed/1000):1/60;lastFrame=now;
+  if(elapsed>0)perf=performanceTier(perf,elapsed,mobile);
+  const dt=elapsed>0?Math.min(.1,elapsed/1000):1/60;lastFrame=now;
   const returning=Math.abs(goalYaw)+Math.abs(goalPitch)<.01;
-  yaw=smoothView(yaw,goalYaw,dt,returning);pitch=smoothView(pitch,goalPitch,dt,returning);
-  if(Math.abs(yaw-goalYaw)<.04)yaw=goalYaw;if(Math.abs(pitch-goalPitch)<.04)pitch=goalPitch;
-  const angle=Math.hypot(yaw,pitch);if(angle<.04&&Math.hypot(goalYaw,goalPitch)<.04){yaw=pitch=0;lastFrame=0;show(0);items=[];dirty=true;return;}
-  if(dirty||width!==canvas.clientWidth||height!==canvas.clientHeight){if(!collect()){show(0);return;}}
-  const ratio=renderRatio(width,height,window.devicePixelRatio||1,perf.tier),px=Math.round(width*ratio),py=Math.round(height*ratio);
-  if(canvas.width!==px||canvas.height!==py){canvas.width=px;canvas.height=py;}
-  gl.viewport(0,0,px,py);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  yaw=smoothView(yaw,goalYaw,dt,returning,mobile);pitch=smoothView(pitch,goalPitch,dt,returning,mobile);
+  if(Math.abs(yaw-goalYaw)<.06)yaw=goalYaw;if(Math.abs(pitch-goalPitch)<.06)pitch=goalPitch;
+  const angle=Math.hypot(yaw,pitch);
+  if(angle<.06&&Math.hypot(goalYaw,goalPitch)<.06){
+   yaw=pitch=0;lastFrame=0;show(0);if(dirty||resizeDirty)queueWarm();return;
+  }
+  // No DOM measurements, style evaluation or model uploads on normal drag
+  // frames. Only a genuinely resized/unprepared scene needs another bake.
+  if(!batches.length||resizeDirty){if(!collect()){show(0);return;}}
+  const ratio=renderRatio(width,height,window.devicePixelRatio||1,perf.tier,mobile),px=Math.max(1,Math.round(width*ratio)),py=Math.max(1,Math.round(height*ratio));
+  if(canvas.width!==px||canvas.height!==py){canvas.width=px;canvas.height=py;gl.viewport(0,0,px,py);}
+  gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  const D=height*FOCAL;
+  gl.uniform4f(loc.uProjection,2*D/width,2*D/height,D,1.012072435);
   gl.uniform2f(loc.uViewport,width,height);gl.uniformMatrix3fv(loc.uRotation,false,cameraMatrix(yaw,pitch));gl.uniform1i(loc.uAtlas,0);gl.uniform3fv(loc.uPivot,view.pivot);
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,moonTexture);gl.uniform1i(loc.uMoonArt,1);gl.activeTexture(gl.TEXTURE0);
-  gl.uniform4f(loc.uSky,env.daylight??1,env.night??0,env.warm??0,env.cover??0);
-  gl.uniform4f(loc.uSun,(env.sunX??20)/100,(env.sunY??10)/100+.039,env.sunOpacity??1,0);
-  gl.uniform4f(loc.uMoon,(env.moonX??20)/100,(env.moonY??10)/100+.088,0,0);
-  const terrain=meshes.get('terrain'),tile=terrainTile(view);
-  const season=Math.max(0,LANDSCAPES.indexOf(env.seasonName));
-  const landColor=colorMatrix('brightness('+(env.landLight??1)+') saturate('+(.65+(env.daylight??1)*.35)+')');
-  let boundMesh=null,boundTexture=null;
-  function bindMesh(m){
-   if(boundTexture!==m.tex){gl.bindTexture(gl.TEXTURE_2D,m.tex);boundTexture=m.tex;}
-   if(boundMesh!==m){
-    gl.bindBuffer(gl.ARRAY_BUFFER,m.v);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.i);
-    attrs.forEach((v,i)=>{gl.enableVertexAttribArray(v);gl.vertexAttribPointer(v,[2,1,3,1,2][i],gl.FLOAT,false,36,[0,8,12,24,28][i]);});boundMesh=m;
-   }
+  const sky=skyState;
+  gl.uniform4fv(loc.uSky,sky.sky);gl.uniform4fv(loc.uSun,sky.sun);gl.uniform4fv(loc.uMoon,sky.moon);
+  gl.uniform4fv(loc.uTile,sky.tile);gl.uniformMatrix3fv(loc.uColor,false,sky.color);
+  gl.uniform1f(loc.uShade,smooth(0,19,angle));
+  let boundTexture=null;
+  for(const b of batches){
+   const terrain=b.kind==='terrain',shadow=b.kind==='shadow',cloud=b.kind==='cloud';
+   const texture=terrain?landscapeTexture(sky.season):b.texture===1?plantTexture:propsTexture;
+   if(boundTexture!==texture){gl.bindTexture(gl.TEXTURE_2D,texture);boundTexture=texture;}
+   gl.bindBuffer(gl.ARRAY_BUFFER,b.v);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,b.i);
+   attrs.forEach((v,i)=>{gl.enableVertexAttribArray(v);gl.vertexAttribPointer(v,[3,2,2,3,3,3][i],gl.FLOAT,false,BATCH_STRIDE*4,[0,12,20,28,40,52][i]);});
+   gl.uniform1f(loc.uMode,terrain?2:shadow?1:0);
+   gl.depthMask(!shadow&&!cloud);gl.drawElements(gl.TRIANGLES,b.count,gl.UNSIGNED_SHORT,0);
   }
-  terrain.tex=landscapeTexture(season);bindMesh(terrain);
-  gl.uniform2f(loc.uOrigin,0,0);gl.uniform2f(loc.uAxisX,width,0);gl.uniform2f(loc.uAxisY,0,height);
-  gl.uniform1f(loc.uMode,2);gl.uniform1f(loc.uSize,1);gl.uniform1f(loc.uSway,0);gl.uniform1f(loc.uLayer,0);gl.uniform1f(loc.uAnchor,1);
-  gl.uniform4fv(loc.uTile,tile);gl.uniformMatrix3fv(loc.uColor,false,landColor);gl.uniform1f(loc.uOpacity,1);gl.uniform1f(loc.uShadow,0);gl.uniform1f(loc.uPulse,0);
-  gl.depthMask(true);gl.drawElements(gl.TRIANGLES,terrain.count,gl.UNSIGNED_SHORT,0);
-  const orbitShade=smooth(0,19,angle);
-  for(const item of items){
-   const {mesh:m}=item;if(!m)continue;
-   if(item.type==='butterfly'&&env.badWeather)continue;
-   const age=now-(taps.get(item.el)??-1e9),impact=age<850?Math.sin(clamp(age/850,0,1)*Math.PI):0;
-   const sway=motion()&&['plant','tree','flower','butterfly'].includes(item.type)?Math.sin(now*.0016+item.origin[0]*.013)*item.size*(.0035+(env.wind||0)*.005)*smooth(0,4,angle)+Math.sin(age*.013)*impact*item.size*.034:0;
-   gl.depthMask(!['shadow','cloud'].includes(item.type));bindMesh(m);
-   gl.uniform1f(loc.uMode,item.mode);gl.uniform1f(loc.uAnchor,item.foot[1]);
-   gl.uniform1f(loc.uShade,orbitShade*(item.type==='pond'?.85:item.type==='pot'?.35:.48));
-   gl.uniform2fv(loc.uOrigin,item.origin);gl.uniform2fv(loc.uAxisX,item.axisX);gl.uniform2fv(loc.uAxisY,item.axisY);
-   gl.uniform1f(loc.uLayer,item.layer);gl.uniform1f(loc.uSize,item.size);gl.uniform4fv(loc.uTile,m.tile);
-   gl.uniformMatrix3fv(loc.uColor,false,item.color);gl.uniform1f(loc.uOpacity,item.opacity);
-   gl.uniform1f(loc.uShadow,item.type==='shadow'?1:0);
-   gl.uniform1f(loc.uSway,sway);
-   gl.uniform1f(loc.uPulse,(motion()&&['pond','lantern'].includes(item.type)?impact*.7:0)+(item.type==='lantern'?(env.night||0)*.18:0));
-   gl.drawElements(gl.TRIANGLES,m.count,gl.UNSIGNED_SHORT,0);
-  }
-  gl.depthMask(true);show(smooth(.04,3.2,angle));
+  gl.depthMask(true);show(smooth(.04,mobile?1.4:3.2,angle));
   if(Math.abs(goalYaw-yaw)+Math.abs(goalPitch-pitch)>.015)schedule();else lastFrame=0;
  }
  function schedule(){if(!dead&&!raf)raf=requestAnimationFrame(draw);}
- function update(g){const next=[g.pot,...(g.equipped||[])].join(':');if(next!==lastKey){lastKey=next;dirty=true;}}
+ function update(g){
+  const next=[g.level,g.pot,...(g.equipped||[])].join(':');
+  if(next!==lastKey){
+   lastKey=next;dirty=true;queueWarm(90);
+   // CSS growth/decoration transitions may still be settling. Refresh once,
+   // off the interaction path, so the cache reflects the final artwork.
+   clearTimeout(settleTimer);settleTimer=setTimeout(()=>{if(!dead){dirty=true;queueWarm();}},1150);
+  }
+ }
+ function prepare(){
+  if(!ready||dead||orbiting())return;
+  if(canvas.clientWidth!==width||canvas.clientHeight!==height)resizeDirty=true;
+  if(resizeDirty||!batches.length||dirty){try{collect();}catch(_){if(!dead)onLost();}}
+ }
  function soil(){
   const pot=root.querySelector('.garden-pot'),p=pot&&placement(pot,root);
   return p?{x:p.origin[0]+p.axisX[0]*.5+p.axisY[0]*.25,y:p.origin[1]+p.axisX[1]*.5+p.axisY[1]*.25}:{x:NaN,y:NaN};
  }
- function tap(x,y,target){
-  // Pointer events are resolved on the same original elements, so tapping
-  // still animates exactly the plant/flower/lantern/pond the user recognizes.
-  if(target?.dataset?.gardenTouch){taps.set(target,performance.now());if(target.dataset.gardenTouch==='plant'){const foliage=root.querySelector('.foliage-4');if(foliage)taps.set(foliage,performance.now());}return target;}
-  return null;
- }
+ function tap(x,y,target){return target?.dataset?.gardenTouch?target:null;}
  const lost=e=>{e.preventDefault();onLost();};canvas.addEventListener('webglcontextlost',lost);
- return {update,setView(y,p){goalYaw=motion()?clamp(y,-28,28):0;goalPitch=motion()?clamp(p,-6.5,6.5):0;if(ready)schedule();},
- setEnvironment(next){const old=JSON.stringify(env);env={...env,...next};if(old!==JSON.stringify(env)){dirty=true;if(ready&&Math.hypot(yaw,pitch)>.04)schedule();}},
- tap,tapPlant(){const foliage=root.querySelector('.foliage-4');if(foliage)taps.set(foliage,performance.now());},projectSoil:soil,
- dispose(){dead=true;cancelAnimationFrame(raf);raf=0;show(0);canvas.removeEventListener('webglcontextlost',lost);for(const m of meshes.values()){gl.deleteBuffer(m.v);gl.deleteBuffer(m.i);}for(const t of textures)gl.deleteTexture(t);gl.deleteProgram(program);}};
+ return {update,prepare,setView(y,p){goalYaw=motion()?clamp(y,-28,28):0;goalPitch=motion()?clamp(p,-6.5,6.5):0;if(ready)schedule();},
+ setEnvironment(next){
+  const previous=env,old=JSON.stringify(env);env={...env,...next};
+  if(old!==JSON.stringify(env)){
+   dirty=true;queueWarm(180);
+   if(previous.seasonName!==env.seasonName||Math.abs((previous.night??0)-(env.night??0))>.15||Math.abs((previous.cover??0)-(env.cover??0))>.15){
+    clearTimeout(settleTimer);settleTimer=setTimeout(()=>{if(!dead){dirty=true;queueWarm();}},1150);
+   }
+  }
+ },
+ tap,tapPlant(){},projectSoil:soil,
+ dispose(){dead=true;cancelAnimationFrame(raf);raf=0;clearTimeout(warmTimer);clearTimeout(settleTimer);layoutObserver?.disconnect();show(0);canvas.removeEventListener('webglcontextlost',lost);releaseBatches();for(const t of textures)gl.deleteTexture(t);gl.deleteProgram(program);}};
 }
-window.EmmaGarden3D={create,preload:()=>{prepareArtwork().catch(()=>{});},buildRelief,buildTerrain,buildPot,pondHeight,meshSizes:MESH_SIZE,cameraMatrix,renderRatio,performanceTier,groundPoint,groundDepth,terrainDepth,terrainTile,smoothView,orbitPoint,projectPoint,projectWorld,colorMatrix,types:Object.keys(TYPES),vertexShader:VERTEX_SHADER,fragmentShader:FRAGMENT_SHADER};
+window.EmmaGarden3D={create,preload:()=>{prepareArtwork().catch(()=>{});},buildRelief,buildTerrain,buildPot,pondHeight,meshSizes:MESH_SIZE,mobileMeshSizes:MOBILE_MESH_SIZE,batchScene,batchWorld,batchStride:BATCH_STRIDE,cameraMatrix,renderRatio,performanceTier,groundPoint,groundDepth,terrainDepth,terrainTile,smoothView,orbitPoint,projectPoint,projectWorld,colorMatrix,types:Object.keys(TYPES),vertexShader:VERTEX_SHADER,fragmentShader:FRAGMENT_SHADER};
 })();

@@ -290,7 +290,15 @@ test('Our Garden: level 12 activates the true camera and releases the renderer u
  reduceMotion=false;
  try{
   const pointer=(x,y)=>({target:scene,button:0,pointerId:51,clientX:x,clientY:y,isPrimary:true});
-  scene.dispatch('pointerdown',pointer(70,80));scene.dispatch('pointermove',pointer(200,100));scene.dispatch('pointerup',pointer(200,100));
+  const box=scene.getBoundingClientRect.bind(scene),css=scene.style.setProperty.bind(scene.style);let reads=0,parallaxWrites=0;
+  scene.getBoundingClientRect=()=>{reads++;return box();};
+  scene.style.setProperty=(k,v)=>{if(k.startsWith('--garden-look-'))parallaxWrites++;css(k,v);};
+  scene.dispatch('pointerdown',pointer(70,80));
+  for(let n=0;n<12;n++)scene.dispatch('pointermove',pointer(100+n*10,100));
+  scene.dispatch('pointerup',pointer(210,100));
+  assert.equal(reads,1,'layout measured only once for the real camera');
+  assert.equal(parallaxWrites,0,'no CSS parallax invalidation per frame');
+  scene.getBoundingClientRect=box;scene.style.setProperty=css;
   assert.ok(calls.some(c=>c[0]==='view'&&c[1]===28));assert.equal(calls.at(-1)[1],0);
   scene.dispatch('pointerdown',pointer(70,80));scene.dispatch('pointerup',pointer(70,80));assert.ok(calls.some(c=>c[0]==='tap'));
  }finally{reduceMotion=true;}

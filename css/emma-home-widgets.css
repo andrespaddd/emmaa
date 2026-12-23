@@ -86,6 +86,19 @@ body.profile-reduce-motion .is-interactive{touch-action:pan-y}body.profile-reduc
    blends into it while orbiting; do not move the sprites a second time. */
 .is-interactive.has-garden-3d :is(.garden-path,.garden-fence,.garden-tree,.garden-pond,.garden-arch,.garden-bed-flower,.garden-shadow,.garden-plant,.garden-butterfly,.garden-bouquet,.garden-lantern){translate:none}
 .garden-3d-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:4;display:block;opacity:0;pointer-events:none;touch-action:inherit}
+/* Never composite the animated, filtered 2D reference behind an opaque
+   WebGL view. Resume it automatically when the camera returns to the front. */
+.garden-world.is-volume-exclusive > :is(.garden-objects,.garden-landscape,.garden-night-light,.garden-day-light,.garden-sun,.garden-moon,.garden-night-sky,.garden-cloud,.garden-weather-cover){visibility:hidden}
+.garden-world.is-volume-exclusive > :is(.garden-objects,.garden-night-sky,.garden-cloud),.garden-world.is-volume-exclusive > :is(.garden-objects,.garden-night-sky) *,.garden-suspended *{animation-play-state:paused!important}
+@media(pointer:coarse){
+ .garden-world.is-rendering-volume .garden-rain-drop:nth-child(n+11),.garden-world.is-rendering-volume .garden-snow-flake:nth-child(n+9),.garden-world.is-rendering-volume .garden-season-particle:nth-child(n+7){display:none}
+ .garden-world.is-rendering-volume .garden-star{animation-play-state:paused;filter:none}
+ .garden-3d-canvas{contain:strict}
+}
+@supports(height:1cqh){.emma-garden-scene{container-type:size}}
+.emma-garden-scene{--garden-fall-distance:300px}
+@supports(height:1cqh){.garden-world{--garden-fall-distance:120cqh}}
+
 .garden-landscape{position:absolute;inset:0;background-position:center;background-size:cover;background-repeat:no-repeat;z-index:0;opacity:0;filter:brightness(calc(var(--garden-land-bright,1)*var(--garden-weather-light,1))) saturate(calc(.65 + var(--garden-daylight,1)*.35));transition:opacity 1.1s ease-in-out,filter var(--garden-clock-speed,22s) linear}
 .garden-landscape.season-estate{background-image:url('../assets/emma-garden-landscape.webp');opacity:1}
 .garden-landscape.season-primavera{background-image:url('../assets/emma-garden-spring.webp')}
@@ -101,7 +114,7 @@ body.profile-reduce-motion .is-interactive{touch-action:pan-y}body.profile-reduc
 .emma-garden-scene[data-season=estate] .garden-season-particle,.emma-garden-scene[data-season=inverno] .garden-season-particle,.emma-garden-scene[data-night-active=true] .garden-season-particle{animation-play-state:paused}
 .emma-garden-scene[data-season=autunno] .garden-season-particle{width:5px;height:8px;background:linear-gradient(145deg,#e7c471,#b06a3e)}
 
-@keyframes garden-season-fall{0%{top:-8%;transform:translateX(-10px) rotate(0deg);opacity:0}10%{opacity:.75}50%{transform:translateX(12px) rotate(130deg)}90%{opacity:.7}100%{top:105%;transform:translateX(-8px) rotate(280deg);opacity:0}}
+@keyframes garden-season-fall{0%{transform:translate3d(-10px,0,0) rotate(0deg);opacity:0}10%{opacity:.75}50%{transform:translate3d(12px,calc(var(--garden-fall-distance)*.5),0) rotate(130deg)}90%{opacity:.7}100%{transform:translate3d(-8px,var(--garden-fall-distance),0) rotate(280deg);opacity:0}}
 html[data-emma-theme=dark] .emma-garden-scene{background:#54414a;box-shadow:inset 0 1px 5px #ffe0e544}
 .garden-night-light,.garden-day-light{position:absolute;inset:0;z-index:0;pointer-events:none;transition:opacity var(--garden-clock-speed,22s) linear}
 .garden-night-light{background:linear-gradient(180deg,#101d47dd 0%,#1d3056a8 40%,#142b3b52 75%,#13272838);opacity:var(--garden-night,0)}
@@ -156,8 +169,8 @@ html[data-emma-theme=dark] .emma-garden-scene{background:#54414a;box-shadow:inse
 .garden-weather-snow{opacity:var(--garden-weather-snow,0)}
 .garden-rain-drop{position:absolute;top:-15%;width:1.6px;height:9%;border-radius:8px;background:linear-gradient(transparent,#d3eafad9 70%,#e1f4ff99);opacity:.78;animation:garden-weather-rainfall calc(.73s + var(--cycle-index,0)*.11s) calc(var(--i)*-.097s) linear infinite}
 .garden-snow-flake{position:absolute;top:-8%;width:calc(2px + var(--size-index,0)*1px);aspect-ratio:1;border-radius:50%;background:#f5fbff;box-shadow:0 0 3px #e3f0ff88;opacity:.8;animation:garden-weather-snowfall calc(5s + var(--cycle-index,0)*.7s) calc(var(--i)*-.63s) linear infinite}
-@keyframes garden-weather-rainfall{0%{top:-15%;transform:translateX(-22px) rotate(12deg)}100%{top:110%;transform:translateX(25px) rotate(12deg)}}
-@keyframes garden-weather-snowfall{0%{top:-8%;transform:translateX(-10px);opacity:0}10%{opacity:.9}50%{transform:translateX(14px)}100%{top:105%;transform:translateX(-4px);opacity:.65}}
+@keyframes garden-weather-rainfall{0%{transform:translate3d(-22px,0,0) rotate(12deg)}100%{transform:translate3d(25px,var(--garden-fall-distance),0) rotate(12deg)}}
+@keyframes garden-weather-snowfall{0%{transform:translate3d(-10px,0,0);opacity:0}10%{opacity:.9}50%{transform:translate3d(14px,calc(var(--garden-fall-distance)*.5),0)}100%{transform:translate3d(-4px,var(--garden-fall-distance),0);opacity:.65}}
 .emma-garden-scene:not([data-weather=pioggia]):not([data-weather=temporale]) .garden-rain-drop,.emma-garden-scene:not([data-weather=neve]) .garden-snow-flake,.emma-garden-scene:not([data-weather=nebbia]) .garden-weather-fog{animation-play-state:paused}
 .garden-weather-flash{position:absolute;inset:0;z-index:9;pointer-events:none;background:#d9e8ff;opacity:0}
 .emma-garden-scene[data-weather=temporale] .garden-weather-flash{animation:garden-weather-lightning 13s ease-out infinite}
