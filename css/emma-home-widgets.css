@@ -95,25 +95,31 @@
 .emma-roulette-pointer{position:absolute;top:-2%;left:44%;width:12%;height:21%;clip-path:polygon(0 0,100% 0,50% 100%);background:linear-gradient(110deg,#ffe4a5,#c48651);filter:drop-shadow(0 2px 1px #b67755);pointer-events:none;z-index:2}
 .emma-roulette-wheel.is-spinning .emma-roulette-disc{animation:emma-roulette-spin .8s linear infinite;will-change:transform}
 @keyframes emma-roulette-spin{to{transform:rotate(360deg)}}
-.emma-date-form,.emma-date-outside{display:flex;flex-direction:column;gap:13px}.emma-date-outside[hidden]{display:none}
-.emma-date-field{display:flex;flex-direction:column;gap:7px;min-width:0}.emma-date-field strong{font-size:.84rem;font-weight:700;color:var(--emma-text)}
-.emma-date-field input{width:100%;box-sizing:border-box;font-size:16px!important}
-.emma-date-generate{width:100%;min-height:47px;font-size:.9rem}
-.emma-date-ai-note{color:var(--emma-muted);text-align:center;font-size:.71rem;margin-top:-7px}
-.emma-date-result:empty{display:none}
-.emma-date-result{margin:17px 0 5px;padding:13px;border:1px solid var(--emma-outline);border-radius:23px;background:var(--emma-glass);opacity:0;transform:translateY(13px) scale(.98);transition:transform .48s cubic-bezier(.16,1,.3,1),opacity .38s;overflow:hidden}
-.emma-date-result.is-revealed{opacity:1;transform:translateY(0) scale(1)}
-.emma-date-illustration{aspect-ratio:1;max-height:210px;width:min(100%,210px);margin:0 auto;border-radius:16px;background-image:url('../assets/emma-dates.webp');background-size:300% 200%;background-position:0 0;background-repeat:no-repeat;box-shadow:0 5px 16px #895f4930}
-.emma-date-illustration[data-category=food]{background-position:50% 0}
-.emma-date-illustration[data-category=outdoors]{background-position:100% 0}
-.emma-date-illustration[data-category=culture]{background-position:0 100%}
-.emma-date-illustration[data-category=relax]{background-position:50% 100%}
-.emma-date-illustration[data-category=surprise]{background-position:100% 100%}
-.emma-sheet .emma-date-result-title{font-size:1.28rem;color:var(--emma-text);letter-spacing:-.02em;margin:13px 0 7px}
-.emma-sheet .emma-date-result-copy{font-size:.91rem;line-height:1.55;overflow-wrap:anywhere}
-.emma-date-meta{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 14px}
-.emma-date-meta span{padding:6px 10px;border-radius:20px;background:var(--emma-tint);color:var(--emma-text);font-size:.76rem}
-.emma-date-result-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.emma-date-result-actions button{flex:1;font-size:.76rem}
-.emma-date-plan{margin:14px 0 0;border:1px solid var(--emma-outline);border-radius:18px;background:var(--emma-glass);padding:13px;overflow-wrap:anywhere}.emma-date-plan>small{display:block;color:var(--emma-muted);font-size:.72rem;margin-bottom:5px}
+.emma-date-party{display:grid;gap:12px;padding:4px 0 0}
+.emma-date-question{display:grid;justify-items:center;gap:5px;text-align:center;padding:6px 12px 12px;border-radius:24px;border:1px solid var(--emma-outline);background:radial-gradient(ellipse at 50% 0%,rgba(220,154,123,.22),transparent 80%),var(--emma-glass)}
+.emma-date-question .emma-roulette-wheel{width:105px;margin:6px auto 0}
+.emma-sheet .emma-date-question h3{font-size:clamp(1.35rem,6vw,1.8rem);letter-spacing:-.04em;color:var(--emma-text);margin:3px 0 4px;font-weight:750}
+.emma-date-stage,.emma-date-party-form{display:grid;gap:11px}
+.emma-date-people,.emma-date-reveal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.emma-date-person{display:grid;justify-items:center;gap:4px;border:1px solid var(--emma-outline);border-radius:18px;padding:11px 5px;background:var(--emma-glass);font-size:.84rem;transition:background .3s,border-color .3s}
+.emma-date-person-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--emma-tint);color:var(--emma-accent);font-size:1.28rem;font-weight:700;transition:transform .35s cubic-bezier(.16,1,.3,1),background .25s}
+.emma-date-person small{color:var(--emma-muted);font-size:.7rem;text-align:center}
+.emma-date-person.answered{background:var(--emma-tint);border-color:var(--emma-accent)}
+.emma-date-person.answered .emma-date-person-icon{background:var(--emma-accent);color:var(--emma-on-accent);transform:scale(1.08)}
+.emma-date-answer-input{box-sizing:border-box;width:100%;min-height:98px;resize:vertical;max-height:200px;border:1px solid var(--emma-outline);border-radius:17px;padding:13px;font:400 16px/1.45 system-ui;color:var(--emma-text);background:var(--emma-glass);outline:0}
+.emma-date-answer-input:focus{border-color:var(--emma-accent);box-shadow:0 0 0 2px var(--emma-tint)}
+.emma-date-answer-input::placeholder{color:var(--emma-muted)}
+.emma-date-generate{width:100%;min-height:47px;font-size:.88rem}
+.emma-sheet .emma-date-hint{text-align:center;font-size:.76rem;line-height:1.45;margin:0 3px}
+.emma-date-wait{display:grid;justify-items:center;text-align:center;gap:5px;padding:14px 10px 12px;border-radius:19px;background:var(--emma-glass);border:1px solid var(--emma-outline);animation:emma-extra-enter .4s ease both}
+.emma-date-wait-heart{font-size:2rem;color:var(--emma-accent);animation:emma-date-heart 1.8s ease-in-out infinite}
 @keyframes emma-extra-enter{from{transform:translateY(7px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes emma-date-heart{0%,100%{transform:scale(1);opacity:.7}50%{transform:scale(1.14);opacity:1}}
+.emma-date-wait p{margin:0}
+.emma-date-answer-card{min-width:0;display:grid;align-content:start;gap:8px;min-height:100px;border:1px solid var(--emma-outline);border-radius:20px;padding:14px 11px;background:linear-gradient(145deg,var(--emma-tint),var(--emma-glass));animation:emma-date-reveal .6s cubic-bezier(.16,1,.3,1) both;transform-origin:center}
+.emma-date-answer-card:nth-child(2){animation-delay:.09s}
+.emma-date-answer-card strong{font-size:.78rem;color:var(--emma-accent)}
+.emma-sheet .emma-date-answer-card p{color:var(--emma-text);font-size:.94rem;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.4;margin:0}
+@keyframes emma-date-reveal{from{opacity:0;transform:perspective(550px) rotateY(-65deg) scale(.91) translateY(9px)}to{opacity:1;transform:perspective(550px) rotateY(0) scale(1) translateY(0)}}
+@media(prefers-reduced-motion:reduce){.emma-date-answer-card,.emma-date-wait,.emma-date-wait-heart{animation:none!important}.emma-date-person,.emma-date-person-icon{transition:none!important}}
 @media(prefers-reduced-motion:reduce){.emma-garden-decor,.emma-garden-scene.is-watering .emma-garden-sprite,.emma-garden-water i,.emma-roulette-wheel.is-spinning .emma-roulette-disc,.emma-garden-options{animation:none!important}.emma-date-result,.emma-garden-progress span,.emma-extra-chip{transition:none!important}}

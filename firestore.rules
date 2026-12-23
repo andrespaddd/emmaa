@@ -176,6 +176,95 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Date Roulette, separate from the previous AI idea document.
+    // dateRound: round (positive int), Emma/Andrea + nextEmma/nextAndrea
+    // (booleans), updatedAt (server timestamp). No answer text here.
+    // dateAnswer_<profile>: round (int), text (1..500 chars), updatedAt
+    // (server timestamp). Role is fixed by the document ID, not user input.
+    function dateRoundPath() {
+      return /databases/$(database)/documents/emmaPrivateWidgets/emmaWidget_v1_dateRound;
+    }
+    function dateAnswerPath(profile) {
+      return /databases/$(database)/documents/emmaPrivateWidgets/$( 'emmaWidget_v1_dateAnswer_' + profile );
+    }
+    function dateRoundShape(d) {
+      return d.keys().hasAll(['round','Emma','Andrea','nextEmma','nextAndrea','updatedAt']) &&
+        d.keys().hasOnly(['round','Emma','Andrea','nextEmma','nextAndrea','updatedAt']) &&
+        d.round is int && d.round >= 1 && d.round <= 1000000 &&
+        d.Emma is bool && d.Andrea is bool && d.nextEmma is bool && d.nextAndrea is bool &&
+        (!(d.nextEmma || d.nextAndrea) || (d.Emma && d.Andrea)) &&
+        !(d.nextEmma && d.nextAndrea) && d.updatedAt == request.time;
+    }
+    function dateAnswerShape(d) {
+      return d.keys().hasAll(['round','text','updatedAt']) &&
+        d.keys().hasOnly(['round','text','updatedAt']) &&
+        d.round is int && d.round >= 1 && d.round <= 1000000 &&
+        d.text is string && d.text.size() > 0 && d.text.size() <= 500 &&
+        d.updatedAt == request.time;
+    }
+    function dateAnswerCommitted(profile, round) {
+      let answer = getAfter(dateAnswerPath(profile)).data;
+      return dateAnswerShape(answer) && answer.round == round;
+    }
+    function dateFirst(d, profile, partner) {
+      return newWidgetOwn(profile) && d.round == 1 && d[profile] &&
+        !d[partner] && !d.nextEmma && !d.nextAndrea &&
+        dateAnswerCommitted(profile, d.round);
+    }
+    function dateSubmit(d, old, profile) {
+      return newWidgetOwn(profile) && !old[profile] && d[profile] &&
+        d.diff(old).affectedKeys().hasOnly([profile,'updatedAt']) &&
+        dateAnswerCommitted(profile, d.round);
+    }
+    function dateAdvance(d, old, profile, partner) {
+      let mine = 'next' + profile;
+      let theirs = 'next' + partner;
+      return newWidgetOwn(profile) && old.Emma && old.Andrea && !old[mine] &&
+        ((!old[theirs] && d[mine] &&
+          d.diff(old).affectedKeys().hasOnly([mine,'updatedAt'])) ||
+         (old[theirs] && d.round == old.round + 1 &&
+          !d.Emma && !d.Andrea && !d.nextEmma && !d.nextAndrea));
+    }
+    function dateMayAnswer(d, profile) {
+      let after = getAfter(dateRoundPath()).data;
+      return newWidgetOwn(profile) && dateAnswerShape(d) &&
+        after.round == d.round && after[profile] &&
+        after.updatedAt == request.time &&
+        (!exists(dateRoundPath()) ||
+          (get(dateRoundPath()).data.round == d.round &&
+            !get(dateRoundPath()).data[profile]));
+    }
+    function dateCanReveal(d) {
+      let round = get(dateRoundPath()).data;
+      return round.round == d.round && round.Emma && round.Andrea;
+    }
+    match /emmaPrivateWidgets/emmaWidget_v1_dateRound {
+      allow get: if widgetCouple();
+      allow create: if widgetCouple() && dateRoundShape(request.resource.data) &&
+        (dateFirst(request.resource.data, 'Emma', 'Andrea') ||
+          dateFirst(request.resource.data, 'Andrea', 'Emma'));
+      allow update: if widgetCouple() && dateRoundShape(request.resource.data) &&
+        (dateSubmit(request.resource.data, resource.data, 'Emma') ||
+          dateSubmit(request.resource.data, resource.data, 'Andrea') ||
+          dateAdvance(request.resource.data, resource.data, 'Emma', 'Andrea') ||
+          dateAdvance(request.resource.data, resource.data, 'Andrea', 'Emma'));
+      allow list, delete: if false;
+    }
+    match /emmaPrivateWidgets/emmaWidget_v1_dateAnswer_Emma {
+      allow get: if widgetCouple() && (newWidgetOwn('Emma') || dateCanReveal(resource.data));
+      allow create: if widgetCouple() && dateMayAnswer(request.resource.data, 'Emma');
+      allow update: if widgetCouple() && dateMayAnswer(request.resource.data, 'Emma') &&
+        request.resource.data.round > resource.data.round;
+      allow list, delete: if false;
+    }
+    match /emmaPrivateWidgets/emmaWidget_v1_dateAnswer_Andrea {
+      allow get: if widgetCouple() && (newWidgetOwn('Andrea') || dateCanReveal(resource.data));
+      allow create: if widgetCouple() && dateMayAnswer(request.resource.data, 'Andrea');
+      allow update: if widgetCouple() && dateMayAnswer(request.resource.data, 'Andrea') &&
+        request.resource.data.round > resource.data.round;
+      allow list, delete: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

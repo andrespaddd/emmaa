@@ -19,14 +19,36 @@ test('Our Garden: untrusted counters and locked decorations are sanitized',()=>{
  assert.equal(data.emmaCount,0);assert.equal(data.andreaCount,0);assert.equal(data.pot,'terracotta');assert.equal(data.decor,'none');
  assert.equal(G.gardenStats({emmaCount:10,andreaCount:10}).stage,4);
 });
-test('Date Roulette: authenticated transport, filters, bounded history and strict response contract',async()=>{
- let request;
- const idea={title:'Picnic',description:'Preparate un cestino e passeggiate.',category:'outdoors'};
- const result=await G.requestDateIdea({user:{getIdToken:async()=> 'demo-token'},filters:{setting:'outside',destination:'nature',budget:'free',zone:'Milano'},history:Array.from({length:10},(_,i)=>'idea '+i),fetcher:async(url,options)=>{request={url,options,body:JSON.parse(options.body)};return{ok:true,json:async()=>({success:true,idea})}}});
- assert.equal(result.title,'Picnic');assert.equal(request.body.section,'date-roulette');assert.equal(request.body.filters.destination,'nature');assert.equal(request.body.filters.zone,'Milano');assert.equal(request.body.history.length,8);assert.equal(request.options.headers.Authorization,'Bearer demo-token');
- assert.equal(G.normalizeFilters({setting:'home',zone:'Milano',destination:'nature'}).zone,'');
- assert.equal(G.normalizeIdea({...idea,category:'bad'}),null);
- await assert.rejects(()=>G.requestDateIdea({user:{getIdToken:async()=> 'x'},filters:{},fetcher:async()=>({ok:false,json:async()=>({error:'AI non disponibile'})})}),/AI non disponibile/);
+test('Date Roulette: private separate answers, simultaneous submissions and reveal',()=>{
+ const first=G.dateAnswerData({},'Emma',1,'  Picnic  ',t(d0));
+ assert.equal(first.answer.text,'Picnic');assert.equal(first.round.Emma,true);assert.equal(first.round.Andrea,false);
+ assert.equal(JSON.stringify(first.round).includes('Picnic'),false);
+ assert.equal(G.dateAnswers(first.round,{Emma:first.answer}),null);
+ assert.throws(()=>G.dateAnswerData(first.round,'Emma',1,'Seconda idea',t(d0)),/già inviato/);
+ assert.throws(()=>G.dateAnswerData(first.round,'Andrea',1,'    ',t(d0)),/caratteri/);
+ assert.throws(()=>G.dateAnswerData(first.round,'Andrea',1,'x'.repeat(501),t(d0)),/caratteri/);
+ const second=G.dateAnswerData(first.round,'Andrea',1,'Cinema',t(d0));
+ assert.equal(G.dateRevealed(second.round),true);
+ assert.equal(G.dateAnswers(second.round,{Emma:first.answer,Andrea:second.answer}).Andrea,'Cinema');
+ assert.equal(G.dateAnswers(second.round,{Emma:{...first.answer,round:0},Andrea:second.answer}),null);
+ const vote=G.dateNextData(second.round,'Andrea',1,t(d0));assert.equal(vote.round,1);assert.equal(vote.nextAndrea,true);assert.equal(G.dateRevealed(vote),true);
+ assert.throws(()=>G.dateNextData(vote,'Andrea',1,t(d0)));
+ const reset=G.dateNextData(vote,'Emma',1,t(d0));assert.equal(reset.round,2);assert.equal(G.dateRevealed(reset),false);
+ assert.throws(()=>G.dateAnswerData(reset,'Emma',1,'Vecchio giro',t(d0)),/cambiato/);
+ assert.equal(G.dateAnswers(reset,{Emma:first.answer,Andrea:second.answer}),null);
+ assert.equal(G.dateAnswerData(reset,'Emma',2,'Passeggiata',t(d0)).answer.round,2);
+});
+test('Date Roulette: server-gated reveal and transaction boundaries',()=>{
+ const root=path.join(__dirname,'..'),rules=fs.readFileSync(path.join(root,'firestore.rules'),'utf8'),js=fs.readFileSync(path.join(root,'js/emma-extra-widgets.js'),'utf8');
+ assert.match(rules,/round\.round == d\.round && round\.Emma && round\.Andrea/);
+ assert.match(rules,/getAfter\(dateAnswerPath\(profile\)\)/);
+ assert.match(rules,/getAfter\(dateRoundPath\(\)\)/);
+ assert.match(rules,/!old\[profile\] && d\[profile\]/);
+ for(const name of ['Emma','Andrea'])assert.ok(rules.includes("allow get: if widgetCouple() && (newWidgetOwn('"+name+"') || dateCanReveal(resource.data));"));
+ assert.match(js,/if\(s\.loading\|\|session!==s\|\|!dateRevealed\(d\)\)return/);
+ assert.match(js,/get\(\{source:'server'\}\)/);
+ assert.match(js,/tx\.set\(ref\('dateAnswer_'\+r\),next\.answer\);tx\.set\(doc,next\.round\)/);
+ assert.doesNotMatch(js,/requestDateIdea|Gira la roulette|Idee generate con/);
 });
 test('New widgets: private Firestore paths and images present, without public access',()=>{
  const root=path.join(__dirname,'..'),rules=fs.readFileSync(path.join(root,'firestore.rules'),'utf8');

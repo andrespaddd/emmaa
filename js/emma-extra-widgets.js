@@ -1,19 +1,9 @@
 /* Our Garden and Date Roulette — coupled state, artwork and optional Home sheets. */
 (() => {
 'use strict';
-const ROLES=['Emma','Andrea'], DATE_ENDPOINT='https://emma-ai.qyrorivolution.workers.dev';
+const ROLES=['Emma','Andrea'];
 const POTS=[['terracotta','Terracotta',1],['rose','Rosa',2],['cream','Avorio',4]];
 const DECORS=[['none','Nessuna',1],['butterflies','Farfalle',2],['flowers','Fiori',3],['lantern','Lanterna',4],['stars','Stelle',6]];
-const CATEGORIES=['home','food','outdoors','culture','relax','surprise'];
-const FILTERS={
- setting:[['home','In casa'],['outside','Fuori']],
- destination:[['city','In città'],['nature','Natura'],['any','Indifferente']],
- budget:[['free','Gratis'],['low','0–20 €'],['medium','20–50 €'],['high','50 €+']],
- duration:[['short','1 ora'],['medium','2 ore'],['evening','Tutta la sera']],
- mood:[['romantic','Romantica'],['relax','Relax'],['adventure','Avventura'],['fun','Divertimento'],['surprise','Sorpresa']]
-};
-const defaultFilters=()=>({setting:'outside',destination:'any',zone:'',budget:'low',duration:'medium',mood:'romantic'});
-const labelFor=(key,value)=>FILTERS[key].find(x=>x[0]===value)?.[1]||'';
 const utcDay=(ms=Date.now())=>new Date(ms).toISOString().slice(0,10);
 function timestampMillis(v){try{const n=v?.toMillis?.()??(v instanceof Date?v.getTime():null);return Number.isFinite(n)?n:null}catch(_){return null}}
 const count=v=>Number.isSafeInteger(v)&&v>=0&&v<=10000?v:0;
@@ -40,28 +30,36 @@ function decorateGardenData(raw,kind,value,stamp){
  if(!options?.some(x=>x[0]===value&&g.level>=x[2]))throw Error('Decorazione ancora da sbloccare.');
  return {...gardenState(raw),[kind]:value,updatedAt:stamp};
 }
-function normalizeFilters(raw={}){
- const out=defaultFilters();for(const key of Object.keys(FILTERS))if(FILTERS[key].some(x=>x[0]===raw[key]))out[key]=raw[key];
- out.zone=out.setting==='outside'?String(raw.zone||'').trim().slice(0,80):'';
- if(out.setting==='home')out.destination='any';return out;
+const otherRole=r=>ROLES.find(x=>x!==r);
+function dateRound(raw={}){
+ raw=raw||{};
+ return {round:Number.isSafeInteger(raw.round)&&raw.round>0?raw.round:1,Emma:raw.Emma===true,Andrea:raw.Andrea===true,nextEmma:raw.nextEmma===true,nextAndrea:raw.nextAndrea===true};
 }
-function normalizeIdea(raw){
- if(!raw||typeof raw.title!=='string'||typeof raw.description!=='string'||!CATEGORIES.includes(raw.category))return null;
- const title=raw.title.trim(),description=raw.description.trim();if(!title||title.length>75||!description||description.length>350)return null;
- return {title,description,category:raw.category};
+const dateRevealed=r=>r.Emma&&r.Andrea;
+function dateAnswerData(raw,role,round,text,stamp){
+ const state=dateRound(raw);
+ if(!ROLES.includes(role)||state.round!==round)throw Error('Il giro è cambiato. Riprova.');
+ if(state[role])throw Error('Hai già inviato la tua risposta.');
+ text=typeof text==='string'?text.trim():'';
+ if(!text||text.length>500)throw Error('Scrivi una risposta da 1 a 500 caratteri.');
+ return {round:{...state,[role]:true,updatedAt:stamp},answer:{round,text,updatedAt:stamp}};
 }
-async function requestDateIdea({user,filters,history=[],signal,fetcher=fetch}){
- if(!user?.getIdToken)throw Error('Accedi prima di usare la roulette.');
- const token=await user.getIdToken();
- const response=await fetcher(DATE_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({section:'date-roulette',filters:normalizeFilters(filters),history:history.slice(-8)}),signal});
- const payload=await response.json().catch(()=>({})),idea=normalizeIdea(payload.idea);
- if(!response.ok||!payload.success||!idea)throw Error(payload.error||'L’AI non è disponibile. Riprova tra poco.');
- return idea;
+function dateNextData(raw,role,round,stamp){
+ const state=dateRound(raw);
+ if(!ROLES.includes(role)||state.round!==round||!dateRevealed(state)||state['next'+role])throw Error('Il giro è cambiato o sei già pronto.');
+ if(state['next'+otherRole(role)])return {...dateRound({round:round+1}),updatedAt:stamp};
+ return {...state,['next'+role]:true,updatedAt:stamp};
+}
+function dateAnswers(state,answers){
+ if(!dateRevealed(state))return null;
+ const result={};
+ for(const r of ROLES){const a=answers[r];if(!a||a.round!==state.round||typeof a.text!=='string'||!a.text.trim()||a.text.length>500)return null;result[r]=a.text;}
+ return result;
 }
 function create(api){
  const {node,button,motion,role,ref,write,changeWish,setStatus,getData,active,renderDetail,docError}=api;
  let gardenPreviewLevel=0;
- let gardenBusy=false,gardenDecorOpen=false,gardenFx=false,gardenFxTimer=0,session=null,filters=defaultFilters(),lastDay=utcDay();
+ let gardenBusy=false,gardenDecorOpen=false,gardenFx=false,gardenFxTimer=0,session=null,lastDay=utcDay();
  const serverStamp=()=>window.firebase.firestore.FieldValue.serverTimestamp();
  function gardenArt(g,compact=false){
   const scene=node('div','emma-garden-scene'+(compact?' compact':'')+(gardenFx&&!compact?' is-watering':''));scene.dataset.pot=g.pot;
@@ -88,7 +86,7 @@ function create(api){
    label.textContent='Livello '+g.level+' · Il vostro giardino';
   }else if(id==='date'){
    if(!preview.dataset.renderKey){preview.dataset.renderKey='wheel';preview.replaceChildren(wheel(true));}
-   const latest=normalizeIdea(getData('date'));label.textContent=latest?latest.title:'Un’idea per voi';
+   const raw=getData('dateRound'),d=dateRound(raw);label.textContent=!raw?'Cosa vuoi fare?':dateRevealed(d)?'Risposte pronte!':d[role()]?'In attesa dell’altro':d[otherRole(role())]?'Tocca a te!':'Cosa vuoi fare?';
   }
  }
  function updateGarden(){if(active()==='garden')renderDetail();}
@@ -136,79 +134,101 @@ function create(api){
   }
   live.append(node('p','emma-garden-note','Una cura al giorno per ciascuno, senza perdere i progressi.'));
  }
- function optionGroup(key,title,onChange){
-  const group=node('div','emma-date-field'),heading=node('strong','',title),row=node('div','emma-extra-chips');group.append(heading,row);
-  for(const [value,label] of FILTERS[key]){
-   const btn=button(label,()=>{filters[key]=value;for(const child of row.children)child.setAttribute('aria-pressed',String(child.dataset.value===value));onChange?.()},'emma-extra-chip');
-   btn.dataset.value=value;btn.setAttribute('aria-pressed',String(filters[key]===value));row.append(btn)
-  }
-  return group;
- }
  function buildDate(body){
-  cancelDate();const s={history:[],busy:false,controller:null,body,result:null};session=s;
-  const form=node('div','emma-date-form'),art=wheel();s.wheel=art;form.append(art);
-  const outside=node('div','emma-date-outside'),change=()=>outside.hidden=filters.setting!=='outside';
-  form.append(optionGroup('setting','Dove siete?',change));outside.append(optionGroup('destination','Dove vi va?'));
-  const zoneLabel=node('label','emma-date-field'),zone=node('input');zone.type='text';zone.maxLength=80;zone.placeholder='Es. Milano (facoltativo)';zone.value=filters.zone;zone.setAttribute('aria-label','Zona o città');zone.addEventListener('input',()=>filters.zone=zone.value);zoneLabel.append(node('strong','','Zona o città'),zone);outside.append(zoneLabel);form.append(outside);change();
-  form.append(optionGroup('budget','Budget totale'),optionGroup('duration','Quanto tempo?'),optionGroup('mood','Che atmosfera?'));
-  const generate=button('✦ Gira la roulette',()=>spin(s),'emma-action emma-date-generate');s.generate=generate;form.append(generate);body.append(form);
-  const result=node('div','emma-date-result');s.result=result;body.append(result);
+  cancelDate();
+  const root=node('div','emma-date-party');
+  const header=node('div','emma-date-question');header.append(wheel(),node('h3','','Cosa vuoi fare?'));
+  const stage=node('div','emma-date-stage');root.append(header,stage);body.append(root);
+  session={root,stage,role:role(),key:'',round:0,draft:'',busy:false,loading:false,answers:null,error:''};
  }
- function showDateResult(s,idea,chosen){
-  const out=s.result;out.replaceChildren();out.classList.remove('is-revealed');
-  const art=node('div','emma-date-illustration');art.dataset.category=idea.category;art.setAttribute('aria-hidden','true');
-  const title=node('h3','emma-date-result-title',idea.title),desc=node('p','emma-date-result-copy',idea.description),meta=node('div','emma-date-meta');
-  meta.append(node('span','',labelFor('duration',chosen.duration)),node('span','',labelFor('budget',chosen.budget)));
-  const accept=button('Facciamolo!',async()=>{
-   accept.disabled=true;
-   const ok=await write('date',r=>ref('date').set({...idea,budget:chosen.budget,duration:chosen.duration,author:r,updatedAt:serverStamp()}));
-   if(session===s){accept.disabled=false;if(ok){accept.textContent='✓ Idea scelta';accept.disabled=true}}
-  },'emma-action emma-date-generate');
-  const again=button('↻ Altra idea',()=>spin(s),'emma-action emma-secondary'),save=button('♡ Salva nella Wishlist',async()=>{
-   save.disabled=true;
-   const ok=await write('date',async r=>changeWish(items=>{
-    if(items.some(x=>x.text===idea.title))return items;
-    if(items.length>=60)throw Error('La lista può contenere al massimo 60 desideri.');
-    return [...items,{id:crypto.randomUUID?.()||Date.now()+'-'+Math.random(),text:idea.title,done:false,author:r}];
-   }));
-   if(session===s){save.disabled=false;if(ok){save.textContent='✓ Salvata';save.disabled=true}}
-  },'emma-action emma-secondary');
-  const actions=node('div','emma-date-result-actions');actions.append(again,save);out.append(art,title,desc,meta,accept,actions);
-  if(docError('date')){accept.disabled=true;out.append(node('p','emma-widget-error',docError('date')))}
-  requestAnimationFrame(()=>{if(session===s){out.classList.add('is-revealed');out.scrollIntoView?.({behavior:motion()?'smooth':'auto',block:'nearest'})}});
+ function updateDate(){if(active()==='date')renderDate();}
+ async function submitDate(s,round){
+  if(session!==s||s.busy||role()!==s.role)return;
+  const answer=s.draft.trim();if(!answer||answer.length>500)return;
+  s.busy=true;updateDate();
+  const ok=await write('date',async r=>{
+   if(r!==s.role)throw Error('Il profilo è cambiato.');
+   const doc=ref('dateRound');
+   await window.LoveAuth.db.runTransaction(async tx=>{
+    const snap=await tx.get(doc);if(role()!==r)throw Error('Il profilo è cambiato.');
+    const next=dateAnswerData(snap.exists?snap.data():{},r,round,answer,serverStamp());
+    tx.set(ref('dateAnswer_'+r),next.answer);tx.set(doc,next.round);
+   });
+  });
+  if(session===s){s.busy=false;if(ok)s.draft='';updateDate();}
  }
- async function spin(s){
-  if(session!==s||s.busy)return;const r=role();if(!r){setStatus('date','Accedi per usare la roulette.',true);return;}
-  s.busy=true;s.generate.disabled=true;s.generate.textContent='Cerco un’idea…';s.result.replaceChildren();s.wheel.classList.add('is-spinning');
-  const chosen=normalizeFilters(filters),controller=new AbortController();s.controller=controller;const timeout=setTimeout(()=>controller.abort(),25000);
-  setStatus('date','L’AI sta preparando la vostra idea…');
+ async function nextDate(s,round){
+  if(session!==s||s.busy||role()!==s.role)return;
+  s.busy=true;updateDate();
+  await write('date',async r=>{
+   if(r!==s.role)throw Error('Il profilo è cambiato.');
+   const doc=ref('dateRound');
+   await window.LoveAuth.db.runTransaction(async tx=>{
+    const snap=await tx.get(doc);if(role()!==r||!snap.exists)throw Error('Il giro è cambiato.');
+    tx.set(doc,dateNextData(snap.data(),r,round,serverStamp()));
+   });
+  });
+  if(session===s){s.busy=false;updateDate();}
+ }
+ async function loadDateAnswers(s,d){
+  if(s.loading||session!==s||!dateRevealed(d))return;
+  s.loading=true;s.error='';
   try{
-   const [idea]=await Promise.all([requestDateIdea({user:window.LoveAuth.auth.currentUser,filters:chosen,history:s.history,signal:controller.signal}),new Promise(resolve=>setTimeout(resolve,motion()?900:0))]);
-   if(session!==s||role()!==r||controller.signal.aborted)return;
-   s.history=[...s.history,idea.title].slice(-8);s.wheel.dataset.result=idea.category;
-   const disc=s.wheel.querySelector('.emma-roulette-disc');let current=0;
-   if(disc&&motion()){try{const matrix=new DOMMatrix(getComputedStyle(disc).transform);current=(Math.atan2(matrix.b,matrix.a)*180/Math.PI+360)%360}catch(_){}}
-   s.wheel.classList.remove('is-spinning');
-   if(disc&&motion()){
-    const angle=(360-(CATEGORIES.indexOf(idea.category)*60+30))%360,end=current+720+(angle-current+360)%360;disc.style.transform='rotate('+angle+'deg)';disc.animate?.([{transform:'rotate('+current+'deg)'},{transform:'rotate('+end+'deg)'}],{duration:930,easing:'cubic-bezier(.15,.82,.16,1)'});
-    await new Promise(resolve=>setTimeout(resolve,950));
-   }else if(disc)disc.style.transform='rotate('+((360-(CATEGORIES.indexOf(idea.category)*60+30))%360)+'deg)';
-   if(session!==s||role()!==r)return;
-   showDateResult(s,idea,chosen);setStatus('date','Idea generata. Scegliete voi!');
-  }catch(e){if(session===s)setStatus('date',e.name==='AbortError'?'La richiesta è scaduta. Riprova.':e.message||'AI non disponibile.',true);}
-  finally{clearTimeout(timeout);if(session===s){s.busy=false;s.controller=null;s.wheel.classList.remove('is-spinning');s.generate.disabled=false;s.generate.textContent='✦ Gira la roulette';}}
+   // Do not subscribe to, cache-read or request the partner's answer before reveal.
+   const snaps=await Promise.all(ROLES.map(r=>ref('dateAnswer_'+r).get({source:'server'})));
+   if(session!==s||s.round!==d.round||role()!==s.role)return;
+   const results=Object.fromEntries(ROLES.map((r,i)=>[r,snaps[i].exists?snaps[i].data():null]));
+   s.answers=dateAnswers(d,results);
+   if(!s.answers)throw Error('Risposte non ancora disponibili.');
+  }catch(e){if(session===s&&s.round===d.round)s.error='Impossibile rivelare le risposte. Riprova.';}
+  finally{if(session===s&&s.round===d.round){s.loading=false;updateDate();}}
  }
- function renderDate(live){
-  const plan=normalizeIdea(getData('date'));if(!plan)return;
-  const card=node('div','emma-date-plan');card.append(node('small','','Ultima idea scelta insieme'),node('strong','',plan.title),node('p','',plan.description));live.append(card);
+ function renderDate(){
+  const s=session;if(!s||!s.root.isConnected)return;
+  const r=role(),raw=getData('dateRound'),error=docError('dateRound'),d=dateRound(raw),revealed=dateRevealed(d),partner=otherRole(r);
+  if(r!==s.role){s.role=r;s.round=0;s.draft='';s.answers=null;s.error='';s.loading=false;}
+  if(s.round!==d.round){s.round=d.round;s.draft='';s.answers=null;s.error='';s.loading=false;}
+  const phase=error?'error':!r?'login':!raw?'loading':revealed?(s.answers?'revealed':s.error?'retry':'unlocking'):d[r]?'waiting':'answer';
+  const key=[r,d.round,phase,d.Emma,d.Andrea,d.nextEmma,d.nextAndrea,s.busy,error].join(':');
+  if(s.key===key)return;s.key=key;
+  const stage=s.stage,oldPeople=stage.querySelector('.emma-date-people');
+  const keepDraft=phase==='answer'&&s.phase==='answer'&&s.drawnRound===d.round&&s.drawnRole===r&&s.drawnBusy===s.busy&&!!oldPeople;
+  Object.assign(s,{phase,drawnRound:d.round,drawnRole:r,drawnBusy:s.busy});
+  if(!keepDraft)stage.replaceChildren();
+  if(phase==='error'||phase==='login'||phase==='loading'){
+   stage.append(node('p','emma-date-hint',error||(!r?'Accedi con il tuo profilo per giocare.':'Connessione in corso…')));return;
+  }
+  const people=node('div','emma-date-people');
+  for(const name of ROLES){const card=node('div','emma-date-person'+(d[name]?' answered':''));card.append(node('span','emma-date-person-icon',d[name]?'✓':'♡'),node('strong','',name),node('small','',d[name]?'Ha risposto':'Da rispondere'));people.append(card)}
+  if(keepDraft){stage.insertBefore(people,oldPeople);oldPeople.remove();return;}
+  stage.append(people);
+  if(phase==='answer'){
+   const form=node('form','emma-date-party-form'),input=node('textarea','emma-date-answer-input');input.maxLength=500;input.rows=3;input.placeholder='Scrivi quello che ti va di fare…';input.value=s.draft;input.disabled=s.busy;input.setAttribute('aria-label','La tua risposta');
+   const send=button(s.busy?'Invio…':'Conferma la risposta',()=>{},'emma-action emma-date-generate');send.type='submit';send.disabled=s.busy||!s.draft.trim();
+   input.addEventListener('input',()=>{s.draft=input.value;send.disabled=s.busy||!s.draft.trim()});
+   form.onsubmit=e=>{e.preventDefault();submitDate(s,d.round)};
+   form.append(input,send);stage.append(form,node('p','emma-date-hint','La risposta resterà segreta finché non avrete risposto entrambi.'));
+  }else if(phase==='waiting'){
+   const wait=node('div','emma-date-wait');wait.append(node('span','emma-date-wait-heart','♡'),node('strong','','Risposta inviata'),node('p','','Aspettando '+partner+'…'));stage.append(wait);
+  }else if(phase==='unlocking'){
+   stage.append(node('p','emma-date-hint','Entrambi avete risposto. Sto aprendo le risposte…'));loadDateAnswers(s,d);
+  }else if(phase==='retry'){
+   stage.append(node('p','emma-widget-error',s.error),button('Riprova',()=>{s.error='';s.key='';updateDate()}));
+  }else if(phase==='revealed'){
+   const grid=node('div','emma-date-reveal');
+   for(const name of ROLES){const card=node('article','emma-date-answer-card');card.append(node('strong','',name),node('p','',s.answers[name]));grid.append(card)}
+   stage.append(grid);
+   const voted=d['next'+r],next=button(voted?'In attesa di '+partner:'Nuovo giro',()=>nextDate(s,d.round),'emma-action emma-date-generate emma-secondary');next.disabled=voted||s.busy;stage.append(next);
+   if(d['next'+partner]&&!voted)stage.append(node('p','emma-date-hint',partner+' è pronto per un nuovo giro.'));
+  }
  }
- function cancelDate(){if(session?.controller)session.controller.abort();session=null;}
+ function cancelDate(){session=null;}
  return {
   renderPreview,build(id,body){if(id==='date')buildDate(body);else if(id==='garden')gardenDecorOpen=false;},
-  render(id,live){if(id==='garden')renderGarden(live);else if(id==='date')renderDate(live);},
+  render(id,live){if(id==='garden')renderGarden(live);else if(id==='date')renderDate();},
   close(){cancelDate();gardenDecorOpen=false;gardenPreviewLevel=0;},
   tick(){const day=utcDay();if(day!==lastDay){lastDay=day;updateGarden();}}
  };
 }
-window.EmmaExtraWidgets={create,gardenState,gardenStats,waterGardenData,decorateGardenData,normalizeFilters,normalizeIdea,requestDateIdea,utcDay,FILTERS,POTS,DECORS};
+window.EmmaExtraWidgets={create,gardenState,gardenStats,waterGardenData,decorateGardenData,dateRound,dateRevealed,dateAnswerData,dateNextData,dateAnswers,utcDay,POTS,DECORS};
 })();

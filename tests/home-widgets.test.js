@@ -20,7 +20,7 @@ class E {
 const body=new E('body'),page=new E('section');page.id='appPage0';body.append(page);const ann=new E('button');ann.id='anniversaryBtn';page.append(ann);for(const [id,cls] of [['','couple-stage-wrap'],['dailySparkSection',''],['notesSparkSection',''],['widgetsHomeSection','']]){const e=new E('section');e.id=id;e.className=cls;page.append(e)}
 const storage=new Map([['emma.home.layout.v1.Andrea',JSON.stringify({order:['spark','thoughts','notes','widgets','mood','photo','wishlist','voice','message'],hidden:[]})]]);const doc={body,readyState:'complete',createElement:t=>new E(t),getElementById:id=>body.id===id?body:body.querySelectorAll('[id]').find(x=>x.id===id)||null,addEventListener(){}};
 const db={},calls=[],streams=[];function stream(){const track={stopped:false,stop(){this.stopped=true}};const s={track,getTracks:()=>[track]};streams.push(s);return s}
-const role='Andrea',auth={currentUser:{uid:'a',isAnonymous:false},onAuthStateChanged:f=>f()};const database={collection:c=>({doc:id=>({onSnapshot(fn){fn({exists:false});return()=>{}},async set(v){db[id]=v},async delete(){delete db[id]}})})};
+const role='Andrea',auth={currentUser:{uid:'a',isAnonymous:false},onAuthStateChanged:f=>f()};const database={collection:c=>({doc:id=>({onSnapshot(options,fn){fn({exists:false,metadata:{hasPendingWrites:false,fromCache:false}});return()=>{}},async set(v){db[id]=v},async delete(){delete db[id]}})})};
 class Recorder{static isTypeSupported(){return true}constructor(s,opts){calls.push(opts);this.mimeType='audio/mp4';this.state='inactive'}start(){this.state='recording'}stop(){this.state='inactive';this.ondataavailable({data:new Blob(['fakeaudio'],{type:'audio/mp4'})});this.onstop()}}
 class Reader{readAsDataURL(blob){this.result='data:audio/mp4;base64,ZmFrZQ==';this.onload()}}
 const win={LoveAuth:{role,uidByRole:{Andrea:'a'},auth,db:database},addEventListener(){},MediaRecorder:Recorder};let frames=[];const scope={document:doc,window:win,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},matchMedia:()=>({matches:true}),requestAnimationFrame:f=>{frames.push(f);return frames.length},cancelAnimationFrame(){},performance:{now:()=>2000},setTimeout:f=>{f();return 1},clearTimeout(){},setInterval:()=>1,clearInterval(){},navigator:{mediaDevices:{async getUserMedia(opts){calls.push(opts);return stream()}}},MediaRecorder:Recorder,Blob,FileReader:Reader,URL:{createObjectURL:()=> 'blob:fake',revokeObjectURL(){}},console,Date,Map,Set,Math,crypto:require('node:crypto').webcrypto,confirm:()=>true};scope.globalThis=scope;
@@ -108,4 +108,48 @@ test('Home: i quadratini non accumulano scambi durante il trascinamento',()=>{
   assert.equal(t.by('wishlist').style.gridRow,'6');assert.equal(t.by('voice').style.gridRow,'6');
   assert.equal(storage.get(key),saved);
   t.mode(false);
+});
+
+test('Date Roulette: two screens, no early reads, live reveal, and mutual restart',async()=>{
+ const api=scope.window.EmmaExtraWidgets;
+ const roots={},players={},reads=[],store={dateRound:{}};
+ // Emulated Firestore transport; only a server read of a revealed round can return
+ // either answer. Actual Firebase rules must also be verified on an emulator.
+ scope.window.firebase={firestore:{FieldValue:{serverTimestamp:()=>new Date()}}};
+ let owner='';const dbRef=id=>({id,async get(options){
+  assert.equal(options.source,'server');
+  assert.equal(store.dateRound.Emma&&store.dateRound.Andrea,true,'no premature read');
+  reads.push(id);return {exists:!!store[id],data:()=>store[id]};
+ }});
+ const savedDB=scope.window.LoveAuth.db;
+ scope.window.LoveAuth.db={async runTransaction(fn){
+  const writes={};
+  await fn({get:async doc=>({exists:!!store[doc.id]?.round,data:()=>store[doc.id]}),set:(doc,data)=>writes[doc.id]=data});
+  assert.ok(owner);Object.assign(store,writes);
+  for(const x of Object.values(players))x.render('date');
+ }};
+ const flush=()=>new Promise(resolve=>setImmediate(resolve));
+ for(const name of ['Emma','Andrea']){
+  const root=new E('div');roots[name]=root;
+  const oldAppend=root.append.bind(root);root.append=(...items)=>{for(const x of items)x.isConnected=true;oldAppend(...items)};
+  const widget=api.create({node:(tag,cls='',str='')=>{const e=new E(tag);e.className=cls;e.textContent=str;return e},button:(str,fn,cls='emma-action')=>{const e=new E('button');e.textContent=str;e.onclick=fn;e.className=cls;return e},motion:()=>false,role:()=>name,ref:dbRef,write:async(id,fn)=>{owner=name;await fn(name);return true},getData:id=>store[id],active:()=> 'date',docError:()=>''});
+  players[name]=widget;widget.build('date',root);widget.render('date');
+ }
+ const fill=(name,text)=>{const input=roots[name].querySelector('textarea');input.value=text;input.dispatch('input');return input};
+ const submit=name=>roots[name].querySelector('form').onsubmit({preventDefault(){}});
+ const pressNext=name=>roots[name].querySelectorAll('button').find(x=>x.textContent==='Nuovo giro').onclick();
+ try{
+  const draft=fill('Andrea','Cinema');
+  fill('Emma','Picnic');submit('Emma');await flush();
+  assert.equal(reads.length,0);assert.ok(roots.Emma.textContent.includes('Aspettando Andrea'));
+  assert.equal(roots.Andrea.querySelector('textarea'),draft,'the partner status update preserves the input');
+  assert.equal(draft.value,'Cinema');assert.ok(!roots.Andrea.textContent.includes('Picnic'));
+  submit('Andrea');await flush();await flush();
+  assert.equal(reads.length,4);
+  for(const root of Object.values(roots)){assert.ok(root.textContent.includes('Picnic'));assert.ok(root.textContent.includes('Cinema'));}
+  await pressNext('Emma');assert.ok(roots.Andrea.textContent.includes('Emma è pronto'));assert.ok(roots.Andrea.textContent.includes('Picnic'));
+  await pressNext('Andrea');assert.equal(store.dateRound.round,2);
+  for(const root of Object.values(roots)){assert.ok(root.querySelector('textarea'));assert.ok(!root.textContent.includes('Picnic'));assert.ok(!root.textContent.includes('Cinema'));}
+  assert.equal(reads.length,4);
+ }finally{scope.window.LoveAuth.db=savedDB;}
 });
