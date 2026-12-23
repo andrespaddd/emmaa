@@ -33,3 +33,6 @@
 @media(prefers-reduced-motion:reduce){.film-reel{animation:none}.film-card,.film-tab{transition:none}}body.profile-reduce-motion .film-reel{animation:none}
 
 .film-reel .film-trailer-art{touch-action:pan-x}
+
+/* Keep the artwork visible while the single native player initializes. */
+.film-video{opacity:0;pointer-events:none;transition:opacity .2s ease}.film-video.is-ready{opacity:1;pointer-events:auto}.film-trailer-status{max-width:90%;padding:10px 15px;border-radius:20px;background:#281b2bba;color:#fff;text-align:center;font:700 .82rem system-ui;box-shadow:0 6px 16px #0003}.film-trailer-status[hidden]{display:none}@media(prefers-reduced-motion:reduce){.film-video{transition:none}}

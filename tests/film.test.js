@@ -12,5 +12,23 @@ test('Our Film: new private collection and cache-busted scripts',()=>{
  const rules=fs.readFileSync('firestore.rules','utf8'),home=fs.readFileSync('home.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
  assert.match(rules,/match \/emmaFilmMovies_v1\/\{movieId\} \{\s*allow read: if widgetCouple\(\)/);
  assert.match(rules,/request.resource.data.noteAndrea == resource.data.noteAndrea/);assert.match(rules,/request.resource.data.noteEmma == resource.data.noteEmma/);
- for(const f of [home,sw]){assert.match(f,/emma-film\.js\?v=1/);assert.match(f,/emma-film\.css\?v=1/)}
+ for(const f of [home,sw]){assert.match(f,/emma-film\.js\?v=2/);assert.match(f,/emma-film\.css\?v=2/)}
+});
+
+test('Our Film: prepares one player before Play and shares pending metadata requests',async()=>{
+ const source=fs.readFileSync('js/emma-film.js','utf8').replace('return {connect,open,close,renderPreview};','return {connect,open,close,renderPreview,details,trailerArea};');
+ let requests=0,resolveFetch;const timers=new Map();let timerId=0;
+ function element(tag){return {tag,children:[],isConnected:true,hidden:false,classList:{add(){}},setAttribute(){},addEventListener(){},append(...nodes){this.children.push(...nodes)},replaceChildren(...nodes){this.children=nodes},remove(){this.removed=true}}}
+ const context={window:{LoveAuth:{auth:{currentUser:{getIdToken:async()=> 'test'}}}},document:{createElement:element,createTextNode:t=>t,head:element('head')},AbortSignal,fetch(){requests++;return new Promise(r=>resolveFetch=r)},setTimeout(fn){const id=++timerId;timers.set(id,fn);return id},clearTimeout(id){timers.delete(id)}};
+ vm.runInNewContext(source,context);const widget=context.window.EmmaFilm.create({node:element,button:element,role:()=> 'Andrea',setStatus(){}});
+ const root=element('div');root.parentNode={scrollTop:0};widget.open(root);
+ const movie={id:123,title:'Film di prova'};
+ const first=widget.details(movie),second=widget.details(movie);assert.equal(first,second);
+ await new Promise(setImmediate);assert.equal(requests,1);
+ const area=widget.trailerArea(movie);assert.equal(area.children[0].children.length,1);
+ resolveFetch({ok:true,json:async()=>({success:true,movie:{...movie,trailer:'abcd1234_-X'}})});
+ await first;await new Promise(setImmediate);
+ const player=area.children[0].children[1];assert.equal(player.tag,'iframe');assert.match(player.src,/autoplay=0/);assert.equal(player.loading,'eager');assert.equal(requests,1);
+ const next=widget.trailerArea(movie);await new Promise(setImmediate);assert.equal(player.removed,true);assert.equal(next.children[0].children[1].tag,'iframe');assert.equal(requests,1);
+ widget.close();assert.equal(next.children[0].children[1].removed,true);assert.equal(timers.size,0);
 });
