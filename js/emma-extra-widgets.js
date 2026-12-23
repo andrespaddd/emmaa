@@ -134,8 +134,31 @@ function create(api){
   cancelDate();
   const root=node('div','emma-date-party');
   const header=node('div','emma-date-question');header.append(node('h3','','Cosa vuoi fare?'));
-  const reset=button('↻',()=>{if(session&&window.confirm('Azzerare entrambe le risposte e ricominciare?'))resetDate(false);},'emma-date-reset');reset.setAttribute('aria-label','Reimposta risposte');reset.title='Reimposta risposte';header.append(reset);const stage=node('div','emma-date-stage');root.append(header,stage);body.append(root);
+  const reset=button('↻',requestDateReset,'emma-date-reset');reset.setAttribute('aria-label','Reimposta risposte');reset.title='Reimposta risposte';header.append(reset);const stage=node('div','emma-date-stage');root.append(header,stage);body.append(root);
   session={root,stage,reset,role:role(),key:'',round:0,draft:'',busy:false,loading:false,answers:null,error:''};
+ }
+ function dismissDateReset(s){
+  const dialog=s?.resetDialog;if(!dialog)return;
+  s.resetDialog=null;if(dialog.open)dialog.close();dialog.remove();
+ }
+ function requestDateReset(){
+  const s=session,round=dateRound(getData('dateRound')).round,owner=role();
+  if(!s||s.reset.disabled||s.resetDialog||!owner)return;
+  const dialog=node('dialog','emma-date-confirm');
+  dialog.setAttribute('role','alertdialog');dialog.setAttribute('aria-labelledby','emmaDateResetTitle');dialog.setAttribute('aria-describedby','emmaDateResetDescription');
+  const icon=node('span','emma-date-confirm-icon','↻');icon.setAttribute('aria-hidden','true');
+  const title=node('h3','','Resettiamo le risposte?');title.id='emmaDateResetTitle';
+  const description=node('p','','Le risposte di entrambi verranno azzerate e inizierà un nuovo giro.');description.id='emmaDateResetDescription';
+  const actions=node('div','emma-date-confirm-actions');
+  const cancel=button('Annulla',()=>dismissDateReset(s),'emma-action emma-secondary');cancel.autofocus=true;
+  const confirm=button('Resetta entrambi',()=>{
+   const valid=session===s&&role()===owner&&dateRound(getData('dateRound')).round===round&&!s.reset.disabled;
+   dismissDateReset(s);if(valid)return resetDate(false);
+  },'emma-action emma-date-confirm-danger');
+  actions.append(cancel,confirm);dialog.append(icon,title,description,actions);
+  dialog.addEventListener('keydown',e=>{if(e.key==='Escape')e.stopPropagation();});
+  dialog.addEventListener('close',()=>{if(s.resetDialog===dialog)s.resetDialog=null;dialog.remove();});
+  s.resetDialog=dialog;s.root.append(dialog);dialog.showModal();
  }
  function updateDate(){if(active()==='date')renderDate();}
  async function submitDate(s,round){
@@ -194,8 +217,8 @@ function create(api){
  function renderDate(){
   const s=session;if(!s||!s.root.isConnected)return;
   const r=role(),raw=getData('dateRound'),error=docError('dateRound'),d=dateRound(raw),revealed=dateRevealed(d),partner=otherRole(r);
-  if(r!==s.role){s.role=r;s.round=0;s.draft='';s.answers=null;s.error='';s.loading=false;}
-  if(s.round!==d.round){s.round=d.round;s.draft='';s.answers=null;s.error='';s.loading=false;}
+  if(r!==s.role){dismissDateReset(s);s.role=r;s.round=0;s.draft='';s.answers=null;s.error='';s.loading=false;}
+  if(s.round!==d.round){dismissDateReset(s);s.round=d.round;s.draft='';s.answers=null;s.error='';s.loading=false;}
   if(s.reset)s.reset.disabled=!r||!!error||s.busy||dateResetBusy||!(d.Emma||d.Andrea);const phase=dateExpired(raw)?'expired':error?'error':!r?'login':!raw?'loading':revealed?(s.answers?'revealed':s.error?'retry':'unlocking'):d[r]?'waiting':'answer';
   const key=[r,d.round,phase,d.Emma,d.Andrea,d.nextEmma,d.nextAndrea,s.busy,error].join(':');
   if(s.key===key)return;s.key=key;
@@ -231,7 +254,7 @@ function create(api){
    if(d['next'+partner]&&!voted)stage.append(node('p','emma-date-hint',partner+' è pronto per un nuovo giro.'));
   }
  }
- function cancelDate(){session=null;}
+ function cancelDate(){dismissDateReset(session);session=null;}
  return {
   renderPreview,build(id,body){if(id==='date')buildDate(body);else if(id==='garden')gardenDecorOpen=false;},
   render(id,live){if(id==='garden')renderGarden(live);else if(id==='date')renderDate();},

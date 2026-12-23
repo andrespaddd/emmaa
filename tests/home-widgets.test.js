@@ -10,7 +10,7 @@ class E {
  before(x){this.parentNode.insertBefore(x,this)}insertBefore(x,b){if(x===b)return;x.remove();const i=b?this.children.indexOf(b):this.children.length;this.children.splice(i<0?this.children.length:i,0,x);x.parentNode=this}after(x){this.parentNode.insertBefore(x,this.nextElementSibling)}remove(){if(this.parentNode){const siblings=this.parentNode.children;siblings.splice(siblings.indexOf(this),1);this.parentNode=null}}
  replaceChildren(...items){for(const c of this.children)c.parentNode=null;this.children=[];this._text='';this.append(...items)}
  setAttribute(k,v){this.attributes[k]=String(v);if(k==='id')this.id=v}removeAttribute(k){delete this.attributes[k];if(k==='id')this.id=''}
- addEventListener(k,f){(this.events[k]||=[]).push(f)}dispatch(k,e={}){for(const f of this.events[k]||[])f({target:this,preventDefault(){},stopPropagation(){},...e});}focus(){}
+ addEventListener(k,f){(this.events[k]||=[]).push(f)}dispatch(k,e={}){for(const f of this.events[k]||[])f({target:this,preventDefault(){},stopPropagation(){},...e});}focus(){}showModal(){this.open=true}close(){this.open=false;this.dispatch('close')}
  getClientRects(){return this.hidden||this.classList.contains('emma-layout-hidden')?[]:[this.getBoundingClientRect()]}getBoundingClientRect(){const x=this.offsetLeft,y=this.offsetTop,w=this.offsetWidth,h=this.offsetHeight;return{left:x,top:y,width:w,height:h,right:x+w,bottom:y+h}}
  getAnimations(){return []}animate(frames,options){this.animationCalls.push({frames,options});let a={cancel(){},onfinish:null};queueMicrotask(()=>a.onfinish?.());return a}setPointerCapture(){}hasPointerCapture(){return true}releasePointerCapture(){}scrollBy(){}scrollTo(options){this.scrollCalls.push(options)}
  querySelectorAll(q){const all=[];const match=e=>q==='[id]'?!!e.id:q==='[data-emma-layout-control]'?!!e.dataset.emmaLayoutControl:q.startsWith('.')?e.classList.contains(q.slice(1)):e.tagName===q.toUpperCase();function walk(e){for(const c of e.children){if(match(c))all.push(c);walk(c)}}walk(this);return all}querySelector(q){return this.querySelectorAll(q)[0]||null}
@@ -151,6 +151,15 @@ test('Cosa facciamo?: two screens, no early reads, live reveal, and mutual resta
   await pressNext('Andrea');assert.equal(store.dateRound.round,2);
   for(const root of Object.values(roots)){assert.ok(root.querySelector('textarea'));assert.ok(!root.textContent.includes('Picnic'));assert.ok(!root.textContent.includes('Cinema'));}
   assert.equal(reads.length,4);
+  fill('Emma','Passeggiata');submit('Emma');await flush();
+  const reset=roots.Emma.querySelector('.emma-date-reset');
+  reset.onclick();let dialog=roots.Emma.querySelector('dialog');assert.ok(dialog.open);
+  dialog.querySelectorAll('button').find(x=>x.textContent==='Annulla').onclick();
+  assert.equal(store.dateRound.round,2);assert.equal(store.dateRound.Emma,true);assert.equal(roots.Emma.querySelector('dialog'),null);
+  reset.onclick();dialog=roots.Emma.querySelector('dialog');
+  await dialog.querySelectorAll('button').find(x=>x.textContent==='Resetta entrambi').onclick();
+  assert.equal(store.dateRound.round,3);assert.equal(store.dateRound.Emma,false);assert.equal(store.dateRound.Andrea,false);
+  assert.equal(roots.Emma.querySelector('dialog'),null);assert.ok(roots.Andrea.querySelector('textarea'));
  }finally{scope.window.LoveAuth.db=savedDB;}
 });
 
