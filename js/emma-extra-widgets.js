@@ -1,4 +1,4 @@
-/* Our Garden and Date Roulette — coupled state, artwork and optional Home sheets. */
+/* Our Garden and Cosa facciamo? — coupled state, artwork and optional Home sheets. */
 (() => {
 'use strict';
 const ROLES=['Emma','Andrea'];
@@ -72,20 +72,13 @@ function create(api){
   if(!compact&&gardenFx){const drops=node('div','emma-garden-water');for(let i=0;i<7;i++){const drop=node('i');drop.style.setProperty('--i',String(i));drops.append(drop)}scene.append(drops);}
   return scene;
  }
- function wheel(compact=false){
-  const shell=node('div','emma-roulette-wheel'+(compact?' compact':'')),disc=node('div','emma-roulette-disc');
-  for(const [i,symbol] of ['⌂','🍦','🧺','🎬','☕','♡'].entries()){
-   const item=node('span','emma-roulette-symbol',symbol);item.style.setProperty('--angle',String(i*60+30)+'deg');disc.append(item);
-  }
-  disc.append(node('span','emma-roulette-hub'));shell.append(disc,node('span','emma-roulette-pointer'));shell.setAttribute('aria-hidden','true');return shell;
- }
  function renderPreview(id,preview,label){
   if(id==='garden'){
    const g=gardenStats(getData('garden')),key=[g.stage,g.pot,g.decor,g.level,g.progress].join(':');
    if(preview.dataset.renderKey!==key){preview.dataset.renderKey=key;preview.replaceChildren(gardenArt(g,true));}
    label.textContent='Livello '+g.level+' · Il vostro giardino';
   }else if(id==='date'){
-   if(!preview.dataset.renderKey){preview.dataset.renderKey='wheel';preview.replaceChildren(wheel(true));}
+   if(!preview.dataset.renderKey){preview.dataset.renderKey='question';preview.replaceChildren(node('span','emma-date-preview-question','?'));}
    const raw=getData('dateRound'),d=dateRound(raw);label.textContent=!raw?'Cosa vuoi fare?':dateRevealed(d)?'Risposte pronte!':d[role()]?'In attesa dell’altro':d[otherRole(role())]?'Tocca a te!':'Cosa vuoi fare?';
   }
  }
@@ -137,7 +130,7 @@ function create(api){
  function buildDate(body){
   cancelDate();
   const root=node('div','emma-date-party');
-  const header=node('div','emma-date-question');header.append(wheel(),node('h3','','Cosa vuoi fare?'));
+  const header=node('div','emma-date-question');header.append(node('h3','','Cosa vuoi fare?'));
   const stage=node('div','emma-date-stage');root.append(header,stage);body.append(root);
   session={root,stage,role:role(),key:'',round:0,draft:'',busy:false,loading:false,answers:null,error:''};
  }
