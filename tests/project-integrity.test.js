@@ -111,7 +111,7 @@ test('Album fase 3: copertina unica e compatibilità documenti esistenti', () =>
   assert.match(html, /album-cover\.css\?v=album-28/);
   assert.match(html, /album-pages\.css\?v=album-pages-32/);
   assert.match(html, /album-interaction\.js\?v=album-23/);
-  assert.match(html, /album-pages\.js\?v=album-pages-37/);
+  assert.match(html, /album-pages\.js\?v=album-pages-38/);
   assert.equal(manifest.orientation, undefined, 'La PWA non deve imporre l’orientamento a tutte le sezioni');
 });
 
@@ -142,8 +142,8 @@ test('Album fase 3: orientamento, uscita e cache', () => {
   assert.match(bridge, /send\('closing'\)/);
   assert.match(pages, /emma-album-phase3-frame/);
   assert.match(cover, /body\.album-reading-mode \.liquid-dock-container/);
-  assert.match(sw, /love-app-v250/);
-  assert.match(sw, /album-fase-3\.html\?v=10/);
+  assert.match(sw, /love-app-v251/);
+  assert.match(sw, /album-fase-3\.html\?v=11/);
   const inline = editor.match(/<script>([\s\S]*?)<\/script>/);
   assert.ok(inline);
   assert.doesNotThrow(()=>new vm.Script(inline[1]));
@@ -301,14 +301,14 @@ test('Album Auto: rispetta movimento ridotto e non forza la rotazione nativa', (
   assert.doesNotThrow(()=>new vm.Script(script));
 });
 
-test('Emma 1.00.250: versione visibile e cache coerenti', () => {
+test('Emma 1.00.251: versione visibile e cache coerenti', () => {
   for(const name of ['index.html','home.html','js/app-part-1.js']){
-    assert.match(read(name),/1\.00\.250/);
+    assert.match(read(name),/1\.00\.251/);
     assert.doesNotMatch(read(name),/1\.00\.243/);
   }
-  assert.match(read('home.html'),/app-part-1\.js\?v=102/);
-  assert.match(read('sw.js'),/app-part-1\.js\?v=102/);
-  assert.match(read('js/album-pages.js'),/album-fase-3\.html\?v=10/);
+  assert.match(read('home.html'),/app-part-1\.js\?v=103/);
+  assert.match(read('sw.js'),/app-part-1\.js\?v=103/);
+  assert.match(read('js/album-pages.js'),/album-fase-3\.html\?v=11/);
 });
 
 
@@ -407,4 +407,34 @@ test('Album verticale: foglio contenuto nel libro e ripiegato dietro la pagina, 
   callback();assert.equal(ctx.turning,false);
   wide=true;ctx.go(1);assert.equal(state.pageIndex,3);assert.ok(book.children[0].classList.contains('flip-leaf'));callback();
   wide=false;reduce=true;ctx.go(-1,2);assert.equal(state.pageIndex,2);assert.equal(book.children.length,0);assert.equal(ctx.turning,false);
+});
+
+test('Album verticale: tutti gli strumenti spostano i comandi ai lati e li ripristinano', async () => {
+  const editor=read('album-fase-3.html');
+  assert.match(editor,/\.workspace\.panel-controls>\.bookspace\{padding-inline:var\(--editor-gutter\)\}/);
+  assert.match(editor,/\.workspace\.panel-controls>\.bottom\{position:static;flex-basis:0/);
+  assert.match(editor,/\.workspace\.panel-controls>\.inspector\.open\{flex-basis:clamp\(124px,32%,300px\)\}/);
+  assert.match(editor,/workspace\.style\.setProperty\('--editor-book-area',area\)/);
+  assert.match(editor,/function openTool\(key\)\{[^\n]*setPanelControls\(true\)/);
+  assert.match(editor,/function closeTool\(\)\{[^\n]*setPanelControls\(false\)/);
+  assert.doesNotMatch(editor,/class="brand-logo glass"/);
+  let on=false,wide=false,reduce=false,dimensions=0;
+  const calls=[];
+  const workspace={classList:{contains:()=>on,toggle:(_,v)=>{on=v}}};
+  const ids=['cover-link','prev','page-count','next','exit'];
+  const nodes=Object.fromEntries(ids.map((id,i)=>[id,{
+    getBoundingClientRect:()=>on?{left:i<3?0:300,top:50+i*35,width:35,height:38}:{left:i*50,top:400,width:40,height:38},
+    animate(frames,options){let resolve;const finished=new Promise(r=>resolve=r);const a={frames,options,resolve,finished,cancelled:false,cancel(){this.cancelled=true}};calls.push(a);return a}
+  }]));
+  const ctx={$:id=>id==='workspace'?workspace:nodes[id],isWide:()=>wide,previewMode:false,closingAlbum:false,orientationMotion:{busy:false},reducedMotion:()=>reduce,dimension:()=>dimensions++};
+  vm.createContext(ctx);
+  vm.runInContext(editor.slice(editor.indexOf('const panelControlIds='),editor.indexOf('function openTool(key)'))+';globalThis.move=setPanelControls',ctx);
+  ctx.move(true);assert.equal(on,true);assert.equal(calls.length,5);assert.equal(dimensions,1);
+  assert.match(calls[0].frames[0].transform,/translate\(2.5px,350px\)/);
+  ctx.move(true);assert.equal(calls.length,5,'switching tools must not restart the drawer');
+  ctx.move(false);assert.equal(on,false);assert.equal(calls.length,10);assert.ok(calls.slice(0,5).every(a=>a.cancelled));
+  calls[0].resolve();await Promise.resolve();
+  ctx.move(true);assert.equal(calls.length,15);wide=true;ctx.move(false);assert.equal(on,false);assert.equal(calls.length,15);
+  wide=false;reduce=true;ctx.move(true);assert.equal(on,true);assert.equal(calls.length,15);
+  ctx.move(false);assert.equal(on,false);assert.equal(calls.length,15);
 });

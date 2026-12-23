@@ -201,6 +201,29 @@ html.forced-rotation .toast{max-width:calc(var(--logical-w) * .8)}
  100%{transform:translateX(-100%) rotateY(180deg)}
 }
 
+
+/* Tool drawer: reclaim the navigation row for the live album preview. */
+.app:not(.landscape) .workspace{--editor-nav-h:40px;--editor-gutter:39px}
+.app:not(.landscape) .workspace>.bottom{flex:0 0 var(--editor-nav-h);min-height:0;transition:flex-basis .34s cubic-bezier(.22,.75,.22,1),margin-top .34s cubic-bezier(.22,.75,.22,1)}
+.app:not(.landscape) .workspace>.bookspace{transition:padding-inline .34s cubic-bezier(.22,.75,.22,1)}
+.app:not(.landscape) .workspace.panel-controls>.bookspace{padding-inline:var(--editor-gutter)}
+.app:not(.landscape) .workspace.panel-controls>.bottom{position:static;flex-basis:0;margin-top:-7px;padding:0;pointer-events:none}
+.app:not(.landscape) .workspace.panel-controls .bottom-left,.app:not(.landscape) .workspace.panel-controls .bottom-right,.app:not(.landscape) .workspace.panel-controls .pager{display:contents}
+.app:not(.landscape) .workspace.panel-controls :is(#cover-link,#exit,#prev,#next,#page-count){position:absolute;z-index:24;translate:0 -50%;margin:0;left:auto;right:auto}
+.app:not(.landscape) .workspace.panel-controls :is(#cover-link,#exit,#prev,#next){display:grid;place-items:center;width:35px;height:38px;min-height:38px;border-radius:13px;font-size:0;gap:0;padding:0;color:var(--text);background:var(--glass);border:1px solid var(--line);box-shadow:0 4px 13px #6c355a1a;pointer-events:auto}
+.app:not(.landscape) .workspace.panel-controls :is(#cover-link,#prev,#page-count){left:var(--editor-side-inset,0px)}
+.app:not(.landscape) .workspace.panel-controls :is(#exit,#next){right:var(--editor-side-inset,0px)}
+.app:not(.landscape) .workspace.panel-controls #cover-link{top:calc(var(--editor-book-area,200px)*.18)}
+.app:not(.landscape) .workspace.panel-controls :is(#prev,#next){top:calc(var(--editor-book-area,200px)*.5);color:var(--accent)}
+.app:not(.landscape) .workspace.panel-controls :is(#exit,#page-count){top:calc(var(--editor-book-area,200px)*.82)}
+.app:not(.landscape) .workspace.panel-controls :is(#cover-link,#exit,#prev,#next) svg{width:20px;height:20px}
+.app:not(.landscape) .workspace.panel-controls #page-count{width:35px;min-width:0;font-size:9px;white-space:normal;line-height:1.2;padding:0 1px}
+.app:not(.landscape) .workspace.panel-controls #page-count small{display:none}
+.app:not(.landscape) .workspace.panel-controls>.inspector.open{flex-basis:clamp(124px,32%,300px)}
+@media(max-height:540px){.app:not(.landscape) .workspace{--editor-nav-h:32px}.app:not(.landscape) .workspace.panel-controls>.inspector.open{flex-basis:clamp(100px,32%,200px)}}
+@media(max-width:350px){.app:not(.landscape) .workspace{--editor-gutter:34px}.app:not(.landscape) .workspace.panel-controls :is(#cover-link,#exit,#prev,#next){width:30px}}
+@media(prefers-reduced-motion:reduce){.app:not(.landscape) .workspace>.bottom,.app:not(.landscape) .workspace>.bookspace{transition:none!important}}
+
 </style>
 </head>
 <body>
@@ -293,7 +316,7 @@ let sensorWide=null,sensorCandidate=null,sensorSince=0,nativeWide=null;
   }
  }
 const isWide=()=>!previewMode&&(view==='landscape'||(view==='auto'&&physicalWide()));const isRotated=()=>isWide()&&innerWidth<=innerHeight;const pageIndices=()=>state.pageIndex===0?[0]:isWide()?[1+2*Math.floor((state.pageIndex-1)/2),2+2*Math.floor((state.pageIndex-1)/2)].filter(x=>x<state.pages.length):[state.pageIndex];
-function dimension(){const ratio=state.pageIndex!==0&&isWide()?1.5:.75;const style=getComputedStyle(bookspace),w=bookspace.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight),h=bookspace.clientHeight-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom);bookW=Math.max(40,Math.min(w,h*ratio));bookH=bookW/ratio;const a=bookW+'px',b=bookH+'px';if(book.style.getPropertyValue('--book-w')!==a)book.style.setProperty('--book-w',a);if(book.style.getPropertyValue('--book-h')!==b)book.style.setProperty('--book-h',b)}
+function dimension(){const ratio=state.pageIndex!==0&&isWide()?1.5:.75;const style=getComputedStyle(bookspace),w=bookspace.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight),h=bookspace.clientHeight-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom);bookW=Math.max(40,Math.min(w,h*ratio));bookH=bookW/ratio;const a=bookW+'px',b=bookH+'px';if(book.style.getPropertyValue('--book-w')!==a)book.style.setProperty('--book-w',a);if(book.style.getPropertyValue('--book-h')!==b)book.style.setProperty('--book-h',b);const workspace=$('workspace');if(workspace.classList.contains('panel-controls')){const area=bookspace.offsetHeight+'px',inset=Math.max(0,(workspace.clientWidth-bookW)/2-38)+'px';if(workspace.style.getPropertyValue('--editor-book-area')!==area)workspace.style.setProperty('--editor-book-area',area);if(workspace.style.getPropertyValue('--editor-side-inset')!==inset)workspace.style.setProperty('--editor-side-inset',inset)}}
 function fitVisibleViewport(){const vv=window.visualViewport,w=Math.floor(vv?.width||innerWidth),h=Math.floor(vv?.height||innerHeight),rotated=isRotated();const html=document.documentElement;html.classList.toggle('forced-rotation',rotated);html.style.setProperty('--logical-w',(rotated?h:w)+'px');html.style.setProperty('--logical-h',(rotated?w:h)+'px');app.style.setProperty('--visible-height',Math.max(180,rotated?w:h)+'px')}
 window.visualViewport?.addEventListener('resize',refreshOrientation);fitVisibleViewport();
 const reducedMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -503,8 +526,33 @@ function updateSelected(patch,save=true){const item=selectedItem();if(!item)retu
 function resizeSelected(value,save=true){const item=selectedItem();if(!item||!editing)return;const min=selection.kind==='sticker'?.06:.12,max=selection.kind==='sticker'?.65:.94;const aspect=item.h/item.w;value=clamp(value,min,Math.min(max,.92/aspect));const h=value*aspect;updateSelected({w:value,h,x:clamp(item.x,value/2,.995-value/2),y:clamp(item.y,h/2,.995-h/2)},save)}
 const tools=[['cover','Copertina','cover'],['photo','Foto','photo'],['sticker','Adesivi','sticker'],['frame','Cornici','frame'],['bg','Sfondo','bg'],['dedication','Dedica','dedication'],['page','Pagine','page']];
 function buildRail(){rail.replaceChildren();tools.forEach(([key,label,ico],i)=>{if(i===1)rail.append(el('div','rail-separator'));const b=btn('',()=>openTool(key),'tool'+(key==='photo'?' primary-tool':''));b.innerHTML=icon(ico)+`<span>${label}</span>`;b.dataset.tool=key;b.setAttribute('aria-label',label);b.setAttribute('aria-pressed',String(activeTool===key));rail.append(b)})}
-function openTool(key){if(isWide()||turning)return;if(!editing){portraitEditing=true;editing=true;setEditing()}if(activeTool===key){closeTool();return}if(key==='cover'){enterCover()}else if(state.pageIndex===0){state.pageIndex=1;selectedPage=1;selection=null;persist();renderBook()}activeTool=key;inspector.classList.add('open');inspector.inert=false;inspector.setAttribute('aria-hidden','false');bookspace.classList.add('with-panel');rail.querySelectorAll('[data-tool]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.tool===key)));renderInspector();requestAnimationFrame(dimension)}
-function closeTool(){activeTool='';inspectorContext='';inspector.classList.remove('open');inspector.inert=true;inspector.setAttribute('aria-hidden','true');bookspace.classList.remove('with-panel');rail.querySelectorAll('[data-tool]').forEach(x=>x.setAttribute('aria-pressed','false'));requestAnimationFrame(dimension)}
+
+// FLIP the actual navigation controls, never duplicate them. ResizeObserver keeps
+// the book and its sidebar anchors in sync throughout the drawer resize.
+const panelControlIds=['cover-link','prev','page-count','next','exit'];
+let panelControlAnimations=[];
+function cancelPanelControlsMotion(){panelControlAnimations.forEach(a=>a.cancel());panelControlAnimations=[]}
+function setPanelControls(open){
+ const workspace=$('workspace'),wanted=!!open&&!isWide()&&!previewMode;
+ if(workspace.classList.contains('panel-controls')===wanted){if(!wanted)cancelPanelControlsMotion();return}
+ const animate=!isWide()&&!previewMode&&!closingAlbum&&!orientationMotion.busy&&!reducedMotion();
+ const nodes=panelControlIds.map($).filter(Boolean);
+ const before=animate?nodes.map(n=>n.getBoundingClientRect()):[];
+ cancelPanelControlsMotion();
+ workspace.classList.toggle('panel-controls',wanted);
+ dimension();
+ if(!animate)return;
+ for(let i=0;i<nodes.length;i++){
+  const n=nodes[i],a=before[i],b=n.getBoundingClientRect();if(!a.width||!b.width||typeof n.animate!=='function')continue;
+  const dx=a.left+a.width/2-b.left-b.width/2,dy=a.top+a.height/2-b.top-b.height/2;
+  const motion=n.animate([{transform:'translate('+dx+'px,'+dy+'px) scale('+Math.min(1.7,a.width/b.width)+','+Math.min(1.7,a.height/b.height)+')'},{transform:'none'}],{duration:380,easing:'cubic-bezier(.22,.75,.22,1)'});
+  panelControlAnimations.push(motion);
+  motion.finished.then(()=>{panelControlAnimations=panelControlAnimations.filter(x=>x!==motion)},()=>{});
+ }
+}
+
+function openTool(key){if(isWide()||turning)return;if(!editing){portraitEditing=true;editing=true;setEditing()}if(activeTool===key){closeTool();return}if(key==='cover'){enterCover()}else if(state.pageIndex===0){state.pageIndex=1;selectedPage=1;selection=null;persist();renderBook()}activeTool=key;inspector.classList.add('open');inspector.inert=false;inspector.setAttribute('aria-hidden','false');bookspace.classList.add('with-panel');setPanelControls(true);rail.querySelectorAll('[data-tool]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.tool===key)));renderInspector();requestAnimationFrame(dimension)}
+function closeTool(){activeTool='';inspectorContext='';inspector.classList.remove('open');inspector.inert=true;inspector.setAttribute('aria-hidden','true');bookspace.classList.remove('with-panel');setPanelControls(false);rail.querySelectorAll('[data-tool]').forEach(x=>x.setAttribute('aria-pressed','false'));requestAnimationFrame(dimension)}
 function field(label,value,onChange,textarea=false,max=70){const wrap=el('label','field',label),input=el(textarea?'textarea':'input');if(!textarea)input.type='text';input.value=value||'';input.maxLength=max;input.addEventListener('input',()=>onChange(input.value));wrap.append(input);return wrap}
 function paintRange(input){const min=Number(input.min),max=Number(input.max);input.style.setProperty('--range-progress',((Number(input.value)-min)/Math.max(1,max-min)*100)+'%')}
 function slider(label,value,min,max,callback,suffix='%',scale=1){const wrap=el('label','field'),row=el('span','field-row'),out=el('output','',Math.round(value*scale)+suffix),input=el('input');row.append(el('span','',label),out);input.type='range';input.min=min*scale;input.max=max*scale;input.step=1;input.value=Math.round(value*scale);paintRange(input);input.oninput=()=>{paintRange(input);out.textContent=input.value+suffix;callback(Number(input.value)/scale)};wrap.append(row,input);return wrap}
