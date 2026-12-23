@@ -102,12 +102,20 @@ async function saveState(raw,revision){
  if(result===null)return {conflict:await readState()};
  return {revision:result};
 }
+// Remote snapshots are retained while the iframe is moving, not structured-
+ // cloned across frames in the middle of the closing/opening animation.
+let deferredRemote=null;
+function flushRemote(){
+ if(moving)return;
+ if(deferredRemote){send('remote',deferredRemote);deferredRemote=null}
+ if(readAgain&&!reading){readAgain=false;publishRemote(generation)}
+}
 async function publishRemote(g){
- if(reading){readAgain=true;return}
+ if(moving||reading){readAgain=true;return}
  reading=true;
- try{const result=await readState();if(g===generation&&result)send('remote',result)}
+ try{const result=await readState();if(g===generation&&result){if(moving)deferredRemote=result;else send('remote',result)}}
  catch(e){if(g===generation)send('connection',{message:'Connessione all’album non disponibile. Riprova.'})}
- finally{reading=false;if(readAgain){readAgain=false;publishRemote(generation)}}
+ finally{reading=false;flushRemote()}
 }
 async function start(g){
  try{
@@ -147,7 +155,8 @@ function place(full=false){
   if(stage.style.height!==height+'px')stage.style.height=height+'px';
  }
  const box=full?{top:0,left:0,width:innerWidth,height:innerHeight}:stage.getBoundingClientRect();
- Object.assign(frame.style,{top:box.top+'px',left:box.left+'px',width:Math.max(1,box.width)+'px',height:Math.max(1,box.height)+'px'});
+ const bounds={top:box.top+'px',left:box.left+'px',width:Math.max(1,box.width)+'px',height:Math.max(1,box.height)+'px'};
+ for(const [key,value] of Object.entries(bounds))if(frame.style[key]!==value)frame.style[key]=value;
 }
 function refresh(){
  if(!frame||moving)return;
@@ -186,26 +195,28 @@ function openAlbum(){
  opened=true;moving=true;place(false);
  frame.classList.add('visible','expanded');backdrop.classList.add('visible');
  window.EmmaAlbumTransition?.set(true);send('opening');
- morph(true,()=>{moving=false;place(true);send('opened')});
+ morph(true,()=>{moving=false;place(true);send('opened');flushRemote()});
  if(missingManifest){missingManifest=false;start(generation)}
 }
 let finishAlbumClose=null;
 function closeAlbum(){
  if(!opened||moving)return;
  moving=true;
+ // Keep the frame composited before the final resize/morph, while the cover folds.
+ frame.classList.add('moving');
  let timer;
  finishAlbumClose=()=>{
   clearTimeout(timer);finishAlbumClose=null;
   opened=false;frame.classList.remove('expanded');backdrop.classList.remove('visible');
   window.EmmaAlbumTransition?.set(false);
-  morph(false,()=>{moving=false;refresh();send('closed')});
+  morph(false,()=>{moving=false;refresh();send('closed');flushRemote()});
  };
  timer=setTimeout(()=>finishAlbumClose?.(),1800);send('closing');
 }
 function mount(){
  if(frame)return;generation++;
  backdrop=document.createElement('div');backdrop.className='emma-album-motion-backdrop';backdrop.setAttribute('aria-hidden','true');document.body.append(backdrop);
- frame=document.createElement('iframe');frame.title='Il nostro album';frame.className='emma-album-phase3-frame';frame.src='./album-fase-3.html?v=12';
+ frame=document.createElement('iframe');frame.title='Il nostro album';frame.className='emma-album-phase3-frame';frame.src='./album-fase-3.html?v=13';
  frame.setAttribute('loading','eager');frame.inert=true;frame.tabIndex=-1;
  document.body.append(frame);refresh();
  new MutationObserver(refresh).observe(panel,{attributes:true,attributeFilter:['class','aria-hidden']});

@@ -174,6 +174,7 @@ html.forced-rotation .toast{max-width:calc(var(--logical-w) * .8)}
 .app.cover-moving .book{pointer-events:none;filter:none;will-change:transform}
 .app.cover-moving .book::before{filter:drop-shadow(0 13px 15px var(--page-shadow));will-change:transform}
 .app.cover-moving .cover-turn-face,.app.cover-moving .cover-turn-page,.app.cover-moving .book>.paper{will-change:transform}
+.app.preview-stage .book.return-motion{will-change:transform}
 .app.entry-motion .top,.app.entry-motion .bottom,.app.entry-motion .rail,.app.closing-stage .top,.app.closing-stage .bottom,.app.closing-stage .rail{will-change:opacity,transform}
 .book.cover-motion .cover-turn-page{position:absolute;top:0;left:var(--hinge,0%);width:var(--leaf-width,100%);height:100%;margin:0;z-index:2;pointer-events:none}
 .book.cover-motion .cover-turn-leaf{position:absolute;top:0;left:var(--hinge,0%);width:var(--leaf-width,100%);height:100%;z-index:45;transform-origin:left center;transform-style:preserve-3d;will-change:transform;pointer-events:none}
@@ -291,7 +292,7 @@ function warmAlbumOpeningImages(){
  if(typeof requestIdleCallback==='function')requestIdleCallback(run,{timeout:1000});else setTimeout(run,0);
 }
 function applyShared(packet){if(!packet||!packet.state)return;if(orientationMotion.busy)cancelOrientationMotion();if(coverMotion.active)finishCoverMotion();state={...packet.state,pageIndex:clamp(state.pageIndex,0,packet.state.pages.length-1),spreadIndex:0};revision=packet.revision;base=serial();dirty=false;saving=false;failed=false;conflict=null;pendingRemote=null;selectedPage=state.pageIndex;selection=null;flipState.clear();if(activeTool)closeTool();renderBook();syncBadge('');if(previewMode)warmAlbumOpeningImages()}
-function maybeRemote(){if(!pendingRemote||dirty||saving||drag||resizeDrag||turning||orientationMotion.busy||zoomItem||['INPUT','TEXTAREA'].includes(document.activeElement?.tagName))return;const p=pendingRemote;pendingRemote=null;if(p.revision>revision){applyShared(p);toast('Album aggiornato')}}
+function maybeRemote(){if(!pendingRemote||closingAlbum||(previewMode&&openRequested)||app.classList.contains('entry-motion')||dirty||saving||drag||resizeDrag||turning||orientationMotion.busy||zoomItem||['INPUT','TEXTAREA'].includes(document.activeElement?.tagName))return;const p=pendingRemote;pendingRemote=null;if(p.revision>revision){applyShared(p);toast('Album aggiornato')}}
 function openShared(retry=false){if(window.parent===window){$('album-connect-label').textContent='Apri l’album dalla sezione Cuore di Emma.';return} $('album-retry').hidden=true;$('album-connect-label').textContent='Sto aprendo il vostro album…';tell(retry?'retry':'ready')}
 function requestExit(){if(!ready){tell('exit');return}if(saving||dirty){if(conflict||failed){confirmApp('Modifiche non sincronizzate','Vuoi uscire senza salvare le ultime modifiche?','Esci').then(ok=>{if(ok){clearTimeout(saveTimer);if(conflict)applyShared(pendingRemote&&pendingRemote.revision>conflict.revision?pendingRemote:conflict);else if(base)applyShared({state:JSON.parse(base),revision});tell('exit')}});return}exitAfterSave=true;clearTimeout(saveTimer);sendSave();return}tell('exit')}
 window.addEventListener('message',e=>{
@@ -299,7 +300,7 @@ window.addEventListener('message',e=>{
  const d=e.data;
  if(d.type==='emma:album:opening'){openRequested=true;app.classList.add('opening-stage');return}
  if(d.type==='emma:album:opened'){document.documentElement.classList.add('pending-reader');pendingOpen=true;if(ready)showAlbum();return}
- if(d.type==='emma:album:closing'){cancelOrientationMotion();finishCoverMotion(false);closeViewMenu();closeTool();app.classList.remove('entered');app.classList.add('closing-stage');closingAlbum=true;coverTransition(0,returnToPreview);return}
+ if(d.type==='emma:album:closing'){closingAlbum=true;cancelOrientationMotion();finishCoverMotion(false);closeViewMenu();closeTool();app.classList.remove('entered');app.classList.add('closing-stage');coverTransition(0,returnToPreview);return}
  if(d.type==='emma:album:closed'){openRequested=false;closingAlbum=false;app.classList.remove('opening-stage');return}
  if(d.type==='emma:album:initial'){ready=true;applyShared(d);$('album-connect').hidden=true;app.inert=false;if(pendingOpen)showAlbum();return}
  if(d.type==='emma:album:error'){$('album-connect-label').textContent=d.message;$('album-retry').hidden=false;return}
@@ -378,7 +379,7 @@ function makePageText(page,index,key){
 }
 function makePage(index,role){const p=state.pages[index],n=el('article','paper '+role+(editing&&selectedPage===index?' paper-selected':''));n.dataset.page=index;n.dataset.bg=p.background||'ivory';n.setAttribute('aria-label','Pagina '+index);n.append(makePageText(p,index,'title'),makePageText(p,index,'subtitle'));if(!p.photos.length&&!p.stickers.length){const empty=el('div','empty-page'),text=el('span','','Una pagina per un nuovo ricordo');empty.innerHTML=icon('photo');empty.append(text,btn('Aggiungi foto',e=>{e.stopPropagation();selectedPage=index;openTool('photo')},''));n.append(empty)}p.photos.forEach((f,i)=>n.append(makePhoto(f,index,i)));p.stickers.forEach((f,i)=>n.append(makeSticker(f,index,i)));n.append(el('span','page-number',String(index).padStart(2,'0')));n.addEventListener('pointerdown',e=>{if(e.target.closest('.photo,.sticker,button,input')||(editing&&e.target.closest('.page-text')))return;if(editing){selectedPage=index;selection=null;syncSelection();if(activeTool)renderInspector()}swipe={x:e.clientX,y:e.clientY,pointer:e.pointerId};try{book.setPointerCapture(e.pointerId)}catch(_){}});return n}
 function makeCover(){const c=state.cover,n=el('article','cover');n.dataset.cover=c.color||'rose';n.setAttribute('aria-label','Copertina personalizzata');const img=el('div','cover-photo'),im=el('div');demoImage(im,c.src);img.append(im);n.append(el('span','cover-spine'),el('span','cover-top',c.subtitle||'Emma & Andrea'),el('span','cover-star a','✧'),el('span','cover-star b','✦'),img,el('h2','cover-title',c.title||'Il nostro album'),el('span','cover-mark','♡'));n.addEventListener('pointerdown',e=>{swipe={x:e.clientX,y:e.clientY,pointer:e.pointerId};try{book.setPointerCapture(e.pointerId)}catch(_){}});return n}
-function renderBook(){const ids=pageIndices();book.className='book'+(state.pageIndex===0?' is-cover':ids.length===2?' is-spread':' is-single');book.replaceChildren();if(state.pageIndex===0)book.append(makeCover());else ids.forEach((i,k)=>book.append(makePage(i,ids.length===1?'single':k===0?'left':'right')));if(!ids.includes(selectedPage))selectedPage=ids[0];dimension();updateNav();syncSelection();rememberOrientation()}
+function renderBook(reuseCover=null){const ids=pageIndices();book.className='book'+(state.pageIndex===0?' is-cover':ids.length===2?' is-spread':' is-single');if(state.pageIndex===0){const cover=reuseCover||makeCover();if(book.firstElementChild!==cover||book.childElementCount!==1)book.replaceChildren(cover)}else {book.replaceChildren();ids.forEach((i,k)=>book.append(makePage(i,ids.length===1?'single':k===0?'left':'right')))}if(!ids.includes(selectedPage))selectedPage=ids[0];dimension();updateNav();syncSelection();rememberOrientation()}
 function updateNav(){const ids=pageIndices(),last=state.pages.length-1;const out=$('page-count');out.replaceChildren(el('span','',state.pageIndex===0?'Copertina':ids.length===2?`Pagine ${ids[0]}–${ids[1]}`:`Pagina ${ids[0]}`),el('small','',state.pageIndex===0?'Apri il libro':`${last} pagine · ${isWide()?'Libro':'Pagina singola'}`));$('prev').disabled=state.pageIndex===0;$('next').disabled=ids.at(-1)>=last;$('cover-link').innerHTML=icon('cover')+(state.pageIndex===0?'Apri album':'Copertina');$('cover-link').setAttribute('aria-label',state.pageIndex===0?'Apri album':'Vai alla copertina')}
 function syncSelection(){book.querySelectorAll('.paper').forEach(p=>p.classList.toggle('paper-selected',editing&&Number(p.dataset.page)===selectedPage));book.querySelectorAll('.photo,.sticker').forEach(n=>n.classList.toggle('selected',isSelected(Number(n.closest('.paper')?.dataset.page),n.dataset.id)))}
 function choose(page,id,kind){selectedPage=page;selection={page,id,kind};syncSelection();if(activeTool)renderInspector()}
@@ -409,7 +410,7 @@ function captureOrientation(){
  return {rect,visualAngle,visualWidth:anchor.offsetWidth*visualScale,book:motionRect(book),controls,index:state.pageIndex,wide:app.classList.contains('landscape'),rotated:document.documentElement.classList.contains('forced-rotation'),w:innerWidth,h:innerHeight};
 }
 function rememberOrientation(){
- if(!previewMode&&!orientationMotion.busy&&!coverMotion.active&&!turning&&app.classList.contains('landscape')===isWide()&&document.documentElement.classList.contains('forced-rotation')===isRotated())orientationMotion.snapshot=captureOrientation();
+ if(!previewMode&&!closingAlbum&&!orientationMotion.busy&&!coverMotion.active&&!turning&&app.classList.contains('landscape')===isWide()&&document.documentElement.classList.contains('forced-rotation')===isRotated())orientationMotion.snapshot=captureOrientation();
 }
 function cancelOrientationMotion(){
  const m=orientationMotion;m.epoch++;if(m.frame&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(m.frame);m.frame=0;m.animations.forEach(a=>a.cancel());m.animations=[];m.ghosts.forEach(n=>n.remove());m.ghosts=[];m.busy=false;app.classList.remove('orientation-moving');book.classList.remove('orientation-open-left','orientation-open-right','orientation-close-left','orientation-close-right');
@@ -438,9 +439,10 @@ function coverTransition(target,done){
  clearHold();
  const oldAnchor=book.querySelector(opening?'.cover':'.paper.right')||book.querySelector('.paper');
  const from=motionRect(oldAnchor),oldWidth=oldAnchor?.offsetWidth||0;
- const cover=opening?oldAnchor?.cloneNode(true):makeCover();
- const oldLeft=!opening?book.querySelector('.paper.left')?.cloneNode(true):null;
- const oldRight=!opening?oldAnchor?.cloneNode(true):null;
+ // renderBook detaches the outgoing sheet(s). Reuse those same rendered
+ // nodes as the motion faces rather than cloning every photo and sticker.
+ const oldLeft=!opening?book.querySelector('.paper.left'):null;
+ const oldRight=!opening?oldAnchor:null;
  // Reading position is local; serial() contains only cover/pages. No full-album
  // stringify or save scheduling on a pure navigation operation.
  state.pageIndex=target;state.spreadIndex=target===0?0:Math.ceil(target/2);selectedPage=target;selection=null;flipState.clear();
@@ -448,6 +450,7 @@ function coverTransition(target,done){
  if(activeTool==='cover'&&target!==0)closeTool();else if(activeTool)renderInspector();
  const anchor=book.querySelector(opening?'.paper.right':'.cover')||book.querySelector('.paper');
  const to=motionRect(anchor);
+ const cover=opening?oldAnchor:anchor?.cloneNode(true);
  if(!cover||!from||!to||reducedMotion()||typeof book.animate!=='function'){turning=false;rememberOrientation();done?.();return}
  const left=opening?book.querySelector('.paper.left'):oldLeft;
  const spread=!!left;
@@ -462,7 +465,7 @@ function coverTransition(target,done){
  if(!opening){hide(anchor);if(oldRight){oldRight.classList.add('cover-turn-page');ghost(oldRight)}}
  const leaf=el('div','cover-turn-leaf'),front=el('div','cover-turn-face'),back=el('div','cover-turn-face back');
  front.append(cover);leaf.append(front);
- if(spread){const inside=left.cloneNode(true);inside.classList.remove('cover-turn-hidden');back.append(inside);leaf.append(back)}
+ if(spread){const inside=opening?left.cloneNode(true):left;inside.classList.remove('cover-turn-hidden');back.append(inside);leaf.append(back)}
  ghost(leaf);
  const duration=720,easing='cubic-bezier(.33,.04,.24,1)';
  function play(n,frames,options={}){const a=n.animate(frames,{duration,easing,fill:'both',...options});m.animations.push(a);return a}
@@ -582,7 +585,7 @@ function setPanelControls(open){
 }
 
 function openTool(key){if(isWide()||turning)return;if(!editing){portraitEditing=true;editing=true;setEditing()}if(activeTool===key){closeTool();return}if(key==='cover'){enterCover()}else if(state.pageIndex===0){state.pageIndex=1;selectedPage=1;selection=null;persist();renderBook()}activeTool=key;inspector.classList.add('open');inspector.inert=false;inspector.setAttribute('aria-hidden','false');bookspace.classList.add('with-panel');setPanelControls(true);rail.querySelectorAll('[data-tool]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.tool===key)));renderInspector();requestAnimationFrame(dimension)}
-function closeTool(){activeTool='';inspectorContext='';inspector.classList.remove('open');inspector.inert=true;inspector.setAttribute('aria-hidden','true');bookspace.classList.remove('with-panel');setPanelControls(false);rail.querySelectorAll('[data-tool]').forEach(x=>x.setAttribute('aria-pressed','false'));requestAnimationFrame(dimension)}
+function closeTool(){if(!activeTool&&!inspector.classList.contains('open')&&!bookspace.classList.contains('with-panel')&&!$('workspace').classList.contains('panel-controls')){cancelPanelControlsMotion();return}activeTool='';inspectorContext='';inspector.classList.remove('open');inspector.inert=true;inspector.setAttribute('aria-hidden','true');bookspace.classList.remove('with-panel');setPanelControls(false);rail.querySelectorAll('[data-tool]').forEach(x=>x.setAttribute('aria-pressed','false'));requestAnimationFrame(dimension)}
 function field(label,value,onChange,textarea=false,max=70){const wrap=el('label','field',label),input=el(textarea?'textarea':'input');if(!textarea)input.type='text';input.value=value||'';input.maxLength=max;input.addEventListener('input',()=>onChange(input.value));wrap.append(input);return wrap}
 function paintRange(input){const min=Number(input.min),max=Number(input.max);input.style.setProperty('--range-progress',((Number(input.value)-min)/Math.max(1,max-min)*100)+'%')}
 function slider(label,value,min,max,callback,suffix='%',scale=1){const wrap=el('label','field'),row=el('span','field-row'),out=el('output','',Math.round(value*scale)+suffix),input=el('input');row.append(el('span','',label),out);input.type='range';input.min=min*scale;input.max=max*scale;input.step=1;input.value=Math.round(value*scale);paintRange(input);input.oninput=()=>{paintRange(input);out.textContent=input.value+suffix;callback(Number(input.value)/scale)};wrap.append(row,input);return wrap}
@@ -634,21 +637,23 @@ function showPreview(){
  finishCoverMotion(false);cancelOrientationMotion();orientationMotion.snapshot=null;
  pendingOpen=false;previewMode=true;state.pageIndex=0;selectedPage=0;selection=null;
  app.classList.remove('opening-stage','entered','closing-stage');app.classList.add('preview-stage');if(closingAlbum)app.classList.add('opening-stage');
- document.documentElement.classList.remove('pending-reader');document.documentElement.classList.add('preview-mode');applyOrientation();renderBook();
+ document.documentElement.classList.remove('pending-reader');document.documentElement.classList.add('preview-mode');applyOrientation();renderBook(book.querySelector('.cover'));
 }
 function returnToPreview(){
  const from=motionRect(book),rotated=isRotated(),oldWidth=book.offsetWidth;
  showPreview();
  const to=motionRect(book),ready=()=>tell('closing-ready');
  if(!from||!to||reducedMotion()||typeof book.animate!=='function'){ready();return}
+ book.classList.add('return-motion');
  const a=book.animate([{transform:'translate('+(from.x-to.x)+'px,'+(from.y-to.y)+'px) rotate('+(rotated?90:0)+'deg) scale('+oldWidth/Math.max(1,book.offsetWidth)+')'},{transform:'none'}],{duration:280,easing:'cubic-bezier(.22,.78,.22,1)'});
- a.finished.then(ready,ready);
+ const finish=()=>{book.classList.remove('return-motion');ready()};
+ a.finished.then(finish,finish);
 }
 function showAlbum(){
  if(!pendingOpen||!ready||closingAlbum)return;
  const from=book.getBoundingClientRect();
  pendingOpen=false;previewMode=false;app.classList.remove('preview-stage','opening-stage');app.classList.add('entered','entry-motion');setTimeout(()=>app.classList.remove('entry-motion'),400);
- document.documentElement.classList.remove('preview-mode','pending-reader');applyOrientation();renderBook();
+ document.documentElement.classList.remove('preview-mode','pending-reader');applyOrientation();renderBook(book.querySelector('.cover'));
  // La copertina scorre sul dorso e rivela automaticamente la prima pagina.
  const finish=()=>{if(previewMode||closingAlbum)return;if(orientationMotion.busy){setTimeout(finish,80);return}turn(1);$(isWide()?'side-view':'next').focus({preventScroll:true})};
  const to=book.getBoundingClientRect();
