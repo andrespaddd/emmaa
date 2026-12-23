@@ -1,12 +1,12 @@
-const CACHE_NAME = 'love-app-v268-streak-colors';
+const CACHE_NAME = 'love-app-v269-living-garden';
 const APP_SHELL = [
   './',
   './index.html',
   './app.html',
   './home.html',
-  './css/emma-home-widgets.css?v=184',
+  './css/emma-home-widgets.css?v=185',
   './js/emma-home-widgets.js?v=185',
-  './js/emma-extra-widgets.js?v=6',
+  './js/emma-extra-widgets.js?v=7',
   './assets/emma-garden.webp',
   './carteapp.html',
   './cuoreapp.html',
@@ -22,7 +22,7 @@ const APP_SHELL = [
   './css/album-pages.css?v=album-pages-32',
   './css/giochiapp.css',
   './js/index-part-1.js',
-  './js/app-part-1.js?v=119',
+  './js/app-part-1.js?v=120',
   './js/carteapp-part-1.js',
   './js/cuoreapp-part-1.js?v=cuore-29',
   './js/album-interaction.js?v=album-23',

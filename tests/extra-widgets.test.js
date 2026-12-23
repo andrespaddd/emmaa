@@ -17,7 +17,7 @@ test('Our Garden: both profiles water once per day; shared growth and decoration
 test('Our Garden: untrusted counters and locked decorations are sanitized',()=>{
  const data=G.gardenState({emmaCount:-1,andreaCount:12.5,pot:'cream',decor:'stars'});
  assert.equal(data.emmaCount,0);assert.equal(data.andreaCount,0);assert.equal(data.pot,'terracotta');assert.equal(data.decor,'none');
- assert.equal(G.gardenStats({emmaCount:10,andreaCount:10}).stage,4);
+ assert.equal(G.gardenStats({emmaCount:10,andreaCount:10}).stage,6);
 });
 test('Cosa facciamo?: private separate answers, simultaneous submissions and reveal',()=>{
  const first=G.dateAnswerData({},'Emma',1,'  Picnic  ',t(d0));
@@ -62,3 +62,15 @@ test('New widgets: private Firestore paths and images present, without public ac
 test('Cosa facciamo: reset e scadenza dopo dodici ore dalla prima risposta',()=>{const a=G.dateAnswerData({},'Emma',1,'Cinema',t(d0));const b=G.dateAnswerData(a.round,'Andrea',1,'Picnic',t(d0+3600000));assert.equal(G.dateExpired(b.round,d0+43199999),false);assert.equal(G.dateExpired(b.round,d0+43200000),true);const reset=G.dateResetData(b.round,1,t(d1));assert.equal(reset.round,2);assert.equal(G.dateRevealed(reset),false);});
 
 test('Cosa facciamo: anche un voto su un giro precedente preserva l’inizio delle dodici ore',()=>{const old={round:1,Emma:true,Andrea:true,nextEmma:false,nextAndrea:false,updatedAt:t(d0)};const voted=G.dateNextData(old,'Emma',1,t(d0+3600000));assert.equal(G.dateExpired(voted,d0+43200000),true);});
+
+test('Our Garden: all unlocked decor sets coexist and upgrades accumulate without new Firestore fields',()=>{
+ const raw={emmaCount:10,andreaCount:10,pot:'cream',decor:'stars'};
+ const g=G.gardenStats(raw);
+ assert.deepEqual([...g.equipped],['butterflies','flowers','lantern','stars']);
+ assert.equal(g.upgrades.length,5);
+ assert.equal(G.gardenStats({emmaCount:4,decor:'stars'}).equipped.length,0);
+ assert.equal(G.gardenStats({emmaCount:200}).stage,12);
+ const next=G.decorateGardenData(raw,'decor','flowers',t(d0));
+ assert.deepEqual([...G.gardenStats(next).equipped],['butterflies','flowers']);
+ assert.deepEqual(Object.keys(next).sort(),['andreaAt','andreaCount','decor','emmaAt','emmaCount','pot','updatedAt']);
+});
