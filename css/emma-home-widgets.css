@@ -57,7 +57,22 @@
 /* Illustrated botanical diorama: original artwork, independently animated layers. */
 .emma-garden-scene{position:relative;isolation:isolate;width:100%;height:clamp(210px,58vw,300px);overflow:hidden;border:1px solid var(--emma-highlight);border-radius:24px;margin:6px 0 12px;background:linear-gradient(180deg,#efc4ce,#c4d5a5);box-shadow:inset 0 1px 5px #fff8;--plant-growth:.66;--cycle:17s;--bloom-hue:0}
 .emma-garden-scene.compact{height:100%;min-height:0;border:0;border-radius:12px;margin:0}
-.garden-landscape{position:absolute;inset:0;background:url('../assets/emma-garden-landscape.webp') center center/cover no-repeat;z-index:0;filter:brightness(var(--garden-land-bright,1)) saturate(calc(.65 + var(--garden-daylight,1)*.35));transition:filter var(--garden-clock-speed,22s) linear}
+.garden-landscape{position:absolute;inset:0;background-position:center;background-size:cover;background-repeat:no-repeat;z-index:0;opacity:0;filter:brightness(var(--garden-land-bright,1)) saturate(calc(.65 + var(--garden-daylight,1)*.35));transition:opacity 1.1s ease-in-out,filter var(--garden-clock-speed,22s) linear}
+.garden-landscape.season-estate{background-image:url('../assets/emma-garden-landscape.webp');opacity:1}
+.garden-landscape.season-primavera{background-image:url('../assets/emma-garden-spring.webp')}
+.garden-landscape.season-autunno{background-image:url('../assets/emma-garden-autumn.webp')}
+.garden-landscape.season-inverno{background-image:url('../assets/emma-garden-winter.webp')}
+.emma-garden-scene[data-season=primavera] .season-primavera,.emma-garden-scene[data-season=autunno] .season-autunno,.emma-garden-scene[data-season=inverno] .season-inverno{opacity:1}
+.emma-garden-scene[data-season=primavera]{--garden-season-sat:1.10;--garden-season-hue:2deg}
+.emma-garden-scene[data-season=autunno]{--garden-season-sat:.90;--garden-season-hue:-13deg}
+.emma-garden-scene[data-season=inverno]{--garden-season-sat:.76;--garden-season-hue:2deg}
+.garden-season-particles{position:absolute;inset:0;z-index:9;pointer-events:none;opacity:0;transition:opacity 1s ease}
+.emma-garden-scene[data-season=primavera] .garden-season-particles,.emma-garden-scene[data-season=autunno] .garden-season-particles,.emma-garden-scene[data-season=inverno] .garden-season-particles{opacity:1}
+.garden-season-particle{position:absolute;top:-8%;width:4px;height:7px;border-radius:70% 20% 65% 30%;background:linear-gradient(145deg,#fff1f4,#ed9baf);opacity:.75;animation:garden-season-fall calc(9s + var(--i)*.37s) calc(var(--i)*-1.23s) linear infinite}
+.emma-garden-scene[data-season=estate] .garden-season-particle{animation-play-state:paused}
+.emma-garden-scene[data-season=autunno] .garden-season-particle{width:5px;height:8px;background:linear-gradient(145deg,#e7c471,#b06a3e)}
+.emma-garden-scene[data-season=inverno] .garden-season-particle{width:3px;height:3px;border-radius:50%;background:#f9fbff;box-shadow:0 0 3px #fff9}
+@keyframes garden-season-fall{0%{top:-8%;transform:translateX(-10px) rotate(0deg);opacity:0}10%{opacity:.75}50%{transform:translateX(12px) rotate(130deg)}90%{opacity:.7}100%{top:105%;transform:translateX(-8px) rotate(280deg);opacity:0}}
 html[data-emma-theme=dark] .emma-garden-scene{background:#54414a;box-shadow:inset 0 1px 5px #ffe0e544}
 .garden-night-light,.garden-day-light{position:absolute;inset:0;z-index:0;pointer-events:none;transition:opacity var(--garden-clock-speed,22s) linear}
 .garden-night-light{background:linear-gradient(180deg,#101d47dd 0%,#1d3056a8 40%,#142b3b52 75%,#13272838);opacity:var(--garden-night,0)}
@@ -75,12 +90,12 @@ html[data-emma-theme=dark] .emma-garden-scene{background:#54414a;box-shadow:inse
 .garden-path,.garden-fence,.garden-tree,.garden-pond,.garden-arch,.garden-bed-flower,.garden-butterfly,.garden-bouquet,.garden-lantern,.garden-star,.garden-fruit{opacity:0;transition:opacity .8s,transform .8s,filter var(--garden-clock-speed,22s) linear}
 .garden-path{background-position:0 0;z-index:3;bottom:-17%;left:50%;height:55%;transform:translateX(-50%);filter:brightness(var(--garden-prop-bright,1)) drop-shadow(0 2px 3px #344c3055)}.garden-lv-2 .garden-path{opacity:.94}
 .garden-fence{background-position:50% 0;z-index:2;bottom:26%;height:57%;filter:brightness(var(--garden-prop-bright,1)) drop-shadow(0 3px 4px #43503355)}.fence-left{left:-3%}.fence-right{right:-3%;transform:scaleX(-1)}.garden-lv-4 .garden-fence{opacity:1}
-.garden-tree{background-position:100% 0;z-index:3;bottom:29%;height:43%;filter:brightness(var(--garden-prop-bright,1)) drop-shadow(0 3px 3px #43503344)}.tree-left{left:3%}.tree-right{right:4%;height:39%;transform:scaleX(-1)}.garden-lv-5 .garden-tree{opacity:1}
+.garden-tree{background-position:100% 0;z-index:3;bottom:29%;height:43%;filter:brightness(var(--garden-prop-bright,1)) saturate(var(--garden-season-sat,1)) hue-rotate(var(--garden-season-hue,0deg)) drop-shadow(0 3px 3px #43503344)}.tree-left{left:3%}.tree-right{right:4%;height:39%;transform:scaleX(-1)}.garden-lv-5 .garden-tree{opacity:1}
 .garden-pond{background-position:0 33.333333%;z-index:4;right:2%;bottom:-6%;height:39%;filter:brightness(var(--garden-prop-bright,1)) drop-shadow(0 2px 4px #43503366)}.garden-lv-7 .garden-pond{opacity:1}
 .garden-arch{background-position:50% 33.333333%;z-index:4;left:50%;bottom:21%;height:77%;transform:translateX(-50%);filter:brightness(var(--garden-prop-bright,1)) drop-shadow(0 3px 5px #43503333)}.garden-lv-8 .garden-arch{opacity:1}
 .garden-bed-flower{background-position:100% 33.333333%;z-index:5;height:24%;bottom:0;filter:brightness(var(--garden-prop-bright,1)) drop-shadow(0 2px 2px #40553655)}.flower-bed-1{left:1%;bottom:1%;height:30%}.flower-bed-2{left:15%;bottom:9%;height:24%}.flower-bed-3{right:11%;bottom:15%;height:23%;transform:scaleX(-1)}.flower-bed-4{right:-1%;bottom:-5%;height:23%}.flower-bed-5{left:6%;bottom:-8%;height:27%;transform:scaleX(-1)}.flower-bed-6{right:20%;bottom:-8%;height:25%}.garden-lv-3 .flower-bed-1,.garden-lv-3 .flower-bed-2,.garden-lv-3 .flower-bed-3,.garden-lv-12 .garden-bed-flower{opacity:1}
 .garden-shadow{position:absolute;z-index:5;left:33%;bottom:11%;width:34%;height:8%;border-radius:50%;background:#21321f55;filter:blur(5px)}
-.garden-plant{position:absolute;z-index:6;left:50%;bottom:12%;width:auto;aspect-ratio:1;height:66%;transform-origin:50% 100%;transform:translateX(-50%) scale(var(--plant-growth));filter:brightness(var(--garden-prop-bright,1));transition:transform 1.15s cubic-bezier(.16,1,.3,1),filter var(--garden-clock-speed,22s) linear}
+.garden-plant{position:absolute;z-index:6;left:50%;bottom:12%;width:auto;aspect-ratio:1;height:66%;transform-origin:50% 100%;transform:translateX(-50%) scale(var(--plant-growth));filter:brightness(var(--garden-prop-bright,1)) saturate(var(--garden-season-sat,1)) hue-rotate(var(--garden-season-hue,0deg));transition:transform 1.15s cubic-bezier(.16,1,.3,1),filter var(--garden-clock-speed,22s) linear}
 .garden-canopy{position:absolute;height:79%;bottom:33%;width:100%;transform-origin:50% 96%;transform:rotate(var(--garden-lean,0deg));animation:garden-breeze 5.2s ease-in-out infinite alternate;scale:1;transition:transform var(--garden-clock-speed,22s) linear,scale .9s}
 .garden-lv-11 .garden-canopy{scale:1.04}
 @keyframes garden-breeze{from{rotate:-.7deg}to{rotate:.7deg}}

@@ -91,7 +91,7 @@ test('Our Garden: read-only preview shows every unlocked upgrade and decoration 
 
 test('Our Garden: botanical landscape, plant and twelve-prop atlas are local and precached',()=>{
  const root=path.join(__dirname,'..'),css=fs.readFileSync(path.join(root,'css/emma-home-widgets.css'),'utf8'),sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
- for(const asset of ['emma-plant-growth.webp','emma-garden-landscape.webp','emma-garden-props.webp','emma-garden-moon.webp']){
+ for(const asset of ['emma-plant-growth.webp','emma-garden-landscape.webp','emma-garden-props.webp','emma-garden-moon.webp','emma-garden-spring.webp','emma-garden-autumn.webp','emma-garden-winter.webp']){
   assert.equal(fs.readFileSync(path.join(root,'assets',asset)).subarray(8,12).toString(),'WEBP');
   assert.ok(css.includes(asset));assert.ok(sw.includes('./assets/'+asset));
  }
@@ -123,4 +123,23 @@ test('Our Garden: all time previews are independent of current clock and respect
   assert.equal(d.night,1);assert.equal(d.sunOpacity,0);assert.ok(c.sunOpacity>0);
   assert.equal(G.gardenClock(now,'real').phase,real.phase);
  }
+});
+
+test('Our Garden: seasons use Italy local calendar and preview solar times follow the chosen season',()=>{
+ const clock=x=>G.gardenClock(Date.parse(x));
+ assert.equal(clock('2026-03-19T22:59:00Z').season,'inverno');
+ assert.equal(clock('2026-03-19T23:00:00Z').season,'primavera');
+ assert.equal(clock('2026-06-20T22:00:00Z').season,'estate');
+ assert.equal(clock('2026-09-21T22:00:00Z').season,'autunno');
+ assert.equal(clock('2026-12-20T23:00:00Z').season,'inverno');
+ const now=Date.parse('2026-12-23T17:00:00Z');
+ const summer=G.gardenClock(now,'real','estate'),winter=G.gardenClock(now,'real','inverno');
+ assert.equal(summer.season,'estate');assert.equal(winter.season,'inverno');
+ assert.ok(summer.sunset>winter.sunset+180);assert.equal(summer.night,0);assert.equal(winter.night,1);
+ for(const season of ['primavera','estate','autunno','inverno']){
+  for(const period of ['mattina','pomeriggio','tramonto','notte']){
+   const view=G.gardenClock(now,period,season);assert.equal(view.season,season);assert.equal(view.phase,period);
+  }
+ }
+ assert.equal(G.gardenClock(now).season,'inverno');
 });

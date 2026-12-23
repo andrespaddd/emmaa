@@ -206,9 +206,14 @@ test('Our Garden: switching preview levels preserves the real view and performs 
  }
  const lower=b.querySelectorAll('button').find(x=>x.attributes['aria-label']==='Anteprima livello 3');
  lower.onclick();assert.equal(scene.dataset.stage,'3');assert.equal(scene.dataset.period,'notte');
+ for(const [label,season] of [['Primavera','primavera'],['Estate','estate'],['Autunno','autunno'],['Inverno','inverno']]){
+  find(label).onclick();assert.equal(scene.dataset.season,season);assert.equal(scene.dataset.period,'notte');assert.equal(scene.dataset.stage,'3');
+ }
+ find('Estate').onclick();find('Mattina').onclick();assert.equal(scene.dataset.season,'estate');assert.equal(scene.dataset.period,'mattina');
+ find('Stagione reale').onclick();assert.equal(scene.dataset.seasonMode,'real');
  find('Ora reale').onclick();assert.equal(scene.dataset.clockMode,'real');
- find('Mattina').onclick();
- find('Torna al giardino reale · Lv 1').onclick();assert.equal(scene.dataset.stage,'1');assert.equal(scene.dataset.clockMode,'real');
+ find('Mattina').onclick();find('Autunno').onclick();
+ find('Torna al giardino reale · Lv 1').onclick();assert.equal(scene.dataset.stage,'1');assert.equal(scene.dataset.clockMode,'real');assert.equal(scene.dataset.seasonMode,'real');
  assert.equal(scene.classList.contains('has-stars'),false);assert.ok(find('💧 Annaffia'));
  assert.equal(db.emmaWidget_v1_garden,undefined);
  t.detail.close.onclick();
