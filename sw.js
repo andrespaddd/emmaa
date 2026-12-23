@@ -1,14 +1,13 @@
-const CACHE_NAME = 'love-app-v261-date-party';
+const CACHE_NAME = 'love-app-v262-date-party';
 const APP_SHELL = [
   './',
   './index.html',
   './app.html',
   './home.html',
-  './css/emma-home-widgets.css?v=181',
-  './js/emma-home-widgets.js?v=183',
-  './js/emma-extra-widgets.js?v=3',
+  './css/emma-home-widgets.css?v=182',
+  './js/emma-home-widgets.js?v=184',
+  './js/emma-extra-widgets.js?v=4',
   './assets/emma-garden.webp',
-  './assets/emma-dates.webp',
   './carteapp.html',
   './cuoreapp.html',
   './album-fase-3.html?v=14',
@@ -23,7 +22,7 @@ const APP_SHELL = [
   './css/album-pages.css?v=album-pages-32',
   './css/giochiapp.css',
   './js/index-part-1.js',
-  './js/app-part-1.js?v=112',
+  './js/app-part-1.js?v=113',
   './js/carteapp-part-1.js',
   './js/cuoreapp-part-1.js?v=cuore-29',
   './js/album-interaction.js?v=album-23',
