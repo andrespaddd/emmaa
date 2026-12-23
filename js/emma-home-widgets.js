@@ -2,6 +2,21 @@
 'use strict';
 const $=id=>document.getElementById(id), node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
 const roles=['Emma','Andrea'], moods=[['happy','🥰','Felice'],['calm','😌','Sereno/a'],['tired','😴','Stanco/a'],['sad','🥺','Triste'],['stress','😣','Stressato/a'],['miss','🫶','Mi manchi']];
+const MEDIA_LIFETIME_MS=24*60*60*1000;
+const mediaExpiry=d=>Number.isSafeInteger(d?.updatedAt)&&d.updatedAt>0?d.updatedAt+MEDIA_LIFETIME_MS:0;
+const mediaExpired=(d,now=Date.now())=>mediaExpiry(d)<=now;
+function visibleMediaData(id,d,now=Date.now()){
+ const valid=id==='photo'?/^data:image\/(jpeg|png|webp);base64,/:/^data:audio\/(webm|ogg|mp4|mpeg|wav|x-m4a|aac)(?:;[^,]*)?;base64,/;
+ return typeof d?.url==='string'&&valid.test(d.url)&&d.url.length<900000&&!mediaExpired(d,now)?d:null;
+}
+// Read again inside a transaction: an old expiration must never delete a newer send.
+async function deleteExpiredMedia(db,doc,expected,canDelete,now=()=>Date.now()){
+ return db.runTransaction(async tx=>{
+  const snap=await tx.get(doc),current=snap.exists?snap.data():null;
+  if(!canDelete()||!current||current.updatedAt!==expected.updatedAt||current.url!==expected.url||!mediaExpired(current,now()))return false;
+  tx.delete(doc);return true;
+ });
+}
 const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Rome'});
 const motion=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches&&!document.body?.classList.contains('profile-reduce-motion');
 const button=(text,fn,cls='emma-action')=>{const b=node('button',cls,text);b.type='button';b.onclick=fn;return b;};
@@ -42,7 +57,7 @@ function start(){
  }
  const catalog=makeModal('emmaWidgetCatalog','Aggiungi alla Home'),detail=makeModal('emmaWidgetDetail','Widget');
  function openModal(m,trigger){clearTimeout(m.timer);m.trigger=trigger;m.opened=true;m.modal.hidden=false;m.sheet.style.transform='';m.sheet.style.transition='';m.modal.style.backgroundColor='';m.sheet.getBoundingClientRect();requestAnimationFrame(()=>{if(!m.opened)return;m.modal.classList.add('is-open');m.close.focus({preventScroll:true})});}
- function closeModal(m){if(!m?.modal||!m.opened)return;m.opened=false;m.gesture=null;if(m===detail){cancelCamera();cancelRecording();active='';}m.sheet.style.transition='';m.sheet.style.transform='';m.modal.style.backgroundColor='';m.modal.classList.remove('is-open');clearTimeout(m.timer);m.timer=setTimeout(()=>{if(!m.opened){m.modal.hidden=true;m.trigger?.focus({preventScroll:true})}},motion()?330:0);}
+ function closeModal(m){if(!m?.modal||!m.opened)return;m.opened=false;m.gesture=null;if(m===detail){cancelCamera();cancelRecording();for(const audio of m.body.querySelectorAll('audio'))audio.pause();active='';}m.sheet.style.transition='';m.sheet.style.transform='';m.modal.style.backgroundColor='';m.modal.classList.remove('is-open');clearTimeout(m.timer);m.timer=setTimeout(()=>{if(!m.opened){m.modal.hidden=true;if(m===detail)releaseMedia(m.body);m.trigger?.focus({preventScroll:true})}},motion()?330:0);}
 
  function snapshotRects(){const r=new Map();for(const id of ids){const el=by(id);if(el.getClientRects().length){r.set(id,el.getBoundingClientRect());if(!el.dataset.removing)el.getAnimations().forEach(a=>a.cancel())}}return r;}
  function animateLayout(prev){if(!prev||!motion())return;for(const id of ids){const el=by(id);if(!el.getClientRects().length||drag?.id===id||el.dataset.removing)continue;const r=el.getBoundingClientRect(),old=prev.get(id);if(old){const x=old.left-r.left,y=old.top-r.top;if(Math.abs(x)+Math.abs(y)>1)el.animate([{transform:`translate3d(${x}px,${y}px,0)`},{transform:'none'}],{duration:380,easing:'cubic-bezier(.16,1,.3,1)'});}else el.animate([{opacity:0,transform:'scale(.84) translateY(12px)'},{opacity:1,transform:'none'}],{duration:400,easing:'cubic-bezier(.16,1,.3,1)'});}}
@@ -67,15 +82,54 @@ function start(){
  function role(){const a=window.LoveAuth,u=a?.auth?.currentUser,r=a?.role;return roles.includes(r)&&u&&!u.isAnonymous&&a.uidByRole?.[r]===u.uid?r:'';}
  function ref(id){return window.LoveAuth.db.collection('emmaPrivateWidgets').doc('emmaWidget_v1_'+id)}
  const docIds=['mood_Emma','mood_Andrea','photo_Emma','photo_Andrea','voice_Emma','voice_Andrea','wishlist'];
- function connect(){const r=role(),key=r?(window.LoveAuth.auth.currentUser.uid+':'+r):'';if(key===cloudKey)return;cloudKey=key;userRole=r;for(const id of Object.keys(statuses))delete statuses[id];unsubs.forEach(u=>u());unsubs=[];for(const id of docIds)delete data[id];cloudStatus=r?'Connessione in corso…':'Accedi per sincronizzare i widget.';if(!r){cancelCamera();cancelRecording();if(active)closeModal(detail);update();return;}for(const id of docIds){try{const unsub=ref(id).onSnapshot(s=>{data[id]=s.exists?s.data():{};cloudStatus='';update(id)},()=>{cloudStatus='Sincronizzazione non disponibile. Verifica l’attivazione delle regole Firebase.';update(id)});unsubs.push(unsub)}catch(_){cloudStatus='Firebase non disponibile.'}}update();}
+ const mediaIds=docIds.filter(id=>/^(photo|voice)_/.test(id));
+ let expiryTimer=0,visibleMediaKeys=new Set();
+ const cleanupAttempts=new Map();
+ function cleanupExpiredOwned(now=Date.now()){
+   const owner=role();if(!owner||owner!==userRole)return;
+   for(const kind of ['photo','voice']){
+     const key=kind+'_'+owner,d=data[key];
+     if(!d?.url||!mediaExpiry(d)||!mediaExpired(d,now))continue;
+     const last=cleanupAttempts.get(key);
+     if(last?.pending||(last?.stamp===d.updatedAt&&now-last.at<60000))continue;
+     const attempt={stamp:d.updatedAt,at:now,pending:true};cleanupAttempts.set(key,attempt);
+     deleteExpiredMedia(window.LoveAuth.db,ref(key),d,()=>role()===owner&&cloudKey===userRoleKey(owner))
+       .catch(()=>{}).finally(()=>{attempt.pending=false});
+   }
+ }
+ function userRoleKey(r){return window.LoveAuth?.auth?.currentUser?.uid+':'+r;}
+ function refreshMediaExpiration(alreadyRendered=false,changed){
+   clearTimeout(expiryTimer);expiryTimer=0;
+   const now=Date.now(),next=new Set(mediaIds.filter(key=>visibleMediaData(key.split('_')[0],data[key],now)));
+   const expired=[...visibleMediaKeys].filter(key=>!next.has(key));
+   visibleMediaKeys=next;
+   if(expired.length){
+     // Stop playback and release the old media even if the sheet is closing.
+     for(const entry of detail.body.querySelectorAll('[data-media-key]')){
+       if(expired.includes(entry.dataset.mediaKey)){
+         releaseMedia(entry);entry.replaceChildren(node('p','','Invio scaduto'));
+       }
+     }
+     if(!alreadyRendered)renderPreviews();
+     if(active&&expired.some(key=>key.startsWith(active+'_'))&&(!alreadyRendered||changed&&!changed.startsWith(active)))renderDetailData();
+   }
+   const deadlines=[...next].map(key=>mediaExpiry(data[key]));
+   if(deadlines.length)expiryTimer=setTimeout(()=>refreshMediaExpiration(),Math.max(1,Math.min(...deadlines)-now));
+   cleanupExpiredOwned(now);
+ }
+ function releaseMedia(container){
+   for(const audio of container.querySelectorAll('audio')){audio.pause();audio.removeAttribute('src');audio.load();}
+   for(const img of container.querySelectorAll('img'))img.removeAttribute('src');
+ }
+ function connect(){const r=role(),key=r?(window.LoveAuth.auth.currentUser.uid+':'+r):'';if(key===cloudKey)return;cloudKey=key;userRole=r;cleanupAttempts.clear();for(const id of Object.keys(statuses))delete statuses[id];unsubs.forEach(u=>u());unsubs=[];for(const id of docIds)delete data[id];cloudStatus=r?'Connessione in corso…':'Accedi per sincronizzare i widget.';if(!r){cancelCamera();cancelRecording();if(active)closeModal(detail);update();return;}for(const id of docIds){try{const unsub=ref(id).onSnapshot(s=>{if(cloudKey!==key)return;data[id]=s.exists?s.data():{};cloudStatus='';update(id)},()=>{if(cloudKey!==key)return;cloudStatus='Sincronizzazione non disponibile. Verifica l’attivazione delle regole Firebase.';update(id)});unsubs.push(unsub)}catch(_){cloudStatus='Firebase non disponibile.'}}update();}
  function setStatus(id,msg,error=false){statuses[id]={msg,error};if(active===id){const el=$('emmaWidgetStatus');if(el){el.textContent=msg;el.classList.toggle('emma-widget-error',error)}}}
  function requireRole(){const r=role();if(!r)throw Error('Accedi prima di usare il widget.');return r;}
  async function write(id,fn){setStatus(id,'Salvataggio…');try{await fn(requireRole());setStatus(id,'Salvato e sincronizzato.');return true;}catch(e){setStatus(id,e.code==='permission-denied'?'Widget non ancora abilitato su Firebase. Verifica le regole di accesso.':(e.message||'Errore di sincronizzazione.'),true);return false;}}
  function getMood(r){const d=data['mood_'+r];return d?.day===today()?moods.find(m=>m[0]===d.mood):null;}
  function wishes(){return Array.isArray(data.wishlist?.items)?data.wishlist.items.filter(x=>x&&typeof x.id==='string'&&typeof x.text==='string'):[];}
  function other(){return roles.find(r=>r!==userRole)||'Emma';}
- function media(id,r){const d=data[id+'_'+r];const valid=id==='photo'?/^data:image\/(jpeg|png|webp);base64,/:/^data:audio\/(webm|ogg|mp4|mpeg|wav|x-m4a|aac)(?:;[^,]*)?;base64,/;return typeof d?.url==='string'&&valid.test(d.url)&&d.url.length<900000?d:null;}
- function update(changed){renderPreviews();if(active&&(!changed||changed.startsWith(active))){renderDetailData();if(!statuses[active]){const el=$('emmaWidgetStatus');if(el)el.textContent=cloudStatus;}}}
+ function media(id,r){return visibleMediaData(id,data[id+'_'+r]);}
+ function update(changed){renderPreviews();if(active&&(!changed||changed.startsWith(active))){renderDetailData();if(!statuses[active]){const el=$('emmaWidgetStatus');if(el)el.textContent=cloudStatus;}}refreshMediaExpiration(true,changed);}
  function wave(activeSound=false){const wave=node('div','emma-waveform'+(activeSound?' has-sound':''));for(const h of [15,30,48,25,66,92,55,34,72,48,21,35,13]){const bar=node('span');bar.style.setProperty('--level',h+'%');wave.append(bar)}return wave;}
  function renderPreviews(){
    const m=previews.mood;m.replaceChildren();for(const r of roles){const cell=node('div','emma-mood-person'),face=node('span','emma-mood-face',getMood(r)?.[1]||'—');cell.append(face,node('small','',r));m.append(cell)}labels.mood.textContent='Come vi sentite oggi';
@@ -85,15 +139,15 @@ function start(){
  }
 
  function openWidget(id){if(editing)return;connect();active=id;detail.heading.textContent=defs.find(d=>d[0]===id)[1];detail.sheet.setAttribute('aria-label',detail.heading.textContent);buildDetail();openModal(detail,by(id).querySelector('button'));}
- function buildDetail(){const id=active,b=detail.body;b.replaceChildren();const desc=node('p','',({mood:'Scegli il tuo umore di oggi. Potrete vedere entrambi come state.',photo:'Scatta una foto al momento e condividila. Rimane disponibile l’ultimo scatto di ciascuno.',wishlist:'Aggiungete desideri e spuntateli insieme quando si avverano.',voice:'Registra un messaggio di massimo 25 secondi. Rimane disponibile l’ultimo vocale di ciascuno.'})[id]);b.append(desc);if(id==='mood'){const options=node('div','emma-moods');options.id='emmaMoodOptions';for(const m of moods){const btn=button('',()=>write(id,r=>ref('mood_'+r).set({mood:m[0],day:today(),updatedAt:Date.now()})),'emma-mood-choice');btn.dataset.mood=m[0];btn.append(node('span','',m[1]),node('small','',m[2]));options.append(btn)}b.append(options);}
+ function buildDetail(){const id=active,b=detail.body;b.replaceChildren();const desc=node('p','',({mood:'Scegli il tuo umore di oggi. Potrete vedere entrambi come state.',photo:'Scatta una foto al momento e condividila. L’ultimo scatto di ciascuno scompare per entrambi 24 ore dopo l’invio.',wishlist:'Aggiungete desideri e spuntateli insieme quando si avverano.',voice:'Registra un messaggio di massimo 25 secondi. L’ultimo vocale di ciascuno scompare per entrambi 24 ore dopo l’invio.'})[id]);b.append(desc);if(id==='mood'){const options=node('div','emma-moods');options.id='emmaMoodOptions';for(const m of moods){const btn=button('',()=>write(id,r=>ref('mood_'+r).set({mood:m[0],day:today(),updatedAt:Date.now()})),'emma-mood-choice');btn.dataset.mood=m[0];btn.append(node('span','',m[1]),node('small','',m[2]));options.append(btn)}b.append(options);}
  if(id==='wishlist'){const form=node('form','emma-form-row'),input=node('input');input.type='text';input.maxLength=120;input.placeholder='Es. Weekend al mare';input.setAttribute('aria-label','Nuovo desiderio');const submit=button('Aggiungi',()=>{});submit.type='submit';form.append(input,submit);form.onsubmit=e=>{e.preventDefault();const text=input.value.trim();if(!text)return;submit.disabled=true;write(id,async r=>{await changeWish(items=>{if(items.length>=60)throw Error('La lista può contenere al massimo 60 desideri.');return [...items,{id:crypto.randomUUID?.()||Date.now()+'-'+Math.random(),text,done:false,author:r}]});if(input.value.trim()===text)input.value='';}).finally(()=>submit.disabled=false)};b.append(form);}
  if(id==='photo'){const stage=node('div','emma-camera-stage');stage.id='emmaCameraStage';const start=button('Apri fotocamera',()=>openCamera('environment'),'emma-action emma-camera-open');start.prepend(makeIcon('camera'));stage.append(start);b.append(stage);}
  if(id==='voice'){const studio=node('div','emma-voice-studio'),meter=wave(false),timer=node('span','emma-record-time','0:00'),row=node('div','emma-voice-controls'),record=button('Registra',()=>beginRecording(),'emma-action emma-record-button'),stop=button('Ferma',()=>stopRecording(),'emma-action emma-secondary');record.prepend(makeIcon('mic'));record.id='emmaVoiceRecord';stop.id='emmaVoiceStop';stop.disabled=true;timer.id='emmaVoiceTimer';meter.id='emmaVoiceMeter';row.append(record,stop);studio.append(meter,timer,row);b.append(studio);const draft=node('div','emma-voice-draft');draft.id='emmaVoiceDraft';b.append(draft);}
 
  const live=node('div');live.id='emmaWidgetLive';b.append(live);const status=node('p','emma-widget-status');status.id='emmaWidgetStatus';status.setAttribute('role','status');b.append(status);renderDetailData();const s=statuses[id];setStatus(id,s?.msg||cloudStatus,s?.error||false);}
- function renderDetailData(){const id=active,live=$('emmaWidgetLive');if(!live)return;live.replaceChildren();if(id==='mood'){for(const b of $('emmaMoodOptions')?.children||[])b.setAttribute('aria-pressed',String(getMood(userRole)?.[0]===b.dataset.mood));for(const r of roles){const m=getMood(r);live.append(node('p','',`${r}: ${m?m[1]+' '+m[2]:'Non ha ancora scelto'}`))}}
+ function renderDetailData(){const id=active,live=$('emmaWidgetLive');if(!live)return;releaseMedia(live);live.replaceChildren();if(id==='mood'){for(const b of $('emmaMoodOptions')?.children||[])b.setAttribute('aria-pressed',String(getMood(userRole)?.[0]===b.dataset.mood));for(const r of roles){const m=getMood(r);live.append(node('p','',`${r}: ${m?m[1]+' '+m[2]:'Non ha ancora scelto'}`))}}
  if(id==='wishlist'){const items=wishes();if(!items.length)live.append(node('p','','Non ci sono ancora desideri.'));for(const item of items){const row=node('div','emma-wish-row'),label=node('label'),check=node('input');check.type='checkbox';check.checked=!!item.done;check.onchange=()=>{const done=check.checked;check.disabled=true;write(id,()=>changeWish(list=>list.map(x=>x.id===item.id?{...x,done}:x))).finally(()=>{check.disabled=false;renderDetailData()})};label.append(check,node('span','',item.text));const del=button('×',()=>{if(confirm('Eliminare questo desiderio?'))write(id,()=>changeWish(list=>list.filter(x=>x.id!==item.id)))},'emma-catalog-action');del.setAttribute('aria-label','Elimina '+item.text);row.append(label,del);live.append(row)}}
- if(id==='photo'||id==='voice'){for(const r of [other(),userRole].filter(Boolean)){const d=media(id,r),entry=node('div','emma-media-entry');entry.append(node('strong','',r===userRole?'Il tuo invio':'Da '+r));if(d){if(id==='photo'){const img=node('img');img.src=d.url;img.alt='Foto di '+r;entry.append(img)}else{const audio=node('audio');audio.controls=true;audio.preload='none';audio.src=d.url;entry.append(audio)}if(r===userRole)entry.append(button('Elimina il mio invio',()=>{if(confirm('Eliminare anche per l’altro?'))write(id,name=>ref(id+'_'+name).delete())},'emma-action emma-secondary'))}else entry.append(node('p','','Nessun invio'));live.append(entry)}}}
+ if(id==='photo'||id==='voice'){for(const r of [other(),userRole].filter(Boolean)){const d=media(id,r),entry=node('div','emma-media-entry');entry.append(node('strong','',r===userRole?'Il tuo invio':'Da '+r));if(d){entry.dataset.mediaKey=id+'_'+r;if(id==='photo'){const img=node('img');img.src=d.url;img.alt='Foto di '+r;entry.append(img)}else{const audio=node('audio');audio.controls=true;audio.preload='none';audio.src=d.url;entry.append(audio)}if(r===userRole)entry.append(button('Elimina il mio invio',()=>{if(confirm('Eliminare anche per l’altro?'))write(id,name=>ref(id+'_'+name).delete())},'emma-action emma-secondary'))}else entry.append(node('p','','Nessun invio'));live.append(entry)}}}
  async function changeWish(transform){await window.LoveAuth.db.runTransaction(async tx=>{requireRole();const doc=ref('wishlist'),snap=await tx.get(doc),raw=snap.exists?snap.data().items:[],items=Array.isArray(raw)?raw:[];tx.set(doc,{items:transform(items),updatedAt:Date.now()})});}
  function toData(blob){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(Error('Impossibile leggere il file.'));r.readAsDataURL(blob)});}
  function stopTracks(stream){stream?.getTracks().forEach(t=>t.stop())}
@@ -122,7 +176,7 @@ function start(){
  }
  function stopRecording(){if(rec?.recorder?.state==='recording'){clearInterval(rec.timer);$('emmaVoiceStop').disabled=true;rec.recorder.stop()}}
 
- load();mode(false);renderPreviews();connect();if(window.LoveAuth?.auth)window.LoveAuth.auth.onAuthStateChanged(connect);window.addEventListener('storage',()=>{if(!drag)load();connect()});window.addEventListener('focus',()=>{if(!drag)load();connect()});let lastDay=today();setInterval(()=>{if(!drag)load();connect();const day=today();if(day!==lastDay){lastDay=day;renderPreviews();if(active==='mood')renderDetailData()}},3000);window.addEventListener('pagehide',()=>{cancelCamera();cancelRecording();endDrag();});document.addEventListener('visibilitychange',()=>{if(document.hidden&&detail.opened)closeModal(detail)});
+ load();mode(false);renderPreviews();connect();if(window.LoveAuth?.auth)window.LoveAuth.auth.onAuthStateChanged(connect);window.addEventListener('storage',()=>{if(!drag)load();connect()});window.addEventListener('focus',()=>{if(!drag)load();connect();refreshMediaExpiration()});window.addEventListener('online',()=>{cleanupAttempts.clear();refreshMediaExpiration()});let lastDay=today();setInterval(()=>{if(!drag)load();connect();refreshMediaExpiration();const day=today();if(day!==lastDay){lastDay=day;renderPreviews();if(active==='mood')renderDetailData()}},3000);window.addEventListener('pagehide',()=>{cancelCamera();cancelRecording();endDrag();});document.addEventListener('visibilitychange',()=>{if(document.hidden&&detail.opened)closeModal(detail);if(!document.hidden){connect();refreshMediaExpiration()}});
 }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();

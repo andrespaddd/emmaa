@@ -142,7 +142,7 @@ test('Album fase 3: orientamento, uscita e cache', () => {
   assert.match(bridge, /send\('closing'\)/);
   assert.match(pages, /emma-album-phase3-frame/);
   assert.match(cover, /body\.album-reading-mode \.liquid-dock-container/);
-  assert.match(sw, /love-app-v254/);
+  assert.match(sw, /love-app-v255/);
   assert.match(sw, /album-fase-3\.html\?v=14/);
   const inline = editor.match(/<script>([\s\S]*?)<\/script>/);
   assert.ok(inline);
@@ -301,13 +301,13 @@ test('Album Auto: rispetta movimento ridotto e non forza la rotazione nativa', (
   assert.doesNotThrow(()=>new vm.Script(script));
 });
 
-test('Emma 1.00.254: versione visibile e cache coerenti', () => {
+test('Emma 1.00.255: versione visibile e cache coerenti', () => {
   for(const name of ['index.html','home.html','js/app-part-1.js']){
-    assert.match(read(name),/1\.00\.254/);
+    assert.match(read(name),/1\.00\.255/);
     assert.doesNotMatch(read(name),/1\.00\.243/);
   }
-  assert.match(read('home.html'),/app-part-1\.js\?v=106/);
-  assert.match(read('sw.js'),/app-part-1\.js\?v=106/);
+  assert.match(read('home.html'),/app-part-1\.js\?v=107/);
+  assert.match(read('sw.js'),/app-part-1\.js\?v=107/);
   assert.match(read('js/album-pages.js'),/album-fase-3\.html\?v=14/);
 });
 
@@ -527,4 +527,52 @@ test('HEX: modifica live, errore persistente, correzione, conferma e selezione g
   assert.match(script,/if \(!doodleMemoryModal \|\| activeDoodleMemoryEditId\) return;\s*if \(!doodleHexEditor.requireValid\(\)\) return;/);
   for(const id of ['pickerHexCode','doodlePickerHex']) assert.match(read('home.html'),new RegExp('<input id="'+id+'"[^>]*type="text"[^>]*aria-describedby="'+id+'Error"'));
   for(const file of ['home.html','sw.js']) assert.match(read(file),/css\/app\.css\?v=41/);
+});
+
+test('Photo Drop e Voice Love: scadono 24 ore esatte dopo l’invio, anche per dati già salvati', () => {
+  const script=read('js/emma-home-widgets.js'),ctx=vm.createContext({});
+  vm.runInContext(script.slice(script.indexOf('const MEDIA_LIFETIME_MS='),script.indexOf('const today=')),ctx);
+  const sent=1700000000000,day=86400000,photo={url:'data:image/jpeg;base64,abc',updatedAt:sent},voice={url:'data:audio/webm;codecs=opus;base64,abc',updatedAt:sent};
+  for(const [kind,d] of [['photo',photo],['voice',voice]]){
+    assert.equal(vm.runInContext('mediaExpiry',ctx)(d),sent+day);
+    assert.equal(ctx.visibleMediaData(kind,d,sent+day-1),d);
+    assert.equal(ctx.visibleMediaData(kind,d,sent+day),null);
+    assert.equal(ctx.visibleMediaData(kind,d,sent+day+1),null);
+    assert.equal(ctx.visibleMediaData(kind,{url:d.url},sent),null);
+    assert.ok(ctx.visibleMediaData(kind,{...d,updatedAt:sent+day-1},sent+day));
+  }
+  for(const file of ['home.html','sw.js'])assert.match(read(file),/emma-home-widgets\.js\?v=178/);
+});
+
+test('Media scaduti: pulizia transazionale non cancella invii nuovi o di un profilo non autorizzato',async()=>{
+  const script=read('js/emma-home-widgets.js'),ctx=vm.createContext({});
+  vm.runInContext(script.slice(script.indexOf('const MEDIA_LIFETIME_MS='),script.indexOf('const today=')),ctx);
+  const old={url:'data:image/jpeg;base64,abc',updatedAt:1700000000000},now=old.updatedAt+86400000;
+  let current=old,deletes=0,own=true;
+  const db={runTransaction:async fn=>fn({get:async()=>({exists:Boolean(current),data:()=>current}),delete:()=>deletes++})};
+  const clean=()=>ctx.deleteExpiredMedia(db,{},old,()=>own,()=>now);
+  current={...old,updatedAt:now};assert.equal(await clean(),false);
+  current={...old,url:'data:image/jpeg;base64,new'};assert.equal(await clean(),false);
+  current=old;own=false;assert.equal(await clean(),false);
+  own=true;assert.equal(await ctx.deleteExpiredMedia(db,{},old,()=>true,()=>now-1),false);
+  assert.equal(deletes,0);
+  assert.equal(await clean(),true);assert.equal(deletes,1);
+  current=null;assert.equal(await clean(),false);assert.equal(deletes,1);
+});
+
+test('Media: timer alla scadenza, aggiornamento della Home e stop della riproduzione',()=>{
+  const script=read('js/emma-home-widgets.js');
+  const sent=1700000000000;let now=sent,delay,scheduled,previews=0,details=0,released=0,removed=0;
+  const entry={dataset:{mediaKey:'voice_Andrea'},replaceChildren(){removed++}};
+  const ctx=vm.createContext({Date:{now:()=>now},mediaIds:['photo_Emma','voice_Andrea'],data:{
+    photo_Emma:{url:'data:image/jpeg;base64,abc',updatedAt:sent+1000},
+    voice_Andrea:{url:'data:audio/webm;base64,abc',updatedAt:sent}
+  },active:'voice',expiryTimer:0,visibleMediaKeys:new Set(),clearTimeout(){},setTimeout(fn,ms){scheduled=fn;delay=ms;return 1},
+  cleanupExpiredOwned(){},detail:{body:{querySelectorAll:()=>[entry]}},releaseMedia(){released++},node(){return{}},
+  renderPreviews(){previews++},renderDetailData(){details++}});
+  vm.runInContext(script.slice(script.indexOf('const MEDIA_LIFETIME_MS='),script.indexOf('const today=')),ctx);
+  vm.runInContext(script.slice(script.indexOf('function refreshMediaExpiration('),script.indexOf('function releaseMedia(')),ctx);
+  ctx.refreshMediaExpiration();assert.equal(delay,86400000);assert.equal(previews,0);
+  now=sent+86400000;scheduled();assert.equal(delay,1000);assert.equal(previews,1);assert.equal(details,1);assert.equal(released,1);assert.equal(removed,1);
+  now+=1000;scheduled();assert.equal(previews,2);assert.equal(details,1);
 });
