@@ -210,11 +210,33 @@ test('Our Garden: switching preview levels preserves the real view and performs 
   find(label).onclick();assert.equal(scene.dataset.season,season);assert.equal(scene.dataset.period,'notte');assert.equal(scene.dataset.stage,'3');
  }
  find('Estate').onclick();find('Mattina').onclick();assert.equal(scene.dataset.season,'estate');assert.equal(scene.dataset.period,'mattina');
+ for(const [label,kind] of [['Sereno','sereno'],['Nuvoloso','nuvoloso'],['Pioggia','pioggia'],['Neve','neve'],['Temporale','temporale'],['Nebbia','nebbia'],['Vento','vento']]){
+  find(label).onclick();assert.equal(scene.dataset.weather,kind);assert.equal(scene.dataset.season,'estate');assert.equal(scene.dataset.period,'mattina');
+ }
+ find('Meteo reale').onclick();assert.equal(scene.dataset.weatherMode,'real');find('Neve').onclick();
+ assert.equal(scene.querySelectorAll('.garden-night-star').length,20);assert.equal(scene.querySelectorAll('.garden-snow-flake').length,24);
  find('Stagione reale').onclick();assert.equal(scene.dataset.seasonMode,'real');
  find('Ora reale').onclick();assert.equal(scene.dataset.clockMode,'real');
  find('Mattina').onclick();find('Autunno').onclick();
- find('Torna al giardino reale · Lv 1').onclick();assert.equal(scene.dataset.stage,'1');assert.equal(scene.dataset.clockMode,'real');assert.equal(scene.dataset.seasonMode,'real');
+ find('Torna al giardino reale · Lv 1').onclick();assert.equal(scene.dataset.stage,'1');assert.equal(scene.dataset.clockMode,'real');assert.equal(scene.dataset.seasonMode,'real');assert.equal(scene.dataset.weatherMode,'real');
  assert.equal(scene.classList.contains('has-stars'),false);assert.ok(find('💧 Annaffia'));
  assert.equal(db.emmaWidget_v1_garden,undefined);
  t.detail.close.onclick();
+});
+
+test('Our Garden: local weather requires explicit device permission and does not store coordinates',async()=>{
+ let url='',asks=0;
+ scope.navigator.geolocation={getCurrentPosition(ok){asks++;ok({coords:{latitude:45.464987,longitude:9.190123}})}};
+ scope.fetch=async input=>{url=input;return {ok:true,json:async()=>({current:{weather_code:63,cloud_cover:100,wind_speed_10m:12,rain:1,snowfall:0}})}};
+ t.openWidget('garden');flushFrame();
+ const b=t.detail.body,find=text=>b.querySelectorAll('button').find(x=>x.textContent===text),scene=b.querySelector('.emma-garden-scene');
+ assert.equal(asks,0);
+ find('Attiva posizione').onclick();await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(asks,1);assert.match(url,/latitude=45.46&longitude=9.19&current=/);
+ assert.equal(scene.dataset.weather,'pioggia');assert.equal(storage.get('emmaGardenWeatherLocalEnabled'),'1');
+ assert.equal([...storage.values()].some(x=>String(x).includes('45.464987')),false);
+ find('Esplora i livelli').onclick();find('Neve').onclick();
+ assert.equal(scene.dataset.weather,'neve');
+ find('Torna al giardino reale · Lv 1').onclick();assert.equal(scene.dataset.weather,'pioggia');
+ assert.equal(db.emmaWidget_v1_garden,undefined);t.detail.close.onclick();delete scope.fetch;delete scope.navigator.geolocation;
 });

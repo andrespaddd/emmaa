@@ -51,6 +51,29 @@ function gardenClock(now=Date.now(),previewPeriod='real',previewSeason='real'){
  const phase=night>.72?'notte':t<sunrise+90?'mattina':t<noon?'mattina':t<sunset-65?'pomeriggio':'tramonto';
  return {phase,season:seasonName,sunrise,sunset,daylight,night,sunOpacity,sunX:8+76*sunProgress,sunY:23-21*sunHeight,moonX:8+76*moonProgress,moonY:18-18*Math.sin(Math.PI*moonProgress),warm,lean:(sunProgress-.5)*16*sunOpacity,landBright:.37+daylight*(.63+.12*(1-warm)),propBright:.46+daylight*.54};
 }
+// Device location is opt-in. Coordinates are rounded and held in memory only.
+const GARDEN_WEATHER=[['sereno','Sereno'],['variabile','Parzialmente nuvoloso'],['nuvoloso','Nuvoloso'],['pioggia','Pioggia'],['neve','Neve'],['temporale','Temporale'],['nebbia','Nebbia'],['vento','Vento'],['real','Meteo reale']];
+const WEATHER_PRESETS={sereno:[0,0,8],variabile:[2,45,12],nuvoloso:[3,100,12],pioggia:[63,100,18],neve:[73,100,10],temporale:[95,100,35],nebbia:[45,85,5],vento:[1,25,48]};
+function gardenWeather(raw={}){
+ const code=raw.weather_code,cloud=raw.cloud_cover,wind=raw.wind_speed_10m;
+ if(!Number.isInteger(code)||!Number.isFinite(cloud)||!Number.isFinite(wind))return null;
+ const cloudiness=clamp01(cloud/100),speed=Math.max(0,wind);
+ let kind=code>=95?'temporale':[71,73,75,77,85,86].includes(code)||raw.snowfall>0?'neve':[51,53,55,56,57,61,63,65,66,67,80,81,82].includes(code)||raw.rain>0?'pioggia':[45,48].includes(code)?'nebbia':speed>=35?'vento':code===3?'nuvoloso':code===2?'variabile':'sereno';
+ if(![0,1,2,3,45,48,51,53,55,56,57,61,63,65,66,67,71,73,75,77,80,81,82,85,86,95,96,97,99].includes(code))return null;
+ const rain=kind==='pioggia'||kind==='temporale',snow=kind==='neve',fog=kind==='nebbia';
+ const cover=rain||snow?Math.max(.82,cloudiness):fog?Math.max(.7,cloudiness):cloudiness;
+ return {kind,cover,wind:clamp01(speed/60),rain,snow,fog,storm:kind==='temporale',light:1-cover*.28,sky:Math.max(.04,1-cover*.96)};
+}
+function gardenWeatherPreview(kind){
+ const preset=WEATHER_PRESETS[kind];
+ return preset?gardenWeather({weather_code:preset[0],cloud_cover:preset[1],wind_speed_10m:preset[2]}):null;
+}
+const WEATHER_OPT_IN='emmaGardenWeatherLocalEnabled';
+function gardenWeatherLocation(coords){
+ if(!coords||!Number.isFinite(coords.latitude)||!Number.isFinite(coords.longitude)||Math.abs(coords.latitude)>90||Math.abs(coords.longitude)>180)return null;
+ return {latitude:Math.round(coords.latitude*100)/100,longitude:Math.round(coords.longitude*100)/100};
+}
+const weatherUrl=loc=>'https://api.open-meteo.com/v1/forecast?latitude='+loc.latitude+'&longitude='+loc.longitude+'&current=weather_code,cloud_cover,wind_speed_10m,rain,snowfall&timezone=Europe%2FRome';
 function gardenState(raw={}){
  raw=raw||{};
  const emmaCount=count(raw.emmaCount),andreaCount=count(raw.andreaCount),total=emmaCount+andreaCount,level=1+Math.floor(total/4);
@@ -112,9 +135,67 @@ function dateAnswers(state,answers){
 }
 function create(api){
  const {node,button,motion,role,ref,write,changeWish,setStatus,getData,active,renderDetail,docError}=api;
- let gardenDetailScene=null,gardenCompactScene=null,gardenClockUpdated=0,gardenPreviewLevel=0,gardenPreviewOpen=false,gardenPreviewPeriod='real',gardenPreviewSeason='real',dateResetBusy=false,dateRetryAt=0,datePreview=null;
+ let gardenDetailScene=null,gardenCompactScene=null,gardenClockUpdated=0,gardenPreviewLevel=0,gardenPreviewOpen=false,gardenPreviewPeriod='real',gardenPreviewSeason='real',gardenPreviewWeather='real',dateResetBusy=false,dateRetryAt=0,datePreview=null;
  let gardenBusy=false,gardenDecorOpen=false,gardenFx=false,gardenFxTimer=0,session=null,lastDay=utcDay();
  const serverStamp=()=>window.firebase.firestore.FieldValue.serverTimestamp();
+ let liveWeather=null,weatherFetchedAt=0,weatherAttemptAt=0,weatherPending=false,weatherStatus=null,weatherLocationButton=null;
+ let weatherLocation=null,locationPending=false,locationAttemptAt=0,locationMessage='';
+ const weatherLabel=kind=>GARDEN_WEATHER.find(x=>x[0]===kind)?.[1]||'Meteo non disponibile';
+ function applyGardenWeather(scene,mode='real'){
+  if(!scene)return;
+  const w=mode==='real'?liveWeather:gardenWeatherPreview(mode);
+  const weather=w||gardenWeatherPreview('sereno');
+  const prior=scene.dataset.weatherMode;scene.dataset.weather=w?.kind||'unknown';scene.dataset.weatherMode=mode;
+  if(mode!=='real'||(prior&&prior!==mode))scene.style.setProperty('--garden-clock-speed','1s');
+  const set=(name,value)=>scene.style.setProperty('--garden-weather-'+name,String(value));
+  set('cover',weather.cover);set('light',weather.light);set('sky',weather.sky);set('wind',weather.wind);
+  set('rain',weather.rain?1:0);set('snow',weather.snow?1:0);set('fog',weather.fog?1:0);set('storm',weather.storm?1:0);
+ }
+ function updateWeatherStatus(){
+  if(!weatherStatus)return;
+  const mode=gardenPreviewLevel?gardenPreviewWeather:'real';
+  weatherStatus.textContent=mode!=='real'?'Anteprima · '+weatherLabel(mode):liveWeather?'Meteo locale · '+weatherLabel(liveWeather.kind)+(Date.now()-weatherFetchedAt>1800000?' · ultimo dato disponibile':''):locationPending?'Posizione in corso…':weatherPending?'Meteo in aggiornamento…':locationMessage||'Attiva la posizione per il meteo locale';
+  if(weatherLocationButton){weatherLocationButton.hidden=mode!=='real';weatherLocationButton.disabled=locationPending;weatherLocationButton.textContent=locationPending?'Attendi…':weatherLocation?'Aggiorna posizione':'Attiva posizione';}
+ }
+ function locationEnabled(){try{return localStorage.getItem(WEATHER_OPT_IN)==='1'}catch(_){return false}}
+ function requestGardenLocation(manual=false){
+  if(locationPending)return;
+  if(!manual&&!locationEnabled())return;
+  if(!navigator.geolocation){locationMessage='Posizione non disponibile su questo dispositivo';updateWeatherStatus();return;}
+  locationPending=true;locationAttemptAt=Date.now();locationMessage='';updateWeatherStatus();
+  const fail=error=>{if(error?.code===1){try{localStorage.removeItem(WEATHER_OPT_IN)}catch(_){}}locationPending=false;locationMessage='Posizione non disponibile · riprova';weatherLocation=null;liveWeather=null;weatherFetchedAt=0;weatherAttemptAt=0;applyGardenWeather(gardenCompactScene);applyGardenWeather(gardenDetailScene,gardenPreviewLevel?gardenPreviewWeather:'real');updateWeatherStatus();};
+  const get=()=>navigator.geolocation.getCurrentPosition(pos=>{
+   const loc=gardenWeatherLocation(pos.coords);
+   if(!loc){fail();return;}
+   locationPending=false;const changed=!weatherLocation||loc.latitude!==weatherLocation.latitude||loc.longitude!==weatherLocation.longitude;
+   if(changed)weatherLocation=loc;try{localStorage.setItem(WEATHER_OPT_IN,'1')}catch(_){}
+   if(changed){liveWeather=null;weatherAttemptAt=0;weatherFetchedAt=0;}
+   locationMessage='Meteo locale in aggiornamento…';updateWeatherStatus();refreshGardenWeather();
+  },fail,{enableHighAccuracy:false,timeout:10000,maximumAge:300000});
+  if(!manual&&navigator.permissions?.query){
+   navigator.permissions.query({name:'geolocation'}).then(p=>{if(p.state==='granted')get();else {locationPending=false;locationMessage='Autorizza la posizione per il meteo';updateWeatherStatus();}}).catch(get);
+  }else get();
+ }
+ async function refreshGardenWeather(now=Date.now()){
+  if((!weatherLocation||now-locationAttemptAt>=1800000)&&!locationPending&&now-locationAttemptAt>=1800000)requestGardenLocation();
+  if(!weatherLocation||typeof fetch!=='function'||weatherPending||now-weatherAttemptAt<600000)return;
+  const loc=weatherLocation;weatherAttemptAt=now;weatherPending=true;updateWeatherStatus();
+  try{
+   const controller=typeof AbortController==='function'?new AbortController():null;
+   const timer=controller?setTimeout(()=>controller.abort(),9000):0;
+   try{
+    const response=await fetch(weatherUrl(loc),{cache:'no-store',...(controller?{signal:controller.signal}:{})});
+    if(!response.ok)throw Error('Weather HTTP error');
+    const json=await response.json(),next=gardenWeather(json.current);
+    if(!next)throw Error('Invalid weather data');
+    if(weatherLocation===loc){liveWeather=next;weatherFetchedAt=Date.now();locationMessage='';}
+   }finally{if(timer)clearTimeout(timer)}
+  }catch(_){if(Date.now()-weatherFetchedAt>7200000)liveWeather=null;locationMessage='Meteo locale non disponibile';}
+  finally{
+   weatherPending=false;applyGardenWeather(gardenCompactScene);applyGardenWeather(gardenDetailScene,gardenPreviewLevel?gardenPreviewWeather:'real');updateWeatherStatus();
+   if(weatherLocation&&weatherLocation!==loc)refreshGardenWeather();
+  }
+ }
  function applyGardenClock(scene,clock,mode='real',seasonMode='real'){
   if(!scene)return;
   scene.dataset.period=clock.phase;scene.dataset.season=clock.season;scene.dataset.nightActive=String(clock.night>.005);
@@ -139,7 +220,7 @@ function create(api){
    add(scene,'garden-sun');add(scene,'garden-moon');
    const sky=add(scene,'garden-night-sky');
    for(let i=0;i<20;i++){const star=add(sky,'garden-night-star');star.style.setProperty('--i',i);star.style.left=(5+(i*37)%91)+'%';star.style.top=(4+(i*11)%34)+'%';star.style.setProperty('--star-size',(i%5===0?3:2)+'px');}
-   add(scene,'garden-cloud cloud-one');add(scene,'garden-cloud cloud-two');
+   add(scene,'garden-cloud cloud-one');add(scene,'garden-cloud cloud-two');add(scene,'garden-weather-cover');
    add(scene,'garden-path');add(scene,'garden-fence fence-left');add(scene,'garden-fence fence-right');add(scene,'garden-tree tree-left');add(scene,'garden-tree tree-right');add(scene,'garden-pond');add(scene,'garden-arch');
    for(let i=0;i<6;i++)add(scene,'garden-bed-flower flower-bed-'+(i+1));
    add(scene,'garden-shadow');
@@ -151,11 +232,16 @@ function create(api){
    add(scene,'garden-bouquet bouquet-left');add(scene,'garden-bouquet bouquet-right');
    add(scene,'garden-lantern');for(let i=0;i<7;i++){const star=add(scene,'garden-star');star.style.setProperty('--i',i);star.style.left=[12,28,66,85,78,43,9][i]+'%';star.style.top=[30,18,14,39,66,12,57][i]+'%';}
    const particles=add(scene,'garden-season-particles');for(let i=0;i<12;i++){const flake=add(particles,'garden-season-particle');flake.style.setProperty('--i',i);flake.style.left=(5+(i*29)%90)+'%';}
+   add(scene,'garden-weather-fog');add(scene,'garden-weather-flash');
+   const rain=add(scene,'garden-weather-rain'),snow=add(scene,'garden-weather-snow');
+   for(let i=0;i<(compact?16:30);i++){const drop=add(rain,'garden-rain-drop');drop.style.setProperty('--i',i);drop.style.left=((i*37+7)%105)+'%';drop.style.setProperty('--cycle-index',i%5);}
+   for(let i=0;i<(compact?12:24);i++){const flake=add(snow,'garden-snow-flake');flake.style.setProperty('--i',i);flake.style.left=((i*29+3)%100)+'%';flake.style.setProperty('--cycle-index',i%5);flake.style.setProperty('--size-index',i%3);}
    const drops=add(scene,'emma-garden-water');for(let i=0;i<7;i++){const drop=node('i');drop.style.setProperty('--i',i);drops.append(drop);}
   }
   const period=compact||!gardenPreviewLevel?'real':gardenPreviewPeriod;
   const season=compact||!gardenPreviewLevel?'real':gardenPreviewSeason;
   applyGardenClock(scene,gardenClock(Date.now(),period,season),period,season);
+  applyGardenWeather(scene,compact||!gardenPreviewLevel?'real':gardenPreviewWeather);
   scene.dataset.pot=g.pot;scene.dataset.stage=String(g.stage);
   scene.setAttribute('aria-label','Il vostro giardino, livello '+g.level);
   scene.style.setProperty('--plant-growth',String(Math.min(1.15,.66+(g.level-1)*.045)));
@@ -204,7 +290,7 @@ function create(api){
   gardenDetailScene=gardenArt(shown,false,gardenDetailScene);
   gardenDetailScene.classList.toggle('is-preview',!!gardenPreviewLevel);
   const previewArea=node('div','garden-preview-panel'),previewHead=node('div','garden-preview-head');
-  const toggle=button(gardenPreviewOpen?'Chiudi anteprima':'Esplora i livelli',()=>{gardenPreviewOpen=!gardenPreviewOpen;gardenPreviewLevel=gardenPreviewOpen?Math.min(12,g.level):0;gardenPreviewPeriod='real';gardenPreviewSeason='real';gardenDecorOpen=false;updateGarden()},'emma-action emma-secondary');
+  const toggle=button(gardenPreviewOpen?'Chiudi anteprima':'Esplora i livelli',()=>{gardenPreviewOpen=!gardenPreviewOpen;gardenPreviewLevel=gardenPreviewOpen?Math.min(12,g.level):0;gardenPreviewPeriod='real';gardenPreviewSeason='real';gardenPreviewWeather='real';gardenDecorOpen=false;updateGarden()},'emma-action emma-secondary');
   toggle.setAttribute('aria-expanded',String(gardenPreviewOpen));
   previewHead.append(node('strong','',gardenPreviewOpen?'Anteprima · Livello '+shown.level:'Crescita del giardino'),toggle);previewArea.append(previewHead);
   if(gardenPreviewOpen){
@@ -226,12 +312,21 @@ function create(api){
     b.setAttribute('aria-pressed',String(gardenPreviewSeason===season));seasons.append(b);
    }
    previewArea.append(seasons);
+   previewArea.append(node('h3','garden-preview-time-title','Meteo'));
+   const weathers=node('div','garden-preview-times');
+   for(const [weather,name] of GARDEN_WEATHER){
+    const b=button(name,()=>{gardenPreviewWeather=weather;updateGarden()},'emma-extra-chip'+(weather==='real'?' garden-preview-real':''));
+    b.setAttribute('aria-pressed',String(gardenPreviewWeather===weather));weathers.append(b);
+   }
+   previewArea.append(weathers);
    const unlocked=GARDEN_UPGRADES.find(x=>x[0]===shown.level);
    previewArea.append(node('p','garden-preview-milestone',unlocked?'Nuovo: '+unlocked[1]:'La prima piantina'));
    previewArea.append(node('p','garden-preview-caption',shown.upgrades.length+' potenziamenti · '+shown.equipped.length+' decorazioni attive'));
-   previewArea.append(button('Torna al giardino reale · Lv '+g.level,()=>{gardenPreviewLevel=0;gardenPreviewOpen=false;gardenPreviewPeriod='real';gardenPreviewSeason='real';updateGarden()},'emma-action garden-return'));
+   previewArea.append(button('Torna al giardino reale · Lv '+g.level,()=>{gardenPreviewLevel=0;gardenPreviewOpen=false;gardenPreviewPeriod='real';gardenPreviewSeason='real';gardenPreviewWeather='real';updateGarden()},'emma-action garden-return'));
   }
-  live.append(previewArea);
+  const weatherInfo=node('div','garden-weather-info');weatherStatus=node('span','garden-weather-status');weatherStatus.setAttribute('role','status');
+  const attribution=node('a','garden-weather-source','Open-Meteo');attribution.href='https://open-meteo.com/';attribution.target='_blank';attribution.rel='noopener noreferrer';
+  weatherLocationButton=button('Attiva posizione',()=>requestGardenLocation(true),'emma-extra-chip garden-weather-location');weatherInfo.append(weatherStatus,weatherLocationButton,attribution);updateWeatherStatus();live.append(weatherInfo,previewArea);
   if(gardenPreviewLevel)return;
   const stats=node('div','emma-garden-stats'),line=node('div','emma-garden-level'),progress=node('div','emma-garden-progress'),fill=node('span');
   line.append(node('strong','','Livello '+g.level),node('small','',g.progress/25+' / 4 cure'));fill.style.width=g.progress+'%';progress.append(fill);stats.append(line,progress);
@@ -382,11 +477,11 @@ function create(api){
  }
  function cancelDate(){dismissDateReset(session);session=null;}
  return {
-  renderPreview,build(id,body){if(id==='date')buildDate(body);else if(id==='garden'){gardenDecorOpen=false;gardenPreviewLevel=0;gardenPreviewOpen=false;gardenPreviewPeriod='real';gardenPreviewSeason='real';gardenDetailScene=gardenArt(gardenStats(getData('garden')));body.append(gardenDetailScene);}},
+  renderPreview,build(id,body){if(id==='date')buildDate(body);else if(id==='garden'){gardenDecorOpen=false;gardenPreviewLevel=0;gardenPreviewOpen=false;gardenPreviewPeriod='real';gardenPreviewSeason='real';gardenPreviewWeather='real';gardenDetailScene=gardenArt(gardenStats(getData('garden')));body.append(gardenDetailScene);refreshGardenWeather();}},
   render(id,live){if(id==='garden')renderGarden(live);else if(id==='date')renderDate();},
-  close(){cancelDate();gardenDecorOpen=false;gardenPreviewLevel=0;gardenPreviewOpen=false;gardenPreviewPeriod='real';gardenPreviewSeason='real';gardenDetailScene=null;},
-  tick(){refreshGardenClock();if(dateExpired(getData('dateRound'))){if(datePreview?.preview.isConnected)renderPreview('date',datePreview.preview,datePreview.label);updateDate();if(Date.now()>=dateRetryAt)resetDate(true);}const day=utcDay();if(day!==lastDay){lastDay=day;updateGarden();}}
+  close(){cancelDate();gardenDecorOpen=false;gardenPreviewLevel=0;gardenPreviewOpen=false;gardenPreviewPeriod='real';gardenPreviewSeason='real';gardenPreviewWeather='real';gardenDetailScene=null;weatherStatus=null;weatherLocationButton=null;},
+  tick(){refreshGardenClock();if(gardenDetailScene||gardenCompactScene?.getClientRects?.().length)refreshGardenWeather();if(dateExpired(getData('dateRound'))){if(datePreview?.preview.isConnected)renderPreview('date',datePreview.preview,datePreview.label);updateDate();if(Date.now()>=dateRetryAt)resetDate(true);}const day=utcDay();if(day!==lastDay){lastDay=day;updateGarden();}}
  };
 }
-window.EmmaExtraWidgets={create,gardenState,gardenStats,gardenPreviewStats,gardenClock,gardenSeason,waterGardenData,decorateGardenData,dateRound,dateRevealed,dateAnswerData,dateNextData,dateAnswers,dateExpired,dateResetData,utcDay,POTS,DECORS,GARDEN_UPGRADES};
+window.EmmaExtraWidgets={create,gardenState,gardenStats,gardenPreviewStats,gardenClock,gardenSeason,gardenWeather,gardenWeatherPreview,gardenWeatherLocation,waterGardenData,decorateGardenData,dateRound,dateRevealed,dateAnswerData,dateNextData,dateAnswers,dateExpired,dateResetData,utcDay,POTS,DECORS,GARDEN_UPGRADES};
 })();

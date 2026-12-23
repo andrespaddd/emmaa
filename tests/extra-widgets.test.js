@@ -143,3 +143,22 @@ test('Our Garden: seasons use Italy local calendar and preview solar times follo
  }
  assert.equal(G.gardenClock(now).season,'inverno');
 });
+
+test('Our Garden: current weather codes map to distinct weather layers',()=>{
+ for(const [code,kind] of [[0,'sereno'],[2,'variabile'],[3,'nuvoloso'],[45,'nebbia'],[53,'pioggia'],[63,'pioggia'],[71,'neve'],[86,'neve'],[95,'temporale']]){
+  const w=G.gardenWeather({weather_code:code,cloud_cover:80,wind_speed_10m:7});
+  assert.equal(w.kind,kind);assert.equal(w.rain,kind==='pioggia'||kind==='temporale');assert.equal(w.snow,kind==='neve');
+ }
+ assert.equal(G.gardenWeather({weather_code:1,cloud_cover:20,wind_speed_10m:48}).kind,'vento');
+ assert.equal(G.gardenWeather({weather_code:99,cloud_cover:100,wind_speed_10m:50}).storm,true);
+ assert.equal(G.gardenWeather({weather_code:123,cloud_cover:0,wind_speed_10m:0}),null);
+ assert.equal(G.gardenWeather({}),null);
+ for(const kind of ['sereno','variabile','nuvoloso','pioggia','neve','temporale','nebbia','vento'])assert.equal(G.gardenWeatherPreview(kind).kind,kind);
+});
+
+test('Our Garden: location sent to the weather API is approximate and validated',()=>{
+ const loc=G.gardenWeatherLocation({latitude:45.464987,longitude:9.190123});
+ assert.equal(loc.latitude,45.46);assert.equal(loc.longitude,9.19);
+ assert.equal(G.gardenWeatherLocation({latitude:123,longitude:9}),null);
+ assert.equal(G.gardenWeatherLocation(null),null);
+});
