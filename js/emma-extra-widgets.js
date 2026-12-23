@@ -265,7 +265,7 @@ function create(api){
   if(!scene?._garden3d)return;
   const c=scene._garden3dClock,w=scene._garden3dWeather;if(!c)return;
   scene._garden3d.setEnvironment({light:Math.max(.35,c.propBright*(w?.light??1)),warm:c.warm,night:c.night,
-   sunX:c.sunX,lean:c.lean,wind:w?.wind??0,season:c.season==='autunno'?1:c.season==='inverno'?.48:0,badWeather:!!(w?.rain||w?.snow||w?.storm)});
+   sunX:c.sunX,sunY:c.sunY,sunOpacity:c.sunOpacity,moonX:c.moonX,moonY:c.moonY,daylight:c.daylight,landLight:c.landBright*(w?.light??1),cover:w?.cover??0,seasonName:c.season,lean:c.lean,wind:w?.wind??0,badWeather:!!(w?.rain||w?.snow||w?.storm)});
  }
  function stopGarden3D(scene){
   if(!scene)return;scene._garden3d?.dispose();scene._garden3d=null;
@@ -287,7 +287,7 @@ function create(api){
  }
  function setGardenLook(scene,dx=0,dy=0){
   const box=scene.getBoundingClientRect(),look=gardenLook(dx,dy,box.width,box.height);
-  scene._garden3d?.setView(look.yaw/9*23,look.pitch/5*8);
+  scene._garden3d?.setView(look.yaw/9*28,look.pitch/5*6.5);
   for(const [key,value] of Object.entries(look))scene.style.setProperty('--garden-look-'+key,String(value)+(key==='x'||key==='y'?'px':key==='yaw'||key==='pitch'?'deg':''));
  }
  function resetGardenLook(scene){if(!scene)return;scene.classList.remove('is-looking');setGardenLook(scene);}

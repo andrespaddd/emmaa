@@ -291,7 +291,7 @@ test('Our Garden: level 12 activates the true camera and releases the renderer u
  try{
   const pointer=(x,y)=>({target:scene,button:0,pointerId:51,clientX:x,clientY:y,isPrimary:true});
   scene.dispatch('pointerdown',pointer(70,80));scene.dispatch('pointermove',pointer(200,100));scene.dispatch('pointerup',pointer(200,100));
-  assert.ok(calls.some(c=>c[0]==='view'&&c[1]===23));assert.equal(calls.at(-1)[1],0);
+  assert.ok(calls.some(c=>c[0]==='view'&&c[1]===28));assert.equal(calls.at(-1)[1],0);
   scene.dispatch('pointerdown',pointer(70,80));scene.dispatch('pointerup',pointer(70,80));assert.ok(calls.some(c=>c[0]==='tap'));
  }finally{reduceMotion=true;}
  b.querySelectorAll('button').find(x=>x.attributes['aria-label']==='Anteprima livello 11').onclick();
