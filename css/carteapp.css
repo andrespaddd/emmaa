@@ -600,6 +600,22 @@
             color: var(--ink-color);
         }
 
+        /* The rounded sliding pill is the only selection background.
+           Keep dark-theme tab buttons transparent so they cannot cover it. */
+        .segmented-bar .seg-btn {
+            border-radius: 9999px;
+        }
+        :root[data-emma-theme="dark"] .segmented-bar .seg-btn.is-active {
+            background: transparent !important;
+            border-color: transparent !important;
+        }
+        :root[data-emma-theme="dark"] .segmented-bar .segmented-pill {
+            border-radius: 9999px;
+            background: var(--emma-tint) !important;
+            border: 1px solid var(--emma-outline) !important;
+            box-shadow: var(--emma-inset);
+        }
+
         .answered-badge {
             display: inline-flex;
             align-items: center;

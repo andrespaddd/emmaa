@@ -142,7 +142,7 @@ test('Album fase 3: orientamento, uscita e cache', () => {
   assert.match(bridge, /send\('closing'\)/);
   assert.match(pages, /emma-album-phase3-frame/);
   assert.match(cover, /body\.album-reading-mode \.liquid-dock-container/);
-  assert.match(sw, /love-app-v266/);
+  assert.match(sw, /love-app-v267/);
   assert.match(sw, /album-fase-3\.html\?v=14/);
   const inline = editor.match(/<script>([\s\S]*?)<\/script>/);
   assert.ok(inline);
@@ -301,13 +301,13 @@ test('Album Auto: rispetta movimento ridotto e non forza la rotazione nativa', (
   assert.doesNotThrow(()=>new vm.Script(script));
 });
 
-test('Emma 1.00.266: versione visibile e cache coerenti', () => {
+test('Emma 1.00.267: versione visibile e cache coerenti', () => {
   for(const name of ['index.html','home.html','js/app-part-1.js']){
-    assert.match(read(name),/1\.00\.266/);
+    assert.match(read(name),/1\.00\.267/);
     assert.doesNotMatch(read(name),/1\.00\.243/);
   }
-  assert.match(read('home.html'),/app-part-1\.js\?v=117/);
-  assert.match(read('sw.js'),/app-part-1\.js\?v=117/);
+  assert.match(read('home.html'),/app-part-1\.js\?v=118/);
+  assert.match(read('sw.js'),/app-part-1\.js\?v=118/);
   assert.match(read('js/album-pages.js'),/album-fase-3\.html\?v=14/);
 });
 
@@ -639,4 +639,11 @@ test('Slancio: settimane perfette, Freeze, interruzioni e confini del mese', () 
   assert.equal(get(18).future,true);assert.equal(get(18).status,'');
   delete history['2026-11-30'];
   assert.equal(ctx.buildSlancioCalendarCells(2026,11,history,'2026-12-17').find(c=>c?.day===1).perfect,false);
+});
+
+test('Carte: il selettore scuro conserva la pillola arrotondata animata',()=>{
+  const css=read('css/carteapp.css');
+  assert.match(css,/:root\[data-emma-theme="dark"\] \.segmented-bar \.seg-btn\.is-active\s*\{[^}]*background:\s*transparent !important/);
+  assert.match(css,/:root\[data-emma-theme="dark"\] \.segmented-bar \.segmented-pill\s*\{[^}]*border-radius:\s*9999px/);
+  for(const name of ['carteapp.html','sw.js'])assert.match(read(name),/css\/carteapp\.css\?v=267/);
 });
