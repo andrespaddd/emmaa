@@ -111,7 +111,7 @@ test('Album fase 3: copertina unica e compatibilità documenti esistenti', () =>
   assert.match(html, /album-cover\.css\?v=album-28/);
   assert.match(html, /album-pages\.css\?v=album-pages-32/);
   assert.match(html, /album-interaction\.js\?v=album-23/);
-  assert.match(html, /album-pages\.js\?v=album-pages-38/);
+  assert.match(html, /album-pages\.js\?v=album-pages-39/);
   assert.equal(manifest.orientation, undefined, 'La PWA non deve imporre l’orientamento a tutte le sezioni');
 });
 
@@ -142,8 +142,8 @@ test('Album fase 3: orientamento, uscita e cache', () => {
   assert.match(bridge, /send\('closing'\)/);
   assert.match(pages, /emma-album-phase3-frame/);
   assert.match(cover, /body\.album-reading-mode \.liquid-dock-container/);
-  assert.match(sw, /love-app-v251/);
-  assert.match(sw, /album-fase-3\.html\?v=11/);
+  assert.match(sw, /love-app-v252/);
+  assert.match(sw, /album-fase-3\.html\?v=12/);
   const inline = editor.match(/<script>([\s\S]*?)<\/script>/);
   assert.ok(inline);
   assert.doesNotThrow(()=>new vm.Script(inline[1]));
@@ -301,14 +301,14 @@ test('Album Auto: rispetta movimento ridotto e non forza la rotazione nativa', (
   assert.doesNotThrow(()=>new vm.Script(script));
 });
 
-test('Emma 1.00.251: versione visibile e cache coerenti', () => {
+test('Emma 1.00.252: versione visibile e cache coerenti', () => {
   for(const name of ['index.html','home.html','js/app-part-1.js']){
-    assert.match(read(name),/1\.00\.251/);
+    assert.match(read(name),/1\.00\.252/);
     assert.doesNotMatch(read(name),/1\.00\.243/);
   }
-  assert.match(read('home.html'),/app-part-1\.js\?v=103/);
-  assert.match(read('sw.js'),/app-part-1\.js\?v=103/);
-  assert.match(read('js/album-pages.js'),/album-fase-3\.html\?v=11/);
+  assert.match(read('home.html'),/app-part-1\.js\?v=104/);
+  assert.match(read('sw.js'),/app-part-1\.js\?v=104/);
+  assert.match(read('js/album-pages.js'),/album-fase-3\.html\?v=12/);
 });
 
 
@@ -344,7 +344,7 @@ test('Album: apertura e chiusura reciproche, dorso stabile e uscita dopo la cope
   const ctx={book,state,app:node('app'),selectedPage:0,selection:null,turning:false,activeTool:'',
     reducedMotion:()=>reduce,isRotated:()=>rotated,
     motionRect:n=>n&&({x:n.offsetLeft+n.offsetWidth/2,y:n.offsetHeight/2}),
-    makeCover:()=>node('cover'),el:(_,name)=>node(name),clearHold(){},persist(){},renderBook(){},
+    makeCover:()=>node('cover'),el:(_,name)=>node(name),clearHold(){},persist(){throw Error('Navigation must not serialize the album')},renderBook(){},
     renderInspector(){},closeTool(){},rememberOrientation(){},flipState:new Set()};
   vm.createContext(ctx);
   vm.runInContext(editor.slice(start,end)+';globalThis.api={coverMotion,coverTransition,finishCoverMotion}',ctx);
@@ -352,9 +352,12 @@ test('Album: apertura e chiusura reciproche, dorso stabile e uscita dopo la cope
   coverTransition(1);assert.equal(state.pageIndex,1);assert.equal(ctx.turning,true);
   assert.match(animations[0].frames[0].transform,/translate\(-240px,0px\)/);
   assert.equal(animations[1].frames[0].transform,'rotateY(0deg)');
+  assert.equal(animations[0].options.duration,720);assert.equal(animations[0].options.easing,'cubic-bezier(.33,.04,.24,1)');
+  assert.ok(animations[0].frames.every(f=>!('transformOrigin' in f)));
+  assert.equal(state.spreadIndex,1);
   assert.equal(animations[1].frames.at(-1).transform,'rotateY(-180deg)');
   animations[0].resolve();await Promise.resolve();assert.equal(coverMotion.active,null);
-  coverTransition(0,()=>done++);assert.equal(state.pageIndex,0);assert.equal(done,0);
+  coverTransition(0,()=>done++);assert.equal(state.pageIndex,0);assert.equal(state.spreadIndex,0);assert.equal(done,0);
   assert.equal(animations[3].frames[0].transform,'rotateY(-180deg)');
   assert.equal(animations[3].frames.at(-1).transform,'rotateY(0deg)');
   animations[2].resolve();await Promise.resolve();assert.equal(done,1);
@@ -421,7 +424,7 @@ test('Album verticale: tutti gli strumenti spostano i comandi ai lati e li ripri
   let on=false,wide=false,reduce=false,dimensions=0;
   const calls=[];
   const workspace={classList:{contains:()=>on,toggle:(_,v)=>{on=v}}};
-  const ids=['cover-link','prev','page-count','next','exit'];
+  const ids=['cover-link','prev','next','exit'];
   const nodes=Object.fromEntries(ids.map((id,i)=>[id,{
     getBoundingClientRect:()=>on?{left:i<3?0:300,top:50+i*35,width:35,height:38}:{left:i*50,top:400,width:40,height:38},
     animate(frames,options){let resolve;const finished=new Promise(r=>resolve=r);const a={frames,options,resolve,finished,cancelled:false,cancel(){this.cancelled=true}};calls.push(a);return a}
@@ -429,12 +432,23 @@ test('Album verticale: tutti gli strumenti spostano i comandi ai lati e li ripri
   const ctx={$:id=>id==='workspace'?workspace:nodes[id],isWide:()=>wide,previewMode:false,closingAlbum:false,orientationMotion:{busy:false},reducedMotion:()=>reduce,dimension:()=>dimensions++};
   vm.createContext(ctx);
   vm.runInContext(editor.slice(editor.indexOf('const panelControlIds='),editor.indexOf('function openTool(key)'))+';globalThis.move=setPanelControls',ctx);
-  ctx.move(true);assert.equal(on,true);assert.equal(calls.length,5);assert.equal(dimensions,1);
+  ctx.move(true);assert.equal(on,true);assert.equal(calls.length,4);assert.equal(dimensions,1);
   assert.match(calls[0].frames[0].transform,/translate\(2.5px,350px\)/);
-  ctx.move(true);assert.equal(calls.length,5,'switching tools must not restart the drawer');
-  ctx.move(false);assert.equal(on,false);assert.equal(calls.length,10);assert.ok(calls.slice(0,5).every(a=>a.cancelled));
+  ctx.move(true);assert.equal(calls.length,4,'switching tools must not restart the drawer');
+  ctx.move(false);assert.equal(on,false);assert.equal(calls.length,8);assert.ok(calls.slice(0,4).every(a=>a.cancelled));
   calls[0].resolve();await Promise.resolve();
-  ctx.move(true);assert.equal(calls.length,15);wide=true;ctx.move(false);assert.equal(on,false);assert.equal(calls.length,15);
-  wide=false;reduce=true;ctx.move(true);assert.equal(on,true);assert.equal(calls.length,15);
-  ctx.move(false);assert.equal(on,false);assert.equal(calls.length,15);
+  ctx.move(true);assert.equal(calls.length,12);wide=true;ctx.move(false);assert.equal(on,false);assert.equal(calls.length,12);
+  wide=false;reduce=true;ctx.move(true);assert.equal(on,true);assert.equal(calls.length,12);
+  ctx.move(false);assert.equal(on,false);assert.equal(calls.length,12);
+});
+
+test('Album mobile: the hinge retains its timing and keeps the expensive shadow off the animated subtree', () => {
+  const editor=read('album-fase-3.html');
+  assert.match(editor,/\.app\.cover-moving \.book\{[^}]*filter:none;will-change:transform/);
+  assert.match(editor,/\.app\.cover-moving \.book::before\{filter:drop-shadow\(0 13px 15px var\(--page-shadow\)\)/);
+  assert.match(editor,/book.style.transformOrigin=origin/);
+  assert.match(editor,/book.style.removeProperty\('transform-origin'\)/);
+  assert.match(editor,/state.pages.slice\(1,3\)/);
+  assert.match(editor,/if\(job!==warmAlbumJob\|\|!previewMode\|\|openRequested\)return/);
+  assert.match(editor,/requestIdleCallback\(run,\{timeout:1000\}\)/);
 });
