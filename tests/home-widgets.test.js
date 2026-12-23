@@ -47,3 +47,64 @@ test('Home: posizione reale dei singoli quadratini e salvataggio senza ricomporr
   assert.equal(t.by('mood').style.gridColumn,'1 / -1');assert.ok(t.by('mood').classList.contains('emma-square-solo'));
   t.mode(false);
 });
+
+test('Home: hover reversibile, spostamenti non cumulativi e salvataggio solo al rilascio',()=>{
+  t.mode(true);get('emmaAddWidget').onclick();flushFrame();
+  t.catalog.body.querySelectorAll('button').find(x=>x.textContent==='Ripristina disposizione originale').onclick();
+  t.catalog.close.onclick();
+  const grid=get('emmaHomeGrid');Object.assign(grid,{offsetLeft:0,offsetTop:0,offsetWidth:320,offsetHeight:800});
+  Object.assign(page,{offsetLeft:0,offsetTop:0,offsetWidth:320,offsetHeight:800});
+  const names=['thoughts','spark','notes','widgets'];
+  names.forEach((id,i)=>Object.assign(t.by(id),{offsetLeft:0,offsetTop:i*200,offsetWidth:320,offsetHeight:180}));
+  const key='emma.home.layout.v2.Andrea',saved=storage.get(key),original=JSON.stringify(t.getState().rows);
+  const event=(x,y,type='pointermove')=>({type,button:0,pointerId:8,clientX:x,clientY:y,preventDefault(){},stopPropagation(){}});
+  const row=id=>t.by(id).style.gridRow;
+  t.beginDrag(event(160,690,'pointerdown'),'widgets');
+  t.dragMove(event(160,50));t.dragFrame(2200);
+  assert.equal(row('widgets'),'1');assert.equal(row('thoughts'),'2');
+  assert.equal(JSON.stringify(t.getState().rows),original);assert.equal(storage.get(key),saved);
+  t.dragMove(event(160,450));t.dragFrame(2400);
+  assert.equal(row('thoughts'),'1','previous hovered section returned to its original position');
+  assert.equal(row('spark'),'2');assert.equal(row('widgets'),'3');assert.equal(row('notes'),'4');
+  assert.equal(storage.get(key),saved);
+  t.dragMove(event(400,450));t.dragFrame(2600);
+  assert.equal(row('widgets'),'4');assert.equal(row('notes'),'3');
+  t.dragMove(event(160,250));t.dragFrame(2800);assert.equal(row('widgets'),'2');
+  t.endDrag(event(160,250,'pointercancel'));
+  names.forEach((id,i)=>assert.equal(row(id),String(i+1)));
+  assert.equal(storage.get(key),saved);assert.equal(JSON.stringify(t.getState().rows),original);
+  // A fast release must use the final coordinates, not the last rendered hover.
+  t.beginDrag(event(160,690,'pointerdown'),'widgets');
+  t.dragMove(event(160,50));t.dragFrame(3000);assert.equal(row('widgets'),'1');
+  t.endDrag(event(160,450,'pointerup'));
+  assert.equal(row('thoughts'),'1');assert.equal(row('widgets'),'3');
+  assert.deepEqual(JSON.parse(storage.get(key)).rows,[['thoughts'],['spark'],['widgets'],['notes']]);
+  assert.equal(body.querySelector('.emma-drag-proxy'),null);
+  t.mode(false);
+});
+
+test('Home: i quadratini non accumulano scambi durante il trascinamento',()=>{
+  t.mode(true);get('emmaAddWidget').onclick();flushFrame();
+  t.catalog.body.querySelectorAll('button').find(x=>x.textContent==='Ripristina disposizione originale').onclick();
+  for(const title of ['Mood Together','Photo Drop','Our Wishlist','Voice Love'])t.catalog.body.querySelectorAll('button').find(x=>x.attributes['aria-label']==='Aggiungi '+title).onclick();
+  t.catalog.close.onclick();
+  Object.assign(get('emmaHomeGrid'),{offsetLeft:0,offsetTop:0,offsetWidth:320,offsetHeight:1200});
+  Object.assign(page,{offsetLeft:0,offsetTop:0,offsetWidth:320,offsetHeight:1200});
+  ['thoughts','spark','notes','widgets'].forEach((id,i)=>Object.assign(t.by(id),{offsetLeft:0,offsetTop:i*200,offsetWidth:320,offsetHeight:180}));
+  ['mood','photo','wishlist','voice'].forEach((id,i)=>Object.assign(t.by(id),{offsetLeft:i%2*170,offsetTop:800+Math.floor(i/2)*200,offsetWidth:150,offsetHeight:150}));
+  const key='emma.home.layout.v2.Andrea',saved=storage.get(key);
+  const event=(x,y,type='pointermove')=>({type,button:0,pointerId:9,clientX:x,clientY:y,preventDefault(){},stopPropagation(){}});
+  t.beginDrag(event(75,875,'pointerdown'),'mood');
+  t.dragMove(event(75,1075));t.dragFrame(2200);
+  assert.equal(t.by('wishlist').style.gridRow,'5');
+  t.dragMove(event(245,1075));t.dragFrame(2400);
+  assert.equal(t.by('wishlist').style.gridRow,'6');assert.equal(t.by('wishlist').style.gridColumn,'1');
+  assert.equal(t.by('voice').style.gridRow,'5');
+  assert.equal(t.by('mood').style.gridColumn,'2');
+  assert.equal(storage.get(key),saved);
+  t.endDrag(event(245,1075,'pointercancel'));
+  assert.equal(t.by('mood').style.gridRow,'5');assert.equal(t.by('mood').style.gridColumn,'1');
+  assert.equal(t.by('wishlist').style.gridRow,'6');assert.equal(t.by('voice').style.gridRow,'6');
+  assert.equal(storage.get(key),saved);
+  t.mode(false);
+});
