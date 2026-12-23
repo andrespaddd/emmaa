@@ -1,4 +1,4 @@
-const CACHE_NAME = 'love-app-v287-garden-progression';
+const CACHE_NAME = 'love-app-v288-album-button';
 const APP_SHELL = [
   './',
   './index.html',
@@ -19,7 +19,7 @@ const APP_SHELL = [
   './assets/emma-garden-watering-can.webp',
   './carteapp.html',
   './cuoreapp.html',
-  './album-fase-3.html?v=14',
+  './album-fase-3.html?v=15',
   './giochiapp.html',
   './auth.js',
   './js/page-transitions.js',
@@ -32,11 +32,11 @@ const APP_SHELL = [
   './css/giochiapp.css',
   './js/index-part-1.js',
   './js/letter-unfold.js?v=1',
-  './js/app-part-1.js?v=137',
+  './js/app-part-1.js?v=138',
   './js/carteapp-part-1.js',
   './js/cuoreapp-part-1.js?v=cuore-29',
   './js/album-interaction.js?v=album-23',
-  './js/album-pages.js?v=album-pages-41',
+  './js/album-pages.js?v=album-pages-42',
   './js/giochiapp-part-1.js',
   './js/shared-cuore-giochi-part-2.js',
   './js/shared-cuore-giochi-part-3.js',

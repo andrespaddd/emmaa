@@ -111,7 +111,7 @@ test('Album fase 3: copertina unica e compatibilità documenti esistenti', () =>
   assert.match(html, /album-cover\.css\?v=album-28/);
   assert.match(html, /album-pages\.css\?v=album-pages-32/);
   assert.match(html, /album-interaction\.js\?v=album-23/);
-  assert.match(html, /album-pages\.js\?v=album-pages-41/);
+  assert.match(html, /album-pages\.js\?v=album-pages-42/);
   assert.equal(manifest.orientation, undefined, 'La PWA non deve imporre l’orientamento a tutte le sezioni');
 });
 
@@ -142,8 +142,8 @@ test('Album fase 3: orientamento, uscita e cache', () => {
   assert.match(bridge, /send\('closing'\)/);
   assert.match(pages, /emma-album-phase3-frame/);
   assert.match(cover, /body\.album-reading-mode \.liquid-dock-container/);
-  assert.match(sw, /love-app-v287/);
-  assert.match(sw, /album-fase-3\.html\?v=14/);
+  assert.match(sw, /love-app-v288/);
+  assert.match(sw, /album-fase-3\.html\?v=15/);
   const inline = editor.match(/<script>([\s\S]*?)<\/script>/);
   assert.ok(inline);
   assert.doesNotThrow(()=>new vm.Script(inline[1]));
@@ -301,14 +301,14 @@ test('Album Auto: rispetta movimento ridotto e non forza la rotazione nativa', (
   assert.doesNotThrow(()=>new vm.Script(script));
 });
 
-test('Emma 1.00.287: versione visibile e cache coerenti', () => {
+test('Emma 1.00.288: versione visibile e cache coerenti', () => {
   for(const name of ['index.html','home.html','js/app-part-1.js']){
-    assert.match(read(name),/1\.00\.287/);
+    assert.match(read(name),/1\.00\.288/);
     assert.doesNotMatch(read(name),/1\.00\.243/);
   }
-  assert.match(read('home.html'),/app-part-1\.js\?v=137/);
-  assert.match(read('sw.js'),/app-part-1\.js\?v=137/);
-  assert.match(read('js/album-pages.js'),/album-fase-3\.html\?v=14/);
+  assert.match(read('home.html'),/app-part-1\.js\?v=138/);
+  assert.match(read('sw.js'),/app-part-1\.js\?v=138/);
+  assert.match(read('js/album-pages.js'),/album-fase-3\.html\?v=15/);
 });
 
 
