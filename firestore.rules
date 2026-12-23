@@ -107,6 +107,75 @@ service cloud.firestore {
       allow delete: if widgetCouple() && widgetOwn(id);
     }
 
+
+    // Our Garden: one care per authenticated profile per UTC day. Growth
+    // and unlocked decorations are derived from counters, never client XP.
+    function gardenShape(d) {
+      return d.keys().hasAll(['emmaCount','andreaCount','emmaAt','andreaAt','pot','decor','updatedAt']) &&
+        d.keys().hasOnly(['emmaCount','andreaCount','emmaAt','andreaAt','pot','decor','updatedAt']) &&
+        d.emmaCount is int && d.emmaCount >= 0 && d.emmaCount <= 10000 &&
+        d.andreaCount is int && d.andreaCount >= 0 && d.andreaCount <= 10000 &&
+        ((d.emmaCount == 0 && d.emmaAt == null) ||
+          (d.emmaCount > 0 && d.emmaAt is timestamp && d.emmaAt <= request.time)) &&
+        ((d.andreaCount == 0 && d.andreaAt == null) ||
+          (d.andreaCount > 0 && d.andreaAt is timestamp && d.andreaAt <= request.time)) &&
+        (d.pot == 'terracotta' || (d.pot == 'rose' && d.emmaCount + d.andreaCount >= 4) ||
+          (d.pot == 'cream' && d.emmaCount + d.andreaCount >= 12)) &&
+        (d.decor == 'none' || (d.decor == 'butterflies' && d.emmaCount + d.andreaCount >= 4) ||
+          (d.decor == 'flowers' && d.emmaCount + d.andreaCount >= 8) ||
+          (d.decor == 'lantern' && d.emmaCount + d.andreaCount >= 12) ||
+          (d.decor == 'stars' && d.emmaCount + d.andreaCount >= 20)) &&
+        d.updatedAt == request.time;
+    }
+    function newWidgetOwn(profile) {
+      return (profile == 'Emma' && request.auth.uid == 'NyahwFc5KlYothMZw0w020SAvlC2') ||
+        (profile == 'Andrea' && request.auth.uid == 'fB9YZ3R9JWeOBGJVLDsKenztLlC3');
+    }
+    function gardenStart(d) {
+      return d.pot == 'terracotta' && d.decor == 'none' && (
+        (newWidgetOwn('Emma') && d.emmaCount == 1 && d.emmaAt == request.time && d.andreaCount == 0) ||
+        (newWidgetOwn('Andrea') && d.andreaCount == 1 && d.andreaAt == request.time && d.emmaCount == 0)
+      );
+    }
+    function gardenCareEmma(d, old) {
+      return newWidgetOwn('Emma') &&
+        d.diff(old).affectedKeys().hasOnly(['emmaCount','emmaAt','updatedAt']) &&
+        d.emmaCount == old.emmaCount + 1 && d.emmaAt == request.time &&
+        (old.emmaAt == null || old.emmaAt.date() != request.time.date());
+    }
+    function gardenCareAndrea(d, old) {
+      return newWidgetOwn('Andrea') &&
+        d.diff(old).affectedKeys().hasOnly(['andreaCount','andreaAt','updatedAt']) &&
+        d.andreaCount == old.andreaCount + 1 && d.andreaAt == request.time &&
+        (old.andreaAt == null || old.andreaAt.date() != request.time.date());
+    }
+    match /emmaPrivateWidgets/emmaWidget_v1_garden {
+      allow read: if widgetCouple();
+      allow create: if widgetCouple() && gardenShape(request.resource.data) && gardenStart(request.resource.data);
+      allow update: if widgetCouple() && gardenShape(request.resource.data) && (
+        gardenCareEmma(request.resource.data, resource.data) ||
+        gardenCareAndrea(request.resource.data, resource.data) ||
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pot','decor','updatedAt'])
+      );
+      allow delete: if false;
+    }
+
+    // Only the two profiles may read or choose a Date Roulette idea.
+    function dateIdeaShape(d) {
+      return d.keys().hasAll(['title','description','category','budget','duration','author','updatedAt']) &&
+        d.keys().hasOnly(['title','description','category','budget','duration','author','updatedAt']) &&
+        d.title is string && d.title.size() > 0 && d.title.size() <= 75 &&
+        d.description is string && d.description.size() > 0 && d.description.size() <= 350 &&
+        d.category in ['home','food','outdoors','culture','relax','surprise'] &&
+        d.budget in ['free','low','medium','high'] && d.duration in ['short','medium','evening'] &&
+        d.author in ['Emma','Andrea'] && newWidgetOwn(d.author) && d.updatedAt == request.time;
+    }
+    match /emmaPrivateWidgets/emmaWidget_v1_date {
+      allow read: if widgetCouple();
+      allow create, update: if widgetCouple() && dateIdeaShape(request.resource.data);
+      allow delete: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
