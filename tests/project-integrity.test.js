@@ -142,7 +142,7 @@ test('Album fase 3: orientamento, uscita e cache', () => {
   assert.match(bridge, /send\('closing'\)/);
   assert.match(pages, /emma-album-phase3-frame/);
   assert.match(cover, /body\.album-reading-mode \.liquid-dock-container/);
-  assert.match(sw, /love-app-v255/);
+  assert.match(sw, /love-app-v256/);
   assert.match(sw, /album-fase-3\.html\?v=14/);
   const inline = editor.match(/<script>([\s\S]*?)<\/script>/);
   assert.ok(inline);
@@ -301,13 +301,13 @@ test('Album Auto: rispetta movimento ridotto e non forza la rotazione nativa', (
   assert.doesNotThrow(()=>new vm.Script(script));
 });
 
-test('Emma 1.00.255: versione visibile e cache coerenti', () => {
+test('Emma 1.00.256: versione visibile e cache coerenti', () => {
   for(const name of ['index.html','home.html','js/app-part-1.js']){
-    assert.match(read(name),/1\.00\.255/);
+    assert.match(read(name),/1\.00\.256/);
     assert.doesNotMatch(read(name),/1\.00\.243/);
   }
-  assert.match(read('home.html'),/app-part-1\.js\?v=107/);
-  assert.match(read('sw.js'),/app-part-1\.js\?v=107/);
+  assert.match(read('home.html'),/app-part-1\.js\?v=108/);
+  assert.match(read('sw.js'),/app-part-1\.js\?v=108/);
   assert.match(read('js/album-pages.js'),/album-fase-3\.html\?v=14/);
 });
 
@@ -541,7 +541,7 @@ test('Photo Drop e Voice Love: scadono 24 ore esatte dopo l’invio, anche per d
     assert.equal(ctx.visibleMediaData(kind,{url:d.url},sent),null);
     assert.ok(ctx.visibleMediaData(kind,{...d,updatedAt:sent+day-1},sent+day));
   }
-  for(const file of ['home.html','sw.js'])assert.match(read(file),/emma-home-widgets\.js\?v=178/);
+  for(const file of ['home.html','sw.js'])assert.match(read(file),/emma-home-widgets\.js\?v=179/);
 });
 
 test('Media scaduti: pulizia transazionale non cancella invii nuovi o di un profilo non autorizzato',async()=>{
@@ -575,4 +575,47 @@ test('Media: timer alla scadenza, aggiornamento della Home e stop della riproduz
   ctx.refreshMediaExpiration();assert.equal(delay,86400000);assert.equal(previews,0);
   now=sent+86400000;scheduled();assert.equal(delay,1000);assert.equal(previews,1);assert.equal(details,1);assert.equal(released,1);assert.equal(removed,1);
   now+=1000;scheduled();assert.equal(previews,2);assert.equal(details,1);
+});
+
+test('Home: righe indipendenti, migrazione e spazi vuoti persistenti',()=>{
+  const script=read('js/emma-home-widgets.js'),ctx=vm.createContext({});
+  vm.runInContext(script.slice(script.indexOf('function appendHomeWidget('),script.indexOf('function start(')),ctx);
+  const small=id=>['mood','photo','wishlist','voice'].includes(id),plain=x=>JSON.parse(JSON.stringify(x));
+  const order=['thoughts','mood','photo','spark','voice','notes','wishlist','widgets'];
+  const original=ctx.normalizeHomeRows(order,[],null,small);
+  assert.deepEqual(plain(original),[['thoughts'],['mood','photo'],['spark'],['voice',null],['notes'],['wishlist',null],['widgets']]);
+  let rows=ctx.relocateHomeWidget(original,'photo',{kind:'insert',row:3,col:1},small);
+  assert.deepEqual(plain(rows),[['thoughts'],['mood',null],['spark'],[null,'photo'],['voice',null],['notes'],['wishlist',null],['widgets']]);
+  assert.deepEqual(plain(ctx.normalizeHomeRows(order,[],rows,small)),plain(rows),'spazi vuoti non ricompattati al ricaricamento');
+  rows=ctx.relocateHomeWidget(rows,'mood',{kind:'slot',row:3,col:0},small);
+  assert.deepEqual(plain(rows),[['thoughts'],['spark'],['mood','photo'],['voice',null],['notes'],['wishlist',null],['widgets']]);
+  rows=ctx.relocateHomeWidget(rows,'photo',{kind:'slot',row:3,col:0},small);
+  assert.deepEqual(plain(rows[2]),['mood','voice']);assert.deepEqual(plain(rows[3]),['photo',null]);
+  const unchanged=ctx.relocateHomeWidget(rows,'spark',{kind:'slot',row:2,col:0},small);
+  assert.equal(unchanged,rows,'un widget grande non entra in una cella quadrata');
+  const removed=ctx.normalizeHomeRows(order,['voice'],rows,small);
+  assert.deepEqual(plain(removed[2]),['mood',null]);
+  assert.equal(removed.flat().filter(Boolean).length,order.length-1);
+  const restored=ctx.normalizeHomeRows(order,[],removed,small);
+  assert.equal(restored.flat().filter(Boolean).length,order.length);
+  for(const row of restored)assert.ok(row.length===1?!small(row[0]):row.every(id=>id===null||small(id)));
+});
+
+test('Home: bersagli di trascinamento consentono righe singole, metà vuote e inserimenti tra sezioni grandi',()=>{
+  const script=read('js/emma-home-widgets.js'),ctx=vm.createContext({});
+  vm.runInContext(script.slice(script.indexOf('function appendHomeWidget('),script.indexOf('function start(')),ctx);
+  const rows=[['thoughts'],['mood',null],['spark'],['photo','voice']],rects=[{top:0,bottom:200},{top:220,bottom:370},{top:390,bottom:590},{top:610,bottom:760}];
+  const hit=(small,x,y)=>JSON.parse(JSON.stringify(ctx.homeDropTarget(rows,rects,'photo',small,x,y,0,320)));
+  assert.deepEqual(hit(true,240,290),{kind:'slot',row:1,col:1});
+  assert.deepEqual(hit(true,80,224),{kind:'insert',row:1,col:0});
+  assert.deepEqual(hit(true,240,380),{kind:'insert',row:2,col:1});
+  assert.deepEqual(hit(true,240,530),{kind:'insert',row:3,col:1});
+  assert.deepEqual(hit(true,240,800),{kind:'insert',row:4,col:1});
+  assert.deepEqual(hit(false,240,290),{kind:'insert',row:1,col:1});
+  assert.deepEqual(hit(true,240,-5),{kind:'insert',row:0,col:1});
+  for(const file of ['home.html','sw.js']){
+    assert.match(read(file),/emma-home-widgets\.js\?v=179/);
+    assert.match(read(file),/emma-home-widgets\.css\?v=178/);
+  }
+  assert.match(read('css/emma-home-widgets.css'),/\.emma-layout-editing #emmaHomeGrid>\.emma-vacant-slot:not\(\[hidden\]\)/);
 });

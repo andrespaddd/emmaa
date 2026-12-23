@@ -1,11 +1,11 @@
-const CACHE_NAME = 'love-app-v255-media-expiry';
+const CACHE_NAME = 'love-app-v256-free-widget-grid';
 const APP_SHELL = [
   './',
   './index.html',
   './app.html',
   './home.html',
-  './css/emma-home-widgets.css?v=177',
-  './js/emma-home-widgets.js?v=178',
+  './css/emma-home-widgets.css?v=178',
+  './js/emma-home-widgets.js?v=179',
   './carteapp.html',
   './cuoreapp.html',
   './album-fase-3.html?v=14',
@@ -20,7 +20,7 @@ const APP_SHELL = [
   './css/album-pages.css?v=album-pages-32',
   './css/giochiapp.css',
   './js/index-part-1.js',
-  './js/app-part-1.js?v=107',
+  './js/app-part-1.js?v=108',
   './js/carteapp-part-1.js',
   './js/cuoreapp-part-1.js?v=cuore-29',
   './js/album-interaction.js?v=album-23',
