@@ -91,11 +91,25 @@ test('Our Garden: read-only preview shows every unlocked upgrade and decoration 
 
 test('Our Garden: botanical landscape, plant and twelve-prop atlas are local and precached',()=>{
  const root=path.join(__dirname,'..'),css=fs.readFileSync(path.join(root,'css/emma-home-widgets.css'),'utf8'),sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
- for(const asset of ['emma-plant-growth.webp','emma-garden-landscape.webp','emma-garden-props.webp']){
+ for(const asset of ['emma-plant-growth.webp','emma-garden-landscape.webp','emma-garden-props.webp','emma-garden-moon.webp']){
   assert.equal(fs.readFileSync(path.join(root,'assets',asset)).subarray(8,12).toString(),'WEBP');
   assert.ok(css.includes(asset));assert.ok(sw.includes('./assets/'+asset));
  }
  assert.match(css,/background-size:300% 400%/);
  assert.match(css,/garden-lv-8 \.garden-arch\{opacity:1\}/);
  assert.match(css,/has-butterflies \.garden-butterfly\{opacity:1\}/);
+});
+
+test('Our Garden: clock follows Italian local time, season and smooth twilight',()=>{
+ const clock=x=>G.gardenClock(Date.parse(x));
+ const winterMorning=clock('2026-12-23T09:00:00Z'),winterAfternoon=clock('2026-12-23T13:00:00Z'),winterSunset=clock('2026-12-23T16:00:00Z'),winterNight=clock('2026-12-23T17:00:00Z');
+ assert.equal(winterMorning.phase,'mattina');assert.equal(winterAfternoon.phase,'pomeriggio');
+ assert.equal(winterSunset.phase,'tramonto');assert.equal(winterNight.phase,'notte');
+ assert.equal(winterNight.sunOpacity,0);assert.equal(winterNight.night,1);assert.equal(winterMorning.night,0);
+ assert.ok(winterMorning.sunX<winterAfternoon.sunX);assert.ok(winterMorning.lean<0&&winterAfternoon.lean>0);
+ assert.ok(winterSunset.night>0&&winterSunset.night<1);assert.ok(winterNight.landBright<winterSunset.landBright);
+ const summer=clock('2026-06-21T17:00:00Z');assert.equal(summer.night,0);assert.ok(summer.sunset>winterNight.sunset+180);
+ const a=clock('2026-12-23T15:40:00Z'),b=clock('2026-12-23T15:40:20Z');
+ assert.ok(b.night>=a.night&&b.night-a.night<.02);
+ const afterMidnight=clock('2026-12-24T00:00:00Z');assert.equal(afterMidnight.night,1);assert.ok(afterMidnight.moonX>winterNight.moonX);
 });
