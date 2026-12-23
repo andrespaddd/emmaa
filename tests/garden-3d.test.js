@@ -46,7 +46,7 @@ test('3D reuses the two original photographic atlases and respects local availab
  const m=G.colorMatrix('brightness(0.65) saturate(1)');
  assert.ok(Math.abs(m[0]-.65)<1e-8&&Math.abs(m[4]-.65)<1e-8&&Math.abs(m[8]-.65)<1e-8);
  const home=fs.readFileSync(path.join(__dirname,'../home.html'),'utf8'),sw=fs.readFileSync(path.join(__dirname,'../sw.js'),'utf8');
- assert.ok(home.indexOf('emma-garden-3d.js?v=5')<home.indexOf('emma-extra-widgets.js?v=22'));
+ assert.ok(home.indexOf('emma-garden-3d.js?v=5')<home.indexOf('emma-extra-widgets.js?v=23'));
  assert.ok(sw.includes('./js/emma-garden-3d.js?v=5')&&sw.includes('./assets/emma-plant-growth.webp'));
 });
 test('The lawn and all contacts use one ground plane and rotate around the pot foot',()=>{

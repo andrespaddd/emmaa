@@ -1,4 +1,4 @@
-const CACHE_NAME = 'love-app-v286-mobile-fast-garden';
+const CACHE_NAME = 'love-app-v287-garden-progression';
 const APP_SHELL = [
   './',
   './index.html',
@@ -7,7 +7,7 @@ const APP_SHELL = [
   './css/emma-home-widgets.css?v=200',
   './js/emma-home-widgets.js?v=186',
   './js/emma-garden-3d.js?v=5',
-  './js/emma-extra-widgets.js?v=22',
+  './js/emma-extra-widgets.js?v=23',
   './assets/emma-garden.webp',
   './assets/emma-plant-growth.webp',
   './assets/emma-garden-landscape.webp',
@@ -32,7 +32,7 @@ const APP_SHELL = [
   './css/giochiapp.css',
   './js/index-part-1.js',
   './js/letter-unfold.js?v=1',
-  './js/app-part-1.js?v=136',
+  './js/app-part-1.js?v=137',
   './js/carteapp-part-1.js',
   './js/cuoreapp-part-1.js?v=cuore-29',
   './js/album-interaction.js?v=album-23',

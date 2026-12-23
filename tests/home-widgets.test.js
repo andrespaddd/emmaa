@@ -200,8 +200,8 @@ test('Our Garden: switching preview levels preserves the real view and performs 
  find('Esplora i livelli').onclick();
  find('Parti da zero').onclick();assert.equal(scene.dataset.stage,'1');
  b.scrollCalls=[];scene.offsetTop=50;b.offsetTop=10;b.scrollTop=100;
- for(let i=0;i<3;i++)await find('💧 Annaffia in anteprima').onclick();
- // Fourth care reveals the next level only after the watering action begins.
+ for(let i=0;i<5;i++)await find('💧 Annaffia in anteprima').onclick();
+ // Sixth care reveals the next level only after the watering action begins.
  holdTimers=true;reduceMotion=false;timers=[];
  try{
   const action=find('💧 Annaffia in anteprima'),done=action.onclick();
@@ -215,7 +215,7 @@ test('Our Garden: switching preview levels preserves the real view and performs 
   assert.equal(scene.dataset.stage,'2');assert.ok(scene.classList.contains('is-watered-reaction'));
   timers.shift().f();await done;assert.equal(scene.classList.contains('is-watering'),false);
  }finally{holdTimers=false;reduceMotion=true;}
- for(let i=4;i<44;i++)await find('💧 Annaffia in anteprima').onclick();
+ for(let i=6;i<121;i++)await find('💧 Annaffia in anteprima').onclick();
  assert.equal(scene.dataset.stage,'12');assert.ok(find('Giardino al massimo').disabled);
  find('Ricomincia da zero').onclick();assert.equal(scene.dataset.stage,'1');
  const lv=b.querySelectorAll('button').find(x=>x.attributes['aria-label']==='Anteprima livello 12');
