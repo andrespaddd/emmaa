@@ -1,4 +1,4 @@
-const CACHE_NAME = 'love-app-v259-garden-date';
+const CACHE_NAME = 'love-app-v260-garden-date';
 const APP_SHELL = [
   './',
   './index.html',
@@ -6,7 +6,7 @@ const APP_SHELL = [
   './home.html',
   './css/emma-home-widgets.css?v=180',
   './js/emma-home-widgets.js?v=182',
-  './js/emma-extra-widgets.js?v=1',
+  './js/emma-extra-widgets.js?v=2',
   './assets/emma-garden.webp',
   './assets/emma-dates.webp',
   './carteapp.html',
