@@ -35,6 +35,8 @@ function dateRound(raw={}){
  raw=raw||{};
  return {round:Number.isSafeInteger(raw.round)&&raw.round>0?raw.round:1,Emma:raw.Emma===true,Andrea:raw.Andrea===true,nextEmma:raw.nextEmma===true,nextAndrea:raw.nextAndrea===true};
 }
+const dateExpired=(raw,now=Date.now())=>{const t=timestampMillis(raw?.firstAt||raw?.updatedAt);return !!(raw?.Emma||raw?.Andrea)&&t!==null&&now-t>=43200000;};
+function dateResetData(raw,round,stamp){const d=dateRound(raw);if(d.round!==round||!(d.Emma||d.Andrea))throw Error('Il giro è cambiato.');return {...dateRound({round:round+1}),updatedAt:stamp};}
 const dateRevealed=r=>r.Emma&&r.Andrea;
 function dateAnswerData(raw,role,round,text,stamp){
  const state=dateRound(raw);
@@ -42,13 +44,13 @@ function dateAnswerData(raw,role,round,text,stamp){
  if(state[role])throw Error('Hai già inviato la tua risposta.');
  text=typeof text==='string'?text.trim():'';
  if(!text||text.length>500)throw Error('Scrivi una risposta da 1 a 500 caratteri.');
- return {round:{...state,[role]:true,updatedAt:stamp},answer:{round,text,updatedAt:stamp}};
+ return {round:{...state,[role]:true,firstAt:raw?.firstAt||((state.Emma||state.Andrea)?raw?.updatedAt:stamp)||stamp,updatedAt:stamp},answer:{round,text,updatedAt:stamp}};
 }
 function dateNextData(raw,role,round,stamp){
  const state=dateRound(raw);
  if(!ROLES.includes(role)||state.round!==round||!dateRevealed(state)||state['next'+role])throw Error('Il giro è cambiato o sei già pronto.');
  if(state['next'+otherRole(role)])return {...dateRound({round:round+1}),updatedAt:stamp};
- return {...state,['next'+role]:true,updatedAt:stamp};
+ return {...state,...(raw.firstAt?{firstAt:raw.firstAt}:{}),['next'+role]:true,updatedAt:stamp};
 }
 function dateAnswers(state,answers){
  if(!dateRevealed(state))return null;
@@ -58,7 +60,7 @@ function dateAnswers(state,answers){
 }
 function create(api){
  const {node,button,motion,role,ref,write,changeWish,setStatus,getData,active,renderDetail,docError}=api;
- let gardenPreviewLevel=0;
+ let gardenPreviewLevel=0,dateResetBusy=false,dateRetryAt=0;
  let gardenBusy=false,gardenDecorOpen=false,gardenFx=false,gardenFxTimer=0,session=null,lastDay=utcDay();
  const serverStamp=()=>window.firebase.firestore.FieldValue.serverTimestamp();
  function gardenArt(g,compact=false){
@@ -79,7 +81,7 @@ function create(api){
    label.textContent='Livello '+g.level+' · Il vostro giardino';
   }else if(id==='date'){
    if(!preview.dataset.renderKey){preview.dataset.renderKey='question';preview.replaceChildren(node('span','emma-date-preview-question','?'));}
-   const raw=getData('dateRound'),d=dateRound(raw);label.textContent=!raw?'Cosa vuoi fare?':dateRevealed(d)?'Risposte pronte!':d[role()]?'In attesa dell’altro':d[otherRole(role())]?'Tocca a te!':'Cosa vuoi fare?';
+   const raw=getData('dateRound'),d=dateRound(raw);label.textContent=dateExpired(raw)?'Giro scaduto':!raw?'Cosa vuoi fare?':dateRevealed(d)?'Risposte pronte!':d[role()]?'In attesa dell’altro':d[otherRole(role())]?'Tocca a te!':'Cosa vuoi fare?';
   }
  }
  function updateGarden(){if(active()==='garden')renderDetail();}
@@ -131,8 +133,8 @@ function create(api){
   cancelDate();
   const root=node('div','emma-date-party');
   const header=node('div','emma-date-question');header.append(node('h3','','Cosa vuoi fare?'));
-  const stage=node('div','emma-date-stage');root.append(header,stage);body.append(root);
-  session={root,stage,role:role(),key:'',round:0,draft:'',busy:false,loading:false,answers:null,error:''};
+  const reset=button('↻',()=>{if(session&&window.confirm('Azzerare entrambe le risposte e ricominciare?'))resetDate(false);},'emma-date-reset');reset.setAttribute('aria-label','Reimposta risposte');reset.title='Reimposta risposte';header.append(reset);const stage=node('div','emma-date-stage');root.append(header,stage);body.append(root);
+  session={root,stage,reset,role:role(),key:'',round:0,draft:'',busy:false,loading:false,answers:null,error:''};
  }
  function updateDate(){if(active()==='date')renderDate();}
  async function submitDate(s,round){
@@ -149,6 +151,16 @@ function create(api){
    });
   });
   if(session===s){s.busy=false;if(ok)s.draft='';updateDate();}
+ }
+ async function resetDate(automatic){
+  const raw=getData('dateRound'),r=role(),round=dateRound(raw).round;
+  if(dateResetBusy||!r||!(raw?.Emma||raw?.Andrea)||automatic&&!dateExpired(raw))return;
+  dateResetBusy=true;dateRetryAt=Date.now()+15000;updateDate();
+  try{await write('date',async owner=>window.LoveAuth.db.runTransaction(async tx=>{
+   const doc=ref('dateRound'),snap=await tx.get(doc),old=snap.exists?snap.data():{};
+   if(owner!==r||role()!==r||dateRound(old).round!==round||automatic&&!dateExpired(old))return;
+   tx.set(doc,dateResetData(old,round,serverStamp()));
+  }));}finally{dateResetBusy=false;updateDate();}
  }
  async function nextDate(s,round){
   if(session!==s||s.busy||role()!==s.role)return;
@@ -181,13 +193,14 @@ function create(api){
   const r=role(),raw=getData('dateRound'),error=docError('dateRound'),d=dateRound(raw),revealed=dateRevealed(d),partner=otherRole(r);
   if(r!==s.role){s.role=r;s.round=0;s.draft='';s.answers=null;s.error='';s.loading=false;}
   if(s.round!==d.round){s.round=d.round;s.draft='';s.answers=null;s.error='';s.loading=false;}
-  const phase=error?'error':!r?'login':!raw?'loading':revealed?(s.answers?'revealed':s.error?'retry':'unlocking'):d[r]?'waiting':'answer';
+  if(s.reset)s.reset.disabled=!r||!!error||s.busy||dateResetBusy||!(d.Emma||d.Andrea);const phase=dateExpired(raw)?'expired':error?'error':!r?'login':!raw?'loading':revealed?(s.answers?'revealed':s.error?'retry':'unlocking'):d[r]?'waiting':'answer';
   const key=[r,d.round,phase,d.Emma,d.Andrea,d.nextEmma,d.nextAndrea,s.busy,error].join(':');
   if(s.key===key)return;s.key=key;
   const stage=s.stage,oldPeople=stage.querySelector('.emma-date-people');
   const keepDraft=phase==='answer'&&s.phase==='answer'&&s.drawnRound===d.round&&s.drawnRole===r&&s.drawnBusy===s.busy&&!!oldPeople;
   Object.assign(s,{phase,drawnRound:d.round,drawnRole:r,drawnBusy:s.busy});
   if(!keepDraft)stage.replaceChildren();
+  if(phase==='expired'){stage.append(node('p','emma-date-hint','Giro scaduto. Ripristino in corso…'));return;}
   if(phase==='error'||phase==='login'||phase==='loading'){
    stage.append(node('p','emma-date-hint',error||(!r?'Accedi con il tuo profilo per giocare.':'Connessione in corso…')));return;
   }
@@ -220,8 +233,8 @@ function create(api){
   renderPreview,build(id,body){if(id==='date')buildDate(body);else if(id==='garden')gardenDecorOpen=false;},
   render(id,live){if(id==='garden')renderGarden(live);else if(id==='date')renderDate();},
   close(){cancelDate();gardenDecorOpen=false;gardenPreviewLevel=0;},
-  tick(){const day=utcDay();if(day!==lastDay){lastDay=day;updateGarden();}}
+  tick(){if(dateExpired(getData('dateRound'))){updateDate();if(Date.now()>=dateRetryAt)resetDate(true);}const day=utcDay();if(day!==lastDay){lastDay=day;updateGarden();}}
  };
 }
-window.EmmaExtraWidgets={create,gardenState,gardenStats,waterGardenData,decorateGardenData,dateRound,dateRevealed,dateAnswerData,dateNextData,dateAnswers,utcDay,POTS,DECORS};
+window.EmmaExtraWidgets={create,gardenState,gardenStats,waterGardenData,decorateGardenData,dateRound,dateRevealed,dateAnswerData,dateNextData,dateAnswers,dateExpired,dateResetData,utcDay,POTS,DECORS};
 })();

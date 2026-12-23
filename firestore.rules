@@ -189,7 +189,7 @@ service cloud.firestore {
     }
     function dateRoundShape(d) {
       return d.keys().hasAll(['round','Emma','Andrea','nextEmma','nextAndrea','updatedAt']) &&
-        d.keys().hasOnly(['round','Emma','Andrea','nextEmma','nextAndrea','updatedAt']) &&
+        d.keys().hasOnly(['round','Emma','Andrea','nextEmma','nextAndrea','updatedAt','firstAt']) && (!('firstAt' in d) || (d.firstAt is timestamp && d.firstAt <= request.time)) &&
         d.round is int && d.round >= 1 && d.round <= 1000000 &&
         d.Emma is bool && d.Andrea is bool && d.nextEmma is bool && d.nextAndrea is bool &&
         (!(d.nextEmma || d.nextAndrea) || (d.Emma && d.Andrea)) &&
@@ -208,12 +208,13 @@ service cloud.firestore {
     }
     function dateFirst(d, profile, partner) {
       return newWidgetOwn(profile) && d.round == 1 && d[profile] &&
-        !d[partner] && !d.nextEmma && !d.nextAndrea &&
+        !d[partner] && !d.nextEmma && !d.nextAndrea && d.firstAt == request.time &&
         dateAnswerCommitted(profile, d.round);
     }
     function dateSubmit(d, old, profile) {
       return newWidgetOwn(profile) && !old[profile] && d[profile] &&
-        d.diff(old).affectedKeys().hasOnly([profile,'updatedAt']) &&
+        d.diff(old).affectedKeys().hasOnly([profile,'updatedAt','firstAt']) &&
+        d.firstAt == (('firstAt' in old) ? old.firstAt : ((old.Emma || old.Andrea) ? old.updatedAt : request.time)) &&
         dateAnswerCommitted(profile, d.round);
     }
     function dateAdvance(d, old, profile, partner) {
@@ -236,7 +237,7 @@ service cloud.firestore {
     }
     function dateCanReveal(d) {
       let round = get(dateRoundPath()).data;
-      return round.round == d.round && round.Emma && round.Andrea;
+      return round.round == d.round && round.Emma && round.Andrea && request.time < (('firstAt' in round) ? round.firstAt : round.updatedAt) + duration.value(12, 'h');
     }
     match /emmaPrivateWidgets/emmaWidget_v1_dateRound {
       allow get: if widgetCouple();
@@ -244,7 +245,8 @@ service cloud.firestore {
         (dateFirst(request.resource.data, 'Emma', 'Andrea') ||
           dateFirst(request.resource.data, 'Andrea', 'Emma'));
       allow update: if widgetCouple() && dateRoundShape(request.resource.data) &&
-        (dateSubmit(request.resource.data, resource.data, 'Emma') ||
+        ((request.resource.data.round == resource.data.round + 1 && (resource.data.Emma || resource.data.Andrea) && !request.resource.data.Emma && !request.resource.data.Andrea && !request.resource.data.nextEmma && !request.resource.data.nextAndrea && !('firstAt' in request.resource.data)) ||
+          dateSubmit(request.resource.data, resource.data, 'Emma') ||
           dateSubmit(request.resource.data, resource.data, 'Andrea') ||
           dateAdvance(request.resource.data, resource.data, 'Emma', 'Andrea') ||
           dateAdvance(request.resource.data, resource.data, 'Andrea', 'Emma'));

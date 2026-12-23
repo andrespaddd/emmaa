@@ -116,3 +116,5 @@
 @media(prefers-reduced-motion:reduce){.emma-garden-decor,.emma-garden-scene.is-watering .emma-garden-sprite,.emma-garden-water i,.emma-garden-options{animation:none!important}.emma-date-result,.emma-garden-progress span,.emma-extra-chip{transition:none!important}}
 
 .emma-date-preview-question{display:grid;place-items:center;height:100%;font-size:2rem;font-weight:600;color:var(--emma-accent)}
+
+.emma-date-question{position:relative;padding-inline:38px}.emma-date-reset{position:absolute;right:4px;top:4px;width:32px;height:32px;border-radius:50%;border:1px solid currentColor;background:transparent;color:inherit;font-size:23px;line-height:1;padding:0;display:grid;place-items:center}.emma-date-reset:disabled{opacity:.35}

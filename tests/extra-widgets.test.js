@@ -58,3 +58,5 @@ test('New widgets: private Firestore paths and images present, without public ac
  assert.match(rules,/old\.andreaAt\.date\(\) != request\.time\.date\(\)/);
  for(const asset of ['emma-garden.webp'])assert.equal(fs.readFileSync(path.join(root,'assets',asset)).subarray(8,12).toString(),'WEBP');
 });
+
+test('Cosa facciamo: reset e scadenza dopo dodici ore dalla prima risposta',()=>{const a=G.dateAnswerData({},'Emma',1,'Cinema',t(d0));const b=G.dateAnswerData(a.round,'Andrea',1,'Picnic',t(d0+3600000));assert.equal(G.dateExpired(b.round,d0+43199999),false);assert.equal(G.dateExpired(b.round,d0+43200000),true);const reset=G.dateResetData(b.round,1,t(d1));assert.equal(reset.round,2);assert.equal(G.dateRevealed(reset),false);});
