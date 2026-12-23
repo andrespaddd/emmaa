@@ -85,7 +85,7 @@ function start(){
  const grid=node('div');grid.id='emmaHomeGrid';defs[0][4].before(grid);
  const edit=button('',()=>{load();mode(!editing)},'liquid-glass-surface');edit.id='emmaHomeEdit';ann.after(edit);
  const previews={}, labels={}, data={}, statuses={},docErrors={};let active='',userRole='',cloudKey='',unsubs=[],editing=false,drag=null,layoutKey='',state,cloudStatus='Connessione in corso…',rec=null,camera=null,landing=null;
- const specs=[['mood','Mood Together','mood','Come vi sentite oggi'],['photo','Photo Drop','camera','Uno scatto per l’altro'],['wishlist','Our Wishlist','list','I vostri desideri'],['voice','Voice Love','mic','Un vocale per l’altro'],['garden','Our Garden','garden','Il vostro giardino'],['date','Date Roulette','roulette','Cosa vuoi fare?']];
+ const specs=[['mood','Mood Together','mood','Come vi sentite oggi'],['photo','Photo Drop','camera','Uno scatto per l’altro'],['wishlist','Our Wishlist','list','I vostri desideri'],['voice','Voice Love','mic','Un vocale per l’altro'],['garden','Our Garden','garden','Il vostro giardino'],['date','Cosa facciamo?','heart','Cosa vuoi fare?']];
  const optionalIds=specs.map(d=>d[0]);
  for(const [id,title,icon,desc] of specs){
    const card=node('section','emma-square emma-square-'+id+' liquid-glass-surface');card.dataset.widget=id;
