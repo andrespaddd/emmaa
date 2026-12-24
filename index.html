@@ -22,7 +22,7 @@
     <!-- FontAwesome per icone discrete -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
-    <link rel="stylesheet" href="./css/index.css?v=304-love-decor">
+    <link rel="stylesheet" href="./css/index.css?v=305-gift-decor">
     <!-- Firebase SDK (App + Firestore) per sincronizzazione universale istantanea -->
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -45,7 +45,7 @@
                 Next
             </button>
             <div class="fixed bottom-[max(12px,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 text-[10px] sm:text-xs font-semibold tracking-wide text-[#A65E74]/70 whitespace-nowrap pointer-events-none select-none">
-                Versione 1.00.304
+                Versione 1.00.305
             </div>
         </main>
 
@@ -56,10 +56,6 @@
             
             <!-- Piccole decorazioni illustrate: solo nella schermata del love meter. -->
             <div class="love-meter-decor" aria-hidden="true">
-                <div class="love-decor-corner love-decor-envelope">
-                    <img src="./assets/love-meter/decor-envelope.webp" alt="" decoding="async" draggable="false">
-                    <i class="love-decor-sparkle sparkle-envelope"></i>
-                </div>
                 <div class="love-decor-corner love-decor-birds">
                     <img src="./assets/love-meter/decor-birds.webp" alt="" decoding="async" draggable="false">
                     <i class="love-decor-miniheart"></i>
@@ -67,10 +63,6 @@
                 <div class="love-decor-corner love-decor-plane">
                     <i class="love-decor-trail"></i>
                     <img src="./assets/love-meter/decor-plane.webp" alt="" decoding="async" draggable="false">
-                </div>
-                <div class="love-decor-corner love-decor-heart">
-                    <img src="./assets/love-meter/decor-heart.webp" alt="" decoding="async" draggable="false">
-                    <i class="love-decor-sparkle sparkle-heart"></i>
                 </div>
                 <i class="love-decor-sparkle sparkle-side sparkle-left"></i>
                 <i class="love-decor-sparkle sparkle-side sparkle-right"></i>
@@ -143,7 +135,7 @@
         <!-- PAGINA 3: SPAZIO 2D CON "You passed the love test" E I 3 REGALI       -->
         <!-- ===================================================================== -->
         <section id="screen3" class="book-page page-hidden overflow-hidden">
-            <div id="spatialWorld" class="spatial-world" style="transform: translate3d(0%, 0%, 0);">
+            <div id="spatialWorld" class="spatial-world" data-gift-zone="hub" style="transform: translate3d(0%, 0%, 0);">
 
                 <!-- =============================================================== -->
                 <!-- PRIMO PACCO: PAGINA VUOTA, DA RICOSTRUIRE                    -->
@@ -154,7 +146,15 @@
                         <span>Pacchi</span>
                         <i class="fa-solid fa-chevron-down text-[11px]"></i>
                     </button>
-                    <svg aria-hidden="true" viewBox="0 0 400 760" preserveAspectRatio="xMidYMid slice" class="gift-deco parallax-3d-layer absolute inset-0 w-full h-full pointer-events-none z-0" fill="none" stroke="#9c416a" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.65"><g transform="translate(14 64) rotate(-14 43.0 43.0) scale(3.58)"><rect x="4" y="3" width="16" height="18" rx="1.5"/><rect x="6" y="5" width="12" height="11"/><path d="M6 14l4-4 3 3 2-2 3 3"/></g><g transform="translate(296 104) rotate(12 38.0 38.0) scale(3.17)"><rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="12" cy="13.5" r="3.5"/><path d="M8 7l1.5-3h5L16 7"/></g><g transform="translate(14 590) rotate(10 39.0 39.0) scale(3.25)"><path d="M12 20S3 14.5 3 8.5A4.5 4.5 0 0 1 12 6a4.5 4.5 0 0 1 9 2.5C21 14.5 12 20 12 20z"/></g><g transform="translate(292 628) rotate(-9 46.0 46.0) scale(3.83)"><rect x="4" y="3" width="16" height="18" rx="1.5"/><rect x="6" y="5" width="12" height="11"/><path d="M6 14l4-4 3 3 2-2 3 3"/></g><g transform="translate(166 668) rotate(6 25.0 25.0) scale(2.08)"><rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="12" cy="13.5" r="3.5"/><path d="M8 7l1.5-3h5L16 7"/></g><g transform="translate(328 350) rotate(-8 27.0 27.0) scale(2.25)"><path d="M12 20S3 14.5 3 8.5A4.5 4.5 0 0 1 12 6a4.5 4.5 0 0 1 9 2.5C21 14.5 12 20 12 20z"/></g><g transform="translate(10 315) rotate(14 24.0 24.0) scale(2.00)"><rect x="4" y="3" width="16" height="18" rx="1.5"/><rect x="6" y="5" width="12" height="11"/><path d="M6 14l4-4 3 3 2-2 3 3"/></g></svg>
+                    <div aria-hidden="true" class="gift-deco parallax-3d-layer gift-illustrations">
+                        <img class="gift-illustration gift-illustration--top-left gift-illustration--photo" src="./assets/love-meter/decor-photo.webp" alt="" decoding="async" draggable="false">
+                        <img class="gift-illustration gift-illustration--top-right gift-illustration--camera" src="./assets/love-meter/decor-camera.webp" alt="" decoding="async" draggable="false">
+                        <img class="gift-illustration gift-illustration--bottom-left gift-illustration--heart" src="./assets/love-meter/decor-heart.webp" alt="" decoding="async" draggable="false">
+                        <img class="gift-illustration gift-illustration--bottom-right gift-illustration--photo" src="./assets/love-meter/decor-photo.webp" alt="" decoding="async" draggable="false">
+                        <img class="gift-illustration gift-illustration--bottom-middle gift-illustration--camera" src="./assets/love-meter/decor-camera.webp" alt="" decoding="async" draggable="false">
+                        <img class="gift-illustration gift-illustration--mid-right gift-illustration--heart" src="./assets/love-meter/decor-heart.webp" alt="" decoding="async" draggable="false">
+                        <img class="gift-illustration gift-illustration--mid-left gift-illustration--photo" src="./assets/love-meter/decor-photo.webp" alt="" decoding="async" draggable="false">
+                    </div>
                     <button type="button" id="storySectionsMenuBtn" aria-label="Gestisci sezioni" aria-expanded="false"
                         class="story-menu-trigger">
                         <i class="fa-solid fa-layer-group"></i>
@@ -372,7 +372,15 @@
                         <span>Personalizza</span>
                     </button>
 
-                    <svg aria-hidden="true" viewBox="0 0 400 760" preserveAspectRatio="xMidYMid slice" class="gift-deco parallax-3d-layer absolute inset-0 w-full h-full pointer-events-none z-0" fill="none" stroke="#9c416a" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.65"><g transform="translate(14 64) rotate(-14 43.0 43.0) scale(3.58)"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></g><g transform="translate(296 104) rotate(12 38.0 38.0) scale(3.17)"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></g><g transform="translate(14 590) rotate(10 39.0 39.0) scale(3.25)"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></g><g transform="translate(292 628) rotate(-9 46.0 46.0) scale(3.83)"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></g><g transform="translate(166 668) rotate(6 25.0 25.0) scale(2.08)"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></g><g transform="translate(328 350) rotate(-8 27.0 27.0) scale(2.25)"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></g><g transform="translate(10 315) rotate(14 24.0 24.0) scale(2.00)"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></g></svg>
+                    <div aria-hidden="true" class="gift-deco parallax-3d-layer gift-illustrations">
+                        <img class="gift-illustration gift-illustration--top-left gift-illustration--note" src="./assets/love-meter/decor-note.webp" alt="" decoding="async" draggable="false">
+                        <img class="gift-illustration gift-illustration--top-right gift-illustration--vinyl" src="./assets/love-meter/decor-vinyl.webp" alt="" decoding="async" draggable="false">
+                        <img class="gift-illustration gift-illustration--bottom-left gift-illustration--note" src="./assets/love-meter/decor-note.webp" alt="" decoding="async" draggable="false">
+                        <img class="gift-illustration gift-illustration--bottom-right gift-illustration--vinyl" src="./assets/love-meter/decor-vinyl.webp" alt="" decoding="async" draggable="false">
+                        <img class="gift-illustration gift-illustration--bottom-middle gift-illustration--note" src="./assets/love-meter/decor-note.webp" alt="" decoding="async" draggable="false">
+                        <img class="gift-illustration gift-illustration--mid-right gift-illustration--vinyl" src="./assets/love-meter/decor-vinyl.webp" alt="" decoding="async" draggable="false">
+                        <img class="gift-illustration gift-illustration--mid-left gift-illustration--note" src="./assets/love-meter/decor-note.webp" alt="" decoding="async" draggable="false">
+                    </div>
 
                     <div class="relative z-10 w-full max-w-[345px] sm:max-w-[390px] flex flex-col items-center">
                         <div class="polaroid-3d-stage relative z-30 w-[265px] sm:w-[300px] flex items-center justify-center">
@@ -489,7 +497,15 @@
                         <span>Pacchi</span>
                     </button>
                     
-                    <svg aria-hidden="true" viewBox="0 0 400 760" preserveAspectRatio="xMidYMid slice" class="gift-deco parallax-3d-layer absolute inset-0 w-full h-full pointer-events-none z-0" fill="none" stroke="#9c416a" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.65"><g transform="translate(14 64) rotate(-14 43.0 43.0) scale(3.58)"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 7l10 7 10-7"/></g><g transform="translate(296 104) rotate(12 38.0 38.0) scale(3.17)"><path d="M12 20S3 14.5 3 8.5A4.5 4.5 0 0 1 12 6a4.5 4.5 0 0 1 9 2.5C21 14.5 12 20 12 20z"/></g><g transform="translate(14 590) rotate(10 39.0 39.0) scale(3.25)"><path d="M12 20S3 14.5 3 8.5A4.5 4.5 0 0 1 12 6a4.5 4.5 0 0 1 9 2.5C21 14.5 12 20 12 20z"/></g><g transform="translate(292 628) rotate(-9 46.0 46.0) scale(3.83)"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 7l10 7 10-7"/></g><g transform="translate(166 668) rotate(6 25.0 25.0) scale(2.08)"><path d="M12 20S3 14.5 3 8.5A4.5 4.5 0 0 1 12 6a4.5 4.5 0 0 1 9 2.5C21 14.5 12 20 12 20z"/></g><g transform="translate(328 350) rotate(-8 27.0 27.0) scale(2.25)"><path d="M12 20S3 14.5 3 8.5A4.5 4.5 0 0 1 12 6a4.5 4.5 0 0 1 9 2.5C21 14.5 12 20 12 20z"/></g><g transform="translate(10 315) rotate(14 24.0 24.0) scale(2.00)"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 7l10 7 10-7"/></g></svg>
+                    <div aria-hidden="true" class="gift-deco parallax-3d-layer gift-illustrations">
+                        <img class="gift-illustration gift-illustration--top-left gift-illustration--envelope" src="./assets/love-meter/decor-envelope.webp" alt="" decoding="async" draggable="false">
+                        <img class="gift-illustration gift-illustration--top-right gift-illustration--heart" src="./assets/love-meter/decor-heart.webp" alt="" decoding="async" draggable="false">
+                        <img class="gift-illustration gift-illustration--bottom-left gift-illustration--heart" src="./assets/love-meter/decor-heart.webp" alt="" decoding="async" draggable="false">
+                        <img class="gift-illustration gift-illustration--bottom-right gift-illustration--envelope" src="./assets/love-meter/decor-envelope.webp" alt="" decoding="async" draggable="false">
+                        <img class="gift-illustration gift-illustration--bottom-middle gift-illustration--heart" src="./assets/love-meter/decor-heart.webp" alt="" decoding="async" draggable="false">
+                        <img class="gift-illustration gift-illustration--mid-right gift-illustration--heart" src="./assets/love-meter/decor-heart.webp" alt="" decoding="async" draggable="false">
+                        <img class="gift-illustration gift-illustration--mid-left gift-illustration--envelope" src="./assets/love-meter/decor-envelope.webp" alt="" decoding="async" draggable="false">
+                    </div>
 
                     <!-- FASE 1: FOGLIO PIEGATO A PALLA AL CENTRO -->
                     <div id="paperBallStage" class="paper-ball-stage absolute inset-0 z-40 flex flex-col items-center justify-center px-6 text-center">
@@ -845,7 +861,7 @@
     <!-- DATI INCORPORATI PER CONDIVISIONE UNIVERSALE SU QUALSIASI DISPOSITIVO -->
     <script id="embeddedGiftData" type="application/json">null</script>
 
-    <script src="./js/index-part-1.js?v=303-love-meter"></script>
+    <script src="./js/index-part-1.js?v=305-gift-decor"></script>
     <script src="./js/letter-unfold.js?v=1"></script>
 </body>
 </html>

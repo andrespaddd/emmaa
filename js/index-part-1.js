@@ -366,6 +366,7 @@
             if (pBottom) { pBottom.style.top = h + 'px'; pBottom.style.left = '0px'; }
 
             if (!spatialWorld) return;
+            spatialWorld.dataset.giftZone = currentGiftZone;
 
             if (!animate) {
                 spatialWorld.style.transition = 'none';
