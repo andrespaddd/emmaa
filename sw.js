@@ -1,4 +1,4 @@
-const CACHE_NAME = 'love-app-v316-gift-sync';
+const CACHE_NAME = 'love-app-v317-letter-pacing';
 const APP_SHELL = [
   './',
   './index.html',
@@ -64,8 +64,9 @@ const APP_SHELL = [
   './css/giochiapp.css',
   './js/story-sync.js?v=1',
   './js/index-part-1.js?v=316-story-sync',
-  './js/letter-unfold.js?v=10',
-  './js/app-part-1.js?v=165',
+  './js/letter-unfold.js?v=11',
+  './assets/gifts/paper-physics.bin',
+  './js/app-part-1.js?v=166',
   './js/carteapp-part-1.js',
   './js/cuoreapp-part-1.js?v=cuore-29',
   './js/album-interaction.js?v=album-23',
@@ -150,7 +151,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Cache-first solo per risorse statiche locali; mai cache per risposte API.
-  const isStaticAsset = /\.(?:css|js|png|jpe?g|webp|svg|ico|woff2?)$/i.test(url.pathname);
+  const isStaticAsset = /\.(?:css|js|png|jpe?g|webp|svg|ico|woff2?)$/i.test(url.pathname) || /\/assets\/gifts\/paper-physics\.bin$/.test(url.pathname);
   if (!isStaticAsset) return;
 
   event.respondWith((async () => {
