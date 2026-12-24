@@ -36,3 +36,5 @@
 
 /* Keep the artwork visible while the single native player initializes. */
 .film-video{opacity:0;pointer-events:none;transition:opacity .2s ease}.film-video.is-ready{opacity:1;pointer-events:auto}.film-trailer-status{max-width:90%;padding:10px 15px;border-radius:20px;background:#281b2bba;color:#fff;text-align:center;font:700 .82rem system-ui;box-shadow:0 6px 16px #0003}.film-trailer-status[hidden]{display:none}@media(prefers-reduced-motion:reduce){.film-video{transition:none}}
+
+.film-audio-controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}.film-audio-toggle{min-height:36px;border-radius:16px;border:1px solid var(--emma-outline);background:var(--emma-glass);color:var(--emma-text);padding:7px 12px;font:700 .77rem system-ui;cursor:pointer;transition:background .2s,transform .2s}.film-audio-toggle[aria-pressed=true]{background:var(--emma-tint);color:var(--emma-accent)}.film-audio-toggle:active{transform:scale(.96)}.film-audio-toggle[hidden],.film-youtube-link[hidden]{display:none}.film-audio-controls .film-youtube-link{margin-inline-start:auto}

@@ -12,15 +12,16 @@ test('Our Film: new private collection and cache-busted scripts',()=>{
  const rules=fs.readFileSync('firestore.rules','utf8'),home=fs.readFileSync('home.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
  assert.match(rules,/match \/emmaFilmMovies_v1\/\{movieId\} \{\s*allow read: if widgetCouple\(\)/);
  assert.match(rules,/request.resource.data.noteAndrea == resource.data.noteAndrea/);assert.match(rules,/request.resource.data.noteEmma == resource.data.noteEmma/);
- for(const f of [home,sw]){assert.match(f,/emma-film\.js\?v=3/);assert.match(f,/emma-film\.css\?v=2/)}
+ for(const f of [home,sw]){assert.match(f,/emma-film\.js\?v=4/);assert.match(f,/emma-film\.css\?v=3/)}
 });
 
-test('Our Film: prepares one player before Play and shares pending metadata requests',async()=>{
- const source=fs.readFileSync('js/emma-film.js','utf8').replace('return {connect,open,close,renderPreview};','return {connect,open,close,renderPreview,details,trailerArea};');
- let requests=0,resolveFetch;const timers=new Map();let timerId=0;
- function element(tag){return {tag,children:[],isConnected:true,hidden:false,classList:{add(){}},setAttribute(){},addEventListener(){},append(...nodes){this.children.push(...nodes)},replaceChildren(...nodes){this.children=nodes},remove(){this.removed=true}}}
- const context={window:{LoveAuth:{auth:{currentUser:{getIdToken:async()=> 'test'}}}},document:{createElement:element,createTextNode:t=>t,head:element('head')},AbortSignal,fetch(){requests++;return new Promise(r=>resolveFetch=r)},setTimeout(fn){const id=++timerId;timers.set(id,fn);return id},clearTimeout(id){timers.delete(id)}};
- vm.runInNewContext(source,context);const widget=context.window.EmmaFilm.create({node:element,button:element,role:()=> 'Andrea',setStatus(){}});
+test('Our Film: reuses one player, keeps Discover audio enabled and shares pending metadata',async()=>{
+ const source=fs.readFileSync('js/emma-film.js','utf8').replace('return {connect,open,close,renderPreview};','return {connect,open,close,renderPreview,details,trailerArea,getSurface:()=>feedSurface};');
+ let requests=0,resolveFetch;const timers=new Map();let timerId=0,now=Date.now();const players=[];
+ function element(tag){return {tag,children:[],isConnected:true,hidden:false,classList:{add(){},remove(){}},setAttribute(){},addEventListener(){},append(...nodes){for(const n of nodes){if(n&&typeof n==='object'){if(n.parentNode)n.parentNode.children=n.parentNode.children.filter(c=>c!==n);n.parentNode=this}this.children.push(n)}},replaceChildren(...nodes){this.children=[];this.append(...nodes)},remove(){this.removed=true;if(this.parentNode)this.parentNode.children=this.parentNode.children.filter(c=>c!==this)}}}
+ function Player(iframe,options){this.events=options.events;this.muted=true;this.ids=[];this.isMuted=()=>this.muted;this.getVolume=()=>100;this.mute=()=>this.muted=true;this.unMute=()=>this.muted=false;this.loadVideoById=id=>this.ids.push(id);this.pauseVideo=()=>{this.paused=true};this.destroy=()=>{this.destroyed=true};players.push(this)}
+ const context={Date:{now:()=>now},window:{YT:{Player},location:{origin:'https://emma.test'},LoveAuth:{auth:{currentUser:{getIdToken:async()=> 'test'}}}},document:{createElement:element,createTextNode:t=>t,head:element('head')},AbortSignal,fetch(){requests++;return new Promise(r=>resolveFetch=r)},setTimeout(fn){const id=++timerId;timers.set(id,fn);return id},clearTimeout(id){timers.delete(id)},setInterval(fn){const id=++timerId;timers.set(id,fn);return id},clearInterval(id){timers.delete(id)}};
+ vm.runInNewContext(source,context);const widget=context.window.EmmaFilm.create({node:element,button:(t,fn)=>Object.assign(element('button'),{textContent:t,click:fn}),role:()=> 'Andrea',setStatus(){}});
  const root=element('div');root.parentNode={scrollTop:0};widget.open(root);
  const movie={id:123,title:'Film di prova'};
  const first=widget.details(movie),second=widget.details(movie);assert.equal(first,second);
@@ -28,7 +29,12 @@ test('Our Film: prepares one player before Play and shares pending metadata requ
  const area=widget.trailerArea(movie);assert.equal(area.children[0].children.length,1);
  resolveFetch({ok:true,json:async()=>({success:true,movie:{...movie,trailer:'abcd1234_-X'}})});
  await first;await new Promise(setImmediate);
- const player=area.children[0].children[1];assert.equal(player.tag,'iframe');assert.match(player.src,/autoplay=0/);assert.equal(player.loading,'eager');assert.equal(requests,1);
- const next=widget.trailerArea(movie,true);await new Promise(setImmediate);assert.equal(player.removed,true);assert.equal(next.children[0].children[1].tag,'iframe');assert.match(next.children[0].children[1].src,/autoplay=1&mute=1/);assert.match(next.children[0].children[1].src,/playsinline=1/);assert.equal(requests,1);
- widget.close();assert.equal(next.children[0].children[1].removed,true);assert.equal(timers.size,0);
+ const manual=area.children[0].children[1];assert.equal(manual.tag,'iframe');assert.match(manual.src,/autoplay=0/);assert.equal(manual.loading,'eager');assert.equal(requests,1);
+ const feed=widget.trailerArea(movie,true);await new Promise(setImmediate);assert.equal(manual.removed,true);const iframe=feed.children[0].children[1];assert.match(iframe.src,/autoplay=1&mute=1/);assert.match(iframe.src,/playsinline=1/);assert.equal(requests,1);
+ const surface=widget.getSurface(),player=players[0];player.events.onReady({target:player});assert.equal(player.muted,true);surface.sound.click();assert.equal(player.muted,false);
+ const other={id:124,title:'Altro film',trailer:'efgh5678_-Y'};const next=widget.trailerArea(other,true,surface);await new Promise(setImmediate);assert.equal(feed,next);assert.equal(iframe.removed,undefined);assert.equal(players.length,1);assert.deepEqual(player.ids,[other.trailer]);assert.equal(player.muted,false);assert.equal(player.paused,true);
+ player.events.onStateChange({data:1});surface.sound.click();assert.equal(player.muted,true);
+ const third={id:125,title:'Terzo film',trailer:'ijkl9012_-Z'};widget.trailerArea(third,true,surface);await new Promise(setImmediate);assert.deepEqual(player.ids,[other.trailer,third.trailer]);assert.equal(player.muted,true);
+ player.events.onStateChange({data:1});now+=1000;player.muted=false;const fourth={id:126,title:'Quarto film',trailer:'mnop3456_-A'};widget.trailerArea(fourth,true,surface);await new Promise(setImmediate);assert.deepEqual(player.ids,[other.trailer,third.trailer,fourth.trailer]);assert.equal(player.muted,false,'native audio changes are retained on the following trailer');
+ widget.close();assert.equal(player.destroyed,true);assert.equal(iframe.removed,true);assert.equal(timers.size,0);
 });

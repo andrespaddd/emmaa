@@ -18,12 +18,23 @@ function create(api){
  let root=null,preview=null,label=null,rows=[],key='',unsub=null,loaded=false,syncError='',tab='watched',view='list',epoch=0,searchTimer=0,searchSeq=0,busy=false,feed=[],feedIndex=0,feedPage=1,feedPages=1,feedLoading=false,feedError='',current=null,searchOrigin='watched',video=null;
  const detailCache=new Map(),pendingDetails=new Map(),catalogCache=new Map();
  let session=0,playerTimer=0,warmed=false,prefetchAt=0;
+ let feedReel=null,feedSurface=null,feedPlayer=null,feedReady=false,feedAudio=false,audioPoll=0,feedSwitching=false,playerApiPromise=null,audioOverrideUntil=0;
+ function youtubeApi(){
+  if(window.YT?.Player)return Promise.resolve(window.YT);
+  if(!playerApiPromise)playerApiPromise=new Promise((resolve,reject)=>{
+   const previous=window.onYouTubeIframeAPIReady,script=document.createElement('script');
+   const timeout=setTimeout(()=>reject(Error('Player non disponibile')),10000);
+   window.onYouTubeIframeAPIReady=()=>{try{previous?.()}finally{clearTimeout(timeout);resolve(window.YT)}};
+   script.src='https://www.youtube.com/iframe_api';script.async=true;script.onerror=()=>{clearTimeout(timeout);reject(Error('Player non disponibile'))};document.head.append(script);
+  });
+  return playerApiPromise;
+ }
  const collection=()=>window.LoveAuth.db.collection('emmaFilmMovies_v1');
  const btn=(s,fn,secondary=false)=>button(s,fn,'emma-action'+(secondary?' emma-secondary':''));
  const find=id=>rows.find(r=>r.id===id);
  const count=st=>rows.filter(r=>r.status===st).length;
  function connect(next){
-  if(next===key)return;key=next;session++;epoch++;stopVideo();pendingDetails.clear();prefetchAt=0;unsub?.();unsub=null;rows=[];loaded=false;syncError='';detailCache.clear();catalogCache.clear();feed=[];feedIndex=0;feedPage=1;feedPages=1;feedLoading=false;feedError='';renderPreview();
+  if(next===key)return;key=next;session++;epoch++;stopVideo();feedReel=feedSurface=null;feedAudio=false;audioOverrideUntil=0;pendingDetails.clear();prefetchAt=0;unsub?.();unsub=null;rows=[];loaded=false;syncError='';detailCache.clear();catalogCache.clear();feed=[];feedIndex=0;feedPage=1;feedPages=1;feedLoading=false;feedError='';renderPreview();
   if(!key)return;
   try{unsub=collection().onSnapshot(s=>{if(key!==next)return;rows=s.docs.map(d=>({...d.data(),id:Number(d.id)})).filter(r=>safeId(r.id));loaded=true;syncError='';renderPreview();if(root&&view==='list'&&tab!=='discover')render();else if(root&&view==='list'&&tab==='discover')refreshFeedControls();},e=>{if(key!==next)return;loaded=false;syncError=e.code==='permission-denied'?'Attiva le nuove regole Firebase per salvare i film.':'Sincronizzazione non disponibile.';renderPreview();if(root&&view==='list'&&tab!=='discover')render();});}
   catch(_){syncError='Sincronizzazione non disponibile.';}
@@ -70,10 +81,22 @@ function create(api){
   if(!movie||!safeId(movie.id)||trailerKey(movie.trailer)||detailCache.has(movie.id)||pendingDetails.has(movie.id)||connection?.saveData||/^(slow-)?2g$/.test(connection?.effectiveType||'')||pendingDetails.size||Date.now()-prefetchAt<3500)return;
   prefetchAt=Date.now();details(movie).catch(()=>{});
  }
- function stopVideo(){clearTimeout(playerTimer);playerTimer=0;if(video){video.remove();video=null}}
- function close(){epoch++;searchSeq++;clearTimeout(searchTimer);stopVideo();root=null;view='list';current=null;busy=false;feedLoading=false;}
+ function syncAudio(){
+  if(!feedReady||!feedPlayer||feedSwitching||Date.now()<audioOverrideUntil)return;
+  try{const muted=feedPlayer.isMuted(),volume=feedPlayer.getVolume();if(typeof muted==='boolean'&&Number.isFinite(volume)){feedAudio=!muted&&volume>0;updateAudioButton(feedSurface)}}catch(_){}
+ }
+ function updateAudioButton(surface){if(surface?.sound){surface.sound.textContent=feedAudio?'🔊 Audio attivo':'🔇 Attiva audio';surface.sound.setAttribute('aria-pressed',String(feedAudio))}}
+ function applyAudio(){if(!feedReady||!feedPlayer)return;audioOverrideUntil=Date.now()+900;try{if(feedAudio){if(feedPlayer.getVolume()===0)feedPlayer.setVolume(100);feedPlayer.unMute()}else feedPlayer.mute()}catch(_){}}
+ function stopVideo(){syncAudio();clearTimeout(playerTimer);playerTimer=0;clearInterval(audioPoll);audioPoll=0;const old=feedPlayer;feedPlayer=null;feedReady=false;feedSwitching=false;if(old)try{old.destroy()}catch(_){}if(video){video.remove();video=null}}
+ function pauseFeed(){syncAudio();if(feedReady&&feedPlayer){feedSwitching=true;try{feedPlayer.pauseVideo()}catch(_){stopVideo()}}else stopVideo()}
+ function toggleFeedAudio(surface){
+  syncAudio();feedAudio=!feedAudio;updateAudioButton(surface);
+  if(feedReady){applyAudio();if(!surface.retry.hidden)try{feedPlayer.playVideo()}catch(_){}}
+  else if(surface.movie&&trailerKey(surface.movie.trailer))mountTrailer(surface.movie,surface.stage,surface.status,true,surface);
+ }
+ function close(){epoch++;searchSeq++;clearTimeout(searchTimer);stopVideo();feedReel=feedSurface=null;root=null;view='list';current=null;busy=false;feedLoading=false;}
  function open(el){warmConnections();root=el;tab='watched';view='list';current=null;render()}
- function go(next){if(busy)return;feedLoading=false;epoch++;searchSeq++;clearTimeout(searchTimer);stopVideo();view=next;render();if(root?.parentNode)root.parentNode.scrollTop=0;}
+ function go(next){if(busy)return;feedLoading=false;epoch++;searchSeq++;clearTimeout(searchTimer);stopVideo();feedReel=feedSurface=null;view=next;render();if(root?.parentNode)root.parentNode.scrollTop=0;}
  function credit(){
   const p=node('p','film-credit'),a=node('a','','TMDB');a.href='https://www.themoviedb.org/';a.target='_blank';a.rel='noopener noreferrer';
   p.append(a,node('span','',' · This product uses the TMDB API but is not endorsed or certified by TMDB.'));return p;
@@ -113,32 +136,63 @@ function create(api){
   const submit=btn(fromFeed?'Salva nei film da vedere':'Salva nota',()=>{});submit.type='submit';form.append(input,submit);
   form.onsubmit=e=>{e.preventDefault();submit.disabled=true;save(saved||movie,saved?.status||'planned',input.value,()=>go(fromFeed?'list':'movie')).finally(()=>submit.disabled=false)};root.append(form);
  }
- function mountTrailer(movie,stage,status,autoplay=false){
-  const trailer=trailerKey(movie.trailer);if(!trailer)return;stopVideo();
+ function mountTrailer(movie,stage,status,autoplay=false,surface=null){
+  const trailer=trailerKey(movie.trailer);if(!trailer)return;
+  if(autoplay&&surface&&feedReady&&feedPlayer&&video?.parentNode===stage){
+   clearTimeout(playerTimer);feedSwitching=true;surface.retry.hidden=true;surface.movie=movie;
+   try{
+    video.title='Trailer di '+movie.title;applyAudio();feedPlayer.loadVideoById(trailer);updateAudioButton(surface);
+    // The existing player retains browser activation and the chosen volume.
+    video.classList.add('is-ready');status.hidden=true;return;
+   }catch(_){stopVideo()}
+  }else stopVideo();
   const iframe=node('iframe','film-video');iframe.title='Trailer di '+movie.title;iframe.loading='eager';iframe.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';iframe.allowFullscreen=true;iframe.referrerPolicy='strict-origin-when-cross-origin';
-  // Discover starts the current player muted for mobile autoplay compatibility.
-  // Saved-film details retain explicit playback.
-  iframe.src='https://www.youtube-nocookie.com/embed/'+trailer+'?autoplay='+(autoplay?'1&mute=1':'0')+'&playsinline=1&rel=0';
+  const sound=autoplay&&feedAudio;
+  iframe.src='https://www.youtube-nocookie.com/embed/'+trailer+'?autoplay='+(autoplay?'1&mute='+(sound?'0':'1'):'0')+'&playsinline=1&rel=0'+(autoplay?'&enablejsapi=1&origin='+encodeURIComponent(window.location?.origin||''):'');
   iframe.addEventListener('load',()=>{if(video!==iframe)return;clearTimeout(playerTimer);playerTimer=0;iframe.classList.add('is-ready');status.hidden=true;}, {once:true});
   video=iframe;stage.append(iframe);playerTimer=setTimeout(()=>{if(video===iframe){iframe.classList.add('is-ready');status.hidden=true}},8000);
+  if(!autoplay||!surface)return;
+  surface.movie=movie;surface.retry.hidden=true;updateAudioButton(surface);
+  youtubeApi().then(YT=>{if(video!==iframe||!surface.box.isConnected||!YT?.Player)return;
+   feedPlayer=new YT.Player(iframe,{events:{
+    onReady:e=>{if(video!==iframe)return;feedPlayer=e.target;feedReady=true;feedSwitching=false;
+     // Respect a native unmute made while the API was loading, as well as an explicit preference.
+     if(!feedAudio&&sound===false)try{if(!e.target.isMuted()&&e.target.getVolume()>0)feedAudio=true}catch(_){}
+     applyAudio();updateAudioButton(surface);clearInterval(audioPoll);audioPoll=setInterval(syncAudio,350);
+    },
+    onStateChange:e=>{if(video!==iframe)return;if(e.data===1||e.data===3){if(feedSwitching)applyAudio();feedSwitching=false;surface.retry.hidden=true;syncAudio()}},
+    onAutoplayBlocked:()=>{if(video!==iframe)return;feedSwitching=false;surface.retry.hidden=false;updateAudioButton(surface)},
+    onError:()=>{if(video!==iframe)return;feedSwitching=false;surface.retry.hidden=true}
+   }});
+  }).catch(()=>{/* Native YouTube controls remain available if the API is unavailable. */});
  }
- function trailerArea(movie,compact=false){
-  const stage=node('div','film-trailer-stage'),art=node('div','film-trailer-art');
-  const bg=imageUrl(movie.backdrop||movie.poster,'w780');if(bg){const img=node('img');img.src=bg;img.alt='';img.decoding='async';art.append(img)}
-  else art.append(node('span','film-no-poster','🎬'));
-  const status=node('div','film-trailer-status','Preparazione trailer…');status.setAttribute('role','status');art.append(status);stage.append(art);
-  const box=node('div','film-trailer-box'),link=node('a','film-youtube-link','Apri su YouTube');link.target='_blank';link.rel='noopener noreferrer';link.hidden=true;box.append(stage,link);
-  const e=epoch,generation=session;
-  const visible=()=>e===epoch&&generation===session&&!!root&&box.isConnected;
+ function trailerArea(movie,compact=false,reuse=null){
+  let surface=reuse;
+  if(!surface){
+   const stage=node('div','film-trailer-stage'),art=node('div','film-trailer-art'),status=node('div','film-trailer-status','Preparazione trailer…');status.setAttribute('role','status');stage.append(art);
+   const box=node('div','film-trailer-box'),link=node('a','film-youtube-link','Apri su YouTube');link.target='_blank';link.rel='noopener noreferrer';link.hidden=true;box.append(stage,link);
+   surface={box,stage,art,status,link,seq:0,movie:null};
+   if(compact){
+    const controls=node('div','film-audio-controls');surface.sound=button('',()=>toggleFeedAudio(surface),'film-audio-toggle');surface.retry=button('Riproduci',()=>{if(feedReady){applyAudio();try{feedPlayer.playVideo()}catch(_){}}else if(surface.movie)mountTrailer(surface.movie,stage,status,true,surface)},'film-audio-toggle');surface.retry.hidden=true;
+    controls.append(surface.sound,surface.retry,link);box.append(controls);updateAudioButton(surface);
+   }
+  }else pauseFeed();
+  const {box,stage,art,status,link}=surface;
+  const seq=++surface.seq,e=epoch,generation=session;
+  surface.movie=null;link.hidden=true;status.hidden=false;
+  if(surface.retry)surface.retry.hidden=true;
+  if(reuse&&video)video.classList.remove('is-ready');
+  art.replaceChildren();const bg=imageUrl(movie.backdrop||movie.poster,'w780');if(bg){const img=node('img');img.src=bg;img.alt='';img.decoding='async';art.append(img)}else art.append(node('span','film-no-poster','🎬'));art.append(status);
+  const visible=()=>e===epoch&&generation===session&&seq===surface.seq&&!!root&&box.isConnected;
   const prepare=async()=>{
    status.replaceChildren(document.createTextNode('Preparazione trailer…'));
    try{const full=await details(movie);if(!visible())return;
-    if(trailerKey(full.trailer)){link.href='https://www.youtube.com/watch?v='+full.trailer;link.hidden=false;mountTrailer(full,stage,status,compact)}
-    else status.textContent='Trailer non disponibile';
+    if(trailerKey(full.trailer)){surface.movie=full;link.href='https://www.youtube.com/watch?v='+full.trailer;link.hidden=false;mountTrailer(full,stage,status,compact,compact?surface:null)}
+    else{stopVideo();status.textContent='Trailer non disponibile'}
     if(compact)prefetch(feed[feedIndex+1]);
-   }catch(err){if(!visible())return;status.replaceChildren(button('Riprova trailer',prepare,'film-play'));setStatus('film',err.message,true)}
+   }catch(err){if(!visible())return;stopVideo();status.replaceChildren(button('Riprova trailer',prepare,'film-play'));setStatus('film',err.message,true)}
   };
-  // Start metadata resolution immediately, even before the user reaches Play.
+  if(compact&&reuse===null)feedSurface=surface;
   prepare();return box;
  }
  function renderMovie(movie,adding){
@@ -176,16 +230,16 @@ function create(api){
   const movie=feed[feedIndex];if(!movie)return;const saved=find(movie.id);
   feedControls.like.textContent=saved?.status==='watched'?'✓ Già visto':saved?'♥ Salvato':'♡ Mi piace';feedControls.like.disabled=busy||!!saved;feedControls.comment.disabled=busy;
  }
- async function loadFeed(){
+ async function loadFeed(advance=false){
   if(feedLoading||!root)return;feedLoading=true;feedError='';const e=epoch,k=key;
   try{const r=await catalog('discover',{page:feedPage});if(e!==epoch||k!==key)return;
-   feedPages=r.pages||1;const ids=new Set(feed.map(m=>m.id));for(const m of r.movies||[])if(!ids.has(m.id)&&find(m.id)?.status!=='watched'){feed.push(m);ids.add(m.id)}feedPage++;
+   const oldLength=feed.length;feedPages=r.pages||1;const ids=new Set(feed.map(m=>m.id));for(const m of r.movies||[])if(!ids.has(m.id)&&find(m.id)?.status!=='watched'){feed.push(m);ids.add(m.id)}if(advance&&feed.length>oldLength)feedIndex=oldLength;feedPage++;
   }catch(err){if(e===epoch)feedError=err.message}finally{if(e===epoch){feedLoading=false;if(root&&view==='list'&&tab==='discover')render()}}
  }
  async function moveFeed(direction){
   if(busy||feedLoading)return;if(direction<0){if(feedIndex>0){feedIndex--;render()}return}
   if(feedIndex+1<feed.length){feedIndex++;render();return}
-  if(feedPage<=feedPages){stopVideo();const old=feed.length;await loadFeed();if(root&&tab==='discover'&&view==='list'&&feed.length>old){feedIndex=old;render()}}
+  if(feedPage<=feedPages){pauseFeed();await loadFeed(true)}
  }
  function renderFeed(){
   const m=feed[feedIndex];if(!m){
@@ -193,16 +247,18 @@ function create(api){
    if(feedPage>feedPages){root.append(node('p','','Non ci sono altri film da scoprire.'));return}
    root.append(node('p','','Caricamento film…'));if(!feedLoading)loadFeed();return;
   }
-  const reel=node('article','film-reel'),art=trailerArea(m,true),info=node('div','film-reel-info');info.append(node('h3','',m.title),node('small','',m.year),node('p','film-reel-plot',m.overview||'Trama non disponibile.'));
-  reel.append(art,info);
+  const reusing=!!(feedReel?.isConnected&&feedSurface?.box.isConnected),reel=reusing?feedReel:node('article','film-reel'),art=trailerArea(m,true,reusing?feedSurface:null),info=node('div','film-reel-info');info.append(node('h3','',m.title),node('small','',m.year),node('p','film-reel-plot',m.overview||'Trama non disponibile.'));
+  if(reusing){while(reel.lastChild&&reel.lastChild!==art)reel.lastChild.remove();reel.append(info)}else reel.append(art,info);
   const like=btn('♡ Mi piace',()=>{like.disabled=true;save(m,'planned',undefined,()=>refreshFeedControls()).finally(()=>refreshFeedControls())}),comment=btn('✎ Commenta',()=>noteEditor(m,true),true);
   const actions=node('div','film-actions');actions.append(like,comment);reel.append(actions);feedControls={like,comment};refreshFeedControls();
   const nav=node('div','film-feed-nav'),prev=btn('↑ Precedente',()=>moveFeed(-1),true),next=btn('Successivo ↓',()=>moveFeed(1),true);prev.disabled=feedIndex===0;next.disabled=feedIndex+1>=feed.length&&feedPage>feedPages;nav.append(prev,node('small','','Scorri'),next);reel.append(nav);
-  let start=null;for(const surface of [info,art.querySelector('.film-trailer-art')].filter(Boolean)){surface.addEventListener('pointerdown',e=>{if(e.target.closest?.('button,a,iframe'))return;start={x:e.clientX,y:e.clientY,id:e.pointerId};surface.setPointerCapture?.(e.pointerId)});surface.addEventListener('pointerup',e=>{if(start?.id!==e.pointerId)return;const dy=e.clientY-start.y,dx=e.clientX-start.x;start=null;if(Math.abs(dy)>44&&Math.abs(dy)>Math.abs(dx))moveFeed(dy<0?1:-1)});surface.addEventListener('pointercancel',()=>start=null)}
-  if(feedError)reel.append(node('p','emma-widget-error',feedError));root.append(reel);
+  let start=null;for(const surface of [info,...(reusing?[]:[art.querySelector('.film-trailer-art')])].filter(Boolean)){surface.addEventListener('pointerdown',e=>{if(e.target.closest?.('button,a,iframe'))return;start={x:e.clientX,y:e.clientY,id:e.pointerId};surface.setPointerCapture?.(e.pointerId)});surface.addEventListener('pointerup',e=>{if(start?.id!==e.pointerId)return;const dy=e.clientY-start.y,dx=e.clientX-start.x;start=null;if(Math.abs(dy)>44&&Math.abs(dy)>Math.abs(dx))moveFeed(dy<0?1:-1)});surface.addEventListener('pointercancel',()=>start=null)}
+  if(feedError)reel.append(node('p','emma-widget-error',feedError));if(!reusing){root.append(reel);feedReel=reel}
  }
  function render(){
-  if(!root)return;stopVideo();root.replaceChildren();feedControls=null;
+  if(!root)return;
+  if(role()&&view==='list'&&tab==='discover'&&feed[feedIndex]&&feedReel?.isConnected&&feedSurface?.box.isConnected){renderFeed();return}
+  stopVideo();feedReel=feedSurface=null;root.replaceChildren();feedControls=null;
   if(!role()){root.append(node('p','','Accedi al tuo profilo per usare Our Film.'));return}
   if(view==='search'){renderSearch();root.append(credit());return}
   if(view==='add'||view==='movie'){if(current)renderMovie(current,view==='add');root.append(credit());return}

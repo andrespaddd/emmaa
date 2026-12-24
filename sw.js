@@ -1,4 +1,4 @@
-const CACHE_NAME = 'love-app-v293-discover-autoplay';
+const CACHE_NAME = 'love-app-v294-discover-audio';
 const APP_SHELL = [
   './',
   './index.html',
@@ -6,8 +6,8 @@ const APP_SHELL = [
   './home.html',
   './css/emma-home-widgets.css?v=200',
   './js/emma-home-widgets.js?v=188',
-  './js/emma-film.js?v=3',
-  './css/emma-film.css?v=2',
+  './js/emma-film.js?v=4',
+  './css/emma-film.css?v=3',
   './js/emma-kitchen.js?v=2',
   './css/emma-kitchen.css?v=2',
   './js/emma-garden-3d.js?v=5',
@@ -36,7 +36,7 @@ const APP_SHELL = [
   './css/giochiapp.css',
   './js/index-part-1.js',
   './js/letter-unfold.js?v=1',
-  './js/app-part-1.js?v=143',
+  './js/app-part-1.js?v=144',
   './js/carteapp-part-1.js',
   './js/cuoreapp-part-1.js?v=cuore-29',
   './js/album-interaction.js?v=album-23',
