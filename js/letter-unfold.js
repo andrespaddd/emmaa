@@ -299,9 +299,9 @@ function creaseTexture(w, h, dpr) {
 const VERT = `#version 300 es
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNormal;
 layout(location=2) in vec2 aUv; layout(location=3) in float aAo;
-layout(location=4) in vec2 aArtUv;
+layout(location=4) in vec4 aArtUv;
 uniform vec3 uView; uniform mat4 uLight; uniform float uCast;
-out vec3 vPos, vNormal; out vec2 vUv, vArtUv; out float vAo; out vec4 vShadow;
+out vec3 vPos, vNormal; out vec2 vUv; out vec4 vArtUv; out float vAo; out vec4 vShadow;
 void main(){
   vPos=aPos; vNormal=aNormal; vUv=aUv; vArtUv=aArtUv; vAo=aAo; vShadow=uLight*vec4(aPos,1.);
   float w=(uView.z-aPos.z)/uView.z;
@@ -309,9 +309,9 @@ void main(){
 }`;
 const FRAG = `#version 300 es
 precision highp float; precision highp sampler2DShadow;
-in vec3 vPos, vNormal; in vec2 vUv, vArtUv; in float vAo; in vec4 vShadow;
-uniform sampler2D uTex, uCrease, uArt; uniform sampler2DShadow uShadow;
-uniform float uCast, uFacet, uCreaseAmt, uShade, uGrain, uArtAmt, uBodyAmt, uArtPixel;
+in vec3 vPos, vNormal; in vec2 vUv; in vec4 vArtUv; in float vAo; in vec4 vShadow;
+uniform sampler2D uTex, uCrease, uArt, uArtDepth; uniform sampler2DShadow uShadow;
+uniform float uCast, uFacet, uCreaseAmt, uShade, uGrain, uArtAmt, uArtPixel, uClosed;
 out vec4 color;
 float hash(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
@@ -324,7 +324,7 @@ float lit(){
 }
 void main(){
   vec4 t=texture(uTex,vUv);
-  if(t.a<.5) discard;
+  if(t.a<.5 && uClosed<.5) discard;
   if(uCast>.5){ color=vec4(1); return; }
   vec3 face=normalize(cross(dFdx(vPos),dFdy(vPos)));
   vec3 soft=normalize(vNormal); if(dot(soft,face)<0.) soft=-soft;
@@ -351,28 +351,27 @@ void main(){
   vec3 warmShadow=mix(vec3(.98,.84,.68),vec3(1.,.985,.957),clamp(wrapped*shadow,0.,1.));
   vec3 paper=base*diffuse*warmShadow*mix(vAo,1.,.12)+vec3(grazing)*shadow;
   vec3 c=mix(original,paper,uGrain);
-  // L'illustrazione approvata è proiettata sui vertici del foglio chiuso.
-  // Durante l'apertura le coordinate seguono la superficie (non lo schermo).
-  vec4 art=texture(uArt,vArtUv);
-  // Una piega appena scoperta non deve mostrare la vecchia foto allungata.
-  float du=length(vec2(dFdx(vArtUv.x),dFdy(vArtUv.x)));
-  float dv=length(vec2(dFdx(vArtUv.y),dFdy(vArtUv.y)));
-  float density=smoothstep(.52,.92,min(du,dv)/max(uArtPixel,.0001));
-  float artCoverage=smoothstep(.03,.85,art.a)*uArtAmt*density;
-  vec3 illustrated=art.rgb*mix(.94,1.035,wrapped);
-  c=mix(c,illustrated,artCoverage);
-  color=vec4(clamp(c,0.,1.)*uBodyAmt,uBodyAmt);
+  // L'intera fotografia appartiene alla stessa superficie triangolata del foglio.
+  // Proiezione prospettica del modello chiuso, con visibilità dei soli strati esterni.
+  vec2 auv=vArtUv.xy/max(vArtUv.z,.0001);
+  vec4 art=texture(uArt,auv);
+  float oldZ=texture(uArtDepth,auv).r;
+  float visible=1.-smoothstep(2.,18.,oldZ-vArtUv.w);
+  // Valuta la direzione più stirata della texture (anche se deformata in diagonale).
+  vec2 dx=dFdx(auv),dy=dFdy(auv);
+  float tr=dot(dx,dx)+dot(dy,dy),det=dx.x*dy.y-dx.y*dy.x;
+  float small=sqrt(max(0.,2.*det*det/max(tr+sqrt(max(0.,tr*tr-4.*det*det)),1e-12)));
+  float density=smoothstep(.38,.78,small/max(uArtPixel,.0001));
+  float coverage=art.a*uArtAmt*mix(visible*density,1.,uClosed);
+  // Le superfici nuove hanno la stessa carta avorio calda della foto.
+  // La tonalità converge al foglio della lettera con la distensione.
+  c=mix(c,c*vec3(1.055,1.015,.935)+vec3(.095,.062,.025),uArtAmt*.75);
+  vec3 illustrated=art.rgb*mix(mix(.93,1.055,wrapped),1.,uClosed);
+  c=mix(c,illustrated,coverage);
+  float opacity=mix(1.,art.a,uClosed);
+  if(opacity<.003) discard;
+  color=vec4(clamp(c,0.,1.)*opacity,opacity);
 }`;
-const ART_GRID = 20;
-const ART_VERTS = ART_GRID*ART_GRID*4;
-const PHOTO_VERT = `#version 300 es
-layout(location=0) in vec3 aPos; layout(location=1) in vec2 aUv; layout(location=2) in float aFade;
-uniform vec2 uView; out vec2 vUv; out float vFade;
-void main(){vUv=aUv;vFade=aFade;gl_Position=vec4(aPos.xy/uView,-aPos.z/2000.,1.);}`;
-const PHOTO_FRAG = `#version 300 es
-precision highp float; in vec2 vUv; in float vFade; uniform sampler2D uArt;
-uniform float uOpacity; out vec4 color;
-void main(){vec4 p=texture(uArt,vUv);float a=p.a*uOpacity*vFade;if(a<.006)discard;color=vec4(p.rgb*a,a);}`;
 function makeRenderer() {
     const canvas = document.createElement('canvas');
     const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true });
@@ -386,7 +385,7 @@ function makeRenderer() {
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { console.warn(gl.getProgramInfoLog(program)); return null; }
     gl.useProgram(program);
     const u = {};
-    for (const name of ['uView', 'uLight', 'uCast', 'uFacet', 'uCreaseAmt', 'uShade', 'uGrain', 'uTex', 'uCrease', 'uShadow', 'uArt', 'uArtAmt', 'uBodyAmt', 'uArtPixel'])
+    for (const name of ['uView', 'uLight', 'uCast', 'uFacet', 'uCreaseAmt', 'uShade', 'uGrain', 'uTex', 'uCrease', 'uShadow', 'uArt', 'uArtAmt', 'uArtPixel', 'uClosed', 'uArtDepth'])
         u[name] = gl.getUniformLocation(program, name);
     const mesh = (arrays, indices) => {
         const vao = gl.createVertexArray();
@@ -402,22 +401,8 @@ function makeRenderer() {
         return { vao, buffers, count: indices.length };
     };
     const pos = new Float32Array(NV * 3), normal = new Float32Array(NV * 3), ao = new Float32Array(NV);
-    const artUv = new Float32Array(NV * 2);
-    const sheetMesh = mesh([[pos, 3], [normal, 3], [uv, 2], [ao, 1], [artUv, 2]], index);
-    const photoPos=new Float32Array(ART_VERTS*3),photoUv=new Float32Array(ART_VERTS*2),photoFade=new Float32Array(ART_VERTS),photoIndex=[];
-    for(let y=0;y<ART_GRID;y++)for(let x=0;x<ART_GRID;x++){
-        const k=(y*ART_GRID+x)*4;
-        photoUv.set([x/ART_GRID,y/ART_GRID,(x+1)/ART_GRID,y/ART_GRID,x/ART_GRID,(y+1)/ART_GRID,(x+1)/ART_GRID,(y+1)/ART_GRID],k*2);
-        photoIndex.push(k,k+1,k+2,k+1,k+3,k+2);
-    }
-    const photoMesh=mesh([[photoPos,3],[photoUv,2],[photoFade,1]],photoIndex);
-    const photoProgram=gl.createProgram();
-    for(const [type,src] of [[gl.VERTEX_SHADER,PHOTO_VERT],[gl.FRAGMENT_SHADER,PHOTO_FRAG]]){
-        const shader=gl.createShader(type);gl.shaderSource(shader,src);gl.compileShader(shader);gl.attachShader(photoProgram,shader);
-    }
-    gl.linkProgram(photoProgram);
-    if(!gl.getProgramParameter(photoProgram,gl.LINK_STATUS)){console.warn(gl.getProgramInfoLog(photoProgram));return null;}
-    const photoView=gl.getUniformLocation(photoProgram,'uView'),photoOpacity=gl.getUniformLocation(photoProgram,'uOpacity'),photoSampler=gl.getUniformLocation(photoProgram,'uArt');
+    const artUv = new Float32Array(NV * 4);
+    const sheetMesh = mesh([[pos, 3], [normal, 3], [uv, 2], [ao, 1], [artUv, 4]], index);
     const texture = unit => {
         const tex = gl.createTexture();
         gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -440,17 +425,22 @@ function makeRenderer() {
     const artTex = texture(4);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0,0,0,0]));
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.uniform1i(u.uTex, 0); gl.uniform1i(u.uCrease, 1); gl.uniform1i(u.uArt, 4);
+    const artDepth=texture(5);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.R32F,1,1,0,gl.RED,gl.FLOAT,new Float32Array([-2000]));
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+    gl.uniform1i(u.uTex, 0); gl.uniform1i(u.uCrease, 1); gl.uniform1i(u.uArt, 4);gl.uniform1i(u.uArtDepth,5);
     const update = (buffer, data) => { gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data); };
     let view = [1, 1];
 
     return {
-        canvas, pos, normal, ao, artUv, photoPos, photoFade,
-        artwork(image) {
+        canvas, pos, normal, ao, artUv,
+        artwork(image, depth, size) {
             gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, artTex);
             gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
             gl.generateMipmap(gl.TEXTURE_2D);
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+            gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,artDepth);
+            gl.texImage2D(gl.TEXTURE_2D,0,gl.R32F,size,size,0,gl.RED,gl.FLOAT,depth);
             update(sheetMesh.buffers[4], artUv);
         },
         size(w, h, dpr) {
@@ -465,7 +455,7 @@ function makeRenderer() {
                 gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
             });
         },
-        draw({ center, radius, facet, crease, shade, grain, artAmount = 0, bodyAmount=1, photoAmount=0, artPixel=.004 }) {
+        draw({ center, radius, facet, crease, shade, grain, artAmount = 0, closed=0, artPixel=.004 }) {
             gl.useProgram(program);
             const L = LIGHT, len = Math.hypot(L[2], L[0]);
             const right = [L[2] / len, 0, -L[0] / len];
@@ -480,7 +470,7 @@ function makeRenderer() {
             gl.uniformMatrix4fv(u.uLight, false, m);
             gl.uniform3f(u.uView, view[0], view[1], DEPTH);
             gl.uniform1f(u.uFacet, facet); gl.uniform1f(u.uCreaseAmt, crease);
-            gl.uniform1f(u.uShade, shade); gl.uniform1f(u.uGrain, grain); gl.uniform1f(u.uArtAmt, artAmount); gl.uniform1f(u.uBodyAmt, bodyAmount); gl.uniform1f(u.uArtPixel,artPixel);
+            gl.uniform1f(u.uShade, shade); gl.uniform1f(u.uGrain, grain); gl.uniform1f(u.uArtAmt, artAmount); gl.uniform1f(u.uClosed,closed); gl.uniform1f(u.uArtPixel,artPixel);
             // passata 1: ombre
             gl.uniform1i(u.uShadow, 3);
             gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, SIZE, SIZE);
@@ -493,17 +483,8 @@ function makeRenderer() {
             gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height);
             gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
             gl.bindVertexArray(sheetMesh.vao); gl.drawElements(gl.TRIANGLES, sheetMesh.count, gl.UNSIGNED_SHORT, 0);
-            if(photoAmount>0){
-                // Ogni lembo mantiene la sua texture e ruota con la piega originale.
-                gl.useProgram(photoProgram);gl.uniform2f(photoView,view[0],view[1]);
-                gl.uniform1i(photoSampler,4);gl.uniform1f(photoOpacity,photoAmount);
-                gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,artTex);
-                update(photoMesh.buffers[0],photoPos);update(photoMesh.buffers[2],photoFade);gl.bindVertexArray(photoMesh.vao);
-                gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.CULL_FACE);gl.enable(gl.BLEND);
-                gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-                gl.drawElements(gl.TRIANGLES,photoMesh.count,gl.UNSIGNED_SHORT,0);
-                gl.disable(gl.BLEND);
-            }
+            // Un'unica mesh, un unico draw del foglio: nessun pezzo sovrapposto.
+
         }
     };
 }
@@ -544,64 +525,97 @@ let from = still;
 const paperArt = new Image();
 paperArt.src = new URL('../assets/gifts/paper-ball.webp', source || location.href).href;
 let artReady = false;
-let photoAnchors=null, artPixel=.004;
-const sub=(a,b)=>a.map((v,k)=>v-b[k]);
-const dot=(a,b)=>a.reduce((n,v,k)=>n+v*b[k],0);
-const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
-const unit=a=>{const d=Math.hypot(...a)||1;return a.map(v=>v/d);};
-function meshPoint(pos,k){const j=k*3;return [pos[j],pos[j+1],pos[j+2]];}
-function projectPoint(pos,k){const j=k*3,w=Math.max(.2,1-pos[j+2]/DEPTH);return [pos[j]/w,pos[j+1]/w];}
-function basis(pos,ids){const a=meshPoint(pos,ids[0]),b=meshPoint(pos,ids[1]),c=meshPoint(pos,ids[2]);const x=unit(sub(b,a)),z=unit(cross(x,sub(c,a))),y=unit(cross(z,x));return [x,y,z];}
-function anchorWorld(a,pos){const p=[0,0,0];for(let j=0;j<3;j++){const v=meshPoint(pos,a.ids[j]);for(let k=0;k<3;k++)p[k]+=v[k]*a.weights[j];}return p;}
-function prepareArtwork(L){
-    artReady=paperArt.complete&&paperArt.naturalWidth>0;photoAnchors=null;if(!artReady)return;
-    geometry(poseAt(0,L,still));const {pos,artUv}=renderer;
-    let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
-    for(let k=0;k<NV;k++){const [x,y]=projectPoint(pos,k);artUv[k*2]=x;artUv[k*2+1]=y;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
-    for(let k=0;k<NV;k++){artUv[k*2]=(artUv[k*2]-x0)/Math.max(1,x1-x0);artUv[k*2+1]=1-(artUv[k*2+1]-y0)/Math.max(1,y1-y0);}
-    const adjacent=[];for(let i=0;i<index.length;i+=3){const ids=[index[i],index[i+1],index[i+2]];for(let j=0;j<3;j++)if(!adjacent[ids[j]])adjacent[ids[j]]={ids,weights:[0,1,2].map(n=>n===j?1:0)};}
-    const anchors=[];
-    // Ogni lembo è collegato a UN triangolo, non a punti di pieghe diverse.
-    for(let gy=0;gy<ART_GRID;gy++)for(let gx=0;gx<ART_GRID;gx++){
-        const u=(gx+.5)/ART_GRID,v=(gy+.5)/ART_GRID;let best=null,depth=-Infinity;
-        for(let i=0;i<index.length;i+=3){
-            const a=index[i],b=index[i+1],c=index[i+2],ax=artUv[a*2],ay=artUv[a*2+1],bx=artUv[b*2],by=artUv[b*2+1],cx=artUv[c*2],cy=artUv[c*2+1];
-            const det=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);if(Math.abs(det)<1e-8)continue;
-            const wa=((by-cy)*(u-cx)+(cx-bx)*(v-cy))/det,wb=((cy-ay)*(u-cx)+(ax-cx)*(v-cy))/det,wc=1-wa-wb;
-            if(Math.min(wa,wb,wc)<-1e-5)continue;
-            const z=pos[a*3+2]*wa+pos[b*3+2]*wb+pos[c*3+2]*wc;if(z>depth){depth=z;best={ids:[a,b,c],weights:[wa,wb,wc]};}
-        }
-        if(!best){let d=Infinity,nearest=0;for(let k=0;k<NV;k++){const dx=artUv[k*2]-u,dy=artUv[k*2+1]-v,dd=dx*dx+dy*dy;if(dd<d){d=dd;nearest=k;}}best=adjacent[nearest];}
-        anchors.push({...best,gx,gy});
-    }
-    const initialPose=poseAt(0,L,from);geometry(initialPose);
-    const width=btn.offsetWidth*210/220*from.scale,height=btn.offsetHeight*210/220*from.scale;
-    artPixel=1/Math.max(1,width*ratio());const co=Math.cos(from.angle),si=Math.sin(from.angle);
-    for(const a of anchors){
-        const base=anchorWorld(a,pos),w=Math.max(.2,1-base[2]/DEPTH),B=basis(pos,a.ids);a.local=[];a.startScale=initialPose.scale;
-        for(const [x,y] of [[0,0],[1,0],[0,1],[1,1]]){
-            const dx=((a.gx+x)/ART_GRID-.5)*width,dy=(.5-(a.gy+y)/ART_GRID)*height;
-            const sx=initialPose.center[0]+co*dx+si*dy,sy=initialPose.center[1]-si*dx+co*dy;
-            const offset=[sx*w-base[0],sy*w-base[1],0];a.local.push(B.map(axis=>dot(offset,axis)));
-        }
-        a.initialNormal=B[2];
-    }
-    photoAnchors=anchors;renderer.artwork(paperArt);
+let artFit=null, artPixel=.004;
+const OUTLINE_BINS=128, ART_DEPTH_SIZE=192;
+function outlineAt(r, angle){
+    const t=((angle/(2*Math.PI)+1)%1)*r.length,i=Math.floor(t),f=t-i;
+    return r[i]*(1-f)+r[(i+1)%r.length]*f;
 }
-function deformPhoto(t,pose){
-    if(!artReady||!photoAnchors||t>=1180)return 0;
-    const {pos,photoPos,photoFade}=renderer;
-    for(let k=0;k<photoAnchors.length;k++){
-        const a=photoAnchors[k],B=basis(pos,a.ids),base=anchorWorld(a,pos),scale=pose.scale/a.startScale;
-        // Rotazione rigida nello spazio: nessun allungamento fra due pieghe separate.
-        const turn=Math.max(-1,Math.min(1,dot(a.initialNormal,B[2])));
-        const localFade=1-smooth(.12,.78,1-turn)*smooth(320,680,t);
-        for(let j=0;j<4;j++){
-            const local=a.local[j],world=base.map((v,n)=>v+scale*(B[0][n]*local[0]+B[1][n]*local[1]+B[2][n]*local[2]));
-            const w=Math.max(.2,1-world[2]/DEPTH),i=(k*4+j)*3;photoPos[i]=world[0]/w;photoPos[i+1]=world[1]/w;photoPos[i+2]=world[2];photoFade[k*4+j]=localFade;
+function fitArtwork(L,rgba,iw,ih){
+    const pose=poseAt(0,L,from); geometry(pose);
+    const {pos,artUv}=renderer;
+    const co=Math.cos(from.angle),si=Math.sin(from.angle),cx=pose.center[0],cy=pose.center[1];
+    const width=btn.offsetWidth*210/220*from.scale,height=btn.offsetHeight*210/220*from.scale;
+    const points=new Float32Array(NV*2);
+    let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
+    for(let k=0;k<NV;k++){
+        const j=k*3,w=1-pos[j+2]/DEPTH,x=pos[j]/w-cx,y=pos[j+1]/w-cy;
+        const u=(co*x-si*y)/width,v=(si*x+co*y)/height;
+        points[k*2]=u;points[k*2+1]=v;
+        x0=Math.min(x0,u);x1=Math.max(x1,u);y0=Math.min(y0,v);y1=Math.max(y1,v);
+    }
+    const mx=(x0+x1)/2,my=(y0+y1)/2;
+    for(let k=0;k<NV;k++){points[k*2]-=mx;points[k*2+1]-=my;}
+    const sourceRadius=new Float32Array(OUTLINE_BINS),meshRadius=new Float32Array(OUTLINE_BINS);
+    // Contorno della foto e del modello, misurati lungo gli stessi raggi.
+    for(let i=0;i<OUTLINE_BINS;i++){
+        const angle=i*2*Math.PI/OUTLINE_BINS,dx=Math.cos(angle),dy=Math.sin(angle);
+        let edge=0;
+        for(let r=.71;r>0;r-=1/Math.max(iw,ih)){
+            const x=Math.floor((.5+r*dx)*iw),y=Math.floor((.5-r*dy)*ih);
+            if(x>=0&&x<iw&&y>=0&&y<ih&&rgba[(y*iw+x)*4+3]>100){edge=r;break;}
+        }
+        sourceRadius[i]=edge||.44;
+        for(let j=0;j<index.length;j+=3)for(let l=0;l<3;l++){
+            const a=index[j+l]*2,b=index[j+(l+1)%3]*2,ax=points[a],ay=points[a+1],ex=points[b]-ax,ey=points[b+1]-ay;
+            const denom=dx*ey-dy*ex;if(Math.abs(denom)<1e-7)continue;
+            const r=(ax*ey-ay*ex)/denom,t=(ax*dy-ay*dx)/denom;
+            if(t>=0&&t<=1&&r>meshRadius[i])meshRadius[i]=r;
         }
     }
-    return 1-smooth(500,1180,t);
+    // Calibrazione soltanto visiva del contorno nella posa chiusa, non dei keyframe.
+    const offs=new Float32Array(NV*3),R=qmat(pose.q);
+    for(let k=0;k<NV;k++){
+        const j=k*3,x=points[k*2],y=points[k*2+1],angle=Math.atan2(y,x);
+        const scale=clamp(outlineAt(sourceRadius,angle)/Math.max(.05,outlineAt(meshRadius,angle)),.7,1.55);
+        const u=x*scale,v=y*scale,w=1-pos[j+2]/DEPTH;
+        const worldX=(cx+co*u*width+si*v*height)*w,worldY=(cy-si*u*width+co*v*height)*w;
+        const dx=worldX-pos[j],dy=worldY-pos[j+1];
+        for(let n=0;n<3;n++)offs[j+n]=(R[n*3]*dx+R[n*3+1]*dy)/pose.scale;
+    }
+    artFit=offs;artPixel=1/Math.max(1,width*ratio());
+    fitClosedSurface(pose);
+    for(let k=0;k<NV;k++){
+        const j=k*3,w=1-pos[j+2]/DEPTH,x=pos[j]/w-cx,y=pos[j+1]/w-cy;
+        artUv.set([(.5+(co*x-si*y)/width)*w,(.5-(si*x+co*y)/height)*w,w,pos[j+2]],k*4);
+    }
+    const N=ART_DEPTH_SIZE,depth=new Float32Array(N*N);depth.fill(-2000);
+    // Mappa di profondità originale: le pieghe scoperte in seguito non riusano
+    // i dettagli della faccia che prima le nascondeva.
+    const uvAt=k=>{const j=k*4,w=artUv[j+2];return [artUv[j]/w*N,artUv[j+1]/w*N,w];};
+    for(let i=0;i<index.length;i+=3){
+        const [ax,ay,aw]=uvAt(index[i]),[bx,by,bw]=uvAt(index[i+1]),[cx,cy,cw]=uvAt(index[i+2]);
+        const d=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);if(Math.abs(d)<1e-7)continue;
+        const left=Math.max(0,Math.floor(Math.min(ax,bx,cx))),right=Math.min(N-1,Math.ceil(Math.max(ax,bx,cx)));
+        const top=Math.max(0,Math.floor(Math.min(ay,by,cy))),bottom=Math.min(N-1,Math.ceil(Math.max(ay,by,cy)));
+        for(let y=top;y<=bottom;y++)for(let x=left;x<=right;x++){
+            const a=((by-cy)*(x+.5-cx)+(cx-bx)*(y+.5-cy))/d,b=((cy-ay)*(x+.5-cx)+(ax-cx)*(y+.5-cy))/d,c=1-a-b;
+            if(Math.min(a,b,c)<-.001)continue;
+            const z=DEPTH*(1-1/(a/aw+b/bw+c/cw)),k=y*N+x;if(z>depth[k])depth[k]=z;
+        }
+    }
+    return depth;
+}
+function prepareArtwork(L){
+    artReady=paperArt.complete&&paperArt.naturalWidth>0;artFit=null;if(!artReady)return;
+    const canvas=document.createElement('canvas'),w=paperArt.naturalWidth,h=paperArt.naturalHeight;
+    canvas.width=w;canvas.height=h;const c=canvas.getContext('2d',{willReadFrequently:true});
+    c.drawImage(paperArt,0,0);const rgba=c.getImageData(0,0,w,h).data;
+    const depth=fitArtwork(L,rgba,w,h);renderer.artwork(paperArt,depth,ART_DEPTH_SIZE);
+}
+function fitClosedSurface(pose){
+    if(!artFit)return;
+    const amount=smooth(.52,1,pose.s);if(amount<=0)return;
+    const {pos,normal}=renderer,R=qmat(pose.q),scale=pose.scale*amount;
+    for(let j=0;j<pos.length;j+=3)for(let k=0;k<3;k++)
+        pos[j+k]+=scale*(R[k]*artFit[j]+R[k+3]*artFit[j+1]+R[k+6]*artFit[j+2]);
+    // Le normali sono condivise dai triangoli adiacenti come i punti della carta.
+    normal.fill(0);
+    for(let t=0;t<index.length;t+=3){
+        const a=index[t]*3,b=index[t+1]*3,c=index[t+2]*3,ux=pos[b]-pos[a],uy=pos[b+1]-pos[a+1],uz=pos[b+2]-pos[a+2],vx=pos[c]-pos[a],vy=pos[c+1]-pos[a+1],vz=pos[c+2]-pos[a+2];
+        const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+        for(const n of [a,b,c]){normal[n]+=nx;normal[n+1]+=ny;normal[n+2]+=nz;}
+    }
 }
 
 function geometry(pose) {
@@ -628,19 +642,19 @@ function geometry(pose) {
 function render(t, L, ground) {
     const pose = poseAt(t, L, from), unit = geometry(pose);
     const radius = Math.max(unit * pose.scale * 1.25, L.pw * .7);
-    const photoAmount=deformPhoto(t,pose);
+    fitClosedSurface(pose);
     renderer.draw({
         center: pose.center, radius,
         facet: .35 + .55 * smooth(0, .25, pose.s),
         crease: 1 - smooth(0, .45, pose.s),
         shade: .66 * smooth(.01, .14, pose.s),
         grain: 1 - smooth(2400, REVEAL, t),
-        artAmount: artReady ? smooth(.22,.88,pose.s) : 0, artPixel,
-        bodyAmount: photoAnchors ? smooth(240,560,t) : 1, photoAmount
+        artAmount: artReady ? smooth(.12,.91,pose.s) : 0, artPixel,
+        closed: artReady ? smooth(.88,1,pose.s) : 0
     });
     // Ombra morbida sullo sfondo: più il foglio è sollevato, più è lontana e sfumata.
     const lift = pose.center[2] / 90, alpha = ground * (1 - smooth(2450, REVEAL, t));
-    const shadowMix=photoAnchors?smooth(0,720,t):1;
+    const shadowMix=artFit?smooth(0,720,t):1;
     const sx=(7+6*pose.s+9*lift)*shadowMix;
     const sy=18*(1-shadowMix)+(11+10*pose.s+16*lift)*shadowMix;
     const blur=28*(1-shadowMix)+(12+10*lift)*shadowMix;
@@ -808,7 +822,7 @@ function finish() {
     decorate();
     state = 'open';
     renderer.canvas.style.display = 'none';
-    photoAnchors = null;
+    artFit = null;
 }
 function frame(t) {
     if (t >= REVEAL) reveal();
@@ -852,13 +866,13 @@ function play() {
         console.warn('Animazione lettera non disponibile:', error);
         failed = true; state = 'ball';
         if (renderer) renderer.canvas.style.display = 'none';
-        photoAnchors=null;
+        artFit=null;
         return false;
     }
 }
 function reset() {
     state = 'ball';
-    photoAnchors=null; artReady=false;
+    artFit=null; artReady=false;
     sheet.classList.remove('lu-3d', 'lu-pending');
     ballStage.classList.remove('lu-fade', 'is-hidden-ball');
     btn.querySelector('svg').style.visibility = '';

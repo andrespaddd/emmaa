@@ -1,4 +1,4 @@
-const CACHE_NAME = 'love-app-v311-paper-ball';
+const CACHE_NAME = 'love-app-v312-paper-ball';
 const APP_SHELL = [
   './',
   './index.html',
@@ -63,8 +63,8 @@ const APP_SHELL = [
   './css/album-pages.css?v=album-pages-32',
   './css/giochiapp.css',
   './js/index-part-1.js?v=305-gift-decor',
-  './js/letter-unfold.js?v=5',
-  './js/app-part-1.js?v=160',
+  './js/letter-unfold.js?v=6',
+  './js/app-part-1.js?v=161',
   './js/carteapp-part-1.js',
   './js/cuoreapp-part-1.js?v=cuore-29',
   './js/album-interaction.js?v=album-23',

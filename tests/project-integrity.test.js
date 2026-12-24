@@ -142,7 +142,7 @@ test('Album fase 3: orientamento, uscita e cache', () => {
   assert.match(bridge, /send\('closing'\)/);
   assert.match(pages, /emma-album-phase3-frame/);
   assert.match(cover, /body\.album-reading-mode \.liquid-dock-container/);
-  assert.match(sw, /love-app-v311/);
+  assert.match(sw, /love-app-v312/);
   assert.match(sw, /album-fase-3\.html\?v=15/);
   const inline = editor.match(/<script>([\s\S]*?)<\/script>/);
   assert.ok(inline);
@@ -301,13 +301,13 @@ test('Album Auto: rispetta movimento ridotto e non forza la rotazione nativa', (
   assert.doesNotThrow(()=>new vm.Script(script));
 });
 
-test('Emma 1.00.311: versione visibile e cache coerenti', () => {
+test('Emma 1.00.312: versione visibile e cache coerenti', () => {
   for(const name of ['index.html','home.html','js/app-part-1.js']){
-    assert.match(read(name),/1\.00\.311/);
+    assert.match(read(name),/1\.00\.312/);
     assert.doesNotMatch(read(name),/1\.00\.243/);
   }
-  assert.match(read('home.html'),/app-part-1\.js\?v=160/);
-  assert.match(read('sw.js'),/app-part-1\.js\?v=160/);
+  assert.match(read('home.html'),/app-part-1\.js\?v=161/);
+  assert.match(read('sw.js'),/app-part-1\.js\?v=161/);
   assert.match(read('js/album-pages.js'),/album-fase-3\.html\?v=15/);
 });
 
@@ -653,4 +653,22 @@ test('Slancio: solo le settimane perfette hanno una barra intensa e nessuna sago
   assert.match(css,/\.slancio-day-cell\.is-streak-run:not\(\.is-perfect-week\)::before\s*\{[^}]*background:/);
   assert.match(css,/\.slancio-day-cell\.is-perfect-week::before\s*\{[^}]*border:\s*0;[^}]*box-shadow:\s*none/);
   assert.doesNotMatch(css,/\.slancio-day-cell\.is-lit-day\.is-run-terminal/);
+});
+test('Lettera: fotografia e pieghe appartengono a un solo foglio continuo', () => {
+  const script=read('js/letter-unfold.js');
+  const end=script.indexOf('/* ---------- Si appallottola');
+  assert.ok(end>0);
+  const mesh=vm.runInNewContext(script.slice(0,end)+'return {NX,NY,NV,index};})()');
+  const edges=new Map();
+  for(let i=0;i<mesh.index.length;i+=3)for(let k=0;k<3;k++){
+    const a=mesh.index[i+k],b=mesh.index[i+(k+1)%3];
+    const key=Math.min(a,b)*mesh.NV+Math.max(a,b);
+    edges.set(key,(edges.get(key)||0)+1);
+  }
+  assert.equal([...edges.values()].filter(n=>n===1).length,2*(mesh.NX+mesh.NY));
+  assert.ok([...edges.values()].every(n=>n===1||n===2));
+  assert.equal((script.match(/gl\.drawElements\(/g)||[]).length,2); // ombra + foglio unico
+  assert.doesNotMatch(script,/photoMesh|photoAnchors|ART_GRID/);
+  assert.match(script,/uArtDepth/);
+  for(const name of ['index.html','sw.js'])assert.match(read(name),/letter-unfold\.js\?v=6/);
 });
