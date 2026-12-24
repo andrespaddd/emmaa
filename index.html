@@ -22,7 +22,7 @@
     <!-- FontAwesome per icone discrete -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
-    <link rel="stylesheet" href="./css/index.css?v=315-paper-material">
+    <link rel="stylesheet" href="./css/index.css?v=316-gifts">
     <!-- Firebase SDK (App + Firestore) per sincronizzazione universale istantanea -->
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -45,7 +45,7 @@
                 Next
             </button>
             <div class="fixed bottom-[max(12px,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 text-[10px] sm:text-xs font-semibold tracking-wide text-[#A65E74]/70 whitespace-nowrap pointer-events-none select-none">
-                Versione 1.00.315
+                Versione 1.00.316
             </div>
         </main>
 
@@ -170,11 +170,13 @@
                                 <i class="fa-solid fa-xmark"></i>
                             </button>
                         </div>
+                        <p id="storySectionsSaveStatus" class="story-save-status" role="status" aria-live="polite">Caricamento dei ricordi…</p>
                         <div id="storySectionsList" class="story-menu-list"></div>
                         <button type="button" id="addStorySectionBtn" class="story-add-btn">
                             <i class="fa-solid fa-plus"></i>
                             <span>Aggiungi sezione</span>
                         </button>
+                        <button type="button" id="restoreStorySectionsBtn" class="story-restore-btn hidden"></button>
                     </div>
 
                     <div id="storySectionsContent" class="story-sections-content" aria-live="polite"></div>
@@ -287,7 +289,7 @@
                 <!-- =============================================================== -->
                 <!-- SCHERMATA REGALO 2 (DESTRA: +100vw, 0) -> POLAROID & CANZONE    -->
                 <!-- =============================================================== -->
-                <div id="giftPanelRight" class="spatial-panel panel-right song-collage-bg overflow-hidden">
+                <div id="giftPanelRight" class="spatial-panel panel-right overflow-hidden">
                     <button type="button" data-return-hub title="Torna ai pacchi regalo" aria-label="Torna ai pacchi regalo"
                         class="pc-return-arrow-btn left-4 top-1/2 -translate-y-1/2">
                         <i class="fa-solid fa-chevron-left text-[11px]"></i>
@@ -418,7 +420,7 @@
                 <!-- =============================================================== -->
                 <!-- SCHERMATA REGALO 3 (SOTTO: 0, +100vh) -> LETTERA DAL CUORE      -->
                 <!-- =============================================================== -->
-                <div id="giftPanelBottom" class="spatial-panel panel-bottom letter-watercolor-bg overflow-hidden">
+                <div id="giftPanelBottom" class="spatial-panel panel-bottom overflow-hidden">
                     <button type="button" data-return-hub title="Torna ai pacchi regalo" aria-label="Torna ai pacchi regalo"
                         class="pc-return-arrow-btn top-3.5 left-1/2 -translate-x-1/2 cue-bounce">
                         <i class="fa-solid fa-chevron-up text-[11px]"></i>
@@ -744,7 +746,8 @@
     <!-- DATI INCORPORATI PER CONDIVISIONE UNIVERSALE SU QUALSIASI DISPOSITIVO -->
     <script id="embeddedGiftData" type="application/json">null</script>
 
-    <script src="./js/index-part-1.js?v=305-gift-decor"></script>
-    <script src="./js/letter-unfold.js?v=9"></script>
+    <script src="./js/story-sync.js?v=1"></script>
+    <script src="./js/index-part-1.js?v=316-story-sync"></script>
+    <script src="./js/letter-unfold.js?v=10"></script>
 </body>
 </html>

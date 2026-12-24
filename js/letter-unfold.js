@@ -412,7 +412,7 @@ const FRAG = `#version 300 es
 precision highp float; precision highp sampler2DShadow;
 in vec3 vPos, vNormal; in vec2 vUv; in vec4 vArtUv; in float vAo, vRefTone; in vec4 vShadow;
 uniform sampler2D uTex, uCrease, uArt, uArtDepth; uniform sampler2DShadow uShadow;
-uniform vec3 uPaperColor;
+uniform vec3 uPaperColor, uFinalColor;
 uniform float uCast, uFacet, uCreaseAmt, uShade, uGrain, uArtAmt, uArtPixel, uClosed, uFold, uPhotoMaterial, uRelight;
 out vec4 color;
 float hash(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}
@@ -492,7 +492,11 @@ void main(){
   // La stessa mappa di grinze serve a colorare il foglio piatto e a scolpire
   // la luce durante l'apertura: pieghe fisiche, fibre, bordi e avvallamenti.
   float creaseTone=mix(1.,texture(uCrease,vUv).r,uCreaseAmt);
-  vec3 base=gl_FrontFacing ? t.rgb : uPaperColor;
+  // Avorio caldo durante l'apertura; sfuma al crema chiaro finale.
+  // Le righe e il testo sono parte della texture originale, non un overlay.
+  float folded=smoothstep(.002,.25,wrinkled);
+  vec3 material=mix(uFinalColor,uPaperColor,folded);
+  vec3 base=gl_FrontFacing ? t.rgb*material/max(uFinalColor,vec3(.1)) : material;
   vec3 flatPaper=base*creaseTone;
   vec2 detail=vec2(0.);
   if(uPhotoMaterial>.001) detail=paperPhotoDetail(vUv);
@@ -514,9 +518,9 @@ void main(){
   float relief=1.+(detail.x*.74+detail.y*.32*uPhotoMaterial+grain*.36)*uGrain;
   vec3 litPaper=flatPaper*diffuse*occlusion*relief;
   litPaper+=uPaperColor*(.020*crest+.016*pow(1.-clamp(abs(n.z),0.,1.),2.)*wrinkled)*shadow;
-  // Quando il foglio è piatto il renderer coincide esattamente con il DOM:
-  // stesso colore RGB e stessa mappa di grinze (moltiplicata una sola volta).
-  vec3 c=mix(flatPaper,litPaper,smoothstep(.002,.25,wrinkled));
+  // A fine apertura coincide esattamente con il DOM liscio e più chiaro.
+  // Le grinze appartengono solo alla fase in movimento.
+  vec3 c=mix(gl_FrontFacing?t.rgb:uFinalColor,litPaper,folded);
   // L'intera fotografia appartiene alla stessa superficie triangolata del foglio.
   // Proiezione prospettica del modello chiuso, con visibilità dei soli strati esterni.
   vec2 auv=vArtUv.xy/max(vArtUv.z,.0001);
@@ -550,7 +554,7 @@ function makeRenderer() {
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { console.warn(gl.getProgramInfoLog(program)); return null; }
     gl.useProgram(program);
     const u = {};
-    for (const name of ['uPaperColor', 'uView', 'uLight', 'uCast', 'uFacet', 'uCreaseAmt', 'uShade', 'uGrain', 'uTex', 'uCrease', 'uShadow', 'uArt', 'uArtAmt', 'uArtPixel', 'uClosed', 'uArtDepth', 'uFold', 'uPhotoMaterial', 'uRelight'])
+    for (const name of ['uPaperColor', 'uFinalColor', 'uView', 'uLight', 'uCast', 'uFacet', 'uCreaseAmt', 'uShade', 'uGrain', 'uTex', 'uCrease', 'uShadow', 'uArt', 'uArtAmt', 'uArtPixel', 'uClosed', 'uArtDepth', 'uFold', 'uPhotoMaterial', 'uRelight'])
         u[name] = gl.getUniformLocation(program, name);
     const mesh = (arrays, indices) => {
         const vao = gl.createVertexArray();
@@ -615,8 +619,9 @@ function makeRenderer() {
             canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
             view = [w / 2, h / 2];
         },
-        textures(paperImage, creaseImage, rgb) {
+        textures(paperImage, creaseImage, rgb, finalRgb) {
             gl.uniform3f(u.uPaperColor,...rgb.map(v=>v/255));
+            gl.uniform3f(u.uFinalColor,...finalRgb.map(v=>v/255));
             [[paperTex, paperImage, 0], [creaseTex, creaseImage, 1]].forEach(([tex, image, unit]) => {
                 gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex);
                 gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
@@ -692,7 +697,7 @@ let layoutNow = null, textures = null, t0 = 0, raf = 0, origin = 0, audio = null
 const still = { y: 0, angle: 0, scale: 1 };
 let from = still;
 const paperArt = new Image();
-let calibratedPaper=false;
+let calibratedPaper=false, photographicRgb=[241,216,185];
 function calibratePaper() {
     if(calibratedPaper || state==='run' || !paperArt.complete || !paperArt.naturalWidth)return;
     try {
@@ -700,7 +705,7 @@ function calibratePaper() {
         const g=c.getContext('2d',{willReadFrequently:true});
         g.drawImage(paperArt,0,0,128,128);
         const rgb=paperColorFromPixels(g.getImageData(0,0,128,128).data);
-        if(rgb){paper.style.setProperty('--letter-paper-color','rgb('+rgb.join(',')+')');calibratedPaper=true;}
+        if(rgb){photographicRgb=rgb;calibratedPaper=true;}
     } catch(error) { console.warn('Tinta fotografica non disponibile:',error); }
 }
 paperArt.addEventListener('load',calibratePaper);
@@ -866,7 +871,7 @@ function render(t, L, ground) {
     renderer.draw({
         center: pose.center, radius,
         facet: .35 + .55 * smooth(0, .25, pose.s),
-        crease: 1,
+        crease: smooth(.015,.23,pose.s),
         shade: .72 * smooth(.002, .13, pose.s),
         grain: 1 - smooth(2680, REVEAL, t),
         fold: smooth(0,.48,pose.s),
@@ -904,7 +909,7 @@ function prepareTextures(L) {
     calibratePaper();
     const dpr = ratio();
     textures = [paperTexture(L.pw, L.ph, dpr), creaseTexture(L.pw, L.ph, dpr)];
-    renderer.textures(...textures,paperRgb());
+    renderer.textures(...textures,photographicRgb,paperRgb());
 }
 
 const style = document.createElement('style');
@@ -914,7 +919,6 @@ style.textContent = `
 .lu-ready>svg{visibility:visible}.lu-ready>.lu-ball{display:none}
 .paper-ball-stage.lu-fade{transform:none;transition:opacity .3s ease}
 .letter-sheet-stage.lu-3d{transition:none;transform:none}
-.lu-crease{position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:multiply;pointer-events:none;z-index:9}
 .lu-3d h2,.lu-3d .washi-tape-top,.lu-3d .anim-cat-0{transition:opacity .4s ease,translate .6s cubic-bezier(.34,1.56,.64,1),scale .4s cubic-bezier(.34,1.56,.64,1)}
 .lu-3d h2{transition-delay:.12s}.lu-3d .anim-cat-0{transition-delay:.3s}
 .lu-pending h2{opacity:0;translate:0 16px}
@@ -1015,21 +1019,11 @@ function hush() { try { voice && voice.stop(); } catch (e) {} voice = null; }
 const buzz = pattern => { try { navigator.vibrate && navigator.vibrate(pattern); } catch (e) {} };
 
 /* ---------- Regia ---------- */
-function creaseOverlay() {
-    let overlay = paper.querySelector('.lu-crease');
-    if (!overlay) {
-        overlay = document.createElement('canvas');
-        overlay.className = 'lu-crease';
-        overlay.setAttribute('aria-hidden', 'true');
-        paper.appendChild(overlay);
-    }
-    overlay.width = textures[1].width; overlay.height = textures[1].height;
-    overlay.getContext('2d').drawImage(textures[1], 0, 0);
-}
 function reveal() {
     if (shown) return;
     shown = true;
-    creaseOverlay();
+    // Il foglio leggibile non deve conservare alcuna grinza grafica.
+    paper.querySelector('.lu-crease')?.remove();
     sheet.classList.add('lu-3d', 'lu-pending', 'is-unfolded');
 }
 function decorate() {

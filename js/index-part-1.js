@@ -136,8 +136,11 @@
                     tx.objectStore(UNIFIED_DB_STORE).put(JSON.parse(JSON.stringify(val)), key);
                     tx.oncomplete = () => resolve();
                     tx.onerror = (e) => reject(e.target.error);
+                    tx.onabort = (e) => reject(e.target.error);
                 });
-            } catch (e) {}
+                db.close();
+                return true;
+            } catch (e) { return false; }
         }
 
         async function idbGet(key) {
@@ -2245,7 +2248,9 @@
             if (!firebaseCloudReady || !firestoreDb) return;
 
             let remoteAlbumRefreshTimer = null;
-            firestoreDb.collection('loveGiftShared').onSnapshot((querySnap) => {
+            // Ascolta solo i documenti album, non tutte le foto dei singoli ricordi.
+            const albumDocId = firebase.firestore.FieldPath.documentId();
+            firestoreDb.collection('loveGiftShared').where(albumDocId, '>=', 'album_').where(albumDocId, '<=', 'album_\uf8ff').onSnapshot((querySnap) => {
                 if (pendingSyncCount > 0) return;
                 let albumChanged = false;
                 querySnap.docChanges().forEach((change) => {
@@ -3091,14 +3096,30 @@
             const menuList = document.getElementById('storySectionsList');
             const countLabel = document.getElementById('storySectionsCount');
             const addBtn = document.getElementById('addStorySectionBtn');
-            if (!panel || !content || !menuBtn || !menu || !menuList || !addBtn) return;
+            const statusLabel = document.getElementById('storySectionsSaveStatus');
+            const restoreBtn = document.getElementById('restoreStorySectionsBtn');
+            if (!panel || !content || !menuBtn || !menu || !menuList || !addBtn || !window.EmmaStorySync) return;
 
             const STORAGE_KEY = 'loveGiftStorySections_v1';
-            const CLOUD_DOC = 'storySections';
-            let sections = [];
-            let saveTimer = null;
-            let isApplyingRemote = false;
-            let unsubscribe = null;
+            const JOURNAL_KEY = 'loveGiftStorySections_sync_v2';
+            const sync = window.EmmaStorySync;
+            const cloud = firebaseCloudReady && firestoreDb ? sync.createCloudStore(firestoreDb) : null;
+            let sections = [], recorded = [], pending = [], recoverable = [], legacyLocal = [];
+            let saveTimer = null, retryTimer = null, refreshTimer = null;
+            let inFlight = 0, syncing = false, loaded = false, cloudHydrated=false, refreshing=false, localRevision = 0, refreshGeneration = 0;
+            let retryDelay=1500, writeChain=Promise.resolve(), unsubscribe=null;
+            addBtn.disabled=true;
+
+            function setStatus(message) { if(statusLabel)statusLabel.textContent=message; }
+            function updateRestore(){
+                if(!restoreBtn)return;
+                restoreBtn.classList.toggle('hidden',!recoverable.length);
+                restoreBtn.textContent='Recupera '+recoverable.length+' '+(recoverable.length===1?'ricordo locale':'ricordi locali');
+            }
+            const copy=value=>JSON.parse(JSON.stringify(value));
+            function readLocal(key){
+                try { return JSON.parse(localStorage.getItem(key)||'null'); } catch(error){return null;}
+            }
 
             const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
                 '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -3214,7 +3235,7 @@
                 content.innerHTML = sections.map((section, index) => {
                     const imageSide = index % 2 === 0 ? 'left' : 'right';
                     const imageMarkup = section.image
-                        ? `<img src="${section.image}" alt="Foto della sezione ${index + 1}" class="story-section-photo">`
+                        ? `<img src="${escapeHtml(section.image)}" alt="Foto della sezione ${index + 1}" class="story-section-photo">`
                         : `<div class="story-photo-placeholder"><i class="fa-regular fa-image"></i><span>Aggiungi una foto</span></div>`;
                     const sectionId = escapeHtml(section.id || ('story-index-' + index));
                     return `<article class="story-section-card ${imageSide === 'right' ? 'story-section-reverse' : ''}" data-story-section="${index}" data-story-id="${sectionId}">
@@ -3241,30 +3262,140 @@
                 renderMenu();
             }
 
+            // Scriviamo prima il diario locale. La coda sopravvive a ricarica,
+            // chiusura dell'app e assenza di rete; IndexedDB è la copia principale.
             function persistLocal() {
-                const snapshot = JSON.parse(JSON.stringify(sections));
-                idbSet(STORAGE_KEY, snapshot);
-                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot)); } catch (e) {}
+                const state = {format:2,sections:copy(sections),pending:copy(pending),recoverable:copy(recoverable),legacyLocal:copy(legacyLocal),savedAt:localRevision=Math.max(Date.now(),localRevision+1)};
+                let backup=false;
+                try { localStorage.setItem(JOURNAL_KEY,JSON.stringify(state)); backup=true; } catch(error) {}
+                writeChain=writeChain.catch(()=>{}).then(async()=>{
+                    const durable=await idbSet(JOURNAL_KEY,state);
+                    if(!durable&&!backup){
+                        setStatus('Memoria locale piena: non chiudere l’app prima della sincronizzazione.');
+                        return false;
+                    }
+                    // Manteniamo il vecchio nome soltanto come copia di compatibilità.
+                    await idbSet(STORAGE_KEY,state.sections);
+                    try { localStorage.setItem(STORAGE_KEY,JSON.stringify(state.sections)); } catch(error) {}
+                    return true;
+                });
+                return writeChain;
             }
 
-            async function saveSections() {
+            function appendOperations(ops){
+                if(!ops.length)return false;
+                pending=pending.slice(0,inFlight).concat(sync.compact(pending.slice(inFlight).concat(ops)));
+                recorded=copy(sections);
                 persistLocal();
-                if (!firebaseCloudReady || !firestoreDb || isApplyingRemote) return;
-                try {
-                    await firestoreDb.collection('loveGiftShared').doc(CLOUD_DOC).set({
-                        sections: JSON.parse(JSON.stringify(sections)),
-                        updatedAt: Date.now()
-                    });
-                } catch (error) {
-                    console.warn('Salvataggio sezioni nel cloud non riuscito:', error);
-                }
+                setStatus('Modifiche in attesa di sincronizzazione');
+                return true;
             }
 
             function scheduleSave() {
-                persistLocal();
-                clearTimeout(saveTimer);
-                saveTimer = setTimeout(saveSections, 650);
+                if(!loaded)return;
+                if(!appendOperations(sync.diff(recorded,sections)))return;
+                clearTimeout(saveTimer);clearTimeout(retryTimer);
+                saveTimer=setTimeout(saveSections,300);
             }
+            function scheduleRetry(){
+                clearTimeout(retryTimer);
+                if(!navigator.onLine || !cloud)return;
+                retryTimer=setTimeout(saveSections,retryDelay);
+                retryDelay=Math.min(retryDelay*2,30000);
+            }
+            async function saveSections() {
+                clearTimeout(saveTimer);
+                if(!loaded||syncing||!pending.length)return;
+                if(!cloud||navigator.onLine===false){
+                    setStatus('Sincronizzazione in attesa della connessione');
+                    return;
+                }
+                if(!cloudHydrated){queueRefresh(0);return;}
+                syncing=true;
+                const batch=copy(pending);inFlight=batch.length;
+                setStatus('Salvataggio nel cloud…');
+                let success=false;
+                try {
+                    // Operazioni idempotenti in una transazione, un documento per ricordo.
+                    await cloud.commit(batch);
+                    pending=pending.slice(batch.length);
+                    retryDelay=1500;success=true;
+                    await persistLocal();
+                    setStatus(pending.length?'Altre modifiche in attesa…':'Ricordi sincronizzati');
+                } catch(error) {
+                    console.warn('Salvataggio ricordi nel cloud non riuscito:',error);
+                    setStatus('Copia locale conservata · sincronizzazione da riprovare');
+                    scheduleRetry();
+                } finally {
+                    inFlight=0;syncing=false;
+                    if(success){
+                        if(pending.length)saveTimer=setTimeout(saveSections,0);
+                        else queueRefresh(0);
+                    }
+                }
+            }
+
+            function queueRefresh(delay=120){
+                clearTimeout(refreshTimer);refreshTimer=setTimeout(refreshCloud,delay);
+            }
+            async function refreshCloud(){
+                if(!loaded||!cloud||syncing||refreshing)return;
+                refreshing=true;
+                const ticket=++refreshGeneration;
+                try {
+                    const remote=await cloud.read();
+                    if(ticket!==refreshGeneration||syncing)return;
+                    // I ricordi locali del vecchio formato non presenti nel cloud
+                    // vengono conservati e recuperabili, senza resuscitare cancellazioni remote.
+                    if(legacyLocal.length){
+                        const ids=new Set(remote.sections.map(s=>s.id));
+                        if(remote.exists){
+                            const edited=new Set(pending.filter(o=>o.kind==='patch').map(o=>o.id));
+                            const current=new Map(sections.map(s=>[s.id,s]));
+                            const additions=[],backups=new Map(recoverable.map(s=>[s.id,s]));
+                            for(const old of legacyLocal){
+                                if(ids.has(old.id))continue;
+                                // Aggiungi soltanto i ricordi locali che l'utente ha modificato
+                                // esplicitamente; gli altri rimangono recuperabili dal menu.
+                                if(edited.has(old.id)&&current.has(old.id)){
+                                    additions.push({kind:'add',item:current.get(old.id)});
+                                }else if(current.has(old.id)){
+                                    backups.set(old.id,current.get(old.id));
+                                }
+                            }
+                            recoverable=[...backups.values()];
+                            pending=sync.compact(additions.concat(pending));
+                        }else{
+                            // Nessun dato remoto: il dispositivo è l'unica copia.
+                            pending=sync.diff([],sections);
+                        }
+                        legacyLocal=[];
+                    }
+                    cloudHydrated=true;
+                    const ids=new Set(remote.sections.map(s=>s.id));
+                    recoverable=recoverable.filter(s=>!ids.has(s.id));
+                    const next=sync.apply(remote.sections,pending);
+                    const changed=JSON.stringify(next)!==JSON.stringify(sections);
+                    sections=next;recorded=copy(next);
+                    updateRestore();
+                    await persistLocal();
+                    if(changed)renderSections();
+                    setStatus(pending.length?'Copia locale conservata · sincronizzazione in attesa':'Ricordi sincronizzati');
+                    if(pending.length)saveSections();
+                } catch(error){
+                    if(ticket!==refreshGeneration)return;
+                    console.warn('Lettura ricordi dal cloud non riuscita:',error);
+                    setStatus('Ricordi disponibili sul dispositivo · cloud non raggiungibile');
+                    if(pending.length)scheduleRetry();
+                } finally {refreshing=false;}
+            }
+            if(restoreBtn)restoreBtn.addEventListener('click',()=>{
+                if(!loaded)return;
+                const ids=new Set(sections.map(s=>s.id));
+                for(const item of recoverable)if(!ids.has(item.id)){sections.push(copy(item));ids.add(item.id);}
+                recoverable=[];updateRestore();renderSections();scheduleSave();
+                persistLocal();
+            });
 
             async function compressStoryImage(file) {
                 if (!file || !file.type.startsWith('image/')) throw new Error('Seleziona un file immagine.');
@@ -3286,12 +3417,19 @@
                 canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
                 canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
                 canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-                let quality = 0.72;
+                let quality = 0.76;
                 let dataUrl = canvas.toDataURL('image/jpeg', quality);
-                while (dataUrl.length > 230000 && quality > 0.42) {
-                    quality -= 0.08;
-                    dataUrl = canvas.toDataURL('image/jpeg', quality);
+                while (dataUrl.length > 230000 && (quality > .43 || Math.max(canvas.width,canvas.height)>320)) {
+                    if(quality>.43)quality-=.08;
+                    else {
+                        canvas.width=Math.max(1,Math.round(canvas.width*.8));
+                        canvas.height=Math.max(1,Math.round(canvas.height*.8));
+                        canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+                        quality=.66;
+                    }
+                    dataUrl=canvas.toDataURL('image/jpeg',quality);
                 }
+                if(dataUrl.length>230000)throw Error('La foto è troppo grande. Prova un’immagine più piccola.');
                 return dataUrl;
             }
 
@@ -3309,6 +3447,7 @@
             });
 
             addBtn.addEventListener('click', () => {
+                if(!loaded)return;
                 sections.push({ id: 'story-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7), image: '', title: '', description: '' });
                 renderSections();
                 closeMenu();
@@ -3382,11 +3521,13 @@
             content.addEventListener('change', async (event) => {
                 const input = event.target.closest('[data-story-file]');
                 if (!input || !input.files || !input.files[0]) return;
-                const index = Number(input.dataset.storyFile);
+                const id = sections[Number(input.dataset.storyFile)]?.id;
+                if(!id)return;
                 try {
                     const imageData = await compressStoryImage(input.files[0]);
-                    if (!sections[index]) return;
-                    sections[index].image = imageData;
+                    const section=sections.find(s=>s.id===id);
+                    if(!section)return;
+                    section.image = imageData;
                     renderSections();
                     scheduleSave();
                     if (typeof showToast === 'function') showToast('Foto aggiunta!');
@@ -3397,42 +3538,39 @@
             });
 
             async function loadSections() {
-                let localData = null;
-                try {
-                    const raw = localStorage.getItem(STORAGE_KEY);
-                    if (raw) localData = JSON.parse(raw);
-                } catch (e) {}
-                if (!Array.isArray(localData)) localData = await idbGet(STORAGE_KEY);
-                if (Array.isArray(localData)) sections = localData.filter(item => item && typeof item === 'object');
-
-                if (firebaseCloudReady && firestoreDb) {
-                    try {
-                        const ref = firestoreDb.collection('loveGiftShared').doc(CLOUD_DOC);
-                        const snapshot = await ref.get();
-                        if (snapshot.exists && Array.isArray(snapshot.data().sections)) {
-                            sections = snapshot.data().sections;
-                            persistLocal();
-                        } else if (sections.length) {
-                            await saveSections();
-                        }
-                        if (unsubscribe) unsubscribe();
-                        unsubscribe = ref.onSnapshot((snap) => {
-                            if (!snap.exists || !Array.isArray(snap.data().sections)) return;
-                            const remote = snap.data().sections;
-                            if (JSON.stringify(remote) === JSON.stringify(sections)) return;
-                            isApplyingRemote = true;
-                            sections = remote;
-                            persistLocal();
-                            renderSections();
-                            isApplyingRemote = false;
-                        }, (error) => console.warn('Sincronizzazione sezioni non riuscita:', error));
-                    } catch (error) {
-                        console.warn('Lettura sezioni dal cloud non riuscita:', error);
-                    }
+                setStatus('Caricamento dei ricordi…');
+                const journal=sync.chooseJournal(readLocal(JOURNAL_KEY),await idbGet(JOURNAL_KEY));
+                if(journal){
+                    sections=sync.normalize(journal.sections);
+                    pending=Array.isArray(journal.pending)?journal.pending:[];
+                    recoverable=sync.normalize(journal.recoverable);
+                    legacyLocal=sync.normalize(journal.legacyLocal);
+                    localRevision=journal.savedAt;
+                }else{
+                    // IndexedDB contiene anche le foto che non entrano in localStorage.
+                    const idb=await idbGet(STORAGE_KEY),backup=readLocal(STORAGE_KEY);
+                    sections=sync.normalize(Array.isArray(idb)?idb:backup);
+                    legacyLocal=copy(sections);
                 }
-                renderSections();
+                recorded=copy(sections);loaded=true;addBtn.disabled=false;
+                renderSections();updateRestore();
+                if(!cloud){setStatus('Ricordi disponibili sul dispositivo · cloud non connesso');return;}
+                unsubscribe=cloud.subscribe(()=>queueRefresh(),error=>{
+                    console.warn('Sincronizzazione ricordi non riuscita:',error);
+                    setStatus('Copia locale conservata · cloud non raggiungibile');
+                    if(pending.length)scheduleRetry();
+                });
+                await refreshCloud();
+                if(pending.length)saveSections();
             }
-
+            window.addEventListener('online',()=>{if(pending.length)saveSections();else queueRefresh(0);});
+            document.addEventListener('visibilitychange',()=>{
+                if(document.visibilityState==='hidden'&&pending.length){persistLocal();saveSections();}
+                else if(document.visibilityState==='visible'){if(pending.length)saveSections();else queueRefresh(0);}
+            });
+            window.addEventListener('pagehide',()=>{
+                if(pending.length){persistLocal();saveSections();}
+            });
             renderSections();
             loadSections();
         }
