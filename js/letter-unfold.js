@@ -299,19 +299,19 @@ function creaseTexture(w, h, dpr) {
 const VERT = `#version 300 es
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNormal;
 layout(location=2) in vec2 aUv; layout(location=3) in float aAo;
-layout(location=4) in vec4 aArtUv;
+layout(location=4) in vec4 aArtUv; layout(location=5) in float aRefTone;
 uniform vec3 uView; uniform mat4 uLight; uniform float uCast;
-out vec3 vPos, vNormal; out vec2 vUv; out vec4 vArtUv; out float vAo; out vec4 vShadow;
+out vec3 vPos, vNormal; out vec2 vUv; out vec4 vArtUv; out float vAo, vRefTone; out vec4 vShadow;
 void main(){
-  vPos=aPos; vNormal=aNormal; vUv=aUv; vArtUv=aArtUv; vAo=aAo; vShadow=uLight*vec4(aPos,1.);
+  vPos=aPos; vNormal=aNormal; vUv=aUv; vArtUv=aArtUv; vAo=aAo; vRefTone=aRefTone; vShadow=uLight*vec4(aPos,1.);
   float w=(uView.z-aPos.z)/uView.z;
   gl_Position=uCast>.5 ? vShadow : vec4(aPos.x/uView.x, aPos.y/uView.y, -aPos.z/2000.*w, w);
 }`;
 const FRAG = `#version 300 es
 precision highp float; precision highp sampler2DShadow;
-in vec3 vPos, vNormal; in vec2 vUv; in vec4 vArtUv; in float vAo; in vec4 vShadow;
+in vec3 vPos, vNormal; in vec2 vUv; in vec4 vArtUv; in float vAo, vRefTone; in vec4 vShadow;
 uniform sampler2D uTex, uCrease, uArt, uArtDepth; uniform sampler2DShadow uShadow;
-uniform float uCast, uFacet, uCreaseAmt, uShade, uGrain, uArtAmt, uArtPixel, uClosed, uFold, uPhotoMaterial;
+uniform float uCast, uFacet, uCreaseAmt, uShade, uGrain, uArtAmt, uArtPixel, uClosed, uFold, uPhotoMaterial, uRelight;
 out vec4 color;
 float hash(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
@@ -322,26 +322,64 @@ float luminance(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
 // della pallina, quindi anche una piega appena scoperta ha fibre della vera carta.
 vec2 paperPhotoDetail(vec2 p){
   vec2 a=vec2(.24,.23)+.51*mirrored(p*vec2(2.7,4.4)+vec2(.17,.61));
-  vec2 b=vec2(.22,.25)+.53*mirrored(mat2(.8,.6,-.6,.8)*(p*vec2(2.,3.3))+vec2(.73,.19));
-  float fine=luminance(texture(uArt,a).rgb)-luminance(textureLod(uArt,a,3.1).rgb);
-  float crease=luminance(textureLod(uArt,b,1.2).rgb)-luminance(textureLod(uArt,b,4.6).rgb);
+  // Il dettaglio medio usa un'unica porzione irregolare del materiale,
+  // non un motivo specchiato che diventerebbe visibile sul foglio aperto.
+  vec2 b=vec2(.20,.20)+vec2(.60,.60)*vec2(p.y,1.-p.x);
+  float fine=luminance(texture(uArt,a).rgb)-luminance(textureLod(uArt,a,2.0).rgb);
+  float crease=luminance(textureLod(uArt,b,.8).rgb)-luminance(textureLod(uArt,b,4.1).rgb);
   return vec2(clamp(fine,-.21,.21),clamp(crease,-.24,.24));
 }
-float lit(){
-  vec3 p=vShadow.xyz*.5+.5; float sum=0.;
-  for(int x=-1;x<=1;x++) for(int y=-1;y<=1;y++)
-    sum+=texture(uShadow,vec3(p.xy+vec2(x,y)*.0016, min(p.z-.008,1.)));
-  return sum/9.;
+// Una luce ampia, con ombre di contatto aderenti alle pieghe. Il bias
+// segue la pendenza del ricevitore, così non si stacca il bordo della carta.
+float lit(float facing){
+  vec3 p=vShadow.xyz*.5+.5,dx=dFdx(p),dy=dFdy(p);
+  float det=dx.x*dy.y-dx.y*dy.x;
+  vec2 slope=vec2(0.);
+  if(abs(det)>1e-10)slope=clamp(vec2(dx.z*dy.y-dy.z*dx.y,dx.x*dy.z-dy.x*dx.z)/det,vec2(-2.),vec2(2.));
+  float bias=.00095+.00115*(1.-facing);
+  vec2 px=1./vec2(textureSize(uShadow,0));
+  float sum=texture(uShadow,vec3(p.xy,p.z-bias))*2.;
+  // Quattro campioni vicini e quattro più larghi: penombra graduale e contatto.
+  const vec2 taps[8]=vec2[](vec2(1.35,0.),vec2(2.05,2.05),vec2(0.,1.35),vec2(-2.05,2.05),
+      vec2(-1.35,0.),vec2(-2.05,-2.05),vec2(0.,-1.35),vec2(2.05,-2.05));
+  for(int i=0;i<8;i++){
+    vec2 o=taps[i]*px;
+    sum+=texture(uShadow,vec3(p.xy+o,clamp(p.z+dot(slope,o)-bias,0.,1.)));
+  }
+  return sum*.1;
+}
+float photoVisibility(vec2 uv, float z){
+  // Confronto filtrato per non far lampeggiare le zone che si scoprono.
+  ivec2 size=textureSize(uArtDepth,0);
+  vec2 q=uv*vec2(size)-.5,f=fract(q);ivec2 k=ivec2(floor(q));
+  float v[4];
+  for(int i=0;i<4;i++){
+    float d=texelFetch(uArtDepth,clamp(k+ivec2(i%2,i/2),ivec2(0),size-1),0).r;
+    v[i]=1.-smoothstep(3.,22.,d-z);
+  }
+  return mix(mix(v[0],v[1],f.x),mix(v[2],v[3],f.x),f.y);
+}
+// La tinta della carta resta nella gamma avorio della fotografia approvata:
+// riflessi crema, mezzi toni dorati e ombre calde, mai grigie.
+vec3 photoPalette(float light){
+  vec3 dark=vec3(.748,.566,.389),mid=vec3(.913,.793,.659),high=vec3(.994,.958,.892);
+  return mix(mix(dark,mid,smoothstep(.04,.51,light)),high,smoothstep(.43,1.,light));
 }
 void main(){
   vec4 t=texture(uTex,vUv);
-  if(t.a<.5 && uClosed<.5) discard;
-  if(uCast>.5){ color=vec4(1); return; }
+  float paperMask=smoothstep(.35,.65,t.a);
+  if(uCast>.5){ if(mix(paperMask,1.,uClosed)<.5)discard; color=vec4(1); return; }
+  if(paperMask<.003 && uClosed<.003)discard;
   vec3 face=normalize(cross(dFdx(vPos),dFdy(vPos)));
   vec3 soft=normalize(vNormal); if(dot(soft,face)<0.) soft=-soft;
   // Materiale carta: normali morbide, fibra opaca e ombre calde.
   // UV solidali al foglio: la grana segue le pieghe senza scivolare.
-  vec3 n=normalize(mix(soft,face,mix(uFacet,.26+.22*uFold,uGrain)));
+  vec3 n=normalize(mix(soft,face,mix(uFacet,.12+.17*uFold,uGrain)));
+  vec3 dpx=dFdx(vPos),dpy=dFdy(vPos);
+  // Curvatura firmata: le cavità trattengono luce, i dorsi ricevono luce morbida.
+  float curve=(dot(dFdx(soft),dpx)+dot(dFdy(soft),dpy))/max(dot(dpx,dpx)+dot(dpy,dpy),.015);
+  float cavity=smoothstep(.009,.058,-curve)*uFold;
+  float crest=smoothstep(.009,.065,curve)*uFold;
   vec3 base=gl_FrontFacing ? t.rgb : mix(vec3(.970,.929,.849),t.rgb,.16);
   base*=mix(1.,texture(uCrease,vUv).r,uCreaseAmt);
   vec2 fibreUv=vUv*vec2(420.,630.);
@@ -353,10 +391,10 @@ void main(){
   if(uPhotoMaterial>.001) detail=paperPhotoDetail(vUv);
   // Conserva microfibre reali e piegoline fini anche quando non è più visibile
   // la faccia originale della foto. La grana artificiale resta solo di riserva.
-  float realistic=detail.x*.72+detail.y*mix(.17,.61,uFold);
+  float realistic=detail.x*.80+detail.y*mix(.115,.62,uFold)+grain*.19;
   base*=1.+mix(grain*.48,realistic,uPhotoMaterial)*uGrain;
   vec3 lightDir=vec3(-.47,.59,.66);
-  float shadow=mix(1.,lit(),uShade);
+  float shadow=mix(1.,lit(abs(dot(face,lightDir))),uShade);
   float d=max(dot(n,lightDir),0.)*shadow;
   float li=.66+.515*d;
   vec3 original=base*li*vAo*mix(vec3(1.,.915,.905),vec3(1.),clamp((li-.66)*3.,0.,1.));
@@ -366,29 +404,33 @@ void main(){
   float faceLight=max(dot(face,lightDir),0.);
   float softLight=max(dot(soft,lightDir),0.);
   float ridge=clamp(faceLight-softLight,-.45,.45);
-  float diffuse=.64+.43*wrapped*shadow+fill+ridge*.14*uFold;
+  float diffuse=.64+.43*wrapped*shadow+fill+ridge*.10*uFold;
   float grazing=pow(1.-clamp(abs(n.z),0.,1.),2.)*(.018+.046*uFold);
   vec3 warmShadow=mix(vec3(.99,.88,.73),vec3(1.,.987,.962),clamp(wrapped*shadow,0.,1.));
   vec3 paper=base*diffuse*warmShadow*mix(vAo,1.,.23)+vec3(grazing)*shadow;
   vec3 c=mix(original,paper,uGrain);
+  float foldLight=clamp(.15+.72*wrapped*shadow+fill-.10*cavity+.055*crest,0.,1.);
+  vec3 photometric=photoPalette(foldLight)*(base/vec3(.965,.929,.851));
+  // Una lievissima luce trasmessa sui dorsi sottili, non un riflesso plastico.
+  photometric+=vec3(.018,.012,.006)*crest;
+  c=mix(c,photometric,uPhotoMaterial*smoothstep(.025,.68,uFold)*.93);
   // L'intera fotografia appartiene alla stessa superficie triangolata del foglio.
   // Proiezione prospettica del modello chiuso, con visibilità dei soli strati esterni.
   vec2 auv=vArtUv.xy/max(vArtUv.z,.0001);
   vec4 art=texture(uArt,auv);
-  float oldZ=texture(uArtDepth,auv).r;
-  float visible=1.-smoothstep(2.,18.,oldZ-vArtUv.w);
+  float visible=photoVisibility(auv,vArtUv.w);
   // Valuta la direzione più stirata della texture (anche se deformata in diagonale).
   vec2 dx=dFdx(auv),dy=dFdy(auv);
   float tr=dot(dx,dx)+dot(dy,dy),det=dx.x*dy.y-dx.y*dy.x;
   float small=sqrt(max(0.,2.*det*det/max(tr+sqrt(max(0.,tr*tr-4.*det*det)),1e-12)));
-  float density=smoothstep(.30,.72,small/max(uArtPixel,.0001));
+  float density=smoothstep(.27,.75,small/max(uArtPixel,.0001));
   float coverage=art.a*uArtAmt*mix(visible*density,1.,uClosed);
-  // Le superfici nuove hanno la stessa carta avorio calda della foto.
-  // La tonalità converge al foglio della lettera con la distensione.
-  c=mix(c,c*vec3(1.035,1.008,.955)+vec3(.057,.035,.012),uFold*uPhotoMaterial);
-  vec3 illustrated=art.rgb*mix(mix(.93,1.06,wrapped),1.,uClosed);
+  // Trasferimento di luce relativo alla posa fotografata: niente doppia ombra,
+  // niente passaggio improvviso da illuminazione disegnata a illuminazione 3D.
+  vec3 lightRatio=clamp(photoPalette(foldLight)/max(photoPalette(vRefTone),vec3(.35)),vec3(.72),vec3(1.23));
+  vec3 illustrated=art.rgb*mix(vec3(1.),lightRatio,uRelight);
   c=mix(c,illustrated,coverage);
-  float opacity=mix(1.,art.a,uClosed);
+  float opacity=mix(paperMask,art.a,uClosed);
   if(opacity<.003) discard;
   color=vec4(clamp(c,0.,1.)*opacity,opacity);
 }`;
@@ -405,7 +447,7 @@ function makeRenderer() {
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { console.warn(gl.getProgramInfoLog(program)); return null; }
     gl.useProgram(program);
     const u = {};
-    for (const name of ['uView', 'uLight', 'uCast', 'uFacet', 'uCreaseAmt', 'uShade', 'uGrain', 'uTex', 'uCrease', 'uShadow', 'uArt', 'uArtAmt', 'uArtPixel', 'uClosed', 'uArtDepth', 'uFold', 'uPhotoMaterial'])
+    for (const name of ['uView', 'uLight', 'uCast', 'uFacet', 'uCreaseAmt', 'uShade', 'uGrain', 'uTex', 'uCrease', 'uShadow', 'uArt', 'uArtAmt', 'uArtPixel', 'uClosed', 'uArtDepth', 'uFold', 'uPhotoMaterial', 'uRelight'])
         u[name] = gl.getUniformLocation(program, name);
     const mesh = (arrays, indices) => {
         const vao = gl.createVertexArray();
@@ -421,8 +463,8 @@ function makeRenderer() {
         return { vao, buffers, count: indices.length };
     };
     const pos = new Float32Array(NV * 3), normal = new Float32Array(NV * 3), ao = new Float32Array(NV);
-    const artUv = new Float32Array(NV * 4);
-    const sheetMesh = mesh([[pos, 3], [normal, 3], [uv, 2], [ao, 1], [artUv, 4]], index);
+    const artUv = new Float32Array(NV * 4), refTone = new Float32Array(NV).fill(.65);
+    const sheetMesh = mesh([[pos, 3], [normal, 3], [uv, 2], [ao, 1], [artUv, 4], [refTone, 1]], index);
     const texture = unit => {
         const tex = gl.createTexture();
         gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -456,7 +498,7 @@ function makeRenderer() {
     let view = [1, 1];
 
     return {
-        canvas, pos, normal, ao, artUv,
+        canvas, pos, normal, ao, artUv, refTone,
         artwork(image, depth, size) {
             gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, artTex);
             gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
@@ -464,7 +506,7 @@ function makeRenderer() {
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
             gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,artDepth);
             gl.texImage2D(gl.TEXTURE_2D,0,gl.R32F,size,size,0,gl.RED,gl.FLOAT,depth);
-            update(sheetMesh.buffers[4], artUv);
+            update(sheetMesh.buffers[4], artUv);update(sheetMesh.buffers[5], refTone);
         },
         size(w, h, dpr) {
             canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
@@ -478,7 +520,7 @@ function makeRenderer() {
                 gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
             });
         },
-        draw({ center, radius, facet, crease, shade, grain, artAmount = 0, closed=0, artPixel=.004, fold=0, photoMaterial=0 }) {
+        draw({ center, radius, facet, crease, shade, grain, artAmount = 0, closed=0, artPixel=.004, fold=0, photoMaterial=0, relight=0 }) {
             gl.useProgram(program);
             const L = LIGHT, len = Math.hypot(L[2], L[0]);
             const right = [L[2] / len, 0, -L[0] / len];
@@ -493,7 +535,7 @@ function makeRenderer() {
             gl.uniformMatrix4fv(u.uLight, false, m);
             gl.uniform3f(u.uView, view[0], view[1], DEPTH);
             gl.uniform1f(u.uFacet, facet); gl.uniform1f(u.uCreaseAmt, crease);
-            gl.uniform1f(u.uShade, shade); gl.uniform1f(u.uGrain, grain); gl.uniform1f(u.uArtAmt, artAmount); gl.uniform1f(u.uClosed,closed); gl.uniform1f(u.uArtPixel,artPixel);gl.uniform1f(u.uFold,fold);gl.uniform1f(u.uPhotoMaterial,photoMaterial);
+            gl.uniform1f(u.uShade, shade); gl.uniform1f(u.uGrain, grain); gl.uniform1f(u.uArtAmt, artAmount); gl.uniform1f(u.uClosed,closed); gl.uniform1f(u.uArtPixel,artPixel);gl.uniform1f(u.uFold,fold);gl.uniform1f(u.uPhotoMaterial,photoMaterial);gl.uniform1f(u.uRelight,relight);
             // passata 1: ombre
             gl.uniform1i(u.uShadow, 3);
             gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, SIZE, SIZE);
@@ -554,6 +596,44 @@ function outlineAt(r, angle){
     const t=((angle/(2*Math.PI)+1)%1)*r.length,i=Math.floor(t),f=t-i;
     return r[i]*(1-f)+r[(i+1)%r.length]*f;
 }
+// Illumina una sola volta la posa fotografata: mappa di profondità temporanea
+// vista dalla sorgente luminosa, poi un tono di riferimento per ciascun vertice.
+// Non altera la simulazione e non aggiunge passate durante l'apertura.
+function bakeReferenceLight(pose){
+    const {pos,normal,refTone}=renderer,N=192,L=LIGHT,len=Math.hypot(L[2],L[0]);
+    const right=[L[2]/len,0,-L[0]/len],up=[L[1]*right[2]-L[2]*right[1],L[2]*right[0]-L[0]*right[2],L[0]*right[1]-L[1]*right[0]];
+    const map=new Float32Array(NV*3);let bound=1;
+    for(let k=0;k<NV;k++){
+        const j=k*3,x=pos[j]-pose.center[0],y=pos[j+1]-pose.center[1],z=pos[j+2]-pose.center[2];
+        map[j]=x*right[0]+y*right[1]+z*right[2];map[j+1]=x*up[0]+y*up[1]+z*up[2];map[j+2]=x*L[0]+y*L[1]+z*L[2];
+        bound=Math.max(bound,Math.abs(map[j]),Math.abs(map[j+1]));
+    }
+    const scale=(N-6)/(2*bound),depth=new Float32Array(N*N).fill(-1e6);
+    for(let k=0;k<NV;k++){map[k*3]=map[k*3]*scale+N/2;map[k*3+1]=map[k*3+1]*scale+N/2;}
+    for(let i=0;i<index.length;i+=3){
+        const a=index[i]*3,b=index[i+1]*3,c=index[i+2]*3,ax=map[a],ay=map[a+1],bx=map[b],by=map[b+1],cx=map[c],cy=map[c+1];
+        const d=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);if(Math.abs(d)<1e-7)continue;
+        const left=Math.max(0,Math.floor(Math.min(ax,bx,cx))),right=Math.min(N-1,Math.ceil(Math.max(ax,bx,cx)));
+        const top=Math.max(0,Math.floor(Math.min(ay,by,cy))),bottom=Math.min(N-1,Math.ceil(Math.max(ay,by,cy)));
+        for(let y=top;y<=bottom;y++)for(let x=left;x<=right;x++){
+            const wa=((by-cy)*(x+.5-cx)+(cx-bx)*(y+.5-cy))/d,wb=((cy-ay)*(x+.5-cx)+(ax-cx)*(y+.5-cy))/d,wc=1-wa-wb;
+            if(Math.min(wa,wb,wc)<-.002)continue;
+            const z=wa*map[a+2]+wb*map[b+2]+wc*map[c+2],k=y*N+x;if(z>depth[k])depth[k]=z;
+        }
+    }
+    for(let k=0;k<NV;k++){
+        const j=k*3,nl=Math.hypot(normal[j],normal[j+1],normal[j+2])||1,sign=normal[j+2]<0?-1:1;
+        const nx=normal[j]*sign/nl,ny=normal[j+1]*sign/nl,nz=normal[j+2]*sign/nl;
+        const dot=nx*L[0]+ny*L[1]+nz*L[2],wrapped=clamp((dot+.28)/1.28);
+        let visible=0;const sx=Math.floor(map[j]),sy=Math.floor(map[j+1]),bias=1.6+2.4*(1-Math.abs(dot));
+        for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+            const px=clamp(sx+dx,0,N-1),py=clamp(sy+dy,0,N-1);
+            visible+=depth[py*N+px]-map[j+2]<bias?1:0;
+        }
+        const shadow=.19+.81*visible/9,fill=.12*Math.max(0,nx*.65+ny*.12+nz*.75);
+        refTone[k]=clamp(.15+.72*wrapped*shadow+fill);
+    }
+}
 function fitArtwork(L,rgba,iw,ih){
     const pose=poseAt(0,L,from); geometry(pose);
     const {pos,artUv}=renderer;
@@ -598,6 +678,7 @@ function fitArtwork(L,rgba,iw,ih){
     }
     artFit=offs;artPixel=1/Math.max(1,width*ratio());
     fitClosedSurface(pose);
+    bakeReferenceLight(pose);
     for(let k=0;k<NV;k++){
         const j=k*3,w=1-pos[j+2]/DEPTH,x=pos[j]/w-cx,y=pos[j+1]/w-cy;
         artUv.set([(.5+(co*x-si*y)/width)*w,(.5-(si*x+co*y)/height)*w,w,pos[j+2]],k*4);
@@ -670,11 +751,12 @@ function render(t, L, ground) {
         center: pose.center, radius,
         facet: .35 + .55 * smooth(0, .25, pose.s),
         crease: 1 - smooth(0, .45, pose.s),
-        shade: .66 * smooth(.01, .14, pose.s),
+        shade: .81 * smooth(.008, .14, pose.s),
         grain: 1 - smooth(2680, REVEAL, t),
         fold: smooth(0,.74,pose.s),
         photoMaterial: artReady ? 1-smooth(2680,REVEAL,t) : 0,
-        artAmount: artReady ? smooth(.075,.86,pose.s) : 0, artPixel,
+        artAmount: artReady ? smooth(.055,.84,pose.s) : 0, artPixel,
+        relight: artReady ? smooth(80,780,t)*.86 : 0,
         closed: artReady ? smooth(.88,1,pose.s) : 0
     });
     // Ombra morbida sullo sfondo: più il foglio è sollevato, più è lontana e sfumata.

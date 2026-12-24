@@ -142,7 +142,7 @@ test('Album fase 3: orientamento, uscita e cache', () => {
   assert.match(bridge, /send\('closing'\)/);
   assert.match(pages, /emma-album-phase3-frame/);
   assert.match(cover, /body\.album-reading-mode \.liquid-dock-container/);
-  assert.match(sw, /love-app-v313/);
+  assert.match(sw, /love-app-v314/);
   assert.match(sw, /album-fase-3\.html\?v=15/);
   const inline = editor.match(/<script>([\s\S]*?)<\/script>/);
   assert.ok(inline);
@@ -301,13 +301,13 @@ test('Album Auto: rispetta movimento ridotto e non forza la rotazione nativa', (
   assert.doesNotThrow(()=>new vm.Script(script));
 });
 
-test('Emma 1.00.313: versione visibile e cache coerenti', () => {
+test('Emma 1.00.314: versione visibile e cache coerenti', () => {
   for(const name of ['index.html','home.html','js/app-part-1.js']){
-    assert.match(read(name),/1\.00\.313/);
+    assert.match(read(name),/1\.00\.314/);
     assert.doesNotMatch(read(name),/1\.00\.243/);
   }
-  assert.match(read('home.html'),/app-part-1\.js\?v=162/);
-  assert.match(read('sw.js'),/app-part-1\.js\?v=162/);
+  assert.match(read('home.html'),/app-part-1\.js\?v=163/);
+  assert.match(read('sw.js'),/app-part-1\.js\?v=163/);
   assert.match(read('js/album-pages.js'),/album-fase-3\.html\?v=15/);
 });
 
@@ -670,5 +670,17 @@ test('Lettera: fotografia e pieghe appartengono a un solo foglio continuo', () =
   assert.equal((script.match(/gl\.drawElements\(/g)||[]).length,2); // ombra + foglio unico
   assert.doesNotMatch(script,/photoMesh|photoAnchors|ART_GRID/);
   assert.match(script,/uArtDepth/);
-  for(const name of ['index.html','sw.js'])assert.match(read(name),/letter-unfold\.js\?v=7/);
+  for(const name of ['index.html','sw.js'])assert.match(read(name),/letter-unfold\.js\?v=8/);
+});
+
+test('Lettera: ombre e fotografia condividono la luce senza cambiare la mesh', () => {
+  const script=read('js/letter-unfold.js');
+  assert.match(script,/function bakeReferenceLight\(pose\)/);
+  assert.match(script,/bakeReferenceLight\(pose\);/);
+  assert.match(script,/photoPalette\(foldLight\)\/max\(photoPalette\(vRefTone\)/);
+  assert.match(script,/photoVisibility\(auv,vArtUv\.w\)/);
+  assert.match(script,/dot\(slope,o\)/);
+  assert.match(script,/const KEYS = \[\[0, 1\], \[320, 1\], \[820, \.66\]/);
+  assert.match(script,/relight: artReady \? smooth\(80,780,t\)\*\.86 : 0/);
+  assert.equal((script.match(/gl\.drawElements\(/g)||[]).length,2);
 });
