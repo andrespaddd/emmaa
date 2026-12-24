@@ -436,8 +436,9 @@ function create(api){
    label.textContent='Livello '+g.level+' · Il vostro giardino';
   }else if(id==='date'){
    datePreview={preview,label};
-   if(!preview.dataset.renderKey){preview.dataset.renderKey='question';preview.replaceChildren(node('span','emma-date-preview-question','?'));}
-   const raw=getData('dateRound'),d=dateRound(raw);label.textContent=dateExpired(raw)?'Giro scaduto':!raw?'Cosa vuoi fare?':dateRevealed(d)?'Risposte pronte!':d[role()]?'In attesa dell’altro':d[otherRole(role())]?'Tocca a te!':'Cosa vuoi fare?';
+   const raw=getData('dateRound'),d=dateRound(raw),expired=dateExpired(raw),revealed=!expired&&dateRevealed(d),key=[expired,d.Emma,d.Andrea].join(':');
+   if(preview.dataset.renderKey!==key){preview.dataset.renderKey=key;const art=node('div','emma-date-preview-art'+(revealed?' is-revealed':''));for(const person of ROLES){const sent=!expired&&d[person],card=node('div','emma-date-envelope-wrap'+(sent?' is-sent':'')),envelope=node('div','emma-date-envelope'),seal=node('span','emma-date-envelope-seal',sent?'✓':'♡');envelope.append(seal);card.append(envelope,node('small','',person));card.setAttribute('aria-label',person+(sent?' ha risposto':' deve ancora rispondere'));art.append(card)}preview.replaceChildren(art);}
+   label.textContent=expired?'Giro scaduto':!raw?'Cosa vuoi fare?':revealed?'Risposte pronte!':d[role()]?'In attesa dell’altro':d[otherRole(role())]?'Tocca a te!':'Cosa vuoi fare?';
   }
  }
  function updateGarden(){if(active()==='garden')renderDetail();}

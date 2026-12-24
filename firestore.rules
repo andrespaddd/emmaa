@@ -97,10 +97,14 @@ service cloud.firestore {
         (widgetOwn(id) && request.resource.data.updatedAt is int && (
           (id.matches('emmaWidget_v1_mood_.*') &&
             request.resource.data.keys().hasOnly(['mood','day','updatedAt']) &&
-            request.resource.data.mood in ['happy','calm','tired','sad','stress','miss'] &&
+            (request.resource.data.mood in ['happy','calm','tired','sad','stress','miss'] ||
+              (request.resource.data.mood is string && request.resource.data.mood.size() <= 520 && request.resource.data.mood.matches('emoji:.+'))) &&
             request.resource.data.day is string && request.resource.data.day.size() == 10) ||
           (id.matches('emmaWidget_v1_(photo|voice)_.*') &&
-            request.resource.data.keys().hasOnly(['url','updatedAt']) &&
+            request.resource.data.keys().hasOnly(['url','updatedAt','durationMs']) &&
+            (!('durationMs' in request.resource.data) ||
+              (id.matches('emmaWidget_v1_voice_.*') && request.resource.data.durationMs is int &&
+               request.resource.data.durationMs > 0 && request.resource.data.durationMs <= 25000)) &&
             request.resource.data.url is string && request.resource.data.url.size() < 900000)
         ))
       );
