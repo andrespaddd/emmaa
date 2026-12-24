@@ -142,7 +142,7 @@ test('Album fase 3: orientamento, uscita e cache', () => {
   assert.match(bridge, /send\('closing'\)/);
   assert.match(pages, /emma-album-phase3-frame/);
   assert.match(cover, /body\.album-reading-mode \.liquid-dock-container/);
-  assert.match(sw, /love-app-v316/);
+  assert.match(sw, /love-app-v317/);
   assert.match(sw, /album-fase-3\.html\?v=15/);
   const inline = editor.match(/<script>([\s\S]*?)<\/script>/);
   assert.ok(inline);
@@ -301,13 +301,13 @@ test('Album Auto: rispetta movimento ridotto e non forza la rotazione nativa', (
   assert.doesNotThrow(()=>new vm.Script(script));
 });
 
-test('Emma 1.00.316: versione visibile e cache coerenti', () => {
+test('Emma 1.00.317: versione visibile e cache coerenti', () => {
   for(const name of ['index.html','home.html','js/app-part-1.js']){
-    assert.match(read(name),/1\.00\.316/);
+    assert.match(read(name),/1\.00\.317/);
     assert.doesNotMatch(read(name),/1\.00\.243/);
   }
-  assert.match(read('home.html'),/app-part-1\.js\?v=165/);
-  assert.match(read('sw.js'),/app-part-1\.js\?v=165/);
+  assert.match(read('home.html'),/app-part-1\.js\?v=166/);
+  assert.match(read('sw.js'),/app-part-1\.js\?v=166/);
   assert.match(read('js/album-pages.js'),/album-fase-3\.html\?v=15/);
 });
 
@@ -670,12 +670,12 @@ test('Lettera: fotografia e pieghe appartengono a un solo foglio continuo', () =
   assert.equal((script.match(/gl\.drawElements\(/g)||[]).length,2); // ombra + foglio unico
   assert.doesNotMatch(script,/photoMesh|photoAnchors|ART_GRID/);
   assert.match(script,/uArtDepth/);
-  for(const name of ['index.html','sw.js'])assert.match(read(name),/letter-unfold\.js\?v=10/);
+  for(const name of ['index.html','sw.js'])assert.match(read(name),/letter-unfold\.js\?v=11/);
 });
 
 test('Lettera: ombre e fotografia condividono la luce senza cambiare la mesh', () => {
   const script=read('js/letter-unfold.js');
-  assert.match(script,/function bakeReferenceLight\(pose\)/);
+  assert.match(script,/function\* bakeReferenceLight\(pose\)/);
   assert.match(script,/bakeReferenceLight\(pose\);/);
   assert.match(script,/photoPalette\(foldLight\)\/max\(photoPalette\(vRefTone\)/);
   assert.match(script,/photoVisibility\(auv,vArtUv\.w\)/);
@@ -701,7 +701,7 @@ test('Lettera: colore fotografico in apertura e carta finale crema chiara senza 
   assert.match(css,/background-color:\s*var\(--letter-paper-color\)/);
   assert.ok(script.includes('if(rgb){photographicRgb=rgb;calibratedPaper=true;}'));
   assert.ok(script.includes('g.fillStyle = getComputedStyle(paper).backgroundColor'));
-  assert.ok(script.includes('renderer.textures(...textures,photographicRgb,paperRgb())'));
+  assert.ok(script.includes('renderer.textures(paperImage,creaseImage,photographicRgb,paperRgb())'));
   assert.ok(script.includes('vec3 flatPaper=base*creaseTone'));
   assert.ok(script.includes('vec3 c=mix(gl_FrontFacing?t.rgb:uFinalColor,litPaper,folded)'));
   assert.ok(script.includes('crease: smooth(.015,.23,pose.s),'));
@@ -714,12 +714,12 @@ test('Lettera: colore fotografico in apertura e carta finale crema chiara senza 
 test('Lettera: dettagli delle grinze ricavati dalla simulazione, con una sola superficie', () => {
   const script=read('js/letter-unfold.js');
   const meshEnd=script.indexOf('/* ---------- Si appallottola');
-  const start=script.indexOf('function creaseEdges('),end=script.indexOf('function creaseTexture(',start);
+  const start=script.indexOf('function creaseEdges('),end=script.indexOf('function* creaseTexture(',start);
   const result=vm.runInNewContext(script.slice(0,meshEnd)+script.slice(start,end)+
     'return {count:creaseEdges(Array.from({length:7},()=>flat)).length,angles:creaseEdges(Array.from({length:7},()=>flat)).map(e=>e.strength)};})()');
   assert.ok(result.count>1000);
   assert.ok(result.angles.every(a=>a<.002),'un foglio piatto non ha pieghe marcate');
-  assert.ok(script.includes('const edges=creaseEdges(frames)'));
+  assert.ok(script.includes('creaseCache=creaseEdges(frames)'));
   assert.ok(script.includes('wrinkleNormal(n,vPos,height)'));
   assert.ok(script.includes('dFdx(height)*r1+dFdy(height)*r2'));
   assert.equal((script.match(/gl\.drawElements\(/g)||[]).length,2);
@@ -736,6 +736,37 @@ test('Regali: hub e tre pagine hanno lo stesso sfondo e i ricordi non sono trasp
   for(const name of ['index.html','sw.js']){
     assert.ok(read(name).includes('story-sync.js?v=1'));
     assert.ok(read(name).includes('index-part-1.js?v=316-story-sync'));
-    assert.ok(read(name).includes('letter-unfold.js?v=10'));
+    assert.ok(read(name).includes('letter-unfold.js?v=11'));
   }
+});
+
+test('Lettera mobile: orologio legato ai fotogrammi, non al tempo di blocco',()=>{
+  const script=read('js/letter-unfold.js');
+  const start=script.indexOf('function advanceTimeline('),end=script.indexOf('function tick(',start);
+  const c=vm.createContext({END:3350});vm.runInContext(script.slice(start,end),c);
+  assert.equal(c.advanceTimeline(0,100,116),16);
+  assert.equal(c.advanceTimeline(200,100,5100),250,'un blocco di cinque secondi non salta la lettera');
+  assert.equal(c.advanceTimeline(3300,0,5000),3350);
+  assert.equal(c.advanceTimeline(200,500,200),200);
+  assert.match(script,/if\(!renderer\.presented\(\)\)\{raf=requestAnimationFrame\(tick\);return;\}/);
+  assert.match(script,/gl\.clientWaitSync\(fence,0,0\)/);
+  assert.match(script,/gl\.fenceSync\(gl\.SYNC_GPU_COMMANDS_COMPLETE,0\)/);
+  assert.doesNotMatch(script,/while\s*\(!work\(1000\)\)/);
+  assert.match(script,/gl\.drawBuffers\(\[gl\.NONE\]\); gl\.readBuffer\(gl\.NONE\)/);
+  assert.match(script,/const NX = 24, NY = 40/);
+  assert.match(script,/SIZE = 1024/);
+});
+test('Lettera mobile: dati fisici originali completi disponibili anche nella cache',()=>{
+  const script=read('js/letter-unfold.js'),asset=fs.readFileSync(path.join(root,'assets/gifts/paper-physics.bin'));
+  const start=script.indexOf('function decodePhysics('),end=script.indexOf('const source =',start);
+  const c=vm.createContext({NV:1025,FRAMES:40});vm.runInContext(script.slice(start,end),c);
+  const raw=asset.buffer.slice(asset.byteOffset,asset.byteOffset+asset.byteLength);
+  const decoded=c.decodePhysics(raw);
+  assert.equal(decoded.frames.length,40);
+  assert.ok(decoded.frames.every(f=>f.length===3075));
+  assert.equal(decoded.edges.length,2816);
+  assert.ok(decoded.frames[0].every((v,i)=>i%3!==2||v===0));
+  assert.ok(decoded.frames[39].some((v,i)=>i%3===2&&Math.abs(v)>.04));
+  assert.throws(()=>c.decodePhysics(raw.slice(0,99)));
+  assert.match(read('sw.js'),/assets\/gifts\/paper-physics\.bin/);
 });

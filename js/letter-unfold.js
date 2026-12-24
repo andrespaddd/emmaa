@@ -187,10 +187,31 @@ if (typeof document === 'undefined') {
     const run = crumple();
     let step;
     do { step = run.next(); } while (!step.done);
-    self.postMessage(step.value, step.value.map(frame => frame.buffer));
+    const simulation = step.value;
+    self.postMessage({ frames: simulation, edges: creaseEdges(simulation) }, simulation.map(frame => frame.buffer));
     return;
 }
 
+// Il binario contiene i Float32 originali e gli angoli diedri in Float64, senza quantizzazione.
+function decodePhysics(buffer){
+    const v=new DataView(buffer),header=20;
+    if(v.byteLength<header||v.getUint32(0,true)!==0x414d4d45||v.getUint32(4,true)!==1||v.getUint32(8,true)!==NV||v.getUint32(12,true)!==FRAMES)throw new Error('Dati fisici incompatibili');
+    const count=v.getUint32(16,true),length=NV*3,frameBytes=FRAMES*length*4;
+    if(count!==2816||v.byteLength!==header+frameBytes+count*16)throw new Error('Dati fisici incompleti');
+    const frames=[];let offset=header;
+    for(let i=0;i<FRAMES;i++){
+        const frame=new Float32Array(length);
+        for(let j=0;j<length;j++,offset+=4){const x=v.getFloat32(offset,true);if(!Number.isFinite(x))throw new Error('Vertice non valido');frame[j]=x;}
+        frames.push(frame);
+    }
+    const edges=[];
+    for(let i=0;i<count;i++,offset+=16){
+        const a=v.getUint16(offset,true),b=v.getUint16(offset+2,true),sign=v.getInt8(offset+4),strength=v.getFloat64(offset+8,true);
+        if(a>=NV||b>=NV||a===b||![-1,1].includes(sign)||!Number.isFinite(strength)||strength<0||strength>Math.PI)throw new Error('Piega non valida');
+        edges.push({a,b,sign,strength});
+    }
+    return {frames,edges};
+}
 const source = document.currentScript && document.currentScript.src;
 const $ = id => document.getElementById(id);
 const panel = $('giftPanelBottom'), ballStage = $('paperBallStage'), sheet = $('letterSheetStage');
@@ -213,7 +234,7 @@ function writeText(g) {
     mirror.style.width = textarea.clientWidth + 'px';
     for (const key of ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'letterSpacing', 'lineHeight', 'paddingTop', 'paddingRight', 'paddingLeft'])
         mirror.style[key] = cs[key];
-    const value = textarea.value;
+    const value = textarea.value, visibleHeight = textarea.clientHeight;
     mirror.textContent = value;
     document.body.appendChild(mirror);
     const node = mirror.firstChild, base = mirror.getBoundingClientRect(), range = document.createRange();
@@ -224,7 +245,7 @@ function writeText(g) {
         const rects = range.getClientRects();
         if (rects.length !== 1) return false;
         const y = rects[0].top - base.top;
-        if (y < textarea.clientHeight - 20) g.fillText(value.slice(from, to), rects[0].left - base.left, y + ascent);
+        if (y < visibleHeight - 20) g.fillText(value.slice(from, to), rects[0].left - base.left, y + ascent);
         return true;
     };
     for (const word of value.matchAll(/\S+/g)) {
@@ -310,7 +331,7 @@ function creaseEdges(simulation) {
     }
     return result;
 }
-function creaseTexture(w,h,dpr) {
+function* creaseTexture(w,h,dpr) {
     const [canvas,g]=surface(w,h,dpr),r=random(29);
     const W=Math.max(1,Math.round(w)),H=Math.max(1,Math.round(h));
     const fine=document.createElement('canvas');fine.width=W;fine.height=H;
@@ -329,16 +350,19 @@ function creaseTexture(w,h,dpr) {
         } catch(error) { detail=blurred=null; }
     }
     const luma=(pixels,k)=>.2126*pixels[k]+.7152*pixels[k+1]+.0722*pixels[k+2];
-    for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    for(let y=0;y<H;y++){
+      if (y % 12 === 0) yield;
+      for(let x=0;x<W;x++){
         const k=(y*W+x)*4;
         const fiber=.008*Math.sin(x*1.72+y*.24)*Math.sin(y*.91+x*.17);
         const photo=detail&&blurred?clamp((luma(detail,k)-luma(blurred,k))/255,-.08,.08)*.33:0;
         const tone=clamp(.988+fiber+photo+(r()-.5)*.021,.94,1)*255;
         image.data[k]=image.data[k+1]=image.data[k+2]=tone;image.data[k+3]=255;
     }
+    }
     c.putImageData(image,0,0);g.drawImage(fine,0,0,w,h);
     g.lineCap='round';g.lineJoin='round';
-    const edges=creaseEdges(frames);
+    const edges=creaseCache || (creaseCache=creaseEdges(frames));
     // Collega gli spigoli più marcati in linee di piega continue, seguendo la
     // direzione materiale. Una rete di piccoli triangoli separati sembrerebbe
     // una mesh di plastica invece che la memoria di un foglio stropicciato.
@@ -368,7 +392,9 @@ function creaseTexture(w,h,dpr) {
             if(side)chain.push(next);else chain.unshift(next);
         }
     }
+    let pathCount=0;
     for(const e of candidates){
+        if (++pathCount % 10 === 0) yield;
         if(used.has(e))continue;
         used.add(e);
         const chain=[e.a,e.b];extend(chain,0);extend(chain,1);
@@ -481,6 +507,11 @@ void main(){
   float paperMask=smoothstep(.35,.65,t.a);
   if(uCast>.5){ if(mix(paperMask,1.,uClosed)<.5)discard; color=vec4(1); return; }
   if(paperMask<.003 && uClosed<.003)discard;
+  // Il foglio completamente piano coincide con il DOM: nessuna ombra o foto invisibile da calcolare.
+  if(uFold<=.00001 && uArtAmt<=.00001){
+    vec3 flatColor=gl_FrontFacing?t.rgb:uFinalColor;
+    color=vec4(flatColor*paperMask,paperMask); return;
+  }
   vec3 face=normalize(cross(dFdx(vPos),dFdy(vPos)));
   vec3 soft=normalize(vNormal); if(dot(soft,face)<0.) soft=-soft;
   float wrinkled=clamp(uFold,0.,1.);
@@ -508,7 +539,8 @@ void main(){
   vec3 micro=wrinkleNormal(n,vPos,height);
   n=normalize(mix(n,micro,.69*uGrain));
   vec3 lightDir=normalize(vec3(-.47,.59,.66));
-  float shadow=mix(1.,lit(abs(dot(face,lightDir))),uShade);
+  float shadow=1.;
+  if(uShade>0.) shadow=mix(1.,lit(abs(dot(face,lightDir))),uShade);
   float wrapped=max((dot(n,lightDir)+.28)/1.28,0.);
   float fill=.12*max(dot(n,normalize(vec3(.65,.12,.75))),0.);
   float foldLight=clamp(.27+.60*wrapped*shadow+fill-.07*cavity+.065*crest,0.,1.);
@@ -523,6 +555,8 @@ void main(){
   vec3 c=mix(gl_FrontFacing?t.rgb:uFinalColor,litPaper,folded);
   // L'intera fotografia appartiene alla stessa superficie triangolata del foglio.
   // Proiezione prospettica del modello chiuso, con visibilità dei soli strati esterni.
+  float opacity=paperMask;
+  if(uArtAmt>0. || uClosed>0.){
   vec2 auv=vArtUv.xy/max(vArtUv.z,.0001);
   vec4 art=texture(uArt,auv);
   float visible=photoVisibility(auv,vArtUv.w);
@@ -537,13 +571,14 @@ void main(){
   vec3 lightRatio=clamp(photoPalette(foldLight)/max(photoPalette(vRefTone),vec3(.35)),vec3(.72),vec3(1.23));
   vec3 illustrated=art.rgb*mix(vec3(1.),lightRatio,uRelight);
   c=mix(c,illustrated,coverage);
-  float opacity=mix(paperMask,art.a,uClosed);
+  opacity=mix(paperMask,art.a,uClosed);
+  }
   if(opacity<.003) discard;
   color=vec4(clamp(c,0.,1.)*opacity,opacity);
 }`;
-function makeRenderer() {
+async function makeRenderer() {
     const canvas = document.createElement('canvas');
-    const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true });
+    const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
     if (!gl) return null;
     const program = gl.createProgram();
     for (const [type, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]]) {
@@ -551,6 +586,13 @@ function makeRenderer() {
         gl.shaderSource(shader, src); gl.compileShader(shader); gl.attachShader(program, shader);
     }
     gl.linkProgram(program);
+    const parallel=gl.getExtension('KHR_parallel_shader_compile');
+    if(parallel){
+        while(!gl.getProgramParameter(program,parallel.COMPLETION_STATUS_KHR)){
+            if(gl.isContextLost())return null;
+            await new Promise(resolve=>setTimeout(resolve,16));
+        }
+    }
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { console.warn(gl.getProgramInfoLog(program)); return null; }
     gl.useProgram(program);
     const u = {};
@@ -586,6 +628,10 @@ function makeRenderer() {
     const fbo = gl.createFramebuffer();
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shadowTex, 0);
+    // FBO depth-only completo anche sui driver mobili più rigorosi.
+    gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE);
+    if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE){gl.bindFramebuffer(gl.FRAMEBUFFER,null);return null;}
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
     const empty = texture(3);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, 1, 1, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
     // anche la riserva deve essere una texture "da ombra", altrimenti il disegno fallisce
@@ -602,7 +648,8 @@ function makeRenderer() {
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
     gl.uniform1i(u.uTex, 0); gl.uniform1i(u.uCrease, 1); gl.uniform1i(u.uArt, 4);gl.uniform1i(u.uArtDepth,5);
     const update = (buffer, data) => { gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data); };
-    let view = [1, 1];
+    let view = [1, 1], fence = null, viewport = [0,0,1,1];
+    const releaseFence=()=>{if(fence){gl.deleteSync(fence);fence=null;}};
 
     return {
         canvas, pos, normal, ao, artUv, refTone,
@@ -615,14 +662,33 @@ function makeRenderer() {
             gl.texImage2D(gl.TEXTURE_2D,0,gl.R32F,size,size,0,gl.RED,gl.FLOAT,depth);
             update(sheetMesh.buffers[4], artUv);update(sheetMesh.buffers[5], refTone);
         },
-        size(w, h, dpr) {
-            canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
-            view = [w / 2, h / 2];
+        size(w, h, dpr, crop) {
+            releaseFence();
+            const r=crop||{x:0,y:0,w,h}, W=Math.round(w*dpr), H=Math.round(h*dpr);
+            const left=Math.round(r.x*dpr),top=Math.round(r.y*dpr);
+            canvas.width=Math.max(1,Math.round((r.x+r.w)*dpr)-left);
+            canvas.height=Math.max(1,Math.round((r.y+r.h)*dpr)-top);
+            canvas.style.inset='auto';canvas.style.left=r.x+'px';canvas.style.top=r.y+'px';
+            canvas.style.width=r.w+'px';canvas.style.height=r.h+'px';
+            view=[w/2,h/2];viewport=[-left, -(H-top-canvas.height), W,H];
         },
+        // Al massimo un fotogramma in coda: non blocca il thread e non satura la GPU.
+        presented(){
+            if(gl.isContextLost())throw new Error('Contesto grafico perso');
+            if(!fence)return true;
+            const status=gl.clientWaitSync(fence,0,0);
+            if(status===gl.TIMEOUT_EXPIRED)return false;
+            releaseFence();
+            if(status===gl.WAIT_FAILED)throw new Error('Sincronizzazione grafica non riuscita');
+            return true;
+        },
+        submit(){releaseFence();fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();},
+        release:releaseFence,
         textures(paperImage, creaseImage, rgb, finalRgb) {
             gl.uniform3f(u.uPaperColor,...rgb.map(v=>v/255));
             gl.uniform3f(u.uFinalColor,...finalRgb.map(v=>v/255));
             [[paperTex, paperImage, 0], [creaseTex, creaseImage, 1]].forEach(([tex, image, unit]) => {
+                if(!image)return;
                 gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex);
                 gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
                 gl.generateMipmap(gl.TEXTURE_2D);
@@ -646,15 +712,17 @@ function makeRenderer() {
             gl.uniform1f(u.uFacet, facet); gl.uniform1f(u.uCreaseAmt, crease);
             gl.uniform1f(u.uShade, shade); gl.uniform1f(u.uGrain, grain); gl.uniform1f(u.uArtAmt, artAmount); gl.uniform1f(u.uClosed,closed); gl.uniform1f(u.uArtPixel,artPixel);gl.uniform1f(u.uFold,fold);gl.uniform1f(u.uPhotoMaterial,photoMaterial);gl.uniform1f(u.uRelight,relight);
             // passata 1: ombre
+            if(shade>0){
             gl.uniform1i(u.uShadow, 3);
             gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, SIZE, SIZE);
             gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND);
             gl.clear(gl.DEPTH_BUFFER_BIT);
             gl.uniform1f(u.uCast, 1);
             gl.bindVertexArray(sheetMesh.vao); gl.drawElements(gl.TRIANGLES, sheetMesh.count, gl.UNSIGNED_SHORT, 0);
+            }
             // passata 2: il foglio
             gl.uniform1i(u.uShadow, 2); gl.uniform1f(u.uCast, 0);
-            gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height);
+            gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(...viewport); gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
             gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
             gl.bindVertexArray(sheetMesh.vao); gl.drawElements(gl.TRIANGLES, sheetMesh.count, gl.UNSIGNED_SHORT, 0);
             // Un'unica mesh, un unico draw del foglio: nessun pezzo sovrapposto.
@@ -692,8 +760,9 @@ function poseAt(t, L, from) {
     };
 }
 
-let frames = null, reach = [], renderer = null, failed = false, state = 'ball';
-let layoutNow = null, textures = null, t0 = 0, raf = 0, origin = 0, audio = null, voice = null, shown = false, decorated = false;
+let frames = null, creaseCache=null, reach = [], renderer = null, failed = false, state = 'ball';
+let layoutNow = null, raf = 0, audio = null, voice = null, shown = false, decorated = false;
+let timeline=0,lastPresented=0,firstFrame=true,serial=0,lastRendered=-1;
 const still = { y: 0, angle: 0, scale: 1 };
 let from = still;
 const paperArt = new Image();
@@ -720,7 +789,7 @@ function outlineAt(r, angle){
 // Illumina una sola volta la posa fotografata: mappa di profondità temporanea
 // vista dalla sorgente luminosa, poi un tono di riferimento per ciascun vertice.
 // Non altera la simulazione e non aggiunge passate durante l'apertura.
-function bakeReferenceLight(pose){
+function* bakeReferenceLight(pose){
     const {pos,normal,refTone}=renderer,N=192,L=LIGHT,len=Math.hypot(L[2],L[0]);
     const right=[L[2]/len,0,-L[0]/len],up=[L[1]*right[2]-L[2]*right[1],L[2]*right[0]-L[0]*right[2],L[0]*right[1]-L[1]*right[0]];
     const map=new Float32Array(NV*3);let bound=1;
@@ -732,6 +801,7 @@ function bakeReferenceLight(pose){
     const scale=(N-6)/(2*bound),depth=new Float32Array(N*N).fill(-1e6);
     for(let k=0;k<NV;k++){map[k*3]=map[k*3]*scale+N/2;map[k*3+1]=map[k*3+1]*scale+N/2;}
     for(let i=0;i<index.length;i+=3){
+        if(i%288===0)yield;
         const a=index[i]*3,b=index[i+1]*3,c=index[i+2]*3,ax=map[a],ay=map[a+1],bx=map[b],by=map[b+1],cx=map[c],cy=map[c+1];
         const d=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);if(Math.abs(d)<1e-7)continue;
         const left=Math.max(0,Math.floor(Math.min(ax,bx,cx))),right=Math.min(N-1,Math.ceil(Math.max(ax,bx,cx)));
@@ -755,7 +825,7 @@ function bakeReferenceLight(pose){
         refTone[k]=clamp(.27+.60*wrapped*shadow+fill);
     }
 }
-function fitArtwork(L,rgba,iw,ih){
+function* fitArtwork(L,rgba,iw,ih){
     const pose=poseAt(0,L,from); geometry(pose);
     const {pos,artUv}=renderer;
     const co=Math.cos(from.angle),si=Math.sin(from.angle),cx=pose.center[0],cy=pose.center[1];
@@ -773,6 +843,7 @@ function fitArtwork(L,rgba,iw,ih){
     const sourceRadius=new Float32Array(OUTLINE_BINS),meshRadius=new Float32Array(OUTLINE_BINS);
     // Contorno della foto e del modello, misurati lungo gli stessi raggi.
     for(let i=0;i<OUTLINE_BINS;i++){
+        if(i%4===0)yield;
         const angle=i*2*Math.PI/OUTLINE_BINS,dx=Math.cos(angle),dy=Math.sin(angle);
         let edge=0;
         for(let r=.71;r>0;r-=1/Math.max(iw,ih)){
@@ -799,7 +870,7 @@ function fitArtwork(L,rgba,iw,ih){
     }
     artFit=offs;artPixel=1/Math.max(1,width*ratio());
     fitClosedSurface(pose);
-    bakeReferenceLight(pose);
+    yield* bakeReferenceLight(pose);
     for(let k=0;k<NV;k++){
         const j=k*3,w=1-pos[j+2]/DEPTH,x=pos[j]/w-cx,y=pos[j+1]/w-cy;
         artUv.set([(.5+(co*x-si*y)/width)*w,(.5-(si*x+co*y)/height)*w,w,pos[j+2]],k*4);
@@ -809,6 +880,7 @@ function fitArtwork(L,rgba,iw,ih){
     // i dettagli della faccia che prima le nascondeva.
     const uvAt=k=>{const j=k*4,w=artUv[j+2];return [artUv[j]/w*N,artUv[j+1]/w*N,w];};
     for(let i=0;i<index.length;i+=3){
+        if(i%288===0)yield;
         const [ax,ay,aw]=uvAt(index[i]),[bx,by,bw]=uvAt(index[i+1]),[cx,cy,cw]=uvAt(index[i+2]);
         const d=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);if(Math.abs(d)<1e-7)continue;
         const left=Math.max(0,Math.floor(Math.min(ax,bx,cx))),right=Math.min(N-1,Math.ceil(Math.max(ax,bx,cx)));
@@ -821,12 +893,12 @@ function fitArtwork(L,rgba,iw,ih){
     }
     return depth;
 }
-function prepareArtwork(L){
+async function prepareArtwork(L){
     artReady=paperArt.complete&&paperArt.naturalWidth>0;artFit=null;if(!artReady)return;
     const canvas=document.createElement('canvas'),w=paperArt.naturalWidth,h=paperArt.naturalHeight;
     canvas.width=w;canvas.height=h;const c=canvas.getContext('2d',{willReadFrequently:true});
     c.drawImage(paperArt,0,0);const rgba=c.getImageData(0,0,w,h).data;
-    const depth=fitArtwork(L,rgba,w,h);renderer.artwork(paperArt,depth,ART_DEPTH_SIZE);
+    const depth=await sliced(fitArtwork(L,rgba,w,h));renderer.artwork(paperArt,depth,ART_DEPTH_SIZE);
 }
 function fitClosedSurface(pose){
     if(!artFit)return;
@@ -888,6 +960,7 @@ function render(t, L, ground) {
     const blur=28*(1-shadowMix)+(12+10*lift)*shadowMix;
     const opacity=.24*(1-shadowMix)+alpha*shadowMix;
     renderer.canvas.style.filter = opacity ? `drop-shadow(${sx}px ${sy}px ${blur}px rgba(110,30,59,${opacity}))` : 'none';
+    renderer.submit();
 }
 
 function offsetIn(el) {
@@ -905,81 +978,150 @@ function measure() {
     };
 }
 const ratio = () => Math.min(window.devicePixelRatio || 1, 2);
-function prepareTextures(L) {
-    calibratePaper();
-    const dpr = ratio();
-    textures = [paperTexture(L.pw, L.ph, dpr), creaseTexture(L.pw, L.ph, dpr)];
-    renderer.textures(...textures,photographicRgb,paperRgb());
+// La dimensione, la mesh (1025 vertici), il DPR e la mappa d'ombra restano invariati.
+// La preparazione pesante viene suddivisa e riusata. Il tocco non esegue mai un ciclo sincrono.
+const pauseTask=()=>new Promise(resolve=>setTimeout(resolve,0));
+async function sliced(generator,budget=6){
+    let step;
+    do{
+        const until=performance.now()+budget;
+        do{step=generator.next();}while(!step.done&&performance.now()<until);
+        if(!step.done)await pauseTask();
+    }while(!step.done);
+    return step.value;
 }
-
+let creaseKey='',paperKey='',artKey='';
+function resourceKey(L){
+    return [L.W,L.H,L.pw,L.ph,L.bx,L.by,L.px,L.py,ratio(),paperArt.naturalWidth].join('/');
+}
+async function prepareTextures(L){
+    calibratePaper();const dpr=ratio(),cs=getComputedStyle(textarea);
+    const key=[L.pw,L.ph,dpr,paperArt.naturalWidth].join('/');
+    const textKey=[key,textarea.value,cs.fontFamily,cs.fontSize,cs.fontWeight,cs.lineHeight,cs.color,cs.letterSpacing,paperRgb().join(',')].join('|');
+    let paperImage=null,creaseImage=null;
+    if(creaseKey!==key){creaseImage=await sliced(creaseTexture(L.pw,L.ph,dpr));}
+    if(paperKey!==textKey){await pauseTask();paperImage=paperTexture(L.pw,L.ph,dpr);}
+    if(paperImage||creaseImage){
+        renderer.textures(paperImage,creaseImage,photographicRgb,paperRgb());
+        creaseKey=key;paperKey=textKey;
+    }
+}
+// Contenitore limitato al percorso possibile della carta, non alla schermata intera.
+// Si usa il raggio conservativo della mesh proiettata (non si tagliano i lembi).
+function renderBounds(L){
+    let l=L.W,r=0,top=L.H,b=0,fitRadius=0;
+    if(artFit)for(let k=0;k<artFit.length;k+=3)fitRadius=Math.max(fitRadius,norm(artFit[k],artFit[k+1],artFit[k+2]));
+    for(let t=0;t<=REVEAL;t+=50){
+        const p=poseAt(t,L,from),f=p.s*(FRAMES-1),i=Math.min(FRAMES-2,f|0);
+        const radius=(Math.max(reach[i],reach[i+1])*Math.max(1,p.sy)+fitRadius*smooth(.52,1,p.s))*p.scale*1.12;
+        const z=clamp(p.center[2]+radius,0,DEPTH*.8),scale=1/(1-z/DEPTH);
+        const x=L.W/2+p.center[0]*scale,y=L.H/2-p.center[1]*scale;
+        const margin=(radius+Math.max(Math.abs(p.center[0]),Math.abs(p.center[1])))*scale+32;
+        l=Math.min(l,x-margin);r=Math.max(r,x+margin);top=Math.min(top,y-margin);b=Math.max(b,y+margin);
+    }
+    const x=Math.max(0,Math.floor(l)),y=Math.max(0,Math.floor(top));
+    return {x,y,w:Math.min(L.W,Math.ceil(r))-x,h:Math.min(L.H,Math.ceil(b))-y};
+}
 const style = document.createElement('style');
 style.textContent = `
-.lu-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:45;pointer-events:none;display:none}
-.lu-ball{position:absolute;left:50%;top:50%;width:300px;height:300px;max-width:none;transform:translate(-50%,-50%);pointer-events:none;display:none}
-.lu-ready>svg{visibility:visible}.lu-ready>.lu-ball{display:none}
+.lu-canvas{position:absolute;z-index:45;pointer-events:none;display:none}
 .paper-ball-stage.lu-fade{transform:none;transition:opacity .3s ease}
 .letter-sheet-stage.lu-3d{transition:none;transform:none}
 .lu-3d h2,.lu-3d .washi-tape-top,.lu-3d .anim-cat-0{transition:opacity .4s ease,translate .6s cubic-bezier(.34,1.56,.64,1),scale .4s cubic-bezier(.34,1.56,.64,1)}
 .lu-3d h2{transition-delay:.12s}.lu-3d .anim-cat-0{transition-delay:.3s}
 .lu-pending h2{opacity:0;translate:0 16px}
 .lu-pending .washi-tape-top{opacity:0;scale:1.8}
-.lu-pending .anim-cat-0{opacity:0;translate:-28px 40px}`;
+.lu-pending .anim-cat-0{opacity:0;translate:-28px 40px}
+.lu-loading .paper-ball-btn{animation-play-state:paused;cursor:progress}
+.lu-busy .gift-illustration,.lu-busy .cue-bounce{animation-play-state:paused!important}
+.lu-preparing-status{position:absolute;bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12px;color:#8E1E44;font-weight:700;pointer-events:none}
+.lu-preparing-status[hidden]{display:none}
+`;
 document.head.appendChild(style);
-const canvasBall = document.createElement('canvas');
-canvasBall.className = 'lu-ball';
-btn.appendChild(canvasBall);
-
-function drawBall() {
-    if (!frames || !renderer || state !== 'ball') return;
-    const L = measure();
-    if (!L) return;
-    renderer.size(300, 300, ratio());
-    prepareTextures(L);
-    from = still;
-    render(0, { ...L, bx: 0, by: 0, px: 0, py: 0 }, 0);
-    canvasBall.width = renderer.canvas.width; canvasBall.height = renderer.canvas.height;
-    canvasBall.getContext('2d').drawImage(renderer.canvas, 0, 0);
-    btn.classList.add('lu-ready');
+const status=document.createElement('span');
+status.className='lu-preparing-status';status.setAttribute('role','status');status.textContent='Preparazione del foglio…';status.hidden=true;
+ballStage.appendChild(status);
+let statusTimer=0;
+function loading(active){
+    clearTimeout(statusTimer);status.hidden=true;
+    ballStage.classList.toggle('lu-loading',active);
+    btn.setAttribute('aria-busy',String(active));
+    panel.classList.toggle('lu-busy',active||state==='run');
+    if(active)statusTimer=setTimeout(()=>{if(state==='preparing')status.hidden=false;},400);
 }
 
-function ready(result) {
-    frames = result;
-    reach = frames.map(f => {
-        let max = 0;
-        for (let k = 0; k < f.length; k += 3) max = Math.max(max, norm(f[k], f[k + 1], f[k + 2]));
-        return max;
-    });
-    try { if (setup()) (document.fonts ? document.fonts.ready : Promise.resolve()).then(drawBall); }
-    catch (error) { failed = true; console.warn('Animazione lettera non disponibile:', error); }
+let resolveFrames;const framesReady=new Promise(resolve=>{resolveFrames=resolve;});
+function ready(result){
+    if(frames)return;
+    frames=result.frames||result;creaseCache=result.edges||null;
+    reach=frames.map(f=>{let max=0;for(let k=0;k<f.length;k+=3)max=Math.max(max,norm(f[k],f[k+1],f[k+2]));return max;});
+    resolveFrames();
+    scheduleWarm();
 }
-let job = null;
-function work(budget) {
-    if (frames) return true;
-    job = job || crumple();
-    const end = performance.now() + budget;
-    let step;
-    do { step = job.next(); } while (!step.done && performance.now() < end);
-    if (step.done) ready(step.value);
+let job=null,worker=null,workerTimer=0,started=false;
+function work(budget){
+    if(frames)return true;
+    job=job||crumple();const until=performance.now()+budget;let step;
+    do{step=job.next();}while(!step.done&&performance.now()<until);
+    if(step.done)ready(step.value);
     return step.done;
 }
-// Riserva se il Web Worker non parte: calcolo a piccoli pezzi.
-function background() { if (!work(10)) setTimeout(background, 20); }
-function prepare() {
-    try {
-        const worker = new Worker(source);
-        worker.onmessage = event => { worker.terminate(); if (!frames) ready(event.data); };
-        worker.onerror = () => { worker.terminate(); background(); };
-    } catch (error) { background(); }
+function background(){if(!work(6))setTimeout(background,16);}
+async function prepare(){
+    if(started)return;started=true;
+    // Scarica i dati già simulati; il worker resta una riserva per cache vecchie o offline.
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),3500);
+    try{
+        const response=await fetch(new URL('../assets/gifts/paper-physics.bin',source||location.href),{signal:controller.signal});
+        if(!response.ok)throw new Error('Dati fisici non scaricati');
+        const result=decodePhysics(await response.arrayBuffer());ready(result);return;
+    }catch(error){/* riserva identica, mai calcolata in un singolo blocco sul thread UI */}
+    finally{clearTimeout(timer);}
+    const fallback=()=>{clearTimeout(workerTimer);if(worker){worker.terminate();worker=null;}if(!frames)background();};
+    try{
+        worker=new Worker(source);
+        worker.onmessage=event=>{clearTimeout(workerTimer);worker.terminate();worker=null;ready(event.data);};
+        worker.onerror=fallback;
+        workerTimer=setTimeout(fallback,12000);
+    }catch(error){fallback();}
 }
-function setup() {
-    if (renderer || failed) return !failed;
-    renderer = makeRenderer();
-    if (!renderer) { failed = true; return false; }
-    renderer.canvas.className = 'lu-canvas';
-    renderer.canvas.setAttribute('aria-hidden', 'true');
-    panel.appendChild(renderer.canvas);
-    renderer.canvas.addEventListener('webglcontextlost', () => { failed = true; finish(); btn.classList.remove('lu-ready'); });
-    return true;
+let rendererTask=null;
+function setup(){
+    if(!rendererTask)rendererTask=(async()=>{
+        renderer=await makeRenderer();
+        if(!renderer)throw new Error('WebGL2 non disponibile');
+        renderer.canvas.className='lu-canvas';
+        renderer.canvas.setAttribute('aria-hidden','true');
+        panel.appendChild(renderer.canvas);
+        renderer.canvas.addEventListener('webglcontextlost',event=>{
+            event.preventDefault();failed=true;
+            if(state==='run'||state==='preparing')fallbackOpen();
+        });
+        return renderer;
+    })();
+    return rendererTask;
+}
+let resourceQueue=Promise.resolve(),warmTimer=0;
+function warm(L){
+    const task=resourceQueue.catch(()=>{}).then(async()=>{
+        prepare();await framesReady;await setup();
+        // La lettera può cambiare per effetto della condivisione o del caricamento.
+        // Si aggiorna solo la texture del testo, non tutte le mappe della carta.
+        await prepareTextures(L);
+        const key=resourceKey(L);
+        if(artKey!==key){
+            from=still;await prepareArtwork(L);artKey=key;
+        }
+    });
+    resourceQueue=task;return task;
+}
+function scheduleWarm(){
+    clearTimeout(warmTimer);
+    warmTimer=setTimeout(()=>{
+        if(state!=='ball'||failed||document.hidden||(world&&world.dataset.giftZone&&world.dataset.giftZone!=='bottom'))return;
+        const L=measure();if(!L)return;
+        warm(L).catch(error=>{console.warn('Preparazione lettera:',error);failed=true;});
+    },80);
 }
 /* ---------- Fruscio della carta, generato al momento ---------- */
 function rustle() {
@@ -1034,83 +1176,114 @@ function decorate() {
     sheet.classList.remove('lu-pending');
     if (typeof window.spawnHeartBurst === 'function') window.spawnHeartBurst(10);
 }
-function finish() {
-    if (state !== 'run') return;
-    cancelAnimationFrame(raf);
-    decorate();
-    state = 'open';
-    renderer.canvas.style.display = 'none';
-    artFit = null;
+function finish(){
+    if(state!=='run')return;
+    cancelAnimationFrame(raf);decorate();state='open';
+    renderer.release();renderer.canvas.style.display='none';
+    loading(false);hush();buzz(0);
 }
-function frame(t) {
-    if (t >= REVEAL) reveal();
-    if (t >= REVEAL + 60) decorate();
-    renderer.canvas.style.opacity = String(1 - smooth(REVEAL + 40, END, t));
-    render(Math.min(t, REVEAL), layoutNow, .27);
+function fallbackOpen(){
+    // Se WebGL non è realmente disponibile, non lasciare mai la pagina bloccata.
+    ++serial;cancelAnimationFrame(raf);state='open';loading(false);hush();buzz(0);
+    if(renderer){renderer.release();renderer.canvas.style.display='none';}
+    btn.querySelector('svg').style.visibility='';
+    ballStage.classList.remove('lu-fade');
+    sheet.classList.remove('lu-3d','lu-pending');
+    ballStage.classList.add('is-hidden-ball');
+    sheet.classList.add('is-unfolded');
 }
-function tick(now) {
-    if (state !== 'run') return;
-    const t = Math.max(0, now - t0);
-    if (t >= END || Math.abs(panel.getBoundingClientRect().top - origin) > 90) return finish();
-    frame(t);
-    raf = requestAnimationFrame(tick);
+function frame(t){
+    renderer.canvas.style.opacity=String(1-smooth(REVEAL+40,END,t));
+    if(lastRendered<REVEAL||t<REVEAL){render(Math.min(t,REVEAL),layoutNow,.27);lastRendered=Math.min(t,REVEAL);}
 }
-function play() {
-    if (state === 'run') return true;
-    if (failed || matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.classList.contains('profile-reduce-motion')) return false;
-    try {
-        while (!work(1000)) {}
-        if (!setup()) return false;
-        layoutNow = measure();
-        if (!layoutNow) return false;
-        const float = new DOMMatrixReadOnly(getComputedStyle(btn).transform.replace('none', ''));
-        from = { y: float.m42, angle: Math.atan2(float.m12, float.m11), scale: Math.hypot(float.m11, float.m12) };
-        renderer.size(layoutNow.W, layoutNow.H, ratio());
-        prepareTextures(layoutNow);
-        prepareArtwork(layoutNow);
-        state = 'run'; shown = false; decorated = false;
-        renderer.canvas.style.display = 'block';
-        frame(0);
-        ballStage.classList.add('lu-fade', 'is-hidden-ball');
-        btn.classList.remove('lu-ready');
-        btn.querySelector('svg').style.visibility = 'hidden';
-        origin = panel.getBoundingClientRect().top;
-        rustle();
-        buzz([14, 306, 22, 638, 22, 638, 18, 1340, 35]);
-        t0 = performance.now();
-        raf = requestAnimationFrame(tick);
-        return true;
-    } catch (error) {
-        console.warn('Animazione lettera non disponibile:', error);
-        failed = true; state = 'ball';
-        if (renderer) renderer.canvas.style.display = 'none';
-        artFit=null;
-        return false;
+// Avanza solo in presenza di una nuova immagine realmente elaborata.
+// Un frame in ritardo non può consumare l'intera animazione.
+function advanceTimeline(time,previous,now){
+    return Math.min(END,time+Math.min(50,Math.max(0,now-previous)));
+}
+function tick(now){
+    if(state!=='run')return;
+    try{
+        if(!renderer.presented()){raf=requestAnimationFrame(tick);return;}
+        if(firstFrame){
+            firstFrame=false;lastPresented=now;
+            loading(false);renderer.canvas.style.opacity='1';
+            ballStage.classList.add('lu-fade','is-hidden-ball');
+            btn.querySelector('svg').style.visibility='hidden';
+            rustle();buzz([14,306,22,638,22,638,18,1340,35]);
+        }
+        // La carta leggibile appare solo DOPO l'ultimo fotogramma 3D disteso.
+        if(timeline>=REVEAL)reveal();
+        if(timeline>=REVEAL+60)decorate();
+        if(timeline>=END){finish();return;}
+        if(document.hidden){lastPresented=now;raf=requestAnimationFrame(tick);return;}
+        const next=advanceTimeline(timeline,lastPresented,now);
+        if(next>timeline){
+            const wall=Math.max(1,now-lastPresented);
+            if(voice&&audio)voice.playbackRate.setTargetAtTime(clamp((next-timeline)/wall,.2,1),audio.currentTime,.08);
+            timeline=next;lastPresented=now;frame(timeline);
+        }
+        raf=requestAnimationFrame(tick);
+    }catch(error){console.warn('Rendering lettera:',error);failed=true;fallbackOpen();}
+}
+async function begin(token,snapshot){
+    try{
+        const L=measure();if(!L)throw new Error('Dimensione lettera non disponibile');
+        await warm(L);
+        if(token!==serial||state!=='preparing')return;
+        // Controlla di nuovo il layout dopo aver terminato le attività in background.
+        layoutNow=measure();if(!layoutNow)throw new Error('Dimensione lettera non disponibile');
+        if(resourceKey(L)!==resourceKey(layoutNow))await warm(layoutNow);
+        if(token!==serial||state!=='preparing')return;
+        from=snapshot;
+        renderer.size(layoutNow.W,layoutNow.H,ratio(),renderBounds(layoutNow));
+        state='run';shown=false;decorated=false;timeline=0;lastPresented=0;firstFrame=true;lastRendered=-1;
+        renderer.canvas.style.display='block';
+        frame(0);renderer.canvas.style.opacity='0';
+        raf=requestAnimationFrame(tick);
+    }catch(error){
+        console.warn('Animazione lettera non disponibile:',error);failed=true;
+        if(token===serial)fallbackOpen();
     }
 }
-function reset() {
-    state = 'ball';
-    artFit=null; artReady=false;
-    sheet.classList.remove('lu-3d', 'lu-pending');
-    ballStage.classList.remove('lu-fade', 'is-hidden-ball');
-    btn.querySelector('svg').style.visibility = '';
-    drawBall();
+function play(){
+    if(state==='run'||state==='preparing')return true;
+    if(state==='open')return true;
+    if(failed||matchMedia('(prefers-reduced-motion: reduce)').matches||document.body.classList.contains('profile-reduce-motion'))return false;
+    // Sblocca l'audio nel gesto originale (iOS); il fruscio partirà solo alla prima immagine pronta.
+    try{const Context=window.AudioContext||window.webkitAudioContext;if(Context){audio=audio||new Context();audio.resume().catch(()=>{});}}catch(error){}
+    const transform=getComputedStyle(btn).transform;
+    const float=new DOMMatrixReadOnly(transform==='none'?'matrix(1,0,0,1,0,0)':transform);
+    const snapshot={y:float.m42,angle:Math.atan2(float.m12,float.m11),scale:Math.hypot(float.m11,float.m12)};
+    state='preparing';loading(true);const token=++serial;
+    // Rilascia il click e mostra la pallina ancora visibile mentre si prepara.
+    setTimeout(()=>begin(token,snapshot),0);
+    return true;
 }
-
-// Un tocco durante l'animazione la porta subito alla fine.
-panel.addEventListener('click', () => {
-    if (state !== 'run' || performance.now() - t0 < 350) return;
-    t0 = Math.min(t0, performance.now() - REVEAL);
-    hush(); buzz(0);
-}, true);
-new MutationObserver(() => { if (state === 'open' && !sheet.classList.contains('is-unfolded')) reset(); })
-    .observe(sheet, { attributes: true, attributeFilter: ['class'] });
-if (window.ResizeObserver) new ResizeObserver(() => setTimeout(drawBall, 60)).observe(btn);
-
-window.LetterUnfold = {
+function reset(){
+    ++serial;cancelAnimationFrame(raf);state='ball';loading(false);hush();buzz(0);
+    if(renderer){renderer.release();renderer.canvas.style.display='none';}
+    sheet.classList.remove('lu-3d','lu-pending');
+    ballStage.classList.remove('lu-fade','is-hidden-ball');
+    btn.querySelector('svg').style.visibility='';
+    scheduleWarm();
+}
+new MutationObserver(()=>{if(state==='open'&&!sheet.classList.contains('is-unfolded'))reset();})
+    .observe(sheet,{attributes:true,attributeFilter:['class']});
+const world=panel.closest('#spatialWorld');
+if(world)new MutationObserver(()=>{
+    if(world.dataset.giftZone==='bottom')scheduleWarm();
+    else if(state==='run'||state==='preparing')reset();
+}).observe(world,{attributes:true,attributeFilter:['data-gift-zone']});
+if(window.ResizeObserver)new ResizeObserver(scheduleWarm).observe(paper);
+textarea.addEventListener('input',scheduleWarm);
+paperArt.addEventListener('load',scheduleWarm);
+if(document.fonts)document.fonts.ready.then(scheduleWarm);
+document.addEventListener('visibilitychange',()=>{lastPresented=performance.now();if(!document.hidden)scheduleWarm();});
+window.LetterUnfold={
     play,
-    // usato per controllare i singoli momenti dell'animazione
-    seek(t) { cancelAnimationFrame(raf); if (state === 'run') frame(t); }
+    // La diagnostica permette di osservare ciascuna posa senza aspettare il clock.
+    seek(t){cancelAnimationFrame(raf);if(state==='run'){firstFrame=false;timeline=clamp(t,0,END);frame(timeline);if(timeline>=REVEAL)reveal();if(timeline>=REVEAL+60)decorate();}}
 };
-setTimeout(prepare, 200);
+setTimeout(()=>{prepare();scheduleWarm();},200);
 })();
