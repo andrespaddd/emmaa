@@ -1,4 +1,4 @@
-const CACHE_NAME = 'love-app-v317-letter-pacing';
+const CACHE_NAME = 'love-app-v318-letter-ready';
 const APP_SHELL = [
   './',
   './index.html',
@@ -63,10 +63,10 @@ const APP_SHELL = [
   './css/album-pages.css?v=album-pages-32',
   './css/giochiapp.css',
   './js/story-sync.js?v=1',
-  './js/index-part-1.js?v=316-story-sync',
-  './js/letter-unfold.js?v=11',
+  './js/index-part-1.js?v=318-letter-ready',
+  './js/letter-unfold.js?v=12',
   './assets/gifts/paper-physics.bin',
-  './js/app-part-1.js?v=166',
+  './js/app-part-1.js?v=167',
   './js/carteapp-part-1.js',
   './js/cuoreapp-part-1.js?v=cuore-29',
   './js/album-interaction.js?v=album-23',

@@ -1047,7 +1047,7 @@ function loading(active){
     ballStage.classList.toggle('lu-loading',active);
     btn.setAttribute('aria-busy',String(active));
     panel.classList.toggle('lu-busy',active||state==='run');
-    if(active)statusTimer=setTimeout(()=>{if(state==='preparing')status.hidden=false;},400);
+    if(active){status.textContent='Preparazione del foglio…';statusTimer=setTimeout(()=>{if(state==='preparing')status.hidden=false;},400);}
 }
 
 let resolveFrames;const framesReady=new Promise(resolve=>{resolveFrames=resolve;});
@@ -1167,6 +1167,9 @@ function reveal() {
     // Il foglio leggibile non deve conservare alcuna grinza grafica.
     paper.querySelector('.lu-crease')?.remove();
     sheet.classList.add('lu-3d', 'lu-pending', 'is-unfolded');
+    // La lettera DOM, già completa di testo, sostituisce il canvas nello stesso frame.
+    // Nessuna dissolvenza su un foglio 3D vuoto e nessun fotogramma bianco intermedio.
+    if(renderer)renderer.canvas.style.display='none';
 }
 function decorate() {
     if (decorated) return;
@@ -1193,8 +1196,10 @@ function fallbackOpen(){
     sheet.classList.add('is-unfolded');
 }
 function frame(t){
-    renderer.canvas.style.opacity=String(1-smooth(REVEAL+40,END,t));
-    if(lastRendered<REVEAL||t<REVEAL){render(Math.min(t,REVEAL),layoutNow,.27);lastRendered=Math.min(t,REVEAL);}
+    // Non disegnare una posa finale vuota: al termine dell'apertura mostra direttamente il DOM.
+    if(t>=REVEAL){reveal();return;}
+    renderer.canvas.style.opacity='1';
+    render(t,layoutNow,.27);lastRendered=t;
 }
 // Avanza solo in presenza di una nuova immagine realmente elaborata.
 // Un frame in ritardo non può consumare l'intera animazione.
@@ -1212,7 +1217,7 @@ function tick(now){
             btn.querySelector('svg').style.visibility='hidden';
             rustle();buzz([14,306,22,638,22,638,18,1340,35]);
         }
-        // La carta leggibile appare solo DOPO l'ultimo fotogramma 3D disteso.
+        // Al limite REVEAL, il passaggio al foglio leggibile è atomico.
         if(timeline>=REVEAL)reveal();
         if(timeline>=REVEAL+60)decorate();
         if(timeline>=END){finish();return;}
@@ -1228,6 +1233,17 @@ function tick(now){
 }
 async function begin(token,snapshot){
     try{
+        // Il contenuto viene caricato in anticipo. Se la rete è lenta, conserva la pallina
+        // finché c'è una lettera da mostrare, anziché far apparire un foglio bianco.
+        if(!textarea.value.trim()&&window.EmmaLetterContentReady){
+            await window.EmmaLetterContentReady;
+            if(token!==serial||state!=='preparing')return;
+            if(!textarea.value.trim()){
+                state='ball';loading(false);
+                status.textContent='La lettera non è ancora disponibile. Riprova.';status.hidden=false;
+                return;
+            }
+        }
         const L=measure();if(!L)throw new Error('Dimensione lettera non disponibile');
         await warm(L);
         if(token!==serial||state!=='preparing')return;
@@ -1277,13 +1293,14 @@ if(world)new MutationObserver(()=>{
 }).observe(world,{attributes:true,attributeFilter:['data-gift-zone']});
 if(window.ResizeObserver)new ResizeObserver(scheduleWarm).observe(paper);
 textarea.addEventListener('input',scheduleWarm);
+textarea.addEventListener('emma:letter-content',scheduleWarm);
 paperArt.addEventListener('load',scheduleWarm);
 if(document.fonts)document.fonts.ready.then(scheduleWarm);
 document.addEventListener('visibilitychange',()=>{lastPresented=performance.now();if(!document.hidden)scheduleWarm();});
 window.LetterUnfold={
     play,
     // La diagnostica permette di osservare ciascuna posa senza aspettare il clock.
-    seek(t){cancelAnimationFrame(raf);if(state==='run'){firstFrame=false;timeline=clamp(t,0,END);frame(timeline);if(timeline>=REVEAL)reveal();if(timeline>=REVEAL+60)decorate();}}
+    seek(t){cancelAnimationFrame(raf);if(state==='run'){firstFrame=false;timeline=clamp(t,0,END);frame(timeline);if(timeline>=REVEAL+60)decorate();}}
 };
 setTimeout(()=>{prepare();scheduleWarm();},200);
 })();

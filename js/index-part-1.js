@@ -1784,25 +1784,25 @@
             return null;
         }
 
+        function applyStoredLetter(payload) {
+            if (!payload) return;
+            if (payload.font && FONT_CLASSES.includes(payload.font)) {
+                letterFontSelect.value = payload.font;
+                applyLetterFont(payload.font);
+            }
+            if (payload.size) {
+                letterFontSize = payload.size;
+                applyLetterSize(letterFontSize);
+            }
+            if (typeof payload.text === 'string' && payload.text.length > 0) {
+                letterTextarea.value = payload.text;
+            }
+            letterTextarea.dispatchEvent(new Event('emma:letter-content'));
+        }
+
         async function loadLetterFromGitHubOrStorage() {
             if (!letterTextarea || !letterFontSelect) return;
-            const idbSaved = await idbGet(LETTER_STORAGE_KEY);
-            const localSaved = idbSaved || readLocalFallbackLetterState();
-
-            if (localSaved) {
-                if (localSaved.font && FONT_CLASSES.includes(localSaved.font)) {
-                    letterFontSelect.value = localSaved.font;
-                    applyLetterFont(localSaved.font);
-                }
-                if (localSaved.size) {
-                    letterFontSize = localSaved.size;
-                    applyLetterSize(letterFontSize);
-                }
-                if (typeof localSaved.text === 'string' && localSaved.text.length > 0) {
-                    letterTextarea.value = localSaved.text;
-                }
-            }
-
+            // Una lettera condivisa è già nell'URL: non aspettare IndexedDB o la rete.
             const fromHash = decodeLetterFromHash();
             if (fromHash && typeof fromHash.text === 'string' && fromHash.text.trim()) {
                 letterTextarea.value = fromHash.text;
@@ -1817,6 +1817,12 @@
                 saveLetterState(false);
                 return;
             }
+
+            // Mostra subito la copia locale, mantenendo la precedenza delle fonti remote.
+            const localSaved = readLocalFallbackLetterState();
+            applyStoredLetter(localSaved);
+            const idbSaved = await idbGet(LETTER_STORAGE_KEY);
+            if (idbSaved) applyStoredLetter(idbSaved);
 
             const githubTxt = await fetchGitHubLetterTxt();
             if (githubTxt !== null) {
@@ -2357,6 +2363,7 @@
             if (syncCloud && firebaseCloudReady && !isApplyingRemoteCloudUpdate) {
                 pushCloudDoc('letter', payload);
             }
+            letterTextarea.dispatchEvent(new Event('emma:letter-content'));
         }
 
         function applyLetterFont(fontClass) {
@@ -3583,7 +3590,9 @@
             showBookPageImmediately(1);
             updateLoveMeter(0);
             syncSpatialPanelGeometry(false);
-            loadLetterFromGitHubOrStorage();
+            window.EmmaLetterContentReady = loadLetterFromGitHubOrStorage().catch(error => {
+                console.warn('Caricamento lettera non riuscito:',error);
+            });
             initAlbumData();
             initStorySections();
         });
