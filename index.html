@@ -22,7 +22,7 @@
     <!-- FontAwesome per icone discrete -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
-    <link rel="stylesheet" href="./css/index.css?v=305-gift-decor">
+    <link rel="stylesheet" href="./css/index.css?v=307-paper-ball">
     <!-- Firebase SDK (App + Firestore) per sincronizzazione universale istantanea -->
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -45,7 +45,7 @@
                 Next
             </button>
             <div class="fixed bottom-[max(12px,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 text-[10px] sm:text-xs font-semibold tracking-wide text-[#A65E74]/70 whitespace-nowrap pointer-events-none select-none">
-                Versione 1.00.306
+                Versione 1.00.307
             </div>
         </main>
 
@@ -439,53 +439,8 @@
                     <div id="paperBallStage" class="paper-ball-stage absolute inset-0 z-40 flex flex-col items-center justify-center px-6 text-center">
                         <button type="button" id="openCrumpledPaperBtn" aria-label="Apri il foglio piegato"
                             class="paper-ball-btn group relative w-44 h-44 sm:w-52 sm:h-52 flex items-center justify-center cursor-pointer focus:outline-none">
-                            <svg viewBox="0 0 220 220" class="w-full h-full overflow-visible">
-                                <defs>
-                                    <radialGradient id="paperBallGrad" cx="38%" cy="32%" r="65%">
-                                        <stop offset="0%" stop-color="#FFFDF9"/>
-                                        <stop offset="55%" stop-color="#F7ECE0"/>
-                                        <stop offset="100%" stop-color="#DFC8B4"/>
-                                    </radialGradient>
-                                    <linearGradient id="creaseShade" x1="0%" y1="0%" x2="100%" y2="100%">
-                                        <stop offset="0%" stop-color="#E7D3C0" stop-opacity="0.85"/>
-                                        <stop offset="100%" stop-color="#C8AE97" stop-opacity="0.45"/>
-                                    </linearGradient>
-                                </defs>
-                                <!-- Ombra morbida sotto la palla di carta -->
-                                <ellipse cx="110" cy="196" rx="58" ry="11" fill="#6E1E3B" opacity="0.16"/>
-
-                                <!-- Sagoma poligonale organica del foglio appallottolato -->
-                                <polygon points="108,24 148,34 178,62 192,102 182,144 152,174 112,186 70,176 40,148 28,108 38,66 68,36"
-                                    fill="url(#paperBallGrad)" stroke="#C7AC95" stroke-width="2.2" stroke-linejoin="round"/>
-
-                                <!-- Sfaccettature e pieghe 3D della carta stropicciata -->
-                                <polygon points="108,24 148,34 126,74 86,66" fill="#FFFFFF" opacity="0.65"/>
-                                <polygon points="148,34 178,62 146,94 126,74" fill="url(#creaseShade)"/>
-                                <polygon points="178,62 192,102 154,122 146,94" fill="#F3E4D5"/>
-                                <polygon points="192,102 182,144 142,148 154,122" fill="url(#creaseShade)"/>
-                                <polygon points="182,144 152,174 122,152 142,148" fill="#E3CEBA"/>
-                                <polygon points="152,174 112,186 98,146 122,152" fill="#CFAF96" opacity="0.65"/>
-                                <polygon points="112,186 70,176 82,138 98,146" fill="#EAD6C3"/>
-                                <polygon points="70,176 40,148 72,118 82,138" fill="url(#creaseShade)"/>
-                                <polygon points="40,148 28,108 66,96 72,118" fill="#FBF3EA"/>
-                                <polygon points="28,108 38,66 76,78 66,96" fill="#E6D0BC"/>
-                                <polygon points="38,66 68,36 86,66 76,78" fill="#FFFFFF" opacity="0.72"/>
-
-                                <!-- Piega centrale profonda -->
-                                <polygon points="86,66 126,74 146,94 154,122 122,152 82,138 66,96"
-                                    fill="#F9EFE4" stroke="#BFA28B" stroke-width="1.5" stroke-linejoin="round"/>
-
-                                <!-- Linee di piegatura nette -->
-                                <polyline points="68,36 86,66 76,78 38,66" fill="none" stroke="#B5967E" stroke-width="1.4" stroke-linecap="round"/>
-                                <polyline points="148,34 126,74 146,94 178,62" fill="none" stroke="#B5967E" stroke-width="1.4" stroke-linecap="round"/>
-                                <polyline points="126,74 106,108 154,122" fill="none" stroke="#AD8D74" stroke-width="1.6" stroke-linecap="round"/>
-                                <polyline points="86,66 106,108 82,138 70,176" fill="none" stroke="#AD8D74" stroke-width="1.6" stroke-linecap="round"/>
-                                <polyline points="106,108 122,152 152,174" fill="none" stroke="#B5967E" stroke-width="1.4" stroke-linecap="round"/>
-
-                                <!-- Righe sottili della carta del quaderno intraviste sulle pieghe -->
-                                <line x1="92" y1="84" x2="128" y2="90" stroke="#D99EB2" stroke-width="1.2" opacity="0.55"/>
-                                <line x1="88" y1="96" x2="134" y2="104" stroke="#D99EB2" stroke-width="1.2" opacity="0.55"/>
-                                <line x1="94" y1="118" x2="132" y2="126" stroke="#D99EB2" stroke-width="1.2" opacity="0.55"/>
+                            <svg viewBox="0 0 220 220" class="w-full h-full overflow-visible" aria-hidden="true">
+                                <image href="./assets/gifts/paper-ball.webp" x="5" y="5" width="210" height="210" preserveAspectRatio="xMidYMid meet"/>
                             </svg>
                         </button>
 
