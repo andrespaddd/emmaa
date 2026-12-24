@@ -1,7 +1,8 @@
-const CACHE_NAME = 'love-app-v301-voice-memory';
+const CACHE_NAME = 'love-app-v302-letter-kitten';
 const APP_SHELL = [
   './',
   './index.html',
+  './assets/emma-letter-kitten.webp',
   './app.html',
   './home.html',
   './css/emma-home-widgets.css?v=203',
@@ -36,7 +37,7 @@ const APP_SHELL = [
   './css/giochiapp.css',
   './js/index-part-1.js',
   './js/letter-unfold.js?v=1',
-  './js/app-part-1.js?v=150',
+  './js/app-part-1.js?v=151',
   './js/carteapp-part-1.js',
   './js/cuoreapp-part-1.js?v=cuore-29',
   './js/album-interaction.js?v=album-23',
