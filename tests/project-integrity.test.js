@@ -142,7 +142,7 @@ test('Album fase 3: orientamento, uscita e cache', () => {
   assert.match(bridge, /send\('closing'\)/);
   assert.match(pages, /emma-album-phase3-frame/);
   assert.match(cover, /body\.album-reading-mode \.liquid-dock-container/);
-  assert.match(sw, /love-app-v317/);
+  assert.match(sw, /love-app-v318/);
   assert.match(sw, /album-fase-3\.html\?v=15/);
   const inline = editor.match(/<script>([\s\S]*?)<\/script>/);
   assert.ok(inline);
@@ -301,13 +301,13 @@ test('Album Auto: rispetta movimento ridotto e non forza la rotazione nativa', (
   assert.doesNotThrow(()=>new vm.Script(script));
 });
 
-test('Emma 1.00.317: versione visibile e cache coerenti', () => {
+test('Emma 1.00.318: versione visibile e cache coerenti', () => {
   for(const name of ['index.html','home.html','js/app-part-1.js']){
-    assert.match(read(name),/1\.00\.317/);
+    assert.match(read(name),/1\.00\.318/);
     assert.doesNotMatch(read(name),/1\.00\.243/);
   }
-  assert.match(read('home.html'),/app-part-1\.js\?v=166/);
-  assert.match(read('sw.js'),/app-part-1\.js\?v=166/);
+  assert.match(read('home.html'),/app-part-1\.js\?v=167/);
+  assert.match(read('sw.js'),/app-part-1\.js\?v=167/);
   assert.match(read('js/album-pages.js'),/album-fase-3\.html\?v=15/);
 });
 
@@ -670,7 +670,7 @@ test('Lettera: fotografia e pieghe appartengono a un solo foglio continuo', () =
   assert.equal((script.match(/gl\.drawElements\(/g)||[]).length,2); // ombra + foglio unico
   assert.doesNotMatch(script,/photoMesh|photoAnchors|ART_GRID/);
   assert.match(script,/uArtDepth/);
-  for(const name of ['index.html','sw.js'])assert.match(read(name),/letter-unfold\.js\?v=11/);
+  for(const name of ['index.html','sw.js'])assert.match(read(name),/letter-unfold\.js\?v=12/);
 });
 
 test('Lettera: ombre e fotografia condividono la luce senza cambiare la mesh', () => {
@@ -735,8 +735,8 @@ test('Regali: hub e tre pagine hanno lo stesso sfondo e i ricordi non sono trasp
   assert.ok(html.includes('id="storySectionsSaveStatus"'));
   for(const name of ['index.html','sw.js']){
     assert.ok(read(name).includes('story-sync.js?v=1'));
-    assert.ok(read(name).includes('index-part-1.js?v=316-story-sync'));
-    assert.ok(read(name).includes('letter-unfold.js?v=11'));
+    assert.ok(read(name).includes('index-part-1.js?v=318-letter-ready'));
+    assert.ok(read(name).includes('letter-unfold.js?v=12'));
   }
 });
 
@@ -769,4 +769,40 @@ test('Lettera mobile: dati fisici originali completi disponibili anche nella cac
   assert.ok(decoded.frames[39].some((v,i)=>i%3===2&&Math.abs(v)>.04));
   assert.throws(()=>c.decodePhysics(raw.slice(0,99)));
   assert.match(read('sw.js'),/assets\/gifts\/paper-physics\.bin/);
+});
+
+test('Lettera: l’ultimo fotogramma passa al testo DOM senza foglio bianco',()=>{
+    const script=read('js/letter-unfold.js');
+    const revealStart=script.indexOf('function reveal()'),revealEnd=script.indexOf('function decorate()',revealStart);
+    const frameStart=script.indexOf('function frame(t)'),frameEnd=script.indexOf('// Avanza solo',frameStart);
+    const rendered=[],classes=new Set(),ctx=vm.createContext({
+      shown:false,paper:{querySelector:()=>null},sheet:{classList:{add:(...args)=>args.forEach(x=>classes.add(x))}},
+      renderer:{canvas:{style:{display:'block',opacity:'1'}}},REVEAL:2950,layoutNow:{},lastRendered:0,
+      render:(t)=>rendered.push(t)
+    });
+    vm.runInContext(script.slice(revealStart,revealEnd)+script.slice(frameStart,frameEnd),ctx);
+    ctx.frame(2940);
+    assert.deepEqual(rendered,[2940]);assert.equal(ctx.renderer.canvas.style.display,'block');
+    ctx.frame(2950);
+    assert.equal(classes.has('is-unfolded'),true);assert.equal(ctx.renderer.canvas.style.display,'none');
+    assert.deepEqual(rendered,[2940],'nessuna posa vuota viene disegnata dopo il passaggio');
+    ctx.frame(3100);assert.deepEqual(rendered,[2940]);
+});
+test('Lettera condivisa: testo e font disponibili prima di IndexedDB e della rete',async()=>{
+    const script=read('js/index-part-1.js');
+    const start=script.indexOf('async function loadLetterFromGitHubOrStorage()');
+    const end=script.indexOf('\n        /**',start);
+    assert.ok(start>=0&&end>start);
+    const textarea={value:''},select={value:''};
+    let idbReads=0,saves=0;
+    const c=vm.createContext({letterTextarea:textarea,letterFontSelect:select,letterFontSize:20,FONT_CLASSES:['font-caveat'],
+      decodeLetterFromHash:()=>({text:'Testo già pronto',font:'font-caveat',size:24}),
+      applyLetterFont:()=>{},applyLetterSize:()=>{},saveLetterState:()=>saves++,
+      idbGet:()=>{idbReads++;return new Promise(()=>{});}});
+    vm.runInContext(script.slice(start,end),c);
+    const loading=c.loadLetterFromGitHubOrStorage();
+    assert.equal(textarea.value,'Testo già pronto');
+    assert.equal(select.value,'font-caveat');
+    assert.equal(idbReads,0);assert.equal(saves,1);
+    await loading;
 });
