@@ -311,11 +311,11 @@ test('Our Garden: level 12 activates the true camera and releases the renderer u
 
 test('Mood: emoji Unicode libere, combinazioni e compatibilità',()=>{
  for(const value of ['👨‍👩‍👧‍👦','🇮🇹','👍🏽','1️⃣','🥰 🌈','❤️'])assert.equal(t.customMood(value),'emoji:'+value.replace(/\s/g,''));
- assert.equal(t.customMood('ciao'),null);assert.equal(t.customMood('😊abc'),null);assert.equal(t.moodValue('happy')[1],'🥰');assert.equal(t.moodPreview('😀😄😁😂🙂'),'😀😄😁😂 +1');
+ assert.equal(t.customMood('ciao'),null);assert.equal(t.customMood('😊abc'),null);assert.equal(t.moodValue('happy')[1],'🥰');assert.equal(t.moodPreview('😀😄😁😂🙂').emoji,'😀');assert.equal(t.moodPreview('😀😄😁😂🙂').more,4);assert.equal(t.moodPreview('👨‍👩‍👧‍👦').more,0);
 });
 test('Voice: player Home personalizzato, riproduzione, pausa e rimozione',async()=>{
  t.mode(false);t.data.voice_Emma={url:'data:audio/mp4;base64,abc',updatedAt:Date.now(),durationMs:5000};t.renderPreviews();
  const wrap=t.by('voice').querySelector('.emma-voice-home-player'),player=wrap.firstElementChild,audio=player.querySelector('audio'),play=player.querySelector('.emma-voice-play');
- assert.equal(wrap.hidden,false);assert.equal(player.querySelector('.emma-voice-times').textContent,'0:000:05');audio.paused=true;await play.onclick();assert.equal(audio.paused,false);t.renderPreviews();assert.equal(wrap.firstElementChild,player);await play.onclick();assert.equal(audio.paused,true);
+ assert.equal(wrap.hidden,false);assert.equal(player.querySelector('.emma-voice-times').textContent,'0:000:05');audio.paused=true;await play.onclick();assert.equal(audio.paused,false);const seek=player.querySelector('.emma-voice-seek');assert.equal(seek.step,'any');audio.currentTime=1.125;flushFrame();assert.equal(seek.value,'1.125');audio.currentTime=1.25;flushFrame();assert.equal(seek.style['--played'],'25%');t.renderPreviews();assert.equal(wrap.firstElementChild,player);await play.onclick();assert.equal(audio.paused,true);audio.currentTime=2;flushFrame();assert.equal(seek.value,'1.25');seek.value='3.125';seek.oninput();assert.equal(audio.currentTime,3.125);
  delete t.data.voice_Emma;t.renderPreviews();assert.equal(wrap.hidden,true);assert.equal(wrap.firstElementChild,null);
 });
