@@ -113,11 +113,12 @@ function create(api){
   const submit=btn(fromFeed?'Salva nei film da vedere':'Salva nota',()=>{});submit.type='submit';form.append(input,submit);
   form.onsubmit=e=>{e.preventDefault();submit.disabled=true;save(saved||movie,saved?.status||'planned',input.value,()=>go(fromFeed?'list':'movie')).finally(()=>submit.disabled=false)};root.append(form);
  }
- function mountTrailer(movie,stage,status){
+ function mountTrailer(movie,stage,status,autoplay=false){
   const trailer=trailerKey(movie.trailer);if(!trailer)return;stopVideo();
   const iframe=node('iframe','film-video');iframe.title='Trailer di '+movie.title;iframe.loading='eager';iframe.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';iframe.allowFullscreen=true;iframe.referrerPolicy='strict-origin-when-cross-origin';
-  // Prepare only the current official player. Playback remains a native user action.
-  iframe.src='https://www.youtube-nocookie.com/embed/'+trailer+'?autoplay=0&playsinline=1&rel=0';
+  // Discover starts the current player muted for mobile autoplay compatibility.
+  // Saved-film details retain explicit playback.
+  iframe.src='https://www.youtube-nocookie.com/embed/'+trailer+'?autoplay='+(autoplay?'1&mute=1':'0')+'&playsinline=1&rel=0';
   iframe.addEventListener('load',()=>{if(video!==iframe)return;clearTimeout(playerTimer);playerTimer=0;iframe.classList.add('is-ready');status.hidden=true;}, {once:true});
   video=iframe;stage.append(iframe);playerTimer=setTimeout(()=>{if(video===iframe){iframe.classList.add('is-ready');status.hidden=true}},8000);
  }
@@ -132,7 +133,7 @@ function create(api){
   const prepare=async()=>{
    status.replaceChildren(document.createTextNode('Preparazione trailer…'));
    try{const full=await details(movie);if(!visible())return;
-    if(trailerKey(full.trailer)){link.href='https://www.youtube.com/watch?v='+full.trailer;link.hidden=false;mountTrailer(full,stage,status)}
+    if(trailerKey(full.trailer)){link.href='https://www.youtube.com/watch?v='+full.trailer;link.hidden=false;mountTrailer(full,stage,status,compact)}
     else status.textContent='Trailer non disponibile';
     if(compact)prefetch(feed[feedIndex+1]);
    }catch(err){if(!visible())return;status.replaceChildren(button('Riprova trailer',prepare,'film-play'));setStatus('film',err.message,true)}
@@ -182,9 +183,9 @@ function create(api){
   }catch(err){if(e===epoch)feedError=err.message}finally{if(e===epoch){feedLoading=false;if(root&&view==='list'&&tab==='discover')render()}}
  }
  async function moveFeed(direction){
-  if(busy||feedLoading)return;stopVideo();if(direction<0){if(feedIndex>0){feedIndex--;render()}return}
+  if(busy||feedLoading)return;if(direction<0){if(feedIndex>0){feedIndex--;render()}return}
   if(feedIndex+1<feed.length){feedIndex++;render();return}
-  if(feedPage<=feedPages){const old=feed.length;await loadFeed();if(root&&tab==='discover'&&view==='list'&&feed.length>old){feedIndex=old;render()}}
+  if(feedPage<=feedPages){stopVideo();const old=feed.length;await loadFeed();if(root&&tab==='discover'&&view==='list'&&feed.length>old){feedIndex=old;render()}}
  }
  function renderFeed(){
   const m=feed[feedIndex];if(!m){

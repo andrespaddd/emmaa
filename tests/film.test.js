@@ -12,7 +12,7 @@ test('Our Film: new private collection and cache-busted scripts',()=>{
  const rules=fs.readFileSync('firestore.rules','utf8'),home=fs.readFileSync('home.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
  assert.match(rules,/match \/emmaFilmMovies_v1\/\{movieId\} \{\s*allow read: if widgetCouple\(\)/);
  assert.match(rules,/request.resource.data.noteAndrea == resource.data.noteAndrea/);assert.match(rules,/request.resource.data.noteEmma == resource.data.noteEmma/);
- for(const f of [home,sw]){assert.match(f,/emma-film\.js\?v=2/);assert.match(f,/emma-film\.css\?v=2/)}
+ for(const f of [home,sw]){assert.match(f,/emma-film\.js\?v=3/);assert.match(f,/emma-film\.css\?v=2/)}
 });
 
 test('Our Film: prepares one player before Play and shares pending metadata requests',async()=>{
@@ -29,6 +29,6 @@ test('Our Film: prepares one player before Play and shares pending metadata requ
  resolveFetch({ok:true,json:async()=>({success:true,movie:{...movie,trailer:'abcd1234_-X'}})});
  await first;await new Promise(setImmediate);
  const player=area.children[0].children[1];assert.equal(player.tag,'iframe');assert.match(player.src,/autoplay=0/);assert.equal(player.loading,'eager');assert.equal(requests,1);
- const next=widget.trailerArea(movie);await new Promise(setImmediate);assert.equal(player.removed,true);assert.equal(next.children[0].children[1].tag,'iframe');assert.equal(requests,1);
+ const next=widget.trailerArea(movie,true);await new Promise(setImmediate);assert.equal(player.removed,true);assert.equal(next.children[0].children[1].tag,'iframe');assert.match(next.children[0].children[1].src,/autoplay=1&mute=1/);assert.match(next.children[0].children[1].src,/playsinline=1/);assert.equal(requests,1);
  widget.close();assert.equal(next.children[0].children[1].removed,true);assert.equal(timers.size,0);
 });
