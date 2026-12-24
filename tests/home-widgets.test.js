@@ -16,7 +16,7 @@ class E {
  closest(q){for(let e=this;e;e=e.parentNode)if(q.startsWith('.')&&e.classList.contains(q.slice(1)))return e;return null}
  querySelectorAll(q){const all=[];const match=e=>q==='[id]'?!!e.id:q==='[data-emma-layout-control]'?!!e.dataset.emmaLayoutControl:q.startsWith('.')?e.classList.contains(q.slice(1)):e.tagName===q.toUpperCase();function walk(e){for(const c of e.children){if(match(c))all.push(c);walk(c)}}walk(this);return all}querySelector(q){return this.querySelectorAll(q)[0]||null}
  cloneNode(deep){const e=new E(this.tagName.toLowerCase());e.id=this.id;e.className=this.className;e._text=this._text;e.dataset={...this.dataset};e.hidden=this.hidden;if(deep)e.append(...this.children.map(c=>c.cloneNode(true)));return e}
- getContext(){return{drawImage(){}}}toDataURL(){return 'data:image/jpeg;base64,abc'}async play(){this.paused=false;this.dispatch('play')}pause(){this.paused=true;this.dispatch('pause')}load(){}
+ getContext(){return{drawImage(){}}}toDataURL(){return 'data:image/jpeg;base64,abc'}async play(){this.paused=false;this.dispatch('play');this.dispatch('playing')}pause(){this.paused=true;this.dispatch('pause')}load(){this.loadCalls=(this.loadCalls||0)+1}
 }
 const body=new E('body'),page=new E('section');page.id='appPage0';body.append(page);const ann=new E('button');ann.id='anniversaryBtn';page.append(ann);for(const [id,cls] of [['','couple-stage-wrap'],['dailySparkSection',''],['notesSparkSection',''],['widgetsHomeSection','']]){const e=new E('section');e.id=id;e.className=cls;page.append(e)}
 const storage=new Map([['emma.home.layout.v1.Andrea',JSON.stringify({order:['spark','thoughts','notes','widgets','mood','photo','wishlist','voice','message'],hidden:[]})]]);const doc={body,readyState:'complete',createElement:t=>new E(t),getElementById:id=>body.id===id?body:body.querySelectorAll('[id]').find(x=>x.id===id)||null,addEventListener(){}};
@@ -24,7 +24,7 @@ const db={},calls=[],streams=[];function stream(){const track={stopped:false,sto
 const role='Andrea',auth={currentUser:{uid:'a',isAnonymous:false},onAuthStateChanged:f=>f()};const database={collection:c=>({doc:id=>({onSnapshot(options,fn){fn({exists:false,metadata:{hasPendingWrites:false,fromCache:false}});return()=>{}},async set(v){db[id]=v},async delete(){delete db[id]}})})};
 class Recorder{static isTypeSupported(){return true}constructor(s,opts){calls.push(opts);this.mimeType='audio/mp4';this.state='inactive'}start(){this.state='recording'}stop(){this.state='inactive';this.ondataavailable({data:new Blob(['fakeaudio'],{type:'audio/mp4'})});this.onstop()}}
 class Reader{readAsDataURL(blob){this.result='data:audio/mp4;base64,ZmFrZQ==';this.onload()}}
-const win={LoveAuth:{role,uidByRole:{Andrea:'a'},auth,db:database},addEventListener(){},MediaRecorder:Recorder};let frames=[],reduceMotion=true,holdTimers=false,timers=[];const scope={document:doc,window:win,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},matchMedia:()=>({matches:reduceMotion}),requestAnimationFrame:f=>{frames.push(f);return frames.length},cancelAnimationFrame(){},performance:{now:()=>2000},setTimeout:(f,ms)=>{if(holdTimers){timers.push({f,ms});return timers.length}f();return 1},clearTimeout(){},setInterval:()=>1,clearInterval(){},navigator:{mediaDevices:{async getUserMedia(opts){calls.push(opts);return stream()}}},MediaRecorder:Recorder,Blob,FileReader:Reader,URL:{createObjectURL:()=> 'blob:fake',revokeObjectURL(){}},console,Date,Map,Set,Math,crypto:require('node:crypto').webcrypto,confirm:()=>true};scope.globalThis=scope;
+const win={LoveAuth:{role,uidByRole:{Andrea:'a'},auth,db:database},addEventListener(){},MediaRecorder:Recorder};let frames=[],reduceMotion=true,holdTimers=false,timers=[];const scope={atob,document:doc,window:win,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},matchMedia:()=>({matches:reduceMotion}),requestAnimationFrame:f=>{frames.push(f);return frames.length},cancelAnimationFrame(){},performance:{now:()=>2000},setTimeout:(f,ms)=>{if(holdTimers){timers.push({f,ms});return timers.length}f();return 1},clearTimeout(){},setInterval:()=>1,clearInterval(){},navigator:{mediaDevices:{async getUserMedia(opts){calls.push(opts);return stream()}}},MediaRecorder:Recorder,Blob,FileReader:Reader,URL:{createObjectURL:()=> 'blob:fake',revokeObjectURL(){}},console,Date,Map,Set,Math,crypto:require('node:crypto').webcrypto,confirm:()=>true};scope.globalThis=scope;
 vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname,'..','js','emma-extra-widgets.js'),'utf8'),scope);
 vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname,'..','js','emma-kitchen.js'),'utf8'),scope);
 vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname,'..','js','emma-film.js'),'utf8'),scope);
@@ -316,7 +316,7 @@ test('Mood: emoji Unicode libere, combinazioni e compatibilità',()=>{
 test('Voice: player Home personalizzato, riproduzione, pausa e rimozione',async()=>{
  t.mode(false);t.data.voice_Emma={url:'data:audio/mp4;base64,abc',updatedAt:Date.now(),durationMs:5000};t.renderPreviews();
  const wrap=t.by('voice').querySelector('.emma-voice-home-player'),player=wrap.firstElementChild,audio=player.querySelector('audio'),play=player.querySelector('.emma-voice-play');
- assert.equal(wrap.hidden,false);assert.equal(player.querySelector('.emma-voice-times').textContent,'0:000:05');audio.paused=true;await play.onclick();assert.equal(audio.paused,false);const seek=player.querySelector('.emma-voice-seek');assert.equal(seek.step,'any');audio.currentTime=1.125;flushFrame();assert.equal(seek.value,'1.125');audio.currentTime=1.25;flushFrame();assert.equal(seek.style['--played'],'25%');t.renderPreviews();assert.equal(wrap.firstElementChild,player);await play.onclick();assert.equal(audio.paused,true);audio.currentTime=2;flushFrame();assert.equal(seek.value,'1.25');seek.value='3.125';seek.oninput();assert.equal(audio.currentTime,3.125);
+ assert.equal(wrap.hidden,false);assert.equal(audio.preload,'auto');assert.equal(audio.loadCalls,1);assert.equal(audio.src,'blob:fake');assert.equal(player.querySelector('.emma-voice-times').textContent,'0:000:05');audio.paused=true;await play.onclick();assert.equal(audio.paused,false);const seek=player.querySelector('.emma-voice-seek');assert.equal(seek.step,'any');audio.currentTime=1.125;flushFrame();assert.equal(seek.value,'1.125');audio.currentTime=1.25;flushFrame();assert.equal(seek.style['--played'],'25%');t.renderPreviews();assert.equal(wrap.firstElementChild,player);await play.onclick();assert.equal(audio.paused,true);audio.currentTime=2;flushFrame();assert.equal(seek.value,'1.25');seek.value='3.125';seek.oninput();assert.equal(audio.currentTime,3.125);
  delete t.data.voice_Emma;t.renderPreviews();assert.equal(wrap.hidden,true);assert.equal(wrap.firstElementChild,null);
 });
 
@@ -336,4 +336,15 @@ test('Voice: forma d’onda reale, silenzio, pausa e avanzamento',async()=>{
  audio.currentTime=2.5;flushFrame();assert.equal(bars[12].style['--level'],'6%');
  audio.currentTime=1.5;flushFrame();await play.onclick();assert.equal(bars[12].style['--level'],'6%');
  delete t.data.voice_Emma;t.renderPreviews();delete scope.fetch;delete scope.window.OfflineAudioContext;
+});
+
+test('Voice: il tap avvia il media senza aspettare la decodifica della forma d’onda',async()=>{
+ let finish,decodeCount=0;scope.fetch=async()=>({arrayBuffer:async()=>new ArrayBuffer(1)});
+ scope.window.OfflineAudioContext=class{decodeAudioData(_bytes,resolve){decodeCount++;finish=resolve}};
+ t.data.voice_Emma={url:'data:audio/mp4;base64,abc',updatedAt:Date.now(),durationMs:5000};t.renderPreviews();
+ const player=t.by('voice').querySelector('.emma-voice-home-player').firstElementChild,audio=player.querySelector('audio'),play=player.querySelector('.emma-voice-play');
+ audio.dispatch('canplaythrough');await new Promise(setImmediate);assert.equal(decodeCount,1);
+ audio.paused=true;await play.onclick();assert.equal(audio.paused,false);assert.equal(decodeCount,1);
+ delete t.data.voice_Emma;t.renderPreviews();finish({sampleRate:1000,numberOfChannels:1,length:1000,getChannelData:()=>new Float32Array(1000)});await new Promise(setImmediate);
+ assert.equal(audio.paused,true);delete scope.fetch;delete scope.window.OfflineAudioContext;
 });
