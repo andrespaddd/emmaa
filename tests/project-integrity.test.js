@@ -142,7 +142,7 @@ test('Album fase 3: orientamento, uscita e cache', () => {
   assert.match(bridge, /send\('closing'\)/);
   assert.match(pages, /emma-album-phase3-frame/);
   assert.match(cover, /body\.album-reading-mode \.liquid-dock-container/);
-  assert.match(sw, /love-app-v314/);
+  assert.match(sw, /love-app-v316/);
   assert.match(sw, /album-fase-3\.html\?v=15/);
   const inline = editor.match(/<script>([\s\S]*?)<\/script>/);
   assert.ok(inline);
@@ -301,13 +301,13 @@ test('Album Auto: rispetta movimento ridotto e non forza la rotazione nativa', (
   assert.doesNotThrow(()=>new vm.Script(script));
 });
 
-test('Emma 1.00.314: versione visibile e cache coerenti', () => {
+test('Emma 1.00.316: versione visibile e cache coerenti', () => {
   for(const name of ['index.html','home.html','js/app-part-1.js']){
-    assert.match(read(name),/1\.00\.314/);
+    assert.match(read(name),/1\.00\.316/);
     assert.doesNotMatch(read(name),/1\.00\.243/);
   }
-  assert.match(read('home.html'),/app-part-1\.js\?v=163/);
-  assert.match(read('sw.js'),/app-part-1\.js\?v=163/);
+  assert.match(read('home.html'),/app-part-1\.js\?v=165/);
+  assert.match(read('sw.js'),/app-part-1\.js\?v=165/);
   assert.match(read('js/album-pages.js'),/album-fase-3\.html\?v=15/);
 });
 
@@ -670,7 +670,7 @@ test('Lettera: fotografia e pieghe appartengono a un solo foglio continuo', () =
   assert.equal((script.match(/gl\.drawElements\(/g)||[]).length,2); // ombra + foglio unico
   assert.doesNotMatch(script,/photoMesh|photoAnchors|ART_GRID/);
   assert.match(script,/uArtDepth/);
-  for(const name of ['index.html','sw.js'])assert.match(read(name),/letter-unfold\.js\?v=8/);
+  for(const name of ['index.html','sw.js'])assert.match(read(name),/letter-unfold\.js\?v=10/);
 });
 
 test('Lettera: ombre e fotografia condividono la luce senza cambiare la mesh', () => {
@@ -683,4 +683,59 @@ test('Lettera: ombre e fotografia condividono la luce senza cambiare la mesh', (
   assert.match(script,/const KEYS = \[\[0, 1\], \[320, 1\], \[820, \.66\]/);
   assert.match(script,/relight: artReady \? smooth\(80,780,t\)\*\.86 : 0/);
   assert.equal((script.match(/gl\.drawElements\(/g)||[]).length,2);
+});
+
+
+test('Lettera: colore fotografico in apertura e carta finale crema chiara senza grinze', () => {
+  const script=read('js/letter-unfold.js'),css=read('css/index.css');
+  const start=script.indexOf('function paperColorFromPixels('),end=script.indexOf('function paperRgb()',start);
+  const ctx=vm.createContext({});
+  vm.runInContext(script.slice(start,end),ctx);
+  const rgba=[];
+  for(let i=0;i<80;i++)rgba.push(120,90,60,255); // ombra
+  for(let i=0;i<200;i++)rgba.push(239,217,183,255); // carta
+  for(let i=0;i<60;i++)rgba.push(255,255,255,255,255,0,0,0); // riflessi e trasparenza
+  assert.deepEqual(Array.from(ctx.paperColorFromPixels(rgba)),[239,217,183]);
+  assert.equal(ctx.paperColorFromPixels([255,0,0,0]),null);
+  assert.match(css,/--letter-paper-color:\s*#[0-9A-F]{6};/);
+  assert.match(css,/background-color:\s*var\(--letter-paper-color\)/);
+  assert.ok(script.includes('if(rgb){photographicRgb=rgb;calibratedPaper=true;}'));
+  assert.ok(script.includes('g.fillStyle = getComputedStyle(paper).backgroundColor'));
+  assert.ok(script.includes('renderer.textures(...textures,photographicRgb,paperRgb())'));
+  assert.ok(script.includes('vec3 flatPaper=base*creaseTone'));
+  assert.ok(script.includes('vec3 c=mix(gl_FrontFacing?t.rgb:uFinalColor,litPaper,folded)'));
+  assert.ok(script.includes('crease: smooth(.015,.23,pose.s),'));
+  assert.ok(script.includes("paper.querySelector('.lu-crease')?.remove()"));
+  assert.doesNotMatch(script,/function creaseOverlay\(/);
+  assert.match(css,/--letter-paper-color:\s*#FFF7EB/);
+  assert.doesNotMatch(script,/#F6EDD9/i);
+  for(const name of ['index.html','sw.js'])assert.ok(read(name).includes('css/index.css?v=316-gifts'));
+});
+test('Lettera: dettagli delle grinze ricavati dalla simulazione, con una sola superficie', () => {
+  const script=read('js/letter-unfold.js');
+  const meshEnd=script.indexOf('/* ---------- Si appallottola');
+  const start=script.indexOf('function creaseEdges('),end=script.indexOf('function creaseTexture(',start);
+  const result=vm.runInNewContext(script.slice(0,meshEnd)+script.slice(start,end)+
+    'return {count:creaseEdges(Array.from({length:7},()=>flat)).length,angles:creaseEdges(Array.from({length:7},()=>flat)).map(e=>e.strength)};})()');
+  assert.ok(result.count>1000);
+  assert.ok(result.angles.every(a=>a<.002),'un foglio piatto non ha pieghe marcate');
+  assert.ok(script.includes('const edges=creaseEdges(frames)'));
+  assert.ok(script.includes('wrinkleNormal(n,vPos,height)'));
+  assert.ok(script.includes('dFdx(height)*r1+dFdy(height)*r2'));
+  assert.equal((script.match(/gl\.drawElements\(/g)||[]).length,2);
+});
+
+
+test('Regali: hub e tre pagine hanno lo stesso sfondo e i ricordi non sono trasparenti',()=>{
+  const css=read('css/index.css'),html=read('index.html');
+  assert.match(css,/#spatialWorld, #giftPanelHub, #giftPanelTop, #giftPanelRight, #giftPanelBottom\s*\{\s*background:\s*var\(--gift-page-bg\);\s*background-image:\s*none/);
+  assert.match(css,/#giftPanelTop \.story-section-card\s*\{\s*background:\s*#FFF9FB/);
+  assert.match(css,/#giftPanelTop \.story-section-copy\s*\{\s*background:\s*#FFF9FB/);
+  assert.doesNotMatch(html,/class="spatial-panel panel-(right|bottom)[^"]*(song-collage-bg|letter-watercolor-bg)/);
+  assert.ok(html.includes('id="storySectionsSaveStatus"'));
+  for(const name of ['index.html','sw.js']){
+    assert.ok(read(name).includes('story-sync.js?v=1'));
+    assert.ok(read(name).includes('index-part-1.js?v=316-story-sync'));
+    assert.ok(read(name).includes('letter-unfold.js?v=10'));
+  }
 });

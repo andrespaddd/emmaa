@@ -58,8 +58,8 @@
             position: absolute; z-index: 46; top: calc(max(14px, env(safe-area-inset-top, 0px)) + 46px);
             left: 14px; width: min(300px, calc(100% - 28px)); max-height: min(66vh, 520px);
             overflow-y: auto; padding: 15px; border: 1px solid rgba(158,11,61,0.13);
-            border-radius: 20px; background: rgba(255,250,252,0.97);
-            box-shadow: 0 18px 48px rgba(91,28,52,0.2); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+            border-radius: 20px; background: #FFFAFC;
+            box-shadow: 0 18px 48px rgba(91,28,52,0.2); backdrop-filter: none; -webkit-backdrop-filter: none;
         }
         .story-menu-close {
             width: 30px; height: 30px; flex: 0 0 auto; display: inline-flex; align-items: center;
@@ -142,7 +142,8 @@
             width: min(100%, 880px); min-height: 245px; flex: 0 0 auto; display: grid;
             grid-template-columns: minmax(0,0.9fr) minmax(0,1.1fr); overflow: hidden;
             border: 1px solid rgba(158,11,61,0.1); border-radius: 22px;
-            background: rgba(255,255,255,0.78); box-shadow: 0 12px 30px rgba(110,30,59,0.09);
+            background: #FFF9FB; box-shadow: 0 12px 30px rgba(110,30,59,0.09);
+            isolation: isolate; backdrop-filter: none; -webkit-backdrop-filter: none;
         }
         .story-section-reverse .story-photo-wrap { order: 2; }
         .story-section-reverse .story-section-copy { order: 1; }
@@ -260,7 +261,9 @@
         }
 
         .notebook-paper {
-            background-color: #F6EDD9;
+            /* Foglio disteso: crema molto chiaro, senza tracce di pieghe. */
+            --letter-paper-color: #FFF7EB;
+            background-color: var(--letter-paper-color);
             background-image:
                 linear-gradient(90deg, transparent 36px, rgba(214, 128, 128, 0.45) 36px, rgba(214, 128, 128, 0.45) 37.5px, transparent 37.5px),
                 repeating-linear-gradient(
@@ -1120,10 +1123,21 @@
             }
         }
 
-/* Sfondo unico per i tre regali */
-#giftPanelTop, #giftPanelRight, #giftPanelBottom {
-    background: var(--bg-pink);
+/* Un unico colore per il centro e tutte e tre le pagine interne. */
+#screen3 { --gift-page-bg: var(--bg-pink); background: var(--gift-page-bg); }
+#spatialWorld, #giftPanelHub, #giftPanelTop, #giftPanelRight, #giftPanelBottom {
+    background: var(--gift-page-bg);
+    background-image: none;
 }
+#giftPanelRight::before, #giftPanelBottom::before { content: none; }
+/* Le decorazioni restano nei margini, mai visibili attraverso i ricordi. */
+#giftPanelTop .story-section-copy { background: #FFF9FB; }
+#giftPanelTop .story-section-card { background: #FFF9FB; overflow: hidden; }
+#giftPanelTop .gift-illustrations { z-index: 0; }
+#giftPanelTop .story-sections-content { z-index: 2; }
+.story-save-status { margin: 0 0 9px; color: #966779; font-size: 10px; font-weight: 800; line-height: 1.45; }
+.story-restore-btn { width:100%; margin-top:7px; padding:8px; border-radius:11px; background:#F8DDE7; color:#8F2448; font-size:11px; font-weight:900; }
+.story-add-btn:disabled { opacity:.5; cursor:wait; }
 
 /* Background illustrations of the three gifts. Independent sprites preserve the existing parallax. */
 .gift-illustrations {

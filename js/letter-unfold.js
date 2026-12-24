@@ -234,6 +234,24 @@ function writeText(g) {
     }
     mirror.remove();
 }
+// Il materiale viene misurato dalla stessa fotografia mostrata a riposo.
+function paperColorFromPixels(rgba) {
+    const samples = [];
+    for (let i=0;i<rgba.length;i+=4) {
+        const r=rgba[i],g=rgba[i+1],b=rgba[i+2];
+        if (rgba[i+3]<245 || r<g || g<b || r-b<8 || r-g>65 || g-b>65) continue;
+        const light=.2126*r+.7152*g+.0722*b;
+        if(light>90 && light<250) samples.push([light,r,g,b]);
+    }
+    if(samples.length<20) return null;
+    samples.sort((a,b)=>a[0]-b[0]);
+    // Campiona i mezzitoni illuminati, non le ombre della pallina o i riflessi bruciati.
+    const lo=Math.floor(samples.length*.57),hi=Math.max(lo+1,Math.floor(samples.length*.77));
+    return [1,2,3].map(k=>Math.round(samples.slice(lo,hi).reduce((sum,p)=>sum+p[k],0)/(hi-lo)));
+}
+function paperRgb() {
+    return getComputedStyle(paper).backgroundColor.match(/[\d.]+/g).slice(0,3).map(Number);
+}
 function paperTexture(w, h, dpr) {
     const [c, g] = surface(w, h, dpr);
     const points = getComputedStyle(paper).clipPath.match(/[\d.]+%\s+[\d.]+%/g) || [];
@@ -245,7 +263,7 @@ function paperTexture(w, h, dpr) {
         });
         g.clip();
     }
-    g.fillStyle = '#F6EDD9'; g.fillRect(0, 0, w, h);
+    g.fillStyle = getComputedStyle(paper).backgroundColor; g.fillRect(0, 0, w, h);
     g.fillStyle = 'rgba(176,160,134,.42)';
     for (let y = 27; y < h; y += 28) g.fillRect(0, y, w, 1);
     g.fillStyle = 'rgba(214,128,128,.45)'; g.fillRect(36, 0, 1.5, h);
@@ -260,39 +278,122 @@ function paperTexture(w, h, dpr) {
     writeText(g);
     return c;
 }
-function creaseTexture(w, h, dpr) {
-    const W = Math.round(w), H = Math.round(h), r = random(29), seeds = [];
-    for (let j = 0; j < 8; j++) for (let i = 0; i < 5; i++) seeds.push({
-        x: (i + .5 + (r() - .5) * .95) * W / 5, y: (j + .5 + (r() - .5) * .95) * H / 8,
-        tx: (r() - .5) * .0011, ty: (r() - .5) * .0011, base: (r() - .5) * .012 });
-    const folds = [[.5, .34, .07], [.48, .67, -.11], [.57, .5, 1.53]].map(([x, y, a]) =>
-        [x * W, y * H, Math.sin(a), -Math.cos(a)]);
-    const small = document.createElement('canvas');
-    small.width = W; small.height = H;
-    const ctx = small.getContext('2d'), image = ctx.createImageData(W, H), px = image.data;
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-        let d1 = 1e9, d2 = 1e9, a = 0, b = 0;
-        for (let k = 0; k < seeds.length; k++) {
-            const s = seeds[k], d = (x - s.x) * (x - s.x) + (y - s.y) * (y - s.y);
-            if (d < d1) { d2 = d1; b = a; d1 = d; a = k; } else if (d < d2) { d2 = d; b = k; }
-        }
-        const near = seeds[a], edge = Math.sqrt(d2) - Math.sqrt(d1);
-        let tone = .974 + near.base + (x - near.x) * near.tx + (y - near.y) * near.ty;
-        // solo alcuni confini diventano pieghe visibili, con forza diversa
-        const crease = Math.max(0, (Math.min(a, b) * 7 + Math.max(a, b) * 13) % 10 - 5) / 4;
-        if (edge < 1.8) tone -= (1 - edge / 1.8) * .045 * crease;
-        else if (edge < 8) tone += .012 * crease * (1 - edge / 8);
-        for (const [fx, fy, nx, ny] of folds) {
-            const d = (x - fx) * nx + (y - fy) * ny, far = Math.abs(d);
-            if (far < 40) tone += (d > 0 ? .022 : -.028) * Math.pow(1 - far / 40, 2);
-        }
-        const v = clamp(tone, .9, 1) * 255, n = (y * W + x) * 4;
-        px[n] = v; px[n + 1] = v - 1; px[n + 2] = v - 2.5; px[n + 3] = 255;
+// Mappa delle pieghe vere: misura gli angoli diedri fra i triangoli adiacenti
+// durante la simulazione originale. Le grinze rimangono nello stesso punto della carta.
+function creaseEdges(simulation) {
+    const edges=new Map();
+    for(let i=0;i<index.length;i+=3) for(let j=0;j<3;j++){
+        const a=index[i+j],b=index[i+(j+1)%3],key=Math.min(a,b)*NV+Math.max(a,b);
+        if(edges.has(key)) edges.get(key).second=i;
+        else edges.set(key,{a,b,first:i,second:-1,strength:0,sign:1});
     }
-    ctx.putImageData(image, 0, 0);
-    const [c, g] = surface(w, h, dpr);
-    g.drawImage(small, 0, 0, w, h);
-    return c;
+    const result=[...edges.values()].filter(e=>e.second>=0);
+    for(const frame of simulation.filter((_,i)=>i>=4 && (i%3===0 || i===simulation.length-1))){
+        const normals=new Float32Array(index.length);
+        for(let i=0;i<index.length;i+=3){
+            const a=index[i]*3,b=index[i+1]*3,c=index[i+2]*3;
+            const x=frame[b]-frame[a],y=frame[b+1]-frame[a+1],z=frame[b+2]-frame[a+2];
+            const X=frame[c]-frame[a],Y=frame[c+1]-frame[a+1],Z=frame[c+2]-frame[a+2];
+            const nx=y*Z-z*Y,ny=z*X-x*Z,nz=x*Y-y*X,len=Math.hypot(nx,ny,nz)||1;
+            normals.set([nx/len,ny/len,nz/len],i);
+        }
+        for(const e of result){
+            const a=e.first,b=e.second,dot=clamp(normals[a]*normals[b]+normals[a+1]*normals[b+1]+normals[a+2]*normals[b+2],-1,1);
+            const theta=Math.acos(dot);
+            if(theta<=e.strength)continue;
+            const i=e.a*3,j=e.b*3,x=frame[j]-frame[i],y=frame[j+1]-frame[i+1],z=frame[j+2]-frame[i+2];
+            const crossX=normals[a+1]*normals[b+2]-normals[a+2]*normals[b+1];
+            const crossY=normals[a+2]*normals[b]-normals[a]*normals[b+2];
+            const crossZ=normals[a]*normals[b+1]-normals[a+1]*normals[b];
+            e.strength=theta;e.sign=x*crossX+y*crossY+z*crossZ<0?-1:1;
+        }
+    }
+    return result;
+}
+function creaseTexture(w,h,dpr) {
+    const [canvas,g]=surface(w,h,dpr),r=random(29);
+    const W=Math.max(1,Math.round(w)),H=Math.max(1,Math.round(h));
+    const fine=document.createElement('canvas');fine.width=W;fine.height=H;
+    const c=fine.getContext('2d'),image=c.createImageData(W,H);
+    // Dettaglio ad alta frequenza della fotografia originale, senza importare
+    // le ombre già stampate nella pallina. Il valore resta neutro, non colorato.
+    let detail=null,blurred=null;
+    if(paperArt.complete && paperArt.naturalWidth){
+        try {
+            const size=paperArt.naturalWidth*.46,sy=paperArt.naturalHeight*.46;
+            c.drawImage(paperArt,paperArt.naturalWidth*.27,paperArt.naturalHeight*.27,size,sy,0,0,W,H);
+            detail=c.getImageData(0,0,W,H).data;
+            c.clearRect(0,0,W,H);c.filter='blur(2px)';
+            c.drawImage(paperArt,paperArt.naturalWidth*.27,paperArt.naturalHeight*.27,size,sy,0,0,W,H);
+            c.filter='none';blurred=c.getImageData(0,0,W,H).data;
+        } catch(error) { detail=blurred=null; }
+    }
+    const luma=(pixels,k)=>.2126*pixels[k]+.7152*pixels[k+1]+.0722*pixels[k+2];
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+        const k=(y*W+x)*4;
+        const fiber=.008*Math.sin(x*1.72+y*.24)*Math.sin(y*.91+x*.17);
+        const photo=detail&&blurred?clamp((luma(detail,k)-luma(blurred,k))/255,-.08,.08)*.33:0;
+        const tone=clamp(.988+fiber+photo+(r()-.5)*.021,.94,1)*255;
+        image.data[k]=image.data[k+1]=image.data[k+2]=tone;image.data[k+3]=255;
+    }
+    c.putImageData(image,0,0);g.drawImage(fine,0,0,w,h);
+    g.lineCap='round';g.lineJoin='round';
+    const edges=creaseEdges(frames);
+    // Collega gli spigoli più marcati in linee di piega continue, seguendo la
+    // direzione materiale. Una rete di piccoli triangoli separati sembrerebbe
+    // una mesh di plastica invece che la memoria di un foglio stropicciato.
+    const candidates=edges.map(e=>({...e,amount:smooth(1.05,2.7,e.strength)*(.83+.34*r())}))
+        .filter(e=>e.amount>.21 && r()>.20).sort((a,b)=>b.amount-a.amount);
+    const byVertex=new Map(),used=new Set();
+    for(const e of candidates)for(const v of [e.a,e.b]){
+        if(!byVertex.has(v))byVertex.set(v,[]);
+        byVertex.get(v).push(e);
+    }
+    const point=v=>[uv[v*2]*w,uv[v*2+1]*h];
+    function extend(chain,side){
+        for(let i=0;i<6;i++){
+            const a=side?chain.at(-2):chain[1],b=side?chain.at(-1):chain[0];
+            const [x,y]=point(a),[X,Y]=point(b);let best=null,score=.23;
+            for(const e of byVertex.get(b)||[]){
+                if(used.has(e))continue;
+                const c=e.a===b?e.b:e.a;
+                if(chain.includes(c))continue;
+                const [cx,cy]=point(c);
+                const cos=((X-x)*(cx-X)+(Y-y)*(cy-Y))/Math.max(.001,Math.hypot(X-x,Y-y)*Math.hypot(cx-X,cy-Y));
+                const value=cos*.7+e.amount*.3;
+                if(cos>.12 && value>score){best=e;score=value;}
+            }
+            if(!best)break;
+            used.add(best);const next=best.a===b?best.b:best.a;
+            if(side)chain.push(next);else chain.unshift(next);
+        }
+    }
+    for(const e of candidates){
+        if(used.has(e))continue;
+        used.add(e);
+        const chain=[e.a,e.b];extend(chain,0);extend(chain,1);
+        // Le punte isolate, poco marcate, non lasciano una linea artificiale.
+        if(chain.length===2 && e.amount<.57)continue;
+        const points=chain.map(point),amount=e.amount,width=.65+amount*1.55;
+        const path=(shift)=>{
+            const moved=points.map(([x,y],i)=>{
+                const a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)];
+                const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1;
+                return [x-dy/len*shift*e.sign,y+dx/len*shift*e.sign];
+            });
+            g.beginPath();g.moveTo(...moved[0]);
+            for(let i=1;i<moved.length-1;i++){
+                const next=moved[i+1];
+                g.quadraticCurveTo(...moved[i],(moved[i][0]+next[0])/2,(moved[i][1]+next[1])/2);
+            }
+            g.lineTo(...moved.at(-1));
+        };
+        // Il bordo centrale è sottile e la penombra si dissolve gradualmente.
+        g.filter='blur(.8px)';g.strokeStyle='rgba(65,65,65,'+(amount*.055)+')';g.lineWidth=width*3.0;path(width*.42);g.stroke();
+        g.filter='none';g.strokeStyle='rgba(55,55,55,'+(amount*.085)+')';g.lineWidth=width*.66;path(0);g.stroke();
+        g.strokeStyle='rgba(255,255,255,'+(amount*.62)+')';g.lineWidth=width*.72;path(-width*.72);g.stroke();
+    }
+    return canvas;
 }
 
 /* ---------- Disegno 3D con ombre ---------- */
@@ -311,6 +412,7 @@ const FRAG = `#version 300 es
 precision highp float; precision highp sampler2DShadow;
 in vec3 vPos, vNormal; in vec2 vUv; in vec4 vArtUv; in float vAo, vRefTone; in vec4 vShadow;
 uniform sampler2D uTex, uCrease, uArt, uArtDepth; uniform sampler2DShadow uShadow;
+uniform vec3 uPaperColor, uFinalColor;
 uniform float uCast, uFacet, uCreaseAmt, uShade, uGrain, uArtAmt, uArtPixel, uClosed, uFold, uPhotoMaterial, uRelight;
 out vec4 color;
 float hash(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}
@@ -359,11 +461,20 @@ float photoVisibility(vec2 uv, float z){
   }
   return mix(mix(v[0],v[1],f.x),mix(v[2],v[3],f.x),f.y);
 }
-// La tinta della carta resta nella gamma avorio della fotografia approvata:
-// riflessi crema, mezzi toni dorati e ombre calde, mai grigie.
+// Una sola albedo, presa dalla fotografia. La luce modifica la luminosità,
+// non il colore del materiale, e torna neutra quando il foglio si distende.
 vec3 photoPalette(float light){
-  vec3 dark=vec3(.748,.566,.389),mid=vec3(.913,.793,.659),high=vec3(.994,.958,.892);
-  return mix(mix(dark,mid,smoothstep(.04,.51,light)),high,smoothstep(.43,1.,light));
+  // Ombra dorata, come nella fotografia, e luce avorio. Le componenti
+  // sono proporzioni della stessa albedo, non un secondo materiale grigio.
+  vec3 exposure=mix(vec3(.84,.72,.56),vec3(1.055,1.075,1.11),smoothstep(.02,.94,light));
+  return uPaperColor*exposure;
+}
+// Normale a rilievo nel piano della superficie: le micro-grinze non scorrono
+// sull'immagine e reagiscono alla luce quando il lembo ruota.
+vec3 wrinkleNormal(vec3 n,vec3 p,float height){
+  vec3 px=dFdx(p),py=dFdy(p),r1=cross(py,n),r2=cross(n,px);
+  float det=dot(px,r1),base=max(abs(det),.00001);
+  return normalize(base*n-sign(det)*(dFdx(height)*r1+dFdy(height)*r2));
 }
 void main(){
   vec4 t=texture(uTex,vUv);
@@ -372,48 +483,44 @@ void main(){
   if(paperMask<.003 && uClosed<.003)discard;
   vec3 face=normalize(cross(dFdx(vPos),dFdy(vPos)));
   vec3 soft=normalize(vNormal); if(dot(soft,face)<0.) soft=-soft;
-  // Materiale carta: normali morbide, fibra opaca e ombre calde.
-  // UV solidali al foglio: la grana segue le pieghe senza scivolare.
-  vec3 n=normalize(mix(soft,face,mix(uFacet,.12+.17*uFold,uGrain)));
+  float wrinkled=clamp(uFold,0.,1.);
+  vec3 n=normalize(mix(soft,face,mix(uFacet,.085+.095*wrinkled,uGrain)));
   vec3 dpx=dFdx(vPos),dpy=dFdy(vPos);
-  // Curvatura firmata: le cavità trattengono luce, i dorsi ricevono luce morbida.
   float curve=(dot(dFdx(soft),dpx)+dot(dFdy(soft),dpy))/max(dot(dpx,dpx)+dot(dpy,dpy),.015);
-  float cavity=smoothstep(.009,.058,-curve)*uFold;
-  float crest=smoothstep(.009,.065,curve)*uFold;
-  vec3 base=gl_FrontFacing ? t.rgb : mix(vec3(.970,.929,.849),t.rgb,.16);
-  base*=mix(1.,texture(uCrease,vUv).r,uCreaseAmt);
-  vec2 fibreUv=vUv*vec2(420.,630.);
-  float fibre=noise(fibreUv*vec2(.55,1.3));
-  float flecks=noise(vUv*vec2(145.,218.));
-  float softGrain=noise(vUv*vec2(28.,45.));
-  float grain=(fibre-.5)*.12+(flecks-.5)*.075+(softGrain-.5)*.05;
+  float cavity=smoothstep(.003,.042,-curve)*wrinkled;
+  float crest=smoothstep(.004,.052,curve)*wrinkled;
+  // La stessa mappa di grinze serve a colorare il foglio piatto e a scolpire
+  // la luce durante l'apertura: pieghe fisiche, fibre, bordi e avvallamenti.
+  float creaseTone=mix(1.,texture(uCrease,vUv).r,uCreaseAmt);
+  // Avorio caldo durante l'apertura; sfuma al crema chiaro finale.
+  // Le righe e il testo sono parte della texture originale, non un overlay.
+  float folded=smoothstep(.002,.25,wrinkled);
+  vec3 material=mix(uFinalColor,uPaperColor,folded);
+  vec3 base=gl_FrontFacing ? t.rgb*material/max(uFinalColor,vec3(.1)) : material;
+  vec3 flatPaper=base*creaseTone;
   vec2 detail=vec2(0.);
   if(uPhotoMaterial>.001) detail=paperPhotoDetail(vUv);
-  // Conserva microfibre reali e piegoline fini anche quando non è più visibile
-  // la faccia originale della foto. La grana artificiale resta solo di riserva.
-  float realistic=detail.x*.80+detail.y*mix(.115,.62,uFold)+grain*.19;
-  base*=1.+mix(grain*.48,realistic,uPhotoMaterial)*uGrain;
-  vec3 lightDir=vec3(-.47,.59,.66);
+  vec2 fibreUv=vUv*vec2(340.,520.);
+  float fibre=noise(fibreUv*vec2(.55,1.28));
+  float flecks=noise(vUv*vec2(150.,236.));
+  float grain=(fibre-.5)*.065+(flecks-.5)*.036;
+  float height=(creaseTone-1.)*1.7+detail.x*.44*uPhotoMaterial+grain*.40;
+  vec3 micro=wrinkleNormal(n,vPos,height);
+  n=normalize(mix(n,micro,.69*uGrain));
+  vec3 lightDir=normalize(vec3(-.47,.59,.66));
   float shadow=mix(1.,lit(abs(dot(face,lightDir))),uShade);
-  float d=max(dot(n,lightDir),0.)*shadow;
-  float li=.66+.515*d;
-  vec3 original=base*li*vAo*mix(vec3(1.,.915,.905),vec3(1.),clamp((li-.66)*3.,0.,1.));
   float wrapped=max((dot(n,lightDir)+.28)/1.28,0.);
-  float fill=.12*max(dot(n,vec3(.65,.12,.75)),0.);
-  // La carta diffonde la luce, mentre i bordi delle pieghe conservano il contrasto.
-  float faceLight=max(dot(face,lightDir),0.);
-  float softLight=max(dot(soft,lightDir),0.);
-  float ridge=clamp(faceLight-softLight,-.45,.45);
-  float diffuse=.64+.43*wrapped*shadow+fill+ridge*.10*uFold;
-  float grazing=pow(1.-clamp(abs(n.z),0.,1.),2.)*(.018+.046*uFold);
-  vec3 warmShadow=mix(vec3(.99,.88,.73),vec3(1.,.987,.962),clamp(wrapped*shadow,0.,1.));
-  vec3 paper=base*diffuse*warmShadow*mix(vAo,1.,.23)+vec3(grazing)*shadow;
-  vec3 c=mix(original,paper,uGrain);
-  float foldLight=clamp(.15+.72*wrapped*shadow+fill-.10*cavity+.055*crest,0.,1.);
-  vec3 photometric=photoPalette(foldLight)*(base/vec3(.965,.929,.851));
-  // Una lievissima luce trasmessa sui dorsi sottili, non un riflesso plastico.
-  photometric+=vec3(.018,.012,.006)*crest;
-  c=mix(c,photometric,uPhotoMaterial*smoothstep(.025,.68,uFold)*.93);
+  float fill=.12*max(dot(n,normalize(vec3(.65,.12,.75))),0.);
+  float foldLight=clamp(.27+.60*wrapped*shadow+fill-.07*cavity+.065*crest,0.,1.);
+  vec3 diffuse=photoPalette(foldLight)/max(uPaperColor,vec3(.1));
+  // Occlusione e trasmissione tenui: la carta non deve sembrare plastica o metallo.
+  float occlusion=mix(vAo,1.,.78);
+  float relief=1.+(detail.x*.74+detail.y*.32*uPhotoMaterial+grain*.36)*uGrain;
+  vec3 litPaper=flatPaper*diffuse*occlusion*relief;
+  litPaper+=uPaperColor*(.020*crest+.016*pow(1.-clamp(abs(n.z),0.,1.),2.)*wrinkled)*shadow;
+  // A fine apertura coincide esattamente con il DOM liscio e più chiaro.
+  // Le grinze appartengono solo alla fase in movimento.
+  vec3 c=mix(gl_FrontFacing?t.rgb:uFinalColor,litPaper,folded);
   // L'intera fotografia appartiene alla stessa superficie triangolata del foglio.
   // Proiezione prospettica del modello chiuso, con visibilità dei soli strati esterni.
   vec2 auv=vArtUv.xy/max(vArtUv.z,.0001);
@@ -447,7 +554,7 @@ function makeRenderer() {
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { console.warn(gl.getProgramInfoLog(program)); return null; }
     gl.useProgram(program);
     const u = {};
-    for (const name of ['uView', 'uLight', 'uCast', 'uFacet', 'uCreaseAmt', 'uShade', 'uGrain', 'uTex', 'uCrease', 'uShadow', 'uArt', 'uArtAmt', 'uArtPixel', 'uClosed', 'uArtDepth', 'uFold', 'uPhotoMaterial', 'uRelight'])
+    for (const name of ['uPaperColor', 'uFinalColor', 'uView', 'uLight', 'uCast', 'uFacet', 'uCreaseAmt', 'uShade', 'uGrain', 'uTex', 'uCrease', 'uShadow', 'uArt', 'uArtAmt', 'uArtPixel', 'uClosed', 'uArtDepth', 'uFold', 'uPhotoMaterial', 'uRelight'])
         u[name] = gl.getUniformLocation(program, name);
     const mesh = (arrays, indices) => {
         const vao = gl.createVertexArray();
@@ -512,7 +619,9 @@ function makeRenderer() {
             canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
             view = [w / 2, h / 2];
         },
-        textures(paperImage, creaseImage) {
+        textures(paperImage, creaseImage, rgb, finalRgb) {
+            gl.uniform3f(u.uPaperColor,...rgb.map(v=>v/255));
+            gl.uniform3f(u.uFinalColor,...finalRgb.map(v=>v/255));
             [[paperTex, paperImage, 0], [creaseTex, creaseImage, 1]].forEach(([tex, image, unit]) => {
                 gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex);
                 gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
@@ -588,6 +697,18 @@ let layoutNow = null, textures = null, t0 = 0, raf = 0, origin = 0, audio = null
 const still = { y: 0, angle: 0, scale: 1 };
 let from = still;
 const paperArt = new Image();
+let calibratedPaper=false, photographicRgb=[241,216,185];
+function calibratePaper() {
+    if(calibratedPaper || state==='run' || !paperArt.complete || !paperArt.naturalWidth)return;
+    try {
+        const c=document.createElement('canvas');c.width=128;c.height=128;
+        const g=c.getContext('2d',{willReadFrequently:true});
+        g.drawImage(paperArt,0,0,128,128);
+        const rgb=paperColorFromPixels(g.getImageData(0,0,128,128).data);
+        if(rgb){photographicRgb=rgb;calibratedPaper=true;}
+    } catch(error) { console.warn('Tinta fotografica non disponibile:',error); }
+}
+paperArt.addEventListener('load',calibratePaper);
 paperArt.src = new URL('../assets/gifts/paper-ball.webp', source || location.href).href;
 let artReady = false;
 let artFit=null, artPixel=.004;
@@ -630,8 +751,8 @@ function bakeReferenceLight(pose){
             const px=clamp(sx+dx,0,N-1),py=clamp(sy+dy,0,N-1);
             visible+=depth[py*N+px]-map[j+2]<bias?1:0;
         }
-        const shadow=.19+.81*visible/9,fill=.12*Math.max(0,nx*.65+ny*.12+nz*.75);
-        refTone[k]=clamp(.15+.72*wrapped*shadow+fill);
+        const shadow=.28+.72*visible/9,fill=.12*Math.max(0,nx*.65+ny*.12+nz*.75);
+        refTone[k]=clamp(.27+.60*wrapped*shadow+fill);
     }
 }
 function fitArtwork(L,rgba,iw,ih){
@@ -750,12 +871,12 @@ function render(t, L, ground) {
     renderer.draw({
         center: pose.center, radius,
         facet: .35 + .55 * smooth(0, .25, pose.s),
-        crease: 1 - smooth(0, .45, pose.s),
-        shade: .81 * smooth(.008, .14, pose.s),
+        crease: smooth(.015,.23,pose.s),
+        shade: .72 * smooth(.002, .13, pose.s),
         grain: 1 - smooth(2680, REVEAL, t),
-        fold: smooth(0,.74,pose.s),
+        fold: smooth(0,.48,pose.s),
         photoMaterial: artReady ? 1-smooth(2680,REVEAL,t) : 0,
-        artAmount: artReady ? smooth(.055,.84,pose.s) : 0, artPixel,
+        artAmount: artReady ? smooth(.47,1,pose.s) : 0, artPixel,
         relight: artReady ? smooth(80,780,t)*.86 : 0,
         closed: artReady ? smooth(.88,1,pose.s) : 0
     });
@@ -785,9 +906,10 @@ function measure() {
 }
 const ratio = () => Math.min(window.devicePixelRatio || 1, 2);
 function prepareTextures(L) {
+    calibratePaper();
     const dpr = ratio();
     textures = [paperTexture(L.pw, L.ph, dpr), creaseTexture(L.pw, L.ph, dpr)];
-    renderer.textures(...textures);
+    renderer.textures(...textures,photographicRgb,paperRgb());
 }
 
 const style = document.createElement('style');
@@ -797,7 +919,6 @@ style.textContent = `
 .lu-ready>svg{visibility:visible}.lu-ready>.lu-ball{display:none}
 .paper-ball-stage.lu-fade{transform:none;transition:opacity .3s ease}
 .letter-sheet-stage.lu-3d{transition:none;transform:none}
-.lu-crease{position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:multiply;pointer-events:none;z-index:9}
 .lu-3d h2,.lu-3d .washi-tape-top,.lu-3d .anim-cat-0{transition:opacity .4s ease,translate .6s cubic-bezier(.34,1.56,.64,1),scale .4s cubic-bezier(.34,1.56,.64,1)}
 .lu-3d h2{transition-delay:.12s}.lu-3d .anim-cat-0{transition-delay:.3s}
 .lu-pending h2{opacity:0;translate:0 16px}
@@ -898,21 +1019,11 @@ function hush() { try { voice && voice.stop(); } catch (e) {} voice = null; }
 const buzz = pattern => { try { navigator.vibrate && navigator.vibrate(pattern); } catch (e) {} };
 
 /* ---------- Regia ---------- */
-function creaseOverlay() {
-    let overlay = paper.querySelector('.lu-crease');
-    if (!overlay) {
-        overlay = document.createElement('canvas');
-        overlay.className = 'lu-crease';
-        overlay.setAttribute('aria-hidden', 'true');
-        paper.appendChild(overlay);
-    }
-    overlay.width = textures[1].width; overlay.height = textures[1].height;
-    overlay.getContext('2d').drawImage(textures[1], 0, 0);
-}
 function reveal() {
     if (shown) return;
     shown = true;
-    creaseOverlay();
+    // Il foglio leggibile non deve conservare alcuna grinza grafica.
+    paper.querySelector('.lu-crease')?.remove();
     sheet.classList.add('lu-3d', 'lu-pending', 'is-unfolded');
 }
 function decorate() {

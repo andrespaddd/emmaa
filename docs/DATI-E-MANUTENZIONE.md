@@ -48,3 +48,10 @@ I test automatici non simulano Firebase, non verificano le regole nel simulatore
 
 ### Importazione Album fase 3
 Dopo l’apertura con la chiave e controllo della sessione, se non esiste ancora il manifest v2, viene creata una copia dei ricordi v1 nel nuovo formato. Nessuna scrittura o eliminazione nei documenti originali. Se esiste già il manifest v2, viene letto senza ripetere l’importazione. Aggiornare entrambi i dispositivi prima di modificare il nuovo libro; i client v1 non vedono i nuovi dati.
+
+
+### Ricordi del primo regalo (formato 2)
+- Il documento originale `loveGiftShared/storySections` rimane intatto come archivio di recupero. Se non esiste ancora il manifest v2, viene letto normalmente; l'importazione avviene soltanto al primo salvataggio effettivo (oppure se esiste soltanto una copia locale da recuperare). Non viene avviata una migrazione in base alla versione dell’app.
+- Il manifest `loveGiftShared/storySections_v2` conserva identificatori, ordine, revisione e versione. Ogni ricordo (foto compresa) è in `loveGiftShared/storySection_v2_{id}`, con ID codificato. Le scritture sono transazionali, idempotenti e preservano le modifiche concorrenti non correlate. I client v1 non vedono i nuovi dati: aggiornare entrambi i dispositivi prima di apportare nuove modifiche.
+- Il diario locale `loveGiftStorySections_sync_v2` in IndexedDB (con backup localStorage quando possibile) conserva le modifiche ancora da sincronizzare. La chiave precedente `loveGiftStorySections_v1` viene mantenuta. I ricordi presenti solo nella vecchia copia locale sono recuperabili dal menu senza sovrascrivere o cancellare quelli condivisi. La copia legacy non viene cancellata automaticamente.
+- In caso di problemi non cancellare le cache o il diario locale. Verificare lo stato di sincronizzazione nel menu. Non servono nuove regole Firestore: i documenti usano la collezione già esistente.
