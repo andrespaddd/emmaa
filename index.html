@@ -31,13 +31,6 @@
 </head>
 <body>
 
-    <!-- Pulsante discreto in alto a sinistra per caricare le proprie foto dei gattini (visibile su Pagina 2) -->
-    <button id="openCustomModalBtn" title="Carica le tue foto dei gattini"
-        class="hidden fixed top-4 left-4 z-40 flex items-center gap-2 px-3 py-2 rounded-full bg-white/80 hover:bg-white text-[#6E1E3B] text-xs font-bold shadow-sm border border-[#EED5DA] backdrop-blur-sm transition-all active:scale-95">
-        <i class="fa-solid fa-camera text-[#9E0B3D]"></i>
-        <span class="hidden sm:inline">Personalizza Gattini</span>
-    </button>
-
     <!-- CONTENITORE LIBRO 3D -->
     <div id="bookViewport" class="book-viewport">
 
@@ -52,7 +45,7 @@
                 Next
             </button>
             <div class="fixed bottom-[max(12px,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 text-[10px] sm:text-xs font-semibold tracking-wide text-[#A65E74]/70 whitespace-nowrap pointer-events-none select-none">
-                Versione 1.00.302
+                Versione 1.00.303
             </div>
         </main>
 
@@ -101,7 +94,7 @@
 
         <!-- Contenitore Centrale Principale -->
         <div class="w-full max-w-[340px] sm:max-w-[380px] flex flex-col items-center text-center z-20">
-            <div id="catContainer" class="cat-media-box w-32 h-32 sm:w-36 sm:h-36 flex items-center justify-center mb-3 anim-cat-0"></div>
+            <div id="catContainer" class="cat-media-box w-32 h-32 sm:w-36 sm:h-36 flex items-center justify-center mb-3"></div>
 
             <h2 id="statusText" class="text-[1.45rem] sm:text-[1.7rem] font-extrabold text-[#6E1E3B] mb-2 transition-all duration-200">
                 How much do you love me?
@@ -766,43 +759,6 @@
     </div>
 
     <!-- ===================================================================== -->
-    <!-- MODALE PERSONALIZZAZIONE GATTINI + RIMOZIONE AUTOMATICA SFONDO        -->
-    <!-- ===================================================================== -->
-    <div id="customModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-[#FDF0F2] border-2 border-[#EED5DA] rounded-3xl w-full max-w-lg max-h-[90vh] flex flex-col shadow-2xl overflow-hidden screen-enter">
-            
-            <div class="px-5 py-4 bg-white/80 border-b border-[#EED5DA] flex items-center justify-between">
-                <div>
-                    <h3 class="text-lg font-extrabold text-[#6E1E3B]">I tuoi Gattini Personalizzati</h3>
-                    <p class="text-xs text-[#8C4A60]">Carica le foto: lo sfondo viene rimosso automaticamente!</p>
-                </div>
-                <button id="closeCustomModalBtn" class="w-9 h-9 rounded-full bg-[#FDF0F2] hover:bg-[#F6B9C8] text-[#6E1E3B] flex items-center justify-center transition">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
-
-            <div class="px-5 py-3 bg-[#FBE3E8]/60 border-b border-[#EED5DA] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <label for="bgTolerance" class="text-xs font-bold text-[#6E1E3B] flex items-center gap-1.5">
-                    <i class="fa-solid fa-wand-magic-sparkles text-[#9E0B3D]"></i>
-                    Sensibilità rimozione sfondo: <span id="toleranceValue" class="text-[#9E0B3D]">38</span>
-                </label>
-                <input type="range" id="bgTolerance" min="10" max="95" value="38" class="w-full sm:w-40 accent-[#9E0B3D] cursor-pointer">
-            </div>
-
-            <div id="customCatsList" class="p-5 overflow-y-auto space-y-3 flex-1"></div>
-
-            <div class="px-5 py-3.5 bg-white/80 border-t border-[#EED5DA] flex items-center justify-between gap-3">
-                <button id="resetAllCatsBtn" class="px-4 py-2 rounded-full text-xs font-bold text-[#9E0B3D] hover:bg-[#FBE3E8] transition">
-                    Ripristina originali
-                </button>
-                <button id="saveAndCloseBtn" class="px-6 py-2 rounded-full text-xs font-extrabold bg-[#9E0B3D] text-white shadow hover:bg-[#b30d45] transition">
-                    Fatto!
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- ===================================================================== -->
     <!-- MODALE CONDIVISIONE CLOUD FIREBASE + EXPORT HTML AUTONOMO             -->
     <!-- ===================================================================== -->
     <div id="albumGitHubModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
@@ -827,7 +783,7 @@
                         <span>Database Cloud Collegato (emmaa-b13f5)</span>
                     </div>
                     <p class="text-[11px]">
-                        Ogni foto caricata nell'album, ogni dedica, la lettera, la foto Polaroid e i gattini personalizzati vengono <strong>salvati automaticamente nel cloud</strong> e appaiono in tempo reale a chiunque apra il sito!
+                        Ogni foto caricata nell'album, ogni dedica, la lettera, e la foto Polaroid vengono <strong>salvati automaticamente nel cloud</strong> e appaiono in tempo reale a chiunque apra il sito!
                     </p>
                     <div id="firebaseCloudDiag" class="text-[11px] font-bold text-emerald-800 pt-1">
                         Verifica stato connessione...
@@ -905,7 +861,7 @@
     <!-- DATI INCORPORATI PER CONDIVISIONE UNIVERSALE SU QUALSIASI DISPOSITIVO -->
     <script id="embeddedGiftData" type="application/json">null</script>
 
-    <script src="./js/index-part-1.js?v=20261216-conferma-elimina-108"></script>
+    <script src="./js/index-part-1.js?v=303-love-meter"></script>
     <script src="./js/letter-unfold.js?v=1"></script>
 </body>
 </html>

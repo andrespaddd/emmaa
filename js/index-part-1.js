@@ -715,11 +715,14 @@
             } else if (val >= 26 && val <= 49) {
                 nextState = 2;
                 text = "That hurts...";
-            } else if (val >= 50 && val <= 99) {
+            } else if (val >= 50 && val <= 75) {
                 nextState = 3;
                 text = "Half? Seriously?";
-            } else if (val >= 100) {
+            } else if (val >= 76 && val <= 99) {
                 nextState = 4;
+                text = "Almost there, my love!";
+            } else if (val >= 100) {
+                nextState = 5;
                 text = "Correct answer!";
             }
 
@@ -743,23 +746,38 @@
             }
         }
 
-        const DEFAULT_CAT_IMAGES = {
-            0: "gatto0.jpg",
-            1: "gatto1.jpg",
-            2: "gatto2.jpg",
-            3: "gatto3.jpg",
-            4: "gatto4.jpg"
+        const DEFAULT_CAT_IMAGES = Object.freeze(Array.from({ length: 6 }, (_, index) => `assets/love-meter/cat-${index}.webp`));
+        const preloadCats = () => {
+            const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            DEFAULT_CAT_IMAGES.forEach((src, index) => {
+                const image = new Image();
+                image.src = reduced ? `assets/love-meter/cat-${index}-still.webp` : src;
+            });
         };
+        if ('requestIdleCallback' in window) window.requestIdleCallback(preloadCats, { timeout: 1800 });
+        else setTimeout(preloadCats, 500);
+        const CAT_LABELS = ['Gattino curioso', 'Gattino triste', 'Gattino arrabbiato', 'Gattino supplichevole', 'Gattino emozionato', 'Gattino innamorato'];
 
         function renderCatVisual(stateIndex) {
-            if (!catContainer) return;
-            catContainer.className = `cat-media-box w-32 h-32 sm:w-36 sm:h-36 flex items-center justify-center mb-3 anim-cat-${stateIndex}`;
-            const imgSrc = customCatImages[stateIndex] || DEFAULT_CAT_IMAGES[stateIndex];
-            if (imgSrc) {
-                catContainer.innerHTML = `<img src="${imgSrc}" alt="Gattino stato ${stateIndex}" class="w-full h-full object-contain" onerror="this.onerror=null; this.parentElement.innerHTML = DEFAULT_CAT_SVGS[${stateIndex}];">`;
-            } else {
-                catContainer.innerHTML = DEFAULT_CAT_SVGS[stateIndex];
-            }
+            if (!catContainer || !DEFAULT_CAT_IMAGES[stateIndex]) return;
+            if (catContainer.dataset.catState === String(stateIndex) && catContainer.firstElementChild) return;
+            catContainer.className = 'cat-media-box w-32 h-32 sm:w-36 sm:h-36 flex items-center justify-center mb-3';
+            catContainer.dataset.catState = String(stateIndex);
+            const picture = document.createElement('picture');
+            picture.className = 'w-full h-full block';
+            const still = document.createElement('source');
+            still.media = '(prefers-reduced-motion: reduce)';
+            still.srcset = `assets/love-meter/cat-${stateIndex}-still.webp`;
+            const image = new Image();
+            image.alt = CAT_LABELS[stateIndex];
+            image.className = 'w-full h-full object-contain';
+            image.src = DEFAULT_CAT_IMAGES[stateIndex];
+            image.onerror = () => {
+                image.onerror = null;
+                image.src = still.srcset;
+            };
+            picture.append(still, image);
+            catContainer.replaceChildren(picture);
         }
 
         function startCelebrationSequence() {
