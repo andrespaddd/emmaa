@@ -28,7 +28,7 @@ const win={LoveAuth:{role,uidByRole:{Andrea:'a'},auth,db:database},addEventListe
 vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname,'..','js','emma-extra-widgets.js'),'utf8'),scope);
 vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname,'..','js','emma-kitchen.js'),'utf8'),scope);
 vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname,'..','js','emma-film.js'),'utf8'),scope);
-vm.runInNewContext(src.replace(" load();mode(false);renderPreviews();", " globalThis.expose={customMood,moodValue,moodPreview,renderPreviews,data,by,load,mode,openWidget,openModal,closeModal,catalog,detail,getState:()=>state,beginDrag,dragMove,dragFrame,endDrag,moveTo,openCamera,capturePhoto,getCamera:()=>camera,beginRecording,stopRecording,getRecording:()=>rec};load();mode(false);renderPreviews();"),scope);
+vm.runInNewContext(src.replace(" load();mode(false);renderPreviews();", " globalThis.expose={voiceEnvelope,voiceWaveLevel,customMood,moodValue,moodPreview,renderPreviews,data,by,load,mode,openWidget,openModal,closeModal,catalog,detail,getState:()=>state,beginDrag,dragMove,dragFrame,endDrag,moveTo,openCamera,capturePhoto,getCamera:()=>camera,beginRecording,stopRecording,getRecording:()=>rec};load();mode(false);renderPreviews();"),scope);
 const t=scope.expose,ids=['mood','photo','wishlist','voice','garden','date','kitchen','film'];const get=id=>doc.getElementById(id);function flushFrame(){const f=frames;frames=[];for(const cb of f)cb(2000)}
 test('Home widgets: migration, modal dismissal, live photo, recording and continuous drag',async()=>{assert.deepEqual([...t.getState().hidden],ids);assert.equal(t.getState().order[0],'spark');assert.equal(t.getState().order.includes('message'),false);t.mode(true);get('emmaAddWidget').onclick();flushFrame();assert.equal(t.catalog.modal.hidden,false);const action=t.catalog.body.querySelectorAll('button').find(x=>x.attributes['aria-label']==='Aggiungi Photo Drop');action.onclick();assert.equal(t.getState().hidden.includes('photo'),false);assert.equal(t.catalog.modal.hidden,true);assert.equal(page.scrollCalls.at(-1).behavior,'instant');t.mode(false);t.openWidget('photo');flushFrame();assert.equal(t.detail.modal.hidden,false);await t.openCamera();assert.equal(calls.at(-1).video.facingMode.ideal,'environment');t.capturePhoto(t.getCamera());assert.equal(streams.at(-1).track.stopped,true);const send=t.detail.body.querySelectorAll('button').find(x=>x.textContent==='Invia scatto');await send.onclick();assert.equal(db.emmaWidget_v1_photo_Andrea.url,'data:image/jpeg;base64,abc');const handle=t.detail.sheet.querySelector('.emma-sheet-handle');handle.dispatch('pointerdown',{button:0,pointerId:2,clientY:100});handle.dispatch('pointermove',{pointerId:2,clientY:220});assert.equal(t.detail.sheet.style.transform,'translate3d(0,120px,0)');handle.dispatch('pointerup',{pointerId:2,type:'pointerup',clientY:220});assert.equal(t.detail.modal.hidden,true);t.openWidget('voice');flushFrame();await t.beginRecording();assert.equal(calls.at(-1).audioBitsPerSecond,128000);t.stopRecording();assert.equal(streams.at(-1).track.stopped,true);const voiceSend=t.detail.body.querySelectorAll('button').find(x=>x.textContent==='Invia vocale');await voiceSend.onclick();assert.ok(db.emmaWidget_v1_voice_Andrea.url.startsWith('data:audio/mp4'));t.detail.close.onclick();assert.equal(t.detail.modal.hidden,true);t.mode(true);const el=t.by('photo');el.offsetLeft=20;el.offsetTop=200;t.beginDrag({button:0,pointerId:1,clientX:150,clientY:200,preventDefault(){},stopPropagation(){}},'photo');const proxy=body.querySelector('.emma-drag-proxy');assert.ok(proxy);t.dragMove({pointerId:1,clientX:185,clientY:260,preventDefault(){}});t.dragFrame(2200);assert.equal(proxy.style.transform,'translate3d(55px,260px,0)');t.endDrag();assert.equal(body.querySelector('.emma-drag-proxy'),null);});
 
@@ -318,4 +318,22 @@ test('Voice: player Home personalizzato, riproduzione, pausa e rimozione',async(
  const wrap=t.by('voice').querySelector('.emma-voice-home-player'),player=wrap.firstElementChild,audio=player.querySelector('audio'),play=player.querySelector('.emma-voice-play');
  assert.equal(wrap.hidden,false);assert.equal(player.querySelector('.emma-voice-times').textContent,'0:000:05');audio.paused=true;await play.onclick();assert.equal(audio.paused,false);const seek=player.querySelector('.emma-voice-seek');assert.equal(seek.step,'any');audio.currentTime=1.125;flushFrame();assert.equal(seek.value,'1.125');audio.currentTime=1.25;flushFrame();assert.equal(seek.style['--played'],'25%');t.renderPreviews();assert.equal(wrap.firstElementChild,player);await play.onclick();assert.equal(audio.paused,true);audio.currentTime=2;flushFrame();assert.equal(seek.value,'1.25');seek.value='3.125';seek.oninput();assert.equal(audio.currentTime,3.125);
  delete t.data.voice_Emma;t.renderPreviews();assert.equal(wrap.hidden,true);assert.equal(wrap.firstElementChild,null);
+});
+
+test('Voice: forma d’onda reale, silenzio, pausa e avanzamento',async()=>{
+ const pcm=new Float32Array(5000);pcm.fill(.36,1000,2000);
+ const buffer={sampleRate:1000,numberOfChannels:1,length:pcm.length,getChannelData:()=>pcm};
+ const envelope=t.voiceEnvelope(buffer);
+ assert.equal(t.voiceWaveLevel(envelope,.5,12,13),0);
+ assert.ok(t.voiceWaveLevel(envelope,1.5,12,13)>.9);
+ assert.equal(t.voiceWaveLevel(envelope,2.5,12,13),0);
+ scope.window.OfflineAudioContext=class{decodeAudioData(_bytes,resolve){resolve(buffer)}};
+ scope.fetch=async()=>({arrayBuffer:async()=>new ArrayBuffer(1)});
+ t.data.voice_Emma={url:'data:audio/mp4;base64,abc',updatedAt:Date.now(),durationMs:5000};t.renderPreviews();
+ const player=t.by('voice').querySelector('.emma-voice-home-player').firstElementChild,audio=player.querySelector('audio'),play=player.querySelector('.emma-voice-play'),bars=player.querySelector('.emma-voice-reactive').children;
+ audio.paused=true;await play.onclick();await new Promise(setImmediate);
+ audio.currentTime=1.5;flushFrame();assert.ok(parseFloat(bars[12].style['--level'])>90);
+ audio.currentTime=2.5;flushFrame();assert.equal(bars[12].style['--level'],'6%');
+ audio.currentTime=1.5;flushFrame();await play.onclick();assert.equal(bars[12].style['--level'],'6%');
+ delete t.data.voice_Emma;t.renderPreviews();delete scope.fetch;delete scope.window.OfflineAudioContext;
 });

@@ -281,3 +281,9 @@ body.profile-reduce-motion .emma-date-confirm[open],body.profile-reduce-motion .
 
 /* Playhead uses the media clock on every animation frame, without easing lag. */
 .emma-voice-seek{direction:ltr;transition:none;touch-action:pan-y;min-width:0;cursor:pointer}
+
+/* Real PCM envelope: no decorative movement when paused, silent or unsupported. */
+.emma-voice-track .emma-voice-reactive{--amplitude:1}
+.emma-voice-track .emma-voice-reactive span{min-height:2px;transition:height 48ms linear,opacity .18s ease;transform:none}
+@media(prefers-reduced-motion:reduce){.emma-voice-track .emma-voice-reactive span{transition:none!important}}
+body.profile-reduce-motion .emma-voice-track .emma-voice-reactive span{transition:none!important}

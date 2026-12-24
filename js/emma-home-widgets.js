@@ -15,6 +15,35 @@ function customMood(value){
 function moodValue(value){const legacy=moods.find(m=>m[0]===value);if(legacy)return legacy;if(typeof value!=='string'||!value.startsWith('emoji:'))return null;const normalized=customMood(value.slice(6));return normalized?[normalized,normalized.slice(6),'']:null;}
 function moodPreview(value){const parts=value?moodParts(value):[];return {emoji:parts[0]||'♡',more:Math.max(0,parts.length-1)};}
 const voiceTime=seconds=>Number.isFinite(seconds)&&seconds>=0?Math.floor(seconds/60)+':'+String(Math.floor(seconds%60)).padStart(2,'0'):'—:—';
+// Analyse only the original local voice message. Keep playback on the native
+// media element (including Safari); decoding does not create an audio route.
+const VOICE_WAVE_WINDOW=.012;
+function voiceEnvelope(buffer){
+ const rate=buffer.sampleRate,channels=Array.from({length:buffer.numberOfChannels},(_,i)=>buffer.getChannelData(i)),size=Math.max(1,Math.round(rate*VOICE_WAVE_WINDOW));
+ const count=Math.ceil(Math.min(buffer.length,rate*26)/size),levels=new Float32Array(count);
+ for(let i=0;i<count;i++){const start=i*size,end=Math.min(buffer.length,start+size);let power=0;
+  for(const channel of channels)for(let j=start;j<end;j++)power+=channel[j]*channel[j];
+  const rms=Math.sqrt(power/Math.max(1,(end-start)*channels.length));levels[i]=Math.min(1,Math.sqrt(Math.max(0,rms-.006))*1.65);
+ }
+ return {levels,window:size/rate};
+}
+function voiceWaveLevel(envelope,time,index,count){
+ if(!envelope||!Number.isFinite(time))return 0;
+ // Each bar uses a different, recent part of the actual signal.
+ const sample=(time-(count-1-index)*envelope.window)/envelope.window;
+ if(sample<0||sample>=envelope.levels.length)return 0;
+ const i=Math.floor(sample),mix=sample-i,a=envelope.levels[i],b=envelope.levels[i+1]??0;
+ return a+(b-a)*mix;
+}
+async function decodeVoiceEnvelope(src){
+ try{
+  if(!/^(?:data:audio\/|blob:)/.test(src))return null;
+  const Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!Offline)return null;
+  const context=new Offline(1,1,16000),bytes=await (await fetch(src)).arrayBuffer();
+  const buffer=await new Promise((resolve,reject)=>{const result=context.decodeAudioData(bytes,resolve,reject);if(result?.then)result.then(resolve,reject)});
+  return voiceEnvelope(buffer);
+ }catch(_){return null}
+}
 const MEDIA_LIFETIME_MS=24*60*60*1000;
 const mediaExpiry=d=>Number.isSafeInteger(d?.updatedAt)&&d.updatedAt>0?d.updatedAt+MEDIA_LIFETIME_MS:0;
 const mediaExpired=(d,now=Date.now())=>mediaExpiry(d)<=now;
@@ -285,21 +314,31 @@ function start(){
  function createVoicePlayer(src,{compact=false,durationMs=0}={}){
   const box=node('div','emma-voice-player'+(compact?' compact':'')),audio=node('audio','emma-voice-source');audio.preload='metadata';audio.src=src;audio.setAttribute('aria-hidden','true');audio.tabIndex=-1;
   const play=button('',async()=>{if(audio.paused===false&&!audio.ended){audio.pause();return}try{if(playingVoice&&playingVoice!==audio)playingVoice.pause();await audio.play()}catch(_){error.hidden=false}},'emma-voice-play');
-  const track=node('div','emma-voice-track'),seek=node('input','emma-voice-seek'),times=node('div','emma-voice-times'),elapsed=node('span','','0:00'),total=node('span','','—:—'),bars=wave(true);seek.type='range';seek.min='0';seek.max='1';seek.step='any';seek.value='0';seek.setAttribute('aria-label','Posizione del vocale');seek.disabled=true;times.append(elapsed,total);track.append(bars,seek,times);box.append(audio,play,track);
+  const track=node('div','emma-voice-track'),seek=node('input','emma-voice-seek'),times=node('div','emma-voice-times'),elapsed=node('span','','0:00'),total=node('span','','—:—'),bars=wave(true);bars.classList.add('emma-voice-reactive');bars.setAttribute('aria-hidden','true');seek.type='range';seek.min='0';seek.max='1';seek.step='any';seek.value='0';seek.setAttribute('aria-label','Posizione del vocale');seek.disabled=true;times.append(elapsed,total);track.append(bars,seek,times);box.append(audio,play,track);
   const error=node('small','emma-voice-player-error','Vocale non riproducibile');error.hidden=true;
   let volumeButton=null,speedButton=null;const speeds=[.75,1,1.25,1.5,2];
   if(!compact){const extras=node('div','emma-voice-extras');volumeButton=button('',()=>{audio.muted=!audio.muted;sync()},'emma-voice-utility');speedButton=button('1×',()=>{audio.playbackRate=speeds[(speeds.indexOf(audio.playbackRate)+1)%speeds.length];sync()},'emma-voice-utility');speedButton.setAttribute('aria-label','Velocità riproduzione');extras.append(volumeButton,speedButton);box.append(extras)}box.append(error);
   const duration=()=>Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:durationMs>0?durationMs/1000:0;
-  let frame=null,running=false;
+  let frame=null,running=false,envelope=null,analysisStarted=false,disposed=false;
+  const waveBars=Array.from(bars.children);
+  function paintWave(active){const time=audio.currentTime;
+   for(let i=0;i<waveBars.length;i++){const amplitude=active?voiceWaveLevel(envelope,time,i,waveBars.length):0;
+    waveBars[i].style.setProperty('--level',String(6+amplitude*94)+'%');
+   }
+  }
+  function prepareWave(){if(analysisStarted||disposed)return;analysisStarted=true;
+   decodeVoiceEnvelope(src).then(result=>{if(disposed)return;envelope=result;paintWave(running)});
+  }
+  paintWave(false);
   function paintProgress(){const d=duration(),t=Number.isFinite(audio.currentTime)?Math.max(0,audio.currentTime):0;
    const percentage=(d?Math.min(100,t/d*100):0)+'%';
    seek.disabled=!d;if(seek.max!==String(d||1))seek.max=String(d||1);seek.value=String(Math.min(t,d||1));seek.style.setProperty('--played',percentage);
    const elapsedText=voiceTime(t),totalText=d?voiceTime(Math.ceil(d)):'—:—';if(elapsed.textContent!==elapsedText)elapsed.textContent=elapsedText;if(total.textContent!==totalText)total.textContent=totalText;
   }
-  function stopProgress(){running=false;if(frame!==null){cancelAnimationFrame(frame);frame=null}}
-  audio.emmaStopProgress=stopProgress;
-  function drawProgress(){frame=null;if(!running||audio.paused!==false||audio.ended||box.isConnected===false){stopProgress();return}paintProgress();frame=requestAnimationFrame(drawProgress)}
-  function startProgress(){if(!running&&audio.paused===false&&!audio.ended){running=true;frame=requestAnimationFrame(drawProgress)}}
+  function stopProgress(){running=false;if(frame!==null){cancelAnimationFrame(frame);frame=null}paintWave(false)}
+  audio.emmaStopProgress=()=>{disposed=true;envelope=null;stopProgress()};
+  function drawProgress(){frame=null;if(!running||audio.paused!==false||audio.ended||box.isConnected===false){stopProgress();return}paintProgress();paintWave(true);frame=requestAnimationFrame(drawProgress)}
+  function startProgress(){if(!disposed&&!running&&audio.paused===false&&!audio.ended){running=true;prepareWave();frame=requestAnimationFrame(drawProgress)}}
   let wasPlaying=null;
   function sync(){const playing=audio.paused===false&&!audio.ended;
    if(playing!==wasPlaying){wasPlaying=playing;play.replaceChildren(makeIcon(playing?'pause':'play'));play.setAttribute('aria-label',playing?'Metti in pausa':'Riproduci vocale');box.classList.toggle('is-playing',playing)}
