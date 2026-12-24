@@ -260,7 +260,9 @@
         }
 
         .notebook-paper {
-            background-color: #F6EDD9;
+            /* Tinta di riserva della fotografia della pallina; calibrata al caricamento. */
+            --letter-paper-color: #F1D8B9;
+            background-color: var(--letter-paper-color);
             background-image:
                 linear-gradient(90deg, transparent 36px, rgba(214, 128, 128, 0.45) 36px, rgba(214, 128, 128, 0.45) 37.5px, transparent 37.5px),
                 repeating-linear-gradient(
