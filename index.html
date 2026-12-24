@@ -22,7 +22,7 @@
     <!-- FontAwesome per icone discrete -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
-    <link rel="stylesheet" href="./css/index.css">
+    <link rel="stylesheet" href="./css/index.css?v=304-love-decor">
     <!-- Firebase SDK (App + Firestore) per sincronizzazione universale istantanea -->
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -45,7 +45,7 @@
                 Next
             </button>
             <div class="fixed bottom-[max(12px,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 text-[10px] sm:text-xs font-semibold tracking-wide text-[#A65E74]/70 whitespace-nowrap pointer-events-none select-none">
-                Versione 1.00.303
+                Versione 1.00.304
             </div>
         </main>
 
@@ -54,43 +54,27 @@
         <!-- ===================================================================== -->
         <section id="screen2" class="book-page page-hidden flex flex-col items-center justify-center px-5 py-8 overflow-hidden">
             
-            <!-- Decorazione in alto a destra: due uccellini/fantasmini che si baciano con cuoricino -->
-            <div class="absolute top-3 right-3 sm:top-6 sm:right-6 w-24 h-20 sm:w-28 sm:h-24 pointer-events-none anim-birds z-10">
-                <svg viewBox="0 0 140 110" class="w-full h-full overflow-visible">
-                <g transform="translate(8, 22)">
-                    <path d="M22 48 C12 48 8 38 11 26 C14 14 25 8 36 10 C45 12 52 20 53 29 C56 30 58 32 55 34 C53 35 51 35 51 35 C50 43 42 48 32 48 Z" 
-                          fill="#FFFFFF" stroke="#A65E74" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-                    <ellipse cx="42" cy="31" rx="4" ry="2.5" fill="#F8BBD0"/>
-                    <path d="M36 23 Q40 20 44 23" fill="none" stroke="#A65E74" stroke-width="2" stroke-linecap="round"/>
-                    <path d="M22 31 Q29 29 31 35 Q26 39 20 36" fill="none" stroke="#A65E74" stroke-width="2" stroke-linecap="round"/>
-                    <path d="M16 47 Q20 51 24 48 Q28 51 32 48 Q36 51 40 48" fill="none" stroke="#A65E74" stroke-width="2" stroke-linecap="round"/>
-                </g>
-                <g transform="translate(68, 22)">
-                    <path d="M42 48 C52 48 56 38 53 26 C50 14 39 8 28 10 C19 12 12 20 11 29 C8 30 6 32 9 34 C11 35 13 35 13 35 C14 43 22 48 32 48 Z" 
-                          fill="#FFFFFF" stroke="#A65E74" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-                    <ellipse cx="22" cy="31" rx="4" ry="2.5" fill="#F8BBD0"/>
-                    <path d="M20 23 Q24 20 28 23" fill="none" stroke="#A65E74" stroke-width="2" stroke-linecap="round"/>
-                    <path d="M42 31 Q35 29 33 35 Q38 39 44 36" fill="none" stroke="#A65E74" stroke-width="2" stroke-linecap="round"/>
-                    <path d="M24 48 Q28 51 32 48 Q36 51 40 48 Q44 51 48 47" fill="none" stroke="#A65E74" stroke-width="2" stroke-linecap="round"/>
-                </g>
-            </svg>
-        </div>
-
-        <!-- Decorazione in basso a sinistra: aeroplanino di carta rosa con scia a cuore -->
-        <div class="absolute bottom-2 left-2 sm:bottom-5 sm:left-5 w-28 h-28 sm:w-32 sm:h-32 pointer-events-none anim-plane z-10">
-            <svg viewBox="0 0 130 130" class="w-full h-full overflow-visible">
-                <path d="M35 58 C42 75 56 88 68 78 C78 70 72 58 63 62 C55 66 56 82 65 92 C74 102 88 108 102 108" 
-                      fill="none" stroke="#B87A8D" stroke-width="1.8" stroke-dasharray="4 4" stroke-linecap="round"/>
-                <g transform="translate(8, 18) rotate(-12)">
-                    <polygon points="4,12 46,24 22,36" fill="#FAD2DC" stroke="#A65E74" stroke-width="1.8" stroke-linejoin="round"/>
-                    <polygon points="4,12 22,36 18,48" fill="#F4A8BC" stroke="#A65E74" stroke-width="1.8" stroke-linejoin="round"/>
-                    <polygon points="4,12 18,48 28,39" fill="#FAD2DC" stroke="#A65E74" stroke-width="1.8" stroke-linejoin="round"/>
-                    <circle cx="21" cy="22" r="1.4" fill="#6E1E3B"/>
-                    <circle cx="26" cy="24" r="1.4" fill="#6E1E3B"/>
-                    <path d="M22.5 24.5 Q23.5 26 24.8 25" fill="none" stroke="#6E1E3B" stroke-width="1.1" stroke-linecap="round"/>
-                </g>
-            </svg>
-        </div>
+            <!-- Piccole decorazioni illustrate: solo nella schermata del love meter. -->
+            <div class="love-meter-decor" aria-hidden="true">
+                <div class="love-decor-corner love-decor-envelope">
+                    <img src="./assets/love-meter/decor-envelope.webp" alt="" decoding="async" draggable="false">
+                    <i class="love-decor-sparkle sparkle-envelope"></i>
+                </div>
+                <div class="love-decor-corner love-decor-birds">
+                    <img src="./assets/love-meter/decor-birds.webp" alt="" decoding="async" draggable="false">
+                    <i class="love-decor-miniheart"></i>
+                </div>
+                <div class="love-decor-corner love-decor-plane">
+                    <i class="love-decor-trail"></i>
+                    <img src="./assets/love-meter/decor-plane.webp" alt="" decoding="async" draggable="false">
+                </div>
+                <div class="love-decor-corner love-decor-heart">
+                    <img src="./assets/love-meter/decor-heart.webp" alt="" decoding="async" draggable="false">
+                    <i class="love-decor-sparkle sparkle-heart"></i>
+                </div>
+                <i class="love-decor-sparkle sparkle-side sparkle-left"></i>
+                <i class="love-decor-sparkle sparkle-side sparkle-right"></i>
+            </div>
 
         <!-- Contenitore Centrale Principale -->
         <div class="w-full max-w-[340px] sm:max-w-[380px] flex flex-col items-center text-center z-20">

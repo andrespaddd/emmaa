@@ -1,8 +1,12 @@
-const CACHE_NAME = 'love-app-v303-animated-kittens';
+const CACHE_NAME = 'love-app-v304-love-decor';
 const APP_SHELL = [
   './',
   './index.html',
   './assets/emma-letter-kitten.webp',
+  './assets/love-meter/decor-birds.webp',
+  './assets/love-meter/decor-plane.webp',
+  './assets/love-meter/decor-envelope.webp',
+  './assets/love-meter/decor-heart.webp',
   './assets/love-meter/cat-0.webp',
   './assets/love-meter/cat-0-still.webp',
   './assets/love-meter/cat-1.webp',
@@ -40,7 +44,7 @@ const APP_SHELL = [
   './giochiapp.html',
   './auth.js',
   './js/page-transitions.js',
-  './css/index.css',
+  './css/index.css?v=304-love-decor',
   './css/app.css?v=43',
   './css/carteapp.css?v=267',
   './css/cuoreapp.css?v=cuore-33',
@@ -49,7 +53,7 @@ const APP_SHELL = [
   './css/giochiapp.css',
   './js/index-part-1.js?v=303-love-meter',
   './js/letter-unfold.js?v=1',
-  './js/app-part-1.js?v=152',
+  './js/app-part-1.js?v=153',
   './js/carteapp-part-1.js',
   './js/cuoreapp-part-1.js?v=cuore-29',
   './js/album-interaction.js?v=album-23',
