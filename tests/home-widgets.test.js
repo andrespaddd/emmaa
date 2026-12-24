@@ -348,3 +348,24 @@ test('Voice: il tap avvia il media senza aspettare la decodifica della forma dâ€
  delete t.data.voice_Emma;t.renderPreviews();finish({sampleRate:1000,numberOfChannels:1,length:1000,getChannelData:()=>new Float32Array(1000)});await new Promise(setImmediate);
  assert.equal(audio.paused,true);delete scope.fetch;delete scope.window.OfflineAudioContext;
 });
+
+test('Voice: riproduzione immediata dalla memoria, pausa, seek e fine',async()=>{
+ const pcm=new Float32Array(5000);pcm.fill(.36,1000,2000);
+ const buffer={duration:5,sampleRate:1000,numberOfChannels:1,length:5000,getChannelData:()=>pcm};
+ scope.window.OfflineAudioContext=class{decodeAudioData(_bytes,resolve){resolve(buffer)}};
+ let ctx,sources=[];scope.window.AudioContext=class{
+  constructor(){ctx=this;this.currentTime=0;this.state='suspended';this.destination={}}
+  async resume(){this.state='running'}
+  createGain(){return {gain:{value:1},connect(){},disconnect(){}}}
+  createBufferSource(){let n={playbackRate:{value:1},connect(){},disconnect(){},start(_when,at){this.at=at},stop(){this.stopped=true}};sources.push(n);return n}
+ };
+ t.data.voice_Emma={url:'data:audio/mp4;base64,abc',updatedAt:Date.now(),durationMs:5000};t.renderPreviews();await new Promise(setImmediate);
+ const player=t.by('voice').querySelector('.emma-voice-home-player').firstElementChild,audio=player.querySelector('audio'),play=player.querySelector('.emma-voice-play'),seek=player.querySelector('.emma-voice-seek'),bars=player.querySelector('.emma-voice-reactive').children;
+ audio.paused=true;await play.onclick();assert.equal(sources.length,1);assert.equal(sources[0].at,0);assert.equal(audio.paused,true);
+ ctx.currentTime=1.5;flushFrame();assert.equal(seek.value,'1.5');assert.ok(parseFloat(bars[12].style['--level'])>90);
+ await play.onclick();assert.equal(sources[0].stopped,true);ctx.currentTime=2;flushFrame();assert.equal(seek.value,'1.5');
+ seek.value='2.5';seek.oninput();await play.onclick();assert.equal(sources[1].at,2.5);ctx.currentTime=2.5;flushFrame();assert.equal(seek.value,'3');
+ sources[1].onended();assert.equal(seek.value,'5');assert.equal(play.attributes['aria-label'],'Riproduci vocale');
+ await play.onclick();assert.equal(sources[2].at,0);delete t.data.voice_Emma;t.renderPreviews();assert.equal(sources[2].stopped,true);
+ delete scope.window.OfflineAudioContext;delete scope.window.AudioContext;
+});
