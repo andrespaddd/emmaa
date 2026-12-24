@@ -310,20 +310,18 @@ const FRAG = `#version 300 es
 precision highp float; precision highp sampler2DShadow;
 in vec3 vPos, vNormal; in vec2 vUv; in float vAo; in vec4 vShadow;
 uniform sampler2D uTex, uCrease; uniform sampler2DShadow uShadow;
-uniform float uCast, uGround, uFacet, uCreaseAmt, uShade, uGrain;
+uniform float uCast, uFacet, uCreaseAmt, uShade, uGrain;
 out vec4 color;
 float hash(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
   return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
-float lit(float spread,int reach){
-  vec3 p=vShadow.xyz*.5+.5; float sum=0., n=0.;
-  if(any(lessThan(p.xy,vec2(0))) || any(greaterThan(p.xy,vec2(1)))) return 1.;
-  for(int x=-reach;x<=reach;x++) for(int y=-reach;y<=reach;y++){
-    sum+=texture(uShadow,vec3(p.xy+vec2(x,y)*spread, min(p.z-.008,1.))); n+=1.; }
-  return sum/n;
+float lit(){
+  vec3 p=vShadow.xyz*.5+.5; float sum=0.;
+  for(int x=-1;x<=1;x++) for(int y=-1;y<=1;y++)
+    sum+=texture(uShadow,vec3(p.xy+vec2(x,y)*.0016, min(p.z-.008,1.)));
+  return sum/9.;
 }
 void main(){
-  if(uGround>0.){ float a=(1.-lit(.006,3))*uGround; color=vec4(vec3(.43,.12,.23)*a,a); return; }
   vec4 t=texture(uTex,vUv);
   if(t.a<.5) discard;
   if(uCast>.5){ color=vec4(1); return; }
@@ -333,7 +331,7 @@ void main(){
   vec3 base=gl_FrontFacing ? t.rgb : mix(vec3(.962,.925,.855),t.rgb,.16);
   base*=mix(1.,texture(uCrease,vUv).r,uCreaseAmt);
   base*=1.+(noise(vUv*vec2(170.,280.))-.5)*.075*uGrain;
-  float d=max(dot(n,vec3(-.47,.59,.66)),0.)*mix(1.,lit(.0016,1),uShade);
+  float d=max(dot(n,vec3(-.47,.59,.66)),0.)*mix(1.,lit(),uShade);
   float li=.66+.515*d;
   vec3 c=base*li*vAo*mix(vec3(1.,.915,.905),vec3(1.),clamp((li-.66)*3.,0.,1.));
   color=vec4(min(c,vec3(1)),1);
@@ -351,7 +349,7 @@ function makeRenderer() {
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { console.warn(gl.getProgramInfoLog(program)); return null; }
     gl.useProgram(program);
     const u = {};
-    for (const name of ['uView', 'uLight', 'uCast', 'uGround', 'uFacet', 'uCreaseAmt', 'uShade', 'uGrain', 'uTex', 'uCrease', 'uShadow'])
+    for (const name of ['uView', 'uLight', 'uCast', 'uFacet', 'uCreaseAmt', 'uShade', 'uGrain', 'uTex', 'uCrease', 'uShadow'])
         u[name] = gl.getUniformLocation(program, name);
     const mesh = (arrays, indices) => {
         const vao = gl.createVertexArray();
@@ -368,8 +366,6 @@ function makeRenderer() {
     };
     const pos = new Float32Array(NV * 3), normal = new Float32Array(NV * 3), ao = new Float32Array(NV);
     const sheetMesh = mesh([[pos, 3], [normal, 3], [uv, 2], [ao, 1]], index);
-    const groundPos = new Float32Array(12);
-    const groundMesh = mesh([[groundPos, 3], [new Float32Array(12), 3], [new Float32Array(8), 2], [new Float32Array(4), 1]], [0, 1, 2, 2, 1, 3]);
     const texture = unit => {
         const tex = gl.createTexture();
         gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -386,6 +382,9 @@ function makeRenderer() {
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shadowTex, 0);
     const empty = texture(3);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, 1, 1, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+    // anche la riserva deve essere una texture "da ombra", altrimenti il disegno fallisce
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
     gl.uniform1i(u.uTex, 0); gl.uniform1i(u.uCrease, 1);
     const update = (buffer, data) => { gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data); };
     let view = [1, 1];
@@ -404,7 +403,7 @@ function makeRenderer() {
                 gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
             });
         },
-        draw({ center, radius, facet, crease, shade, grain, ground, back }) {
+        draw({ center, radius, facet, crease, shade, grain }) {
             const L = LIGHT, len = Math.hypot(L[2], L[0]);
             const right = [L[2] / len, 0, -L[0] / len];
             const up = [L[1] * right[2] - L[2] * right[1], L[2] * right[0] - L[0] * right[2], L[0] * right[1] - L[1] * right[0]];
@@ -424,21 +423,12 @@ function makeRenderer() {
             gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, SIZE, SIZE);
             gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND);
             gl.clear(gl.DEPTH_BUFFER_BIT);
-            gl.uniform1f(u.uCast, 1); gl.uniform1f(u.uGround, 0);
+            gl.uniform1f(u.uCast, 1);
             gl.bindVertexArray(sheetMesh.vao); gl.drawElements(gl.TRIANGLES, sheetMesh.count, gl.UNSIGNED_SHORT, 0);
-            // passata 2: ombra a terra e foglio
+            // passata 2: il foglio
             gl.uniform1i(u.uShadow, 2); gl.uniform1f(u.uCast, 0);
             gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height);
             gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-            if (ground > 0) {
-                const s = (DEPTH + back) / DEPTH, x = view[0] * s, y = view[1] * s;
-                groundPos.set([-x, -y, -back, x, -y, -back, -x, y, -back, x, y, -back]);
-                gl.bindVertexArray(groundMesh.vao); update(groundMesh.buffers[0], groundPos);
-                gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
-                gl.uniform1f(u.uGround, ground);
-                gl.drawElements(gl.TRIANGLES, 6, gl.UNSIGNED_SHORT, 0);
-                gl.uniform1f(u.uGround, 0); gl.depthMask(true); gl.disable(gl.BLEND);
-            }
             gl.bindVertexArray(sheetMesh.vao); gl.drawElements(gl.TRIANGLES, sheetMesh.count, gl.UNSIGNED_SHORT, 0);
         }
     };
@@ -506,11 +496,12 @@ function render(t, L, ground) {
         center: pose.center, radius,
         facet: .35 + .55 * smooth(0, .25, pose.s),
         crease: 1 - smooth(0, .45, pose.s),
-        shade: .8 * smooth(.01, .14, pose.s),
-        grain: 1 - smooth(2400, REVEAL, t),
-        ground: ground * (1 - smooth(2450, REVEAL, t)),
-        back: 70 + 90 * pose.s
+        shade: .66 * smooth(.01, .14, pose.s),
+        grain: 1 - smooth(2400, REVEAL, t)
     });
+    // Ombra morbida sullo sfondo: più il foglio è sollevato, più è lontana e sfumata.
+    const lift = pose.center[2] / 90, alpha = ground * (1 - smooth(2450, REVEAL, t));
+    renderer.canvas.style.filter = alpha ? `drop-shadow(${7 + 6 * pose.s + 9 * lift}px ${11 + 10 * pose.s + 16 * lift}px ${12 + 10 * lift}px rgba(110,30,59,${alpha}))` : 'none';
 }
 
 function offsetIn(el) {
@@ -678,7 +669,7 @@ function frame(t) {
     if (t >= REVEAL) reveal();
     if (t >= REVEAL + 60) decorate();
     renderer.canvas.style.opacity = String(1 - smooth(REVEAL + 40, END, t));
-    render(Math.min(t, REVEAL), layoutNow, .34);
+    render(Math.min(t, REVEAL), layoutNow, .27);
 }
 function tick(now) {
     if (state !== 'run') return;
