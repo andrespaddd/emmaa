@@ -2258,6 +2258,15 @@ function markCloudflareAiQuestion(element){
 
         let locationWatchId = null;
         let locationWatchUser = null;
+        let locationRefreshTimer = null;
+        let locationBurstTimer = null;
+        let locationGeneration = 0;
+        let locationPromptPending = false;
+        let locationPageActive = true;
+        let locationPermissionStatus = null;
+        const LOCATION_REFRESH_MS = 60 * 1000;
+        const LOCATION_RETRY_MS = 90 * 1000;
+        const LOCATION_BURST_MS = 20 * 1000;
 
         function computeHaversineKm(lat1, lon1, lat2, lon2) {
             const toRad = (deg) => (deg * Math.PI) / 180;
@@ -2348,24 +2357,77 @@ function markCloudflareAiQuestion(element){
             return saved;
         }
 
+        // Il browser considera visibili anche iframe nascosti via CSS: controlliamo
+        // esplicitamente il pannello Home, oltre alla visibilità della scheda.
+        function mayTrackLocation(requirePermission = true) {
+            if (!navigator.geolocation || !hasLoggedUser || !currentUser ||
+                !locationPageActive || document.hidden || navigator.onLine === false) return false;
+            if (window.LoveAuth && window.LoveAuth.role !== currentUser) return false;
+            try {
+                const frame = window.frameElement;
+                if (frame && frame.classList.contains('emma-frame') &&
+                    !frame.classList.contains('active')) return false;
+            } catch (e) { return false; }
+            return !requirePermission || localStorage.getItem(STORAGE_KEYS.widgetLocationPerm) === 'granted';
+        }
+
+        function stopLocationWatcher() {
+            locationGeneration++;
+            clearTimeout(locationBurstTimer);
+            clearTimeout(locationRefreshTimer);
+            locationBurstTimer = locationRefreshTimer = null;
+            locationPromptPending = false;
+            if (locationWatchId !== null) {
+                try { navigator.geolocation.clearWatch(locationWatchId); } catch (e) {}
+            }
+            locationWatchId = locationWatchUser = null;
+        }
+
+        function scheduleLocationRefresh(delay) {
+            if (!mayTrackLocation()) return;
+            clearTimeout(locationRefreshTimer);
+            locationRefreshTimer = setTimeout(() => {
+                locationRefreshTimer = null;
+                ensureLocationWatcherStarted();
+            }, Math.max(1000, delay));
+        }
+
+        function syncLocationLifecycle() {
+            if (locationPromptPending && mayTrackLocation(false)) return;
+            if (!mayTrackLocation()) stopLocationWatcher();
+            else ensureLocationWatcherStarted();
+            updateLiveDistanceWidgetUi();
+        }
+
         function promptBrowserGeolocationNow(showBlockedHint = false) {
             return new Promise((resolve) => {
-                if (!('geolocation' in navigator)) {
-                    localStorage.setItem(STORAGE_KEYS.widgetLocationPerm, 'prompt');
-                    resolve('prompt');
+                if (!mayTrackLocation(false)) {
+                    resolve(localStorage.getItem(STORAGE_KEYS.widgetLocationPerm) || 'prompt');
                     return;
                 }
+                stopLocationWatcher();
+                locationPromptPending = true;
+                const promptUser = currentUser, generation = locationGeneration;
+                const isCurrent = () => generation === locationGeneration &&
+                    currentUser === promptUser && mayTrackLocation(false);
                 navigator.geolocation.getCurrentPosition(
                     (pos) => {
-                        const saved = handleLocationPosition(pos);
-                        // Anche un primo fix poco preciso conferma il permesso: il watcher
-                        // continua a cercare un rilevamento migliore senza salvare stime grossolane.
-                        if (hasLoggedUser && currentUser) ensureLocationWatcherStarted();
+                        if (!isCurrent()) { resolve('prompt'); return; }
+                        locationPromptPending = false;
+                        handleLocationPosition(pos, promptUser);
+                        ensureLocationWatcherStarted();
                         resolve('granted');
                     },
                     (err) => {
+                        if (!isCurrent()) { resolve('prompt'); return; }
+                        locationPromptPending = false;
                         const isDenied = err && err.code === 1;
-                        localStorage.setItem(STORAGE_KEYS.widgetLocationPerm, isDenied ? 'denied' : 'prompt');
+                        if (isDenied) {
+                            localStorage.setItem(STORAGE_KEYS.widgetLocationPerm, 'denied');
+                            stopLocationWatcher();
+                        } else if (localStorage.getItem(STORAGE_KEYS.widgetLocationPerm) === 'granted') {
+                            scheduleLocationRefresh(LOCATION_RETRY_MS);
+                        }
                         if (showBlockedHint) {
                             const subEl = document.getElementById('widgetsPermissionSub');
                             if (subEl) {
@@ -2375,45 +2437,88 @@ function markCloudflareAiQuestion(element){
                             }
                         }
                         updateLiveDistanceWidgetUi();
-                        resolve(isDenied ? 'denied' : 'prompt');
+                        resolve(isDenied ? 'denied' : (localStorage.getItem(STORAGE_KEYS.widgetLocationPerm) || 'prompt'));
                     },
-                    { enableHighAccuracy: true, timeout: 45000, maximumAge: 0 }
+                    { enableHighAccuracy: true, timeout: 25000, maximumAge: 0 }
                 );
             });
         }
 
         function ensureLocationWatcherStarted() {
-            if (!('geolocation' in navigator) || !hasLoggedUser || !currentUser) return;
+            if (!mayTrackLocation()) { stopLocationWatcher(); return; }
+            if (locationPromptPending || locationRefreshTimer !== null) return;
             if (locationWatchId !== null && locationWatchUser === currentUser) return;
-            if (locationWatchId !== null) {
-                try { navigator.geolocation.clearWatch(locationWatchId); } catch (e) {}
-                locationWatchId = null;
-                locationWatchUser = null;
+            stopLocationWatcher();
+            const savedCoords = getSavedUserCoords(currentUser);
+            const age = savedCoords ? Date.now() - savedCoords.updatedAt : Infinity;
+            if (age < LOCATION_REFRESH_MS) {
+                scheduleLocationRefresh(LOCATION_REFRESH_MS - age);
+                return;
             }
-            const watchUser = currentUser;
+            const watchUser = currentUser, generation = locationGeneration;
+            const isCurrent = () => generation === locationGeneration &&
+                currentUser === watchUser && mayTrackLocation();
+            const finish = (delay) => {
+                stopLocationWatcher();
+                updateLiveDistanceWidgetUi();
+                if (delay) scheduleLocationRefresh(delay);
+            };
             try {
+                locationWatchUser = watchUser;
                 locationWatchId = navigator.geolocation.watchPosition(
                     (pos) => {
-                        // Ignora callback rimaste in coda dopo un cambio profilo.
-                        if (currentUser !== watchUser || !hasLoggedUser) return;
+                        if (!isCurrent()) return;
                         const saved = handleLocationPosition(pos, watchUser);
-                        if (saved) syncWidgetPermissionsUi();
-                    },
-                    (err) => {
-                        if (currentUser !== watchUser) return;
-                        if (err && err.code === 1) {
-                            localStorage.setItem(STORAGE_KEYS.widgetLocationPerm, 'denied');
+                        // Non serve GPS continuo: lo spegniamo appena otteniamo un
+                        // fix sufficientemente preciso, anche se ne abbiamo uno migliore.
+                        const accuracy = pos.coords.accuracy;
+                        if (saved || (Number.isFinite(accuracy) && accuracy > 0 &&
+                            accuracy <= MAX_ACCEPTED_LOCATION_ACCURACY_METERS && getSavedUserCoords(watchUser))) {
+                            finish(LOCATION_REFRESH_MS);
                             syncWidgetPermissionsUi();
                         }
                     },
-                    { enableHighAccuracy: true, timeout: 45000, maximumAge: 0 }
+                    (err) => {
+                        if (!isCurrent()) return;
+                        if (err && err.code === 1) {
+                            localStorage.setItem(STORAGE_KEYS.widgetLocationPerm, 'denied');
+                            finish(0);
+                            syncWidgetPermissionsUi();
+                        } else finish(LOCATION_RETRY_MS);
+                    },
+                    { enableHighAccuracy: true, timeout: LOCATION_BURST_MS, maximumAge: 0 }
                 );
-                locationWatchUser = watchUser;
-            } catch (e) {
-                locationWatchId = null;
-                locationWatchUser = null;
-            }
+                // watchPosition può continuare anche senza emettere un errore:
+                // questo timer impone un limite reale alla ricerca GPS.
+                locationBurstTimer = setTimeout(() => {
+                    if (generation === locationGeneration) finish(LOCATION_RETRY_MS);
+                }, LOCATION_BURST_MS);
+            } catch (e) { finish(LOCATION_RETRY_MS); }
         }
+
+        document.addEventListener('visibilitychange', syncLocationLifecycle);
+        window.addEventListener('offline', syncLocationLifecycle);
+        window.addEventListener('online', syncLocationLifecycle);
+        window.addEventListener('pagehide', () => {
+            locationPageActive = false;
+            stopLocationWatcher();
+        });
+        window.addEventListener('pageshow', () => {
+            locationPageActive = true;
+            syncLocationLifecycle();
+        });
+        window.addEventListener('storage', (event) => {
+            if (event.key === null || event.key === STORAGE_KEYS.widgetLocationPerm ||
+                (window.LoveAuth && window.LoveAuth.role !== currentUser)) syncLocationLifecycle();
+        });
+        try {
+            const frame = window.frameElement;
+            if (frame && frame.classList.contains('emma-frame') && typeof MutationObserver !== 'undefined') {
+                new MutationObserver(syncLocationLifecycle).observe(frame, {
+                    attributes: true, attributeFilter: ['class']
+                });
+            }
+        } catch (e) {}
 
         async function promptBrowserNotificationsNow(showBlockedHint = false) {
             if (!('Notification' in window)) {
@@ -2453,15 +2558,23 @@ function markCloudflareAiQuestion(element){
             if (navigator.permissions && navigator.permissions.query) {
                 try {
                     const geoPerm = await navigator.permissions.query({ name: 'geolocation' });
-                    if (geoPerm.state === 'granted') {
-                        localStorage.setItem(STORAGE_KEYS.widgetLocationPerm, 'granted');
-                    } else if (geoPerm.state === 'denied') {
-                        localStorage.setItem(STORAGE_KEYS.widgetLocationPerm, 'denied');
+                    localStorage.setItem(STORAGE_KEYS.widgetLocationPerm, geoPerm.state);
+                    if (!locationPermissionStatus) {
+                        locationPermissionStatus = geoPerm;
+                        geoPerm.addEventListener?.('change', () => {
+                            localStorage.setItem(STORAGE_KEYS.widgetLocationPerm, geoPerm.state);
+                            syncLocationLifecycle();
+                            syncWidgetPermissionsUi();
+                        });
                     }
                 } catch (e) {}
             }
 
             const locState = localStorage.getItem(STORAGE_KEYS.widgetLocationPerm) || 'prompt';
+            if (locState !== 'granted') {
+                // In fase di richiesta esplicita il permesso può essere ancora prompt.
+                if (!locationPromptPending || locState === 'denied') stopLocationWatcher();
+            } else if (!locationPromptPending) ensureLocationWatcherStarted();
             const notifBrowserState = ('Notification' in window)
                 ? Notification.permission
                 : (localStorage.getItem(STORAGE_KEYS.widgetNotifPerm) || 'prompt');
@@ -2477,7 +2590,7 @@ function markCloudflareAiQuestion(element){
             const locBtnEl = document.getElementById('settingToggleLocationBtn');
             if (locStatusEl && locBtnEl) {
                 locStatusEl.textContent = locGranted
-                    ? 'Attiva · Aggiornamento live'
+                    ? 'Attiva · Aggiornamento periodico'
                     : (locState === 'denied' ? 'Negata (tocca per riprovare)' : 'Non attiva');
                 locBtnEl.textContent = locGranted ? 'Attiva ✓' : 'Abilita';
                 locBtnEl.classList.toggle('is-enabled', locGranted);
@@ -2660,14 +2773,7 @@ function markCloudflareAiQuestion(element){
             });
         }
 
-        if (settingToggleLocationBtn) {
-            settingToggleLocationBtn.addEventListener('click', () => {
-                ensureLocationWatcherStarted();
-                softVibrate(12);
-            });
-        }
-
-        if (settingToggleNotifBtn) {
+         if (settingToggleNotifBtn) {
             settingToggleNotifBtn.addEventListener('click', () => {
                 if ('Notification' in window) {
                     Notification.requestPermission().then((res) => {
@@ -4022,6 +4128,7 @@ function markCloudflareAiQuestion(element){
         if (switchUserBtn) {
             switchUserBtn.addEventListener('click', async () => {
                 hasLoggedUser = false;
+                stopLocationWatcher();
                 stopFirebaseRealtimeSync();
                 try {
                     await window.LoveAuth.release();
@@ -4115,7 +4222,7 @@ function markCloudflareAiQuestion(element){
             return `<label class="profile-setting-label">Nome della ricorrenza<input id="specialDateName" class="profile-setting-input" maxlength="40" placeholder="Es. Primo viaggio insieme"></label><input id="specialDateValue" type="hidden"><div class="profile-setting-label">Data<button type="button" id="specialDatePickerBtn" class="profile-setting-input emma-date-trigger">Scegli la data</button></div><button class="profile-setting-action" data-profile-action="add-special-date">＋ Aggiungi data speciale</button><div class="profile-setting-list">${visibleDates.length?visibleDates.map(d=>`<div class="profile-setting-item"><span><strong>${escapeHtmlText(d.name)}</strong><br>${escapeHtmlText(d.date)}</span>${d.isAnniversary?'<small>Data principale</small>':`<button data-profile-action="remove-special-date" data-index="${d.index}">Rimuovi</button>`}</div>`).join(''):'<p class="profile-setting-note">Non hai ancora aggiunto date speciali.</p>'}</div><p class="profile-setting-note">Puoi aggiungere tutte le ricorrenze che vuoi e rimuoverle quando preferisci.</p>`;
           }],
           info: ['Informazioni e attività', () => {
-            return `<div class="profile-setting-row"><span>Applicazione</span><strong>Love Me</strong></div><div class="profile-setting-row"><span>Versione installata</span><strong>1.00.318</strong></div><div class="profile-setting-row"><span>Lingua</span><strong>Italiano</strong></div><button class="profile-setting-action" data-profile-action="check-updates">Controlla aggiornamenti</button><p class="profile-setting-note">Il controllo verifica se è disponibile una nuova versione dell'app installata.</p>`;
+            return `<div class="profile-setting-row"><span>Applicazione</span><strong>Love Me</strong></div><div class="profile-setting-row"><span>Versione installata</span><strong>1.00.319</strong></div><div class="profile-setting-row"><span>Lingua</span><strong>Italiano</strong></div><button class="profile-setting-action" data-profile-action="check-updates">Controlla aggiornamenti</button><p class="profile-setting-note">Il controllo verifica se è disponibile una nuova versione dell'app installata.</p>`;
           }]
         };
         function applyProfileVisualPrefs(){
