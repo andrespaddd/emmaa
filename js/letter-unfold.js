@@ -327,14 +327,30 @@ void main(){
   if(uCast>.5){ color=vec4(1); return; }
   vec3 face=normalize(cross(dFdx(vPos),dFdy(vPos)));
   vec3 soft=normalize(vNormal); if(dot(soft,face)<0.) soft=-soft;
-  vec3 n=normalize(mix(soft,face,uFacet));
-  vec3 base=gl_FrontFacing ? t.rgb : mix(vec3(.962,.925,.855),t.rgb,.16);
+  // Materiale carta: normali morbide, fibra opaca e ombre calde.
+  // UV solidali al foglio: la grana segue le pieghe senza scivolare.
+  vec3 n=normalize(mix(soft,face,mix(uFacet,uFacet*.28,uGrain)));
+  vec3 base=gl_FrontFacing ? t.rgb : mix(vec3(.970,.929,.849),t.rgb,.16);
   base*=mix(1.,texture(uCrease,vUv).r,uCreaseAmt);
-  base*=1.+(noise(vUv*vec2(170.,280.))-.5)*.075*uGrain;
-  float d=max(dot(n,vec3(-.47,.59,.66)),0.)*mix(1.,lit(),uShade);
+  vec2 fibreUv=vUv*vec2(420.,630.);
+  float fibre=noise(fibreUv*vec2(.55,1.3));
+  float flecks=noise(vUv*vec2(145.,218.));
+  float softGrain=noise(vUv*vec2(28.,45.));
+  float grain=(fibre-.5)*.12+(flecks-.5)*.075+(softGrain-.5)*.05;
+  base*=1.+grain*uGrain;
+  vec3 lightDir=vec3(-.47,.59,.66);
+  float shadow=mix(1.,lit(),uShade);
+  float d=max(dot(n,lightDir),0.)*shadow;
   float li=.66+.515*d;
-  vec3 c=base*li*vAo*mix(vec3(1.,.915,.905),vec3(1.),clamp((li-.66)*3.,0.,1.));
-  color=vec4(min(c,vec3(1)),1);
+  vec3 original=base*li*vAo*mix(vec3(1.,.915,.905),vec3(1.),clamp((li-.66)*3.,0.,1.));
+  float wrapped=max((dot(n,lightDir)+.28)/1.28,0.);
+  float fill=.12*max(dot(n,vec3(.65,.12,.75)),0.);
+  float diffuse=.57+.48*wrapped*shadow+fill;
+  float grazing=pow(1.-clamp(abs(n.z),0.,1.),2.)*.032;
+  vec3 warmShadow=mix(vec3(.98,.84,.68),vec3(1.,.985,.957),clamp(wrapped*shadow,0.,1.));
+  vec3 paper=base*diffuse*warmShadow*mix(vAo,1.,.12)+vec3(grazing)*shadow;
+  vec3 c=mix(original,paper,uGrain);
+  color=vec4(clamp(c,0.,1.),1);
 }`;
 function makeRenderer() {
     const canvas = document.createElement('canvas');

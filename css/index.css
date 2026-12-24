@@ -1054,10 +1054,8 @@
             filter: drop-shadow(0 18px 28px rgba(110, 30, 59, 0.24));
             transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
         }
-        /* Illustrazione a riposo: il renderer WebGL originale resta pronto per l'apertura.
-           Il suo canvas di anteprima non sostituisce la nuova immagine. */
-        #openCrumpledPaperBtn.lu-ready > svg { visibility: visible; }
-        #openCrumpledPaperBtn.lu-ready > .lu-ball { display: none; }
+        /* Il foglio 3D usa lo stesso materiale a riposo e durante l'apertura.
+           L'illustrazione resta disponibile se il renderer non è pronto. */
         .paper-ball-btn:hover {
             transform: scale(1.08) rotate(4deg);
         }
