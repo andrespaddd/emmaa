@@ -311,11 +311,22 @@ const FRAG = `#version 300 es
 precision highp float; precision highp sampler2DShadow;
 in vec3 vPos, vNormal; in vec2 vUv; in vec4 vArtUv; in float vAo; in vec4 vShadow;
 uniform sampler2D uTex, uCrease, uArt, uArtDepth; uniform sampler2DShadow uShadow;
-uniform float uCast, uFacet, uCreaseAmt, uShade, uGrain, uArtAmt, uArtPixel, uClosed;
+uniform float uCast, uFacet, uCreaseAmt, uShade, uGrain, uArtAmt, uArtPixel, uClosed, uFold, uPhotoMaterial;
 out vec4 color;
 float hash(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
   return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
+vec2 mirrored(vec2 p){return 1.-abs(mod(p,2.)-1.);}
+float luminance(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+// Dettaglio fotografico in coordinate materiali: non dipende dalla proiezione
+// della pallina, quindi anche una piega appena scoperta ha fibre della vera carta.
+vec2 paperPhotoDetail(vec2 p){
+  vec2 a=vec2(.24,.23)+.51*mirrored(p*vec2(2.7,4.4)+vec2(.17,.61));
+  vec2 b=vec2(.22,.25)+.53*mirrored(mat2(.8,.6,-.6,.8)*(p*vec2(2.,3.3))+vec2(.73,.19));
+  float fine=luminance(texture(uArt,a).rgb)-luminance(textureLod(uArt,a,3.1).rgb);
+  float crease=luminance(textureLod(uArt,b,1.2).rgb)-luminance(textureLod(uArt,b,4.6).rgb);
+  return vec2(clamp(fine,-.21,.21),clamp(crease,-.24,.24));
+}
 float lit(){
   vec3 p=vShadow.xyz*.5+.5; float sum=0.;
   for(int x=-1;x<=1;x++) for(int y=-1;y<=1;y++)
@@ -330,7 +341,7 @@ void main(){
   vec3 soft=normalize(vNormal); if(dot(soft,face)<0.) soft=-soft;
   // Materiale carta: normali morbide, fibra opaca e ombre calde.
   // UV solidali al foglio: la grana segue le pieghe senza scivolare.
-  vec3 n=normalize(mix(soft,face,mix(uFacet,uFacet*.28,uGrain)));
+  vec3 n=normalize(mix(soft,face,mix(uFacet,.26+.22*uFold,uGrain)));
   vec3 base=gl_FrontFacing ? t.rgb : mix(vec3(.970,.929,.849),t.rgb,.16);
   base*=mix(1.,texture(uCrease,vUv).r,uCreaseAmt);
   vec2 fibreUv=vUv*vec2(420.,630.);
@@ -338,7 +349,12 @@ void main(){
   float flecks=noise(vUv*vec2(145.,218.));
   float softGrain=noise(vUv*vec2(28.,45.));
   float grain=(fibre-.5)*.12+(flecks-.5)*.075+(softGrain-.5)*.05;
-  base*=1.+grain*uGrain;
+  vec2 detail=vec2(0.);
+  if(uPhotoMaterial>.001) detail=paperPhotoDetail(vUv);
+  // Conserva microfibre reali e piegoline fini anche quando non è più visibile
+  // la faccia originale della foto. La grana artificiale resta solo di riserva.
+  float realistic=detail.x*.72+detail.y*mix(.17,.61,uFold);
+  base*=1.+mix(grain*.48,realistic,uPhotoMaterial)*uGrain;
   vec3 lightDir=vec3(-.47,.59,.66);
   float shadow=mix(1.,lit(),uShade);
   float d=max(dot(n,lightDir),0.)*shadow;
@@ -346,10 +362,14 @@ void main(){
   vec3 original=base*li*vAo*mix(vec3(1.,.915,.905),vec3(1.),clamp((li-.66)*3.,0.,1.));
   float wrapped=max((dot(n,lightDir)+.28)/1.28,0.);
   float fill=.12*max(dot(n,vec3(.65,.12,.75)),0.);
-  float diffuse=.57+.48*wrapped*shadow+fill;
-  float grazing=pow(1.-clamp(abs(n.z),0.,1.),2.)*.032;
-  vec3 warmShadow=mix(vec3(.98,.84,.68),vec3(1.,.985,.957),clamp(wrapped*shadow,0.,1.));
-  vec3 paper=base*diffuse*warmShadow*mix(vAo,1.,.12)+vec3(grazing)*shadow;
+  // La carta diffonde la luce, mentre i bordi delle pieghe conservano il contrasto.
+  float faceLight=max(dot(face,lightDir),0.);
+  float softLight=max(dot(soft,lightDir),0.);
+  float ridge=clamp(faceLight-softLight,-.45,.45);
+  float diffuse=.64+.43*wrapped*shadow+fill+ridge*.14*uFold;
+  float grazing=pow(1.-clamp(abs(n.z),0.,1.),2.)*(.018+.046*uFold);
+  vec3 warmShadow=mix(vec3(.99,.88,.73),vec3(1.,.987,.962),clamp(wrapped*shadow,0.,1.));
+  vec3 paper=base*diffuse*warmShadow*mix(vAo,1.,.23)+vec3(grazing)*shadow;
   vec3 c=mix(original,paper,uGrain);
   // L'intera fotografia appartiene alla stessa superficie triangolata del foglio.
   // Proiezione prospettica del modello chiuso, con visibilità dei soli strati esterni.
@@ -361,12 +381,12 @@ void main(){
   vec2 dx=dFdx(auv),dy=dFdy(auv);
   float tr=dot(dx,dx)+dot(dy,dy),det=dx.x*dy.y-dx.y*dy.x;
   float small=sqrt(max(0.,2.*det*det/max(tr+sqrt(max(0.,tr*tr-4.*det*det)),1e-12)));
-  float density=smoothstep(.38,.78,small/max(uArtPixel,.0001));
+  float density=smoothstep(.30,.72,small/max(uArtPixel,.0001));
   float coverage=art.a*uArtAmt*mix(visible*density,1.,uClosed);
   // Le superfici nuove hanno la stessa carta avorio calda della foto.
   // La tonalità converge al foglio della lettera con la distensione.
-  c=mix(c,c*vec3(1.055,1.015,.935)+vec3(.095,.062,.025),uArtAmt*.75);
-  vec3 illustrated=art.rgb*mix(mix(.93,1.055,wrapped),1.,uClosed);
+  c=mix(c,c*vec3(1.035,1.008,.955)+vec3(.057,.035,.012),uFold*uPhotoMaterial);
+  vec3 illustrated=art.rgb*mix(mix(.93,1.06,wrapped),1.,uClosed);
   c=mix(c,illustrated,coverage);
   float opacity=mix(1.,art.a,uClosed);
   if(opacity<.003) discard;
@@ -385,7 +405,7 @@ function makeRenderer() {
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { console.warn(gl.getProgramInfoLog(program)); return null; }
     gl.useProgram(program);
     const u = {};
-    for (const name of ['uView', 'uLight', 'uCast', 'uFacet', 'uCreaseAmt', 'uShade', 'uGrain', 'uTex', 'uCrease', 'uShadow', 'uArt', 'uArtAmt', 'uArtPixel', 'uClosed', 'uArtDepth'])
+    for (const name of ['uView', 'uLight', 'uCast', 'uFacet', 'uCreaseAmt', 'uShade', 'uGrain', 'uTex', 'uCrease', 'uShadow', 'uArt', 'uArtAmt', 'uArtPixel', 'uClosed', 'uArtDepth', 'uFold', 'uPhotoMaterial'])
         u[name] = gl.getUniformLocation(program, name);
     const mesh = (arrays, indices) => {
         const vao = gl.createVertexArray();
@@ -425,6 +445,9 @@ function makeRenderer() {
     const artTex = texture(4);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0,0,0,0]));
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    // Filtraggio obliquo della foto: mantiene nitide le fibre sui lembi inclinati.
+    const aniso=gl.getExtension('EXT_texture_filter_anisotropic')||gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic');
+    if(aniso)gl.texParameterf(gl.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(4,gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
     const artDepth=texture(5);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.R32F,1,1,0,gl.RED,gl.FLOAT,new Float32Array([-2000]));
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
@@ -455,7 +478,7 @@ function makeRenderer() {
                 gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
             });
         },
-        draw({ center, radius, facet, crease, shade, grain, artAmount = 0, closed=0, artPixel=.004 }) {
+        draw({ center, radius, facet, crease, shade, grain, artAmount = 0, closed=0, artPixel=.004, fold=0, photoMaterial=0 }) {
             gl.useProgram(program);
             const L = LIGHT, len = Math.hypot(L[2], L[0]);
             const right = [L[2] / len, 0, -L[0] / len];
@@ -470,7 +493,7 @@ function makeRenderer() {
             gl.uniformMatrix4fv(u.uLight, false, m);
             gl.uniform3f(u.uView, view[0], view[1], DEPTH);
             gl.uniform1f(u.uFacet, facet); gl.uniform1f(u.uCreaseAmt, crease);
-            gl.uniform1f(u.uShade, shade); gl.uniform1f(u.uGrain, grain); gl.uniform1f(u.uArtAmt, artAmount); gl.uniform1f(u.uClosed,closed); gl.uniform1f(u.uArtPixel,artPixel);
+            gl.uniform1f(u.uShade, shade); gl.uniform1f(u.uGrain, grain); gl.uniform1f(u.uArtAmt, artAmount); gl.uniform1f(u.uClosed,closed); gl.uniform1f(u.uArtPixel,artPixel);gl.uniform1f(u.uFold,fold);gl.uniform1f(u.uPhotoMaterial,photoMaterial);
             // passata 1: ombre
             gl.uniform1i(u.uShadow, 3);
             gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, SIZE, SIZE);
@@ -648,8 +671,10 @@ function render(t, L, ground) {
         facet: .35 + .55 * smooth(0, .25, pose.s),
         crease: 1 - smooth(0, .45, pose.s),
         shade: .66 * smooth(.01, .14, pose.s),
-        grain: 1 - smooth(2400, REVEAL, t),
-        artAmount: artReady ? smooth(.12,.91,pose.s) : 0, artPixel,
+        grain: 1 - smooth(2680, REVEAL, t),
+        fold: smooth(0,.74,pose.s),
+        photoMaterial: artReady ? 1-smooth(2680,REVEAL,t) : 0,
+        artAmount: artReady ? smooth(.075,.86,pose.s) : 0, artPixel,
         closed: artReady ? smooth(.88,1,pose.s) : 0
     });
     // Ombra morbida sullo sfondo: più il foglio è sollevato, più è lontana e sfumata.
