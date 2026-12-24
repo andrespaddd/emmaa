@@ -12,7 +12,7 @@ test('Our Film: new private collection and cache-busted scripts',()=>{
  const rules=fs.readFileSync('firestore.rules','utf8'),home=fs.readFileSync('home.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
  assert.match(rules,/match \/emmaFilmMovies_v1\/\{movieId\} \{\s*allow read: if widgetCouple\(\)/);
  assert.match(rules,/request.resource.data.noteAndrea == resource.data.noteAndrea/);assert.match(rules,/request.resource.data.noteEmma == resource.data.noteEmma/);
- for(const f of [home,sw]){assert.match(f,/emma-film\.js\?v=4/);assert.match(f,/emma-film\.css\?v=3/)}
+ for(const f of [home,sw]){assert.match(f,/emma-film\.js\?v=5/);assert.match(f,/emma-film\.css\?v=4/)}
 });
 
 test('Our Film: reuses one player, keeps Discover audio enabled and shares pending metadata',async()=>{
@@ -37,4 +37,26 @@ test('Our Film: reuses one player, keeps Discover audio enabled and shares pendi
  const third={id:125,title:'Terzo film',trailer:'ijkl9012_-Z'};widget.trailerArea(third,true,surface);await new Promise(setImmediate);assert.deepEqual(player.ids,[other.trailer,third.trailer]);assert.equal(player.muted,true);
  player.events.onStateChange({data:1});now+=1000;player.muted=false;const fourth={id:126,title:'Quarto film',trailer:'mnop3456_-A'};widget.trailerArea(fourth,true,surface);await new Promise(setImmediate);assert.deepEqual(player.ids,[other.trailer,third.trailer,fourth.trailer]);assert.equal(player.muted,false,'native audio changes are retained on the following trailer');
  widget.close();assert.equal(player.destroyed,true);assert.equal(iframe.removed,true);assert.equal(timers.size,0);
+});
+
+test('Discover history survives a new session without removing already loaded session history',()=>{
+ const store=new Map(),storage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};
+ const titles=[{id:1},{id:2},{id:2},{id:3},{id:4}],empty=F.readDiscoverHistory(storage,'Andrea');
+ const session=F.discoverCandidates(titles,empty.seen,[],id=>id===4);
+ assert.deepEqual(Array.from(session,m=>m.id),[1,2,3]);
+ empty.seen.add(1);empty.seen.add(2);F.writeDiscoverHistory(storage,'Andrea',empty);
+ assert.deepEqual(Array.from(session,m=>m.id),[1,2,3],'closing the widget need not remove earlier cards');
+ const next=F.readDiscoverHistory(storage,'Andrea');assert.deepEqual(Array.from(next.seen),[1,2]);
+ assert.deepEqual(Array.from(F.discoverCandidates(titles,next.seen,[],id=>id===4),m=>m.id),[3],'prefetched but unseen titles remain eligible');
+ assert.deepEqual(Array.from(F.discoverCandidates(titles,F.readDiscoverHistory(storage,'Emma').seen,[],id=>id===4),m=>m.id),[1,2,3],'history is per profile');
+ const source=fs.readFileSync('js/emma-film.js','utf8');const close=source.slice(source.indexOf('function close(){'),source.indexOf('function open(el)'));assert.doesNotMatch(close,/feed\s*=|feedIndex\s*=/);
+});
+test('Discover transitions are directional, retain the mounted reel and honor reduced motion',async()=>{
+ const source=fs.readFileSync('js/emma-film.js','utf8'),frames=[];let rendered=0;
+ const reel={animate(keyframes){frames.push(keyframes);return {finished:Promise.resolve(),cancel(){}}}};
+ const ctx=vm.createContext({feedReel:reel,feedAnimation:null,feedIndex:0,motion:()=>true,pauseFeed(){},epoch:1,root:{},render(){rendered++}});
+ vm.runInContext(source.slice(source.indexOf('async function slideFeed('),source.indexOf('async function moveFeed('))+';globalThis.slide=slideFeed',ctx);
+ await ctx.slide(1,1,1);assert.equal(ctx.feedIndex,1);assert.equal(rendered,1);assert.match(frames[0][1].transform,/-32%/);assert.match(frames[1][0].transform,/,32%,/);
+ await ctx.slide(0,-1,1);assert.equal(ctx.feedIndex,0);assert.match(frames[2][1].transform,/,32%,/);assert.match(frames[3][0].transform,/-32%/);
+ ctx.motion=()=>false;await ctx.slide(1,1,1);assert.equal(frames.length,4);assert.equal(ctx.feedIndex,1);
 });
