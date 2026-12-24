@@ -1054,8 +1054,7 @@
             filter: drop-shadow(0 18px 28px rgba(110, 30, 59, 0.24));
             transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
         }
-        /* Il foglio 3D usa lo stesso materiale a riposo e durante l'apertura.
-           L'illustrazione resta disponibile se il renderer non è pronto. */
+        /* L'illustrazione originale viene proiettata sul foglio 3D all'apertura. */
         .paper-ball-btn:hover {
             transform: scale(1.08) rotate(4deg);
         }

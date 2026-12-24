@@ -299,18 +299,19 @@ function creaseTexture(w, h, dpr) {
 const VERT = `#version 300 es
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNormal;
 layout(location=2) in vec2 aUv; layout(location=3) in float aAo;
+layout(location=4) in vec2 aArtUv;
 uniform vec3 uView; uniform mat4 uLight; uniform float uCast;
-out vec3 vPos, vNormal; out vec2 vUv; out float vAo; out vec4 vShadow;
+out vec3 vPos, vNormal; out vec2 vUv, vArtUv; out float vAo; out vec4 vShadow;
 void main(){
-  vPos=aPos; vNormal=aNormal; vUv=aUv; vAo=aAo; vShadow=uLight*vec4(aPos,1.);
+  vPos=aPos; vNormal=aNormal; vUv=aUv; vArtUv=aArtUv; vAo=aAo; vShadow=uLight*vec4(aPos,1.);
   float w=(uView.z-aPos.z)/uView.z;
   gl_Position=uCast>.5 ? vShadow : vec4(aPos.x/uView.x, aPos.y/uView.y, -aPos.z/2000.*w, w);
 }`;
 const FRAG = `#version 300 es
 precision highp float; precision highp sampler2DShadow;
-in vec3 vPos, vNormal; in vec2 vUv; in float vAo; in vec4 vShadow;
-uniform sampler2D uTex, uCrease; uniform sampler2DShadow uShadow;
-uniform float uCast, uFacet, uCreaseAmt, uShade, uGrain;
+in vec3 vPos, vNormal; in vec2 vUv, vArtUv; in float vAo; in vec4 vShadow;
+uniform sampler2D uTex, uCrease, uArt; uniform sampler2DShadow uShadow;
+uniform float uCast, uFacet, uCreaseAmt, uShade, uGrain, uArtAmt;
 out vec4 color;
 float hash(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
@@ -350,6 +351,12 @@ void main(){
   vec3 warmShadow=mix(vec3(.98,.84,.68),vec3(1.,.985,.957),clamp(wrapped*shadow,0.,1.));
   vec3 paper=base*diffuse*warmShadow*mix(vAo,1.,.12)+vec3(grazing)*shadow;
   vec3 c=mix(original,paper,uGrain);
+  // L'illustrazione approvata è proiettata sui vertici del foglio chiuso.
+  // Durante l'apertura le coordinate seguono la superficie (non lo schermo).
+  vec4 art=texture(uArt,vArtUv);
+  float artCoverage=smoothstep(.03,.85,art.a)*uArtAmt;
+  vec3 illustrated=art.rgb*mix(.94,1.035,wrapped);
+  c=mix(c,illustrated,artCoverage);
   color=vec4(clamp(c,0.,1.),1);
 }`;
 function makeRenderer() {
@@ -365,7 +372,7 @@ function makeRenderer() {
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { console.warn(gl.getProgramInfoLog(program)); return null; }
     gl.useProgram(program);
     const u = {};
-    for (const name of ['uView', 'uLight', 'uCast', 'uFacet', 'uCreaseAmt', 'uShade', 'uGrain', 'uTex', 'uCrease', 'uShadow'])
+    for (const name of ['uView', 'uLight', 'uCast', 'uFacet', 'uCreaseAmt', 'uShade', 'uGrain', 'uTex', 'uCrease', 'uShadow', 'uArt', 'uArtAmt'])
         u[name] = gl.getUniformLocation(program, name);
     const mesh = (arrays, indices) => {
         const vao = gl.createVertexArray();
@@ -381,7 +388,8 @@ function makeRenderer() {
         return { vao, buffers, count: indices.length };
     };
     const pos = new Float32Array(NV * 3), normal = new Float32Array(NV * 3), ao = new Float32Array(NV);
-    const sheetMesh = mesh([[pos, 3], [normal, 3], [uv, 2], [ao, 1]], index);
+    const artUv = new Float32Array(NV * 2);
+    const sheetMesh = mesh([[pos, 3], [normal, 3], [uv, 2], [ao, 1], [artUv, 2]], index);
     const texture = unit => {
         const tex = gl.createTexture();
         gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -401,12 +409,22 @@ function makeRenderer() {
     // anche la riserva deve essere una texture "da ombra", altrimenti il disegno fallisce
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
-    gl.uniform1i(u.uTex, 0); gl.uniform1i(u.uCrease, 1);
+    const artTex = texture(4);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0,0,0,0]));
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.uniform1i(u.uTex, 0); gl.uniform1i(u.uCrease, 1); gl.uniform1i(u.uArt, 4);
     const update = (buffer, data) => { gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data); };
     let view = [1, 1];
 
     return {
-        canvas, pos, normal, ao,
+        canvas, pos, normal, ao, artUv,
+        artwork(image) {
+            gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, artTex);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+            gl.generateMipmap(gl.TEXTURE_2D);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+            update(sheetMesh.buffers[4], artUv);
+        },
         size(w, h, dpr) {
             canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
             view = [w / 2, h / 2];
@@ -419,7 +437,7 @@ function makeRenderer() {
                 gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
             });
         },
-        draw({ center, radius, facet, crease, shade, grain }) {
+        draw({ center, radius, facet, crease, shade, grain, artAmount = 0 }) {
             const L = LIGHT, len = Math.hypot(L[2], L[0]);
             const right = [L[2] / len, 0, -L[0] / len];
             const up = [L[1] * right[2] - L[2] * right[1], L[2] * right[0] - L[0] * right[2], L[0] * right[1] - L[1] * right[0]];
@@ -433,7 +451,7 @@ function makeRenderer() {
             gl.uniformMatrix4fv(u.uLight, false, m);
             gl.uniform3f(u.uView, view[0], view[1], DEPTH);
             gl.uniform1f(u.uFacet, facet); gl.uniform1f(u.uCreaseAmt, crease);
-            gl.uniform1f(u.uShade, shade); gl.uniform1f(u.uGrain, grain);
+            gl.uniform1f(u.uShade, shade); gl.uniform1f(u.uGrain, grain); gl.uniform1f(u.uArtAmt, artAmount);
             // passata 1: ombre
             gl.uniform1i(u.uShadow, 3);
             gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, SIZE, SIZE);
@@ -483,6 +501,55 @@ let frames = null, reach = [], renderer = null, failed = false, state = 'ball';
 let layoutNow = null, textures = null, t0 = 0, raf = 0, origin = 0, audio = null, voice = null, shown = false, decorated = false;
 const still = { y: 0, angle: 0, scale: 1 };
 let from = still;
+const paperArt = new Image();
+paperArt.src = new URL('../assets/gifts/paper-ball.webp', source || location.href).href;
+let artReady = false;
+const artLayer = document.createElement('img');
+artLayer.src = paperArt.src; artLayer.alt = ''; artLayer.setAttribute('aria-hidden', 'true');
+artLayer.className = 'lu-art-handoff'; panel.appendChild(artLayer);
+let artStart = null;
+
+// Proiezione sulla forma originale, congelata in coordinate dei vertici.
+// La posizione di ogni vertice non viene modificata in alcun frame.
+function prepareArtwork(L) {
+    artReady = paperArt.complete && paperArt.naturalWidth > 0;
+    if (!artReady) return;
+    geometry(poseAt(0, L, still));
+    const {pos, artUv} = renderer;
+    let x0=Infinity, x1=-Infinity, y0=Infinity, y1=-Infinity;
+    for (let k=0;k<NV;k++) {
+        const n=k*3, w=Math.max(.2,1-pos[n+2]/DEPTH);
+        const x=(pos[n]-L.bx)/w, y=(pos[n+1]-L.by)/w;
+        artUv[k*2]=x; artUv[k*2+1]=y;
+        x0=Math.min(x0,x); x1=Math.max(x1,x); y0=Math.min(y0,y); y1=Math.max(y1,y);
+    }
+    const spanX=Math.max(1,x1-x0), spanY=Math.max(1,y1-y0);
+    for (let k=0;k<NV;k++) {
+        artUv[k*2]=(artUv[k*2]-x0)/spanX;
+        artUv[k*2+1]=1-(artUv[k*2+1]-y0)/spanY;
+    }
+    renderer.artwork(paperArt);
+}
+function startArtHandoff(L) {
+    const pose=poseAt(0,L,from);
+    artStart = { pose, width:btn.offsetWidth*210/220, height:btn.offsetHeight*210/220 };
+    artLayer.style.width=artStart.width+'px'; artLayer.style.height=artStart.height+'px';
+    artLayer.style.display=artReady?'block':'none';
+}
+function artHandoff(t,L) {
+    if (!artReady || !artStart) return 1;
+    const mix=smooth(180,720,t), pose=poseAt(Math.min(t,REVEAL),L,from);
+    const ratio=pose.scale/artStart.pose.scale;
+    const delta=pose.q; const initial=artStart.pose.q;
+    const q=qmul(delta,[-initial[0],-initial[1],-initial[2],initial[3]]);
+    const rotation=from.angle-Math.atan2(2*(q[3]*q[2]+q[0]*q[1]),1-2*(q[1]*q[1]+q[2]*q[2]));
+    artLayer.style.left=L.W/2+pose.center[0]+'px';
+    artLayer.style.top=L.H/2-pose.center[1]+'px';
+    artLayer.style.transform=`translate(-50%,-50%) rotate(${rotation}rad) scale(${from.scale*ratio})`;
+    artLayer.style.opacity=String(1-mix);
+    artLayer.style.display=mix>=1?'none':'block';
+    return mix;
+}
 
 function geometry(pose) {
     const f = pose.s * (FRAMES - 1), i = Math.min(FRAMES - 2, f | 0), mix = f - i;
@@ -513,7 +580,8 @@ function render(t, L, ground) {
         facet: .35 + .55 * smooth(0, .25, pose.s),
         crease: 1 - smooth(0, .45, pose.s),
         shade: .66 * smooth(.01, .14, pose.s),
-        grain: 1 - smooth(2400, REVEAL, t)
+        grain: 1 - smooth(2400, REVEAL, t),
+        artAmount: artReady ? smooth(.30,.94,pose.s) : 0
     });
     // Ombra morbida sullo sfondo: più il foglio è sollevato, più è lontana e sfumata.
     const lift = pose.center[2] / 90, alpha = ground * (1 - smooth(2450, REVEAL, t));
@@ -545,7 +613,8 @@ const style = document.createElement('style');
 style.textContent = `
 .lu-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:45;pointer-events:none;display:none}
 .lu-ball{position:absolute;left:50%;top:50%;width:300px;height:300px;max-width:none;transform:translate(-50%,-50%);pointer-events:none;display:none}
-.lu-ready>svg{visibility:hidden}.lu-ready>.lu-ball{display:block}
+.lu-ready>svg{visibility:visible}.lu-ready>.lu-ball{display:none}
+.lu-art-handoff{position:absolute;z-index:46;display:none;pointer-events:none;object-fit:contain;filter:drop-shadow(0 18px 28px rgba(110,30,59,.24));transform-origin:center}
 .paper-ball-stage.lu-fade{transform:none;transition:opacity .3s ease}
 .letter-sheet-stage.lu-3d{transition:none;transform:none}
 .lu-crease{position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:multiply;pointer-events:none;z-index:9}
@@ -680,11 +749,12 @@ function finish() {
     decorate();
     state = 'open';
     renderer.canvas.style.display = 'none';
+    artLayer.style.display = 'none'; artStart = null;
 }
 function frame(t) {
     if (t >= REVEAL) reveal();
     if (t >= REVEAL + 60) decorate();
-    renderer.canvas.style.opacity = String(1 - smooth(REVEAL + 40, END, t));
+    renderer.canvas.style.opacity = String((1 - smooth(REVEAL + 40, END, t))*artHandoff(t,layoutNow));
     render(Math.min(t, REVEAL), layoutNow, .27);
 }
 function tick(now) {
@@ -706,6 +776,7 @@ function play() {
         from = { y: float.m42, angle: Math.atan2(float.m12, float.m11), scale: Math.hypot(float.m11, float.m12) };
         renderer.size(layoutNow.W, layoutNow.H, ratio());
         prepareTextures(layoutNow);
+        prepareArtwork(layoutNow); startArtHandoff(layoutNow);
         state = 'run'; shown = false; decorated = false;
         renderer.canvas.style.display = 'block';
         frame(0);
@@ -722,11 +793,13 @@ function play() {
         console.warn('Animazione lettera non disponibile:', error);
         failed = true; state = 'ball';
         if (renderer) renderer.canvas.style.display = 'none';
+        artLayer.style.display='none'; artStart=null;
         return false;
     }
 }
 function reset() {
     state = 'ball';
+    artLayer.style.display='none'; artStart=null; artReady=false;
     sheet.classList.remove('lu-3d', 'lu-pending');
     ballStage.classList.remove('lu-fade', 'is-hidden-ball');
     btn.querySelector('svg').style.visibility = '';
