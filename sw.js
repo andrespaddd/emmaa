@@ -1,8 +1,14 @@
-const CACHE_NAME = 'love-app-v305-gift-decor';
+const CACHE_NAME = 'love-app-v306-illustrated-gifts';
 const APP_SHELL = [
   './',
   './index.html',
   './assets/emma-letter-kitten.webp',
+  './assets/gifts/pink-body.webp',
+  './assets/gifts/pink-lid.webp',
+  './assets/gifts/blue-body.webp',
+  './assets/gifts/blue-lid.webp',
+  './assets/gifts/lilac-body.webp',
+  './assets/gifts/lilac-lid.webp',
   './assets/love-meter/decor-birds.webp',
   './assets/love-meter/decor-camera.webp',
   './assets/love-meter/decor-photo.webp',
@@ -57,7 +63,7 @@ const APP_SHELL = [
   './css/giochiapp.css',
   './js/index-part-1.js?v=305-gift-decor',
   './js/letter-unfold.js?v=1',
-  './js/app-part-1.js?v=154',
+  './js/app-part-1.js?v=155',
   './js/carteapp-part-1.js',
   './js/cuoreapp-part-1.js?v=cuore-29',
   './js/album-interaction.js?v=album-23',
