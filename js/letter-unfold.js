@@ -311,7 +311,7 @@ const FRAG = `#version 300 es
 precision highp float; precision highp sampler2DShadow;
 in vec3 vPos, vNormal; in vec2 vUv, vArtUv; in float vAo; in vec4 vShadow;
 uniform sampler2D uTex, uCrease, uArt; uniform sampler2DShadow uShadow;
-uniform float uCast, uFacet, uCreaseAmt, uShade, uGrain, uArtAmt;
+uniform float uCast, uFacet, uCreaseAmt, uShade, uGrain, uArtAmt, uBodyAmt;
 out vec4 color;
 float hash(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
@@ -357,8 +357,18 @@ void main(){
   float artCoverage=smoothstep(.03,.85,art.a)*uArtAmt;
   vec3 illustrated=art.rgb*mix(.94,1.035,wrapped);
   c=mix(c,illustrated,artCoverage);
-  color=vec4(clamp(c,0.,1.),1);
+  color=vec4(clamp(c,0.,1.)*uBodyAmt,uBodyAmt);
 }`;
+const ART_GRID = 22;
+const ART_VERTS = (ART_GRID+1)*(ART_GRID+1);
+const PHOTO_VERT = `#version 300 es
+layout(location=0) in vec2 aPos; layout(location=1) in vec2 aUv;
+uniform vec2 uView; out vec2 vUv;
+void main(){vUv=aUv;gl_Position=vec4(aPos/uView,0.,1.);}`;
+const PHOTO_FRAG = `#version 300 es
+precision highp float; in vec2 vUv; uniform sampler2D uArt;
+uniform float uOpacity; out vec4 color;
+void main(){vec4 p=texture(uArt,vUv);float a=p.a*uOpacity;color=vec4(p.rgb*a,a);}`;
 function makeRenderer() {
     const canvas = document.createElement('canvas');
     const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true });
@@ -372,7 +382,7 @@ function makeRenderer() {
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { console.warn(gl.getProgramInfoLog(program)); return null; }
     gl.useProgram(program);
     const u = {};
-    for (const name of ['uView', 'uLight', 'uCast', 'uFacet', 'uCreaseAmt', 'uShade', 'uGrain', 'uTex', 'uCrease', 'uShadow', 'uArt', 'uArtAmt'])
+    for (const name of ['uView', 'uLight', 'uCast', 'uFacet', 'uCreaseAmt', 'uShade', 'uGrain', 'uTex', 'uCrease', 'uShadow', 'uArt', 'uArtAmt', 'uBodyAmt'])
         u[name] = gl.getUniformLocation(program, name);
     const mesh = (arrays, indices) => {
         const vao = gl.createVertexArray();
@@ -390,6 +400,19 @@ function makeRenderer() {
     const pos = new Float32Array(NV * 3), normal = new Float32Array(NV * 3), ao = new Float32Array(NV);
     const artUv = new Float32Array(NV * 2);
     const sheetMesh = mesh([[pos, 3], [normal, 3], [uv, 2], [ao, 1], [artUv, 2]], index);
+    const photoPos = new Float32Array(ART_VERTS*2), photoUv = new Float32Array(ART_VERTS*2), photoIndex=[];
+    for(let y=0;y<=ART_GRID;y++) for(let x=0;x<=ART_GRID;x++) {
+        const k=y*(ART_GRID+1)+x; photoUv.set([x/ART_GRID,y/ART_GRID],k*2);
+        if(x<ART_GRID&&y<ART_GRID){const b=k+1,c=k+ART_GRID+1,d=c+1;photoIndex.push(k,b,c,b,d,c);}
+    }
+    const photoMesh=mesh([[photoPos,2],[photoUv,2]],photoIndex);
+    const photoProgram=gl.createProgram();
+    for(const [type,src] of [[gl.VERTEX_SHADER,PHOTO_VERT],[gl.FRAGMENT_SHADER,PHOTO_FRAG]]){
+        const shader=gl.createShader(type);gl.shaderSource(shader,src);gl.compileShader(shader);gl.attachShader(photoProgram,shader);
+    }
+    gl.linkProgram(photoProgram);
+    if(!gl.getProgramParameter(photoProgram,gl.LINK_STATUS)){console.warn(gl.getProgramInfoLog(photoProgram));return null;}
+    const photoView=gl.getUniformLocation(photoProgram,'uView'),photoOpacity=gl.getUniformLocation(photoProgram,'uOpacity'),photoSampler=gl.getUniformLocation(photoProgram,'uArt');
     const texture = unit => {
         const tex = gl.createTexture();
         gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -417,7 +440,7 @@ function makeRenderer() {
     let view = [1, 1];
 
     return {
-        canvas, pos, normal, ao, artUv,
+        canvas, pos, normal, ao, artUv, photoPos,
         artwork(image) {
             gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, artTex);
             gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
@@ -437,7 +460,8 @@ function makeRenderer() {
                 gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
             });
         },
-        draw({ center, radius, facet, crease, shade, grain, artAmount = 0 }) {
+        draw({ center, radius, facet, crease, shade, grain, artAmount = 0, bodyAmount=1, photoAmount=0 }) {
+            gl.useProgram(program);
             const L = LIGHT, len = Math.hypot(L[2], L[0]);
             const right = [L[2] / len, 0, -L[0] / len];
             const up = [L[1] * right[2] - L[2] * right[1], L[2] * right[0] - L[0] * right[2], L[0] * right[1] - L[1] * right[0]];
@@ -451,7 +475,7 @@ function makeRenderer() {
             gl.uniformMatrix4fv(u.uLight, false, m);
             gl.uniform3f(u.uView, view[0], view[1], DEPTH);
             gl.uniform1f(u.uFacet, facet); gl.uniform1f(u.uCreaseAmt, crease);
-            gl.uniform1f(u.uShade, shade); gl.uniform1f(u.uGrain, grain); gl.uniform1f(u.uArtAmt, artAmount);
+            gl.uniform1f(u.uShade, shade); gl.uniform1f(u.uGrain, grain); gl.uniform1f(u.uArtAmt, artAmount); gl.uniform1f(u.uBodyAmt, bodyAmount);
             // passata 1: ombre
             gl.uniform1i(u.uShadow, 3);
             gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, SIZE, SIZE);
@@ -464,6 +488,18 @@ function makeRenderer() {
             gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height);
             gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
             gl.bindVertexArray(sheetMesh.vao); gl.drawElements(gl.TRIANGLES, sheetMesh.count, gl.UNSIGNED_SHORT, 0);
+            if(photoAmount>0){
+                // La foto non è un elemento DOM sovrapposto: è una superficie deformabile
+                // con la stessa posizione dei punti della simulazione.
+                gl.useProgram(photoProgram);gl.uniform2f(photoView,view[0],view[1]);
+                gl.uniform1i(photoSampler,4);gl.uniform1f(photoOpacity,photoAmount);
+                gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,artTex);
+                update(photoMesh.buffers[0],photoPos);gl.bindVertexArray(photoMesh.vao);
+                gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.enable(gl.BLEND);
+                gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+                gl.drawElements(gl.TRIANGLES,photoMesh.count,gl.UNSIGNED_SHORT,0);
+                gl.disable(gl.BLEND);
+            }
         }
     };
 }
@@ -504,51 +540,60 @@ let from = still;
 const paperArt = new Image();
 paperArt.src = new URL('../assets/gifts/paper-ball.webp', source || location.href).href;
 let artReady = false;
-const artLayer = document.createElement('img');
-artLayer.src = paperArt.src; artLayer.alt = ''; artLayer.setAttribute('aria-hidden', 'true');
-artLayer.className = 'lu-art-handoff'; panel.appendChild(artLayer);
-let artStart = null;
-
-// Proiezione sulla forma originale, congelata in coordinate dei vertici.
-// La posizione di ogni vertice non viene modificata in alcun frame.
+let photoAnchors=null;
+// Coordinate dello schermo nel disegno WebGL originale (asse Y verso l'alto).
+function projectPoint(pos,k){const j=k*3,w=Math.max(.2,1-pos[j+2]/DEPTH);return [pos[j]/w,pos[j+1]/w];}
 function prepareArtwork(L) {
     artReady = paperArt.complete && paperArt.naturalWidth > 0;
+    photoAnchors=null;
     if (!artReady) return;
-    geometry(poseAt(0, L, still));
-    const {pos, artUv} = renderer;
-    let x0=Infinity, x1=-Infinity, y0=Infinity, y1=-Infinity;
-    for (let k=0;k<NV;k++) {
-        const n=k*3, w=Math.max(.2,1-pos[n+2]/DEPTH);
-        const x=(pos[n]-L.bx)/w, y=(pos[n+1]-L.by)/w;
-        artUv[k*2]=x; artUv[k*2+1]=y;
-        x0=Math.min(x0,x); x1=Math.max(x1,x); y0=Math.min(y0,y); y1=Math.max(y1,y);
+    geometry(poseAt(0,L,still));
+    const {pos,artUv}=renderer;
+    let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
+    for(let k=0;k<NV;k++){
+        const [x,y]=projectPoint(pos,k);artUv[k*2]=x;artUv[k*2+1]=y;
+        x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);
     }
-    const spanX=Math.max(1,x1-x0), spanY=Math.max(1,y1-y0);
-    for (let k=0;k<NV;k++) {
-        artUv[k*2]=(artUv[k*2]-x0)/spanX;
-        artUv[k*2+1]=1-(artUv[k*2+1]-y0)/spanY;
+    for(let k=0;k<NV;k++){
+        artUv[k*2]=(artUv[k*2]-x0)/Math.max(1,x1-x0);
+        artUv[k*2+1]=1-(artUv[k*2+1]-y0)/Math.max(1,y1-y0);
     }
-    renderer.artwork(paperArt);
+    // Associa ogni punto della foto al triangolo visibile più vicino del foglio.
+    const anchors=[];
+    for(let gy=0;gy<=ART_GRID;gy++)for(let gx=0;gx<=ART_GRID;gx++){
+        const u=gx/ART_GRID,v=gy/ART_GRID;
+        let best=null,depth=-Infinity;
+        for(let i=0;i<index.length;i+=3){
+            const a=index[i],b=index[i+1],c=index[i+2];
+            const ax=artUv[a*2],ay=artUv[a*2+1],bx=artUv[b*2],by=artUv[b*2+1],cx=artUv[c*2],cy=artUv[c*2+1];
+            const det=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);if(Math.abs(det)<1e-8)continue;
+            const wa=((by-cy)*(u-cx)+(cx-bx)*(v-cy))/det;
+            const wb=((cy-ay)*(u-cx)+(ax-cx)*(v-cy))/det,wc=1-wa-wb;
+            if(Math.min(wa,wb,wc)<-1e-5)continue;
+            const z=pos[a*3+2]*wa+pos[b*3+2]*wb+pos[c*3+2]*wc;
+            if(z>depth){depth=z;best={ids:[a,b,c],weights:[wa,wb,wc]};}
+        }
+        if(!best){let d=Infinity,nearest=0;for(let k=0;k<NV;k++){const dx=artUv[k*2]-u,dy=artUv[k*2+1]-v,dd=dx*dx+dy*dy;if(dd<d){d=dd;nearest=k;}}best={ids:[nearest],weights:[1]};}
+        anchors.push({...best,u,v});
+    }
+    // Alla partenza la griglia ha esattamente il contorno, la misura e la rotazione dell'immagine originale.
+    const initialPose=poseAt(0,L,from);geometry(initialPose);
+    const width=btn.offsetWidth*210/220*from.scale,height=btn.offsetHeight*210/220*from.scale;
+    const co=Math.cos(from.angle),si=Math.sin(from.angle);
+    for(const a of anchors){
+        const [x,y]=anchorPoint(a,pos);const dx=(a.u-.5)*width,dy=(.5-a.v)*height;
+        a.ox=initialPose.center[0]+co*dx+si*dy-x;
+        a.oy=initialPose.center[1]-si*dx+co*dy-y;
+    }
+    photoAnchors=anchors;renderer.artwork(paperArt);
 }
-function startArtHandoff(L) {
-    const pose=poseAt(0,L,from);
-    artStart = { pose, width:btn.offsetWidth*210/220, height:btn.offsetHeight*210/220 };
-    artLayer.style.width=artStart.width+'px'; artLayer.style.height=artStart.height+'px';
-    artLayer.style.display=artReady?'block':'none';
-}
-function artHandoff(t,L) {
-    if (!artReady || !artStart) return 1;
-    const mix=smooth(180,720,t), pose=poseAt(Math.min(t,REVEAL),L,from);
-    const ratio=pose.scale/artStart.pose.scale;
-    const delta=pose.q; const initial=artStart.pose.q;
-    const q=qmul(delta,[-initial[0],-initial[1],-initial[2],initial[3]]);
-    const rotation=from.angle-Math.atan2(2*(q[3]*q[2]+q[0]*q[1]),1-2*(q[1]*q[1]+q[2]*q[2]));
-    artLayer.style.left=L.W/2+pose.center[0]+'px';
-    artLayer.style.top=L.H/2-pose.center[1]+'px';
-    artLayer.style.transform=`translate(-50%,-50%) rotate(${rotation}rad) scale(${from.scale*ratio})`;
-    artLayer.style.opacity=String(1-mix);
-    artLayer.style.display=mix>=1?'none':'block';
-    return mix;
+function anchorPoint(a,pos){let x=0,y=0;for(let j=0;j<a.ids.length;j++){const p=projectPoint(pos,a.ids[j]);x+=p[0]*a.weights[j];y+=p[1]*a.weights[j];}return [x,y];}
+function deformPhoto(t){
+    if(!artReady||!photoAnchors)return 0;
+    // Le pieghe della foto si muovono con i triangoli; solo gli scarti di silhouette vengono assorbiti.
+    const remain=1-smooth(350,900,t),{pos,photoPos}=renderer;
+    for(let k=0;k<photoAnchors.length;k++){const a=photoAnchors[k],[x,y]=anchorPoint(a,pos);photoPos[k*2]=x+a.ox*remain;photoPos[k*2+1]=y+a.oy*remain;}
+    return 1-smooth(780,1450,t);
 }
 
 function geometry(pose) {
@@ -575,17 +620,24 @@ function geometry(pose) {
 function render(t, L, ground) {
     const pose = poseAt(t, L, from), unit = geometry(pose);
     const radius = Math.max(unit * pose.scale * 1.25, L.pw * .7);
+    const photoAmount=deformPhoto(t);
     renderer.draw({
         center: pose.center, radius,
         facet: .35 + .55 * smooth(0, .25, pose.s),
         crease: 1 - smooth(0, .45, pose.s),
         shade: .66 * smooth(.01, .14, pose.s),
         grain: 1 - smooth(2400, REVEAL, t),
-        artAmount: artReady ? smooth(.30,.94,pose.s) : 0
+        artAmount: artReady ? smooth(.25,.84,pose.s) : 0,
+        bodyAmount: photoAnchors ? smooth(360,820,t) : 1, photoAmount
     });
     // Ombra morbida sullo sfondo: più il foglio è sollevato, più è lontana e sfumata.
     const lift = pose.center[2] / 90, alpha = ground * (1 - smooth(2450, REVEAL, t));
-    renderer.canvas.style.filter = alpha ? `drop-shadow(${7 + 6 * pose.s + 9 * lift}px ${11 + 10 * pose.s + 16 * lift}px ${12 + 10 * lift}px rgba(110,30,59,${alpha}))` : 'none';
+    const shadowMix=photoAnchors?smooth(0,720,t):1;
+    const sx=(7+6*pose.s+9*lift)*shadowMix;
+    const sy=18*(1-shadowMix)+(11+10*pose.s+16*lift)*shadowMix;
+    const blur=28*(1-shadowMix)+(12+10*lift)*shadowMix;
+    const opacity=.24*(1-shadowMix)+alpha*shadowMix;
+    renderer.canvas.style.filter = opacity ? `drop-shadow(${sx}px ${sy}px ${blur}px rgba(110,30,59,${opacity}))` : 'none';
 }
 
 function offsetIn(el) {
@@ -614,7 +666,6 @@ style.textContent = `
 .lu-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:45;pointer-events:none;display:none}
 .lu-ball{position:absolute;left:50%;top:50%;width:300px;height:300px;max-width:none;transform:translate(-50%,-50%);pointer-events:none;display:none}
 .lu-ready>svg{visibility:visible}.lu-ready>.lu-ball{display:none}
-.lu-art-handoff{position:absolute;z-index:46;display:none;pointer-events:none;object-fit:contain;filter:drop-shadow(0 18px 28px rgba(110,30,59,.24));transform-origin:center}
 .paper-ball-stage.lu-fade{transform:none;transition:opacity .3s ease}
 .letter-sheet-stage.lu-3d{transition:none;transform:none}
 .lu-crease{position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:multiply;pointer-events:none;z-index:9}
@@ -749,12 +800,12 @@ function finish() {
     decorate();
     state = 'open';
     renderer.canvas.style.display = 'none';
-    artLayer.style.display = 'none'; artStart = null;
+    photoAnchors = null;
 }
 function frame(t) {
     if (t >= REVEAL) reveal();
     if (t >= REVEAL + 60) decorate();
-    renderer.canvas.style.opacity = String((1 - smooth(REVEAL + 40, END, t))*artHandoff(t,layoutNow));
+    renderer.canvas.style.opacity = String(1 - smooth(REVEAL + 40, END, t));
     render(Math.min(t, REVEAL), layoutNow, .27);
 }
 function tick(now) {
@@ -776,7 +827,7 @@ function play() {
         from = { y: float.m42, angle: Math.atan2(float.m12, float.m11), scale: Math.hypot(float.m11, float.m12) };
         renderer.size(layoutNow.W, layoutNow.H, ratio());
         prepareTextures(layoutNow);
-        prepareArtwork(layoutNow); startArtHandoff(layoutNow);
+        prepareArtwork(layoutNow);
         state = 'run'; shown = false; decorated = false;
         renderer.canvas.style.display = 'block';
         frame(0);
@@ -793,13 +844,13 @@ function play() {
         console.warn('Animazione lettera non disponibile:', error);
         failed = true; state = 'ball';
         if (renderer) renderer.canvas.style.display = 'none';
-        artLayer.style.display='none'; artStart=null;
+        photoAnchors=null;
         return false;
     }
 }
 function reset() {
     state = 'ball';
-    artLayer.style.display='none'; artStart=null; artReady=false;
+    photoAnchors=null; artReady=false;
     sheet.classList.remove('lu-3d', 'lu-pending');
     ballStage.classList.remove('lu-fade', 'is-hidden-ball');
     btn.querySelector('svg').style.visibility = '';
