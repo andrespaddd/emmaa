@@ -506,6 +506,7 @@ function create(api){
      const doc=ref('garden'),snap=await tx.get(doc);if(role()!==r)throw Error('Il profilo è cambiato.');
      const next=waterGardenData(snap.exists?snap.data():{},r,Date.now(),serverStamp());tx.set(doc,next);
     });
+    window.EmmaNotifications?.notify('garden');
    }));
   }finally{gardenBusy=false;updateGarden();}
  }
@@ -647,6 +648,7 @@ function create(api){
     const next=dateAnswerData(old,r,round,answer,serverStamp());
     tx.set(ref('dateAnswer_'+r),next.answer);tx.set(doc,next.round);
    });
+   window.EmmaNotifications?.notify('date');
   });
   if(session===s){s.busy=false;if(ok)s.draft='';updateDate();}
  }

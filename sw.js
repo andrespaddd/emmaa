@@ -1,4 +1,4 @@
-const CACHE_NAME = 'love-app-v319-offline-battery';
+const CACHE_NAME = 'love-app-v320-notifications-album';
 // Cache degli asset immutabili riutilizzata tra gli aggiornamenti; niente risposte delle API.
 const RUNTIME_CACHE = 'emma-offline-resources-v1';
 const DATA_CACHE = 'emma-offline-data-v1';
@@ -36,13 +36,13 @@ const APP_SHELL = [
   './app.html',
   './home.html',
   './css/emma-home-widgets.css?v=203',
-  './js/emma-home-widgets.js?v=193',
-  './js/emma-film.js?v=5',
+  './js/emma-home-widgets.js?v=194',
+  './js/emma-film.js?v=6',
   './css/emma-film.css?v=4',
-  './js/emma-kitchen.js?v=2',
+  './js/emma-kitchen.js?v=3',
   './css/emma-kitchen.css?v=2',
   './js/emma-garden-3d.js?v=5',
-  './js/emma-extra-widgets.js?v=24',
+  './js/emma-extra-widgets.js?v=25',
   './assets/emma-garden.webp',
   './assets/emma-plant-growth.webp',
   './assets/emma-garden-landscape.webp',
@@ -54,7 +54,7 @@ const APP_SHELL = [
   './assets/emma-garden-watering-can.webp',
   './carteapp.html',
   './cuoreapp.html',
-  './album-fase-3.html?v=15',
+  './album-fase-3.html?v=16',
   './giochiapp.html',
   './auth.js',
   './js/page-transitions.js',
@@ -69,11 +69,12 @@ const APP_SHELL = [
   './js/index-part-1.js?v=318-letter-ready',
   './js/letter-unfold.js?v=12',
   './assets/gifts/paper-physics.bin',
-  './js/app-part-1.js?v=168',
+  './js/emma-notifications.js?v=1',
+  './js/app-part-1.js?v=169',
   './js/carteapp-part-1.js',
-  './js/cuoreapp-part-1.js?v=cuore-29',
+  './js/cuoreapp-part-1.js?v=cuore-30',
   './js/album-interaction.js?v=album-23',
-  './js/album-pages.js?v=album-pages-42',
+  './js/album-pages.js?v=album-pages-43',
   './js/giochiapp-part-1.js',
   './js/shared-cuore-giochi-part-2.js',
   './js/shared-cuore-giochi-part-3.js',
@@ -281,4 +282,27 @@ self.addEventListener('fetch',event=>{
   const isStatic=/\.(?:css|js|png|jpe?g|webp|svg|ico|woff2?|ttf)$/i.test(url.pathname)||
     /\/assets\/gifts\/paper-physics\.bin$/.test(url.pathname)||MEDIA.has(canonical(url))||url.pathname===new URL('./manifest.json',SCOPE).pathname;
   if(isStatic)event.respondWith(cachedResource(request,url));
+});
+
+
+// Avvisi push anche a scheda chiusa; nessun contenuto privato nel payload.
+const PUSH_LABELS={"thought":"ha scritto un nuovo pensiero.","reaction":"ha reagito a un tuo pensiero.","spark":"ti ha scritto nel Daily Spark.","note":"ha aggiunto una nota.","photo":"ti ha inviato una foto.","voice":"ti ha inviato un vocale.","mood":"ha aggiornato il suo umore.","drawing":"ha salvato un disegno.","memory":"ha aggiornato un ricordo.","album":"ha salvato delle modifiche all’album.","wishlist":"ha aggiunto un desiderio.","garden":"ha annaffiato il giardino.","date":"ha risposto nel widget appuntamenti.","film":"ha aggiornato la lista dei film.","kitchen":"ha aggiornato una ricetta."};
+self.addEventListener('push',event=>{
+  event.waitUntil((async()=>{
+    let data={};try{data=event.data?.json()||{}}catch(_){}
+    const kind=typeof data.kind==='string'?data.kind:'update',sender=['Emma','Andrea'].includes(data.sender)?data.sender:'L’altra persona';
+    const body=kind==='test'?'Le notifiche di Emma funzionano!':Object.hasOwn(PUSH_LABELS,kind)?sender+' '+PUSH_LABELS[kind]:'Hai un nuovo aggiornamento in Emma.';
+    const id=typeof data.id==='string'&&/^[a-zA-Z0-9_-]{10,100}$/.test(data.id)?data.id:String(Date.now());
+    await self.registration.showNotification('Emma',{body,icon:absolute('./icon-192.png'),badge:absolute('./icon-192.png'),tag:'emma-'+id,renotify:false,data:{kind}});
+  })());
+});
+self.addEventListener('notificationclick',event=>{
+  event.notification.close();
+  event.waitUntil((async()=>{
+    const app=absolute('./app.html');
+    const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+    const client=windows.find(c=>new URL(c.url).pathname===new URL(app).pathname);
+    if(client){await client.focus();client.postMessage({type:'emma:notification-open'});return;}
+    await self.clients.openWindow(app);
+  })());
 });

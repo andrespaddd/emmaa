@@ -12,7 +12,7 @@ test('Our Film: new private collection and cache-busted scripts',()=>{
  const rules=fs.readFileSync('firestore.rules','utf8'),home=fs.readFileSync('home.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
  assert.match(rules,/match \/emmaFilmMovies_v1\/\{movieId\} \{\s*allow read: if widgetCouple\(\)/);
  assert.match(rules,/request.resource.data.noteAndrea == resource.data.noteAndrea/);assert.match(rules,/request.resource.data.noteEmma == resource.data.noteEmma/);
- for(const f of [home,sw]){assert.match(f,/emma-film\.js\?v=5/);assert.match(f,/emma-film\.css\?v=4/)}
+ for(const f of [home,sw]){assert.match(f,/emma-film\.js\?v=6/);assert.match(f,/emma-film\.css\?v=4/)}
 });
 
 test('Our Film: reuses one player, keeps Discover audio enabled and shares pending metadata',async()=>{

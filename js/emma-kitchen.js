@@ -138,7 +138,7 @@ function create(api){
   const submit=btn('Salva ricetta',()=>{});submit.type='submit';form.append(submit);
   form.onsubmit=async e=>{e.preventDefault();if(busy||photoBusy||session!==token)return;let payload;try{payload=recipePayload({...Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.value])),status,favorite:r.favorite,photos},original?.author||role())}catch(err){api.setStatus('kitchen',err.message,true);return;}
    busy=true;submit.disabled=true;const ok=await write('kitchen',async current=>{if(connected!==key||!current)throw Error('Profilo cambiato.');if(original){const doc=collection().doc(original.id);await window.LoveAuth.db.runTransaction(async tx=>{const s=await tx.get(doc);if(!s.exists)throw Error('Ricetta non più disponibile.');const old=s.data();if(old.updatedAt!==original.updatedAt)throw Error('La ricetta è stata modificata dall’altro telefono. Riaprila.');tx.set(doc,{...payload,author:old.author,favorite:status==='done'&&!!old.favorite});})}else await collection().add({...payload,author:current});});
-   if(session!==token)return;busy=false;submit.disabled=false;if(ok){tab=status;go('list')}
+   if(session!==token)return;busy=false;submit.disabled=false;if(ok){window.EmmaNotifications?.notify('kitchen');tab=status;go('list')}
   };root.append(form);
  }
  function render(){

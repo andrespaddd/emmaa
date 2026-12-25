@@ -92,12 +92,15 @@ const STORAGE_KEYS = {
         // I pensieri hanno documenti dedicati: non passano più dal documento
         // aggregato, così uno snapshot vecchio non può cancellare un salvataggio recente.
         const pendingThoughtCloudWrites = {};
-        function saveThoughtToCloud(authorName, text, date) {
+        const pendingNoteNotifications = new Set();
+        const pendingReactionNotifications = new Map();
+        function saveThoughtToCloud(authorName, text, date, notifyOnSave = false) {
             if (!firebaseCloudReady || !firestoreDb || !firebase.auth().currentUser ||
                 !window.LoveAuth || !window.LoveAuth.role || !hasLoggedUser) return;
             const payload = { text: String(text || ''), date: String(date || ''), updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
             pendingThoughtCloudWrites[authorName] = { text: payload.text, date: payload.date };
             firestoreDb.collection('loveAppShared').doc('thought_' + authorName).set(payload, { merge: true })
+                .then(() => { if (notifyOnSave && payload.text.trim() && window.LoveAuth?.role === authorName) window.EmmaNotifications?.notify('thought'); })
                 .catch((err) => {
                     console.warn('Errore salvataggio pensiero ' + authorName + ' su Firebase:', err);
                     delete pendingThoughtCloudWrites[authorName];
@@ -149,6 +152,21 @@ const STORAGE_KEYS = {
                     updatedAt: Date.now()
                 }, { merge: true });
                 cloudRetryAttempt = 0;
+                // Solo dopo la conferma Firebase, mai da una lettura o migrazione.
+                if (batch[STORAGE_KEYS.savedNotesList]) {
+                    try {
+                        const notes = JSON.parse(batch[STORAGE_KEYS.savedNotesList].v || '[]');
+                        for (const id of [...pendingNoteNotifications]) {
+                            if (notes.some(n => n.id === id && n.author === window.LoveAuth?.role)) window.EmmaNotifications?.notify('note',id);
+                            pendingNoteNotifications.delete(id);
+                        }
+                    } catch (_) {}
+                }
+                for (const [key, pending] of pendingReactionNotifications) {
+                    if (!batch[key] || batch[key].v !== pending.value) continue;
+                    if (pending.author === window.LoveAuth?.role) window.EmmaNotifications?.notify('reaction',pending.id);
+                    pendingReactionNotifications.delete(key);
+                }
             } catch (err) {
                 // Re-queue failed entries without overwriting newer local edits.
                 Object.entries(batch).forEach(([key, entry]) => {
@@ -909,6 +927,9 @@ const STORAGE_KEYS = {
             }
 
             setTodayThoughtReactions(authorName, map);
+            const reactionKey = STORAGE_KEYS.thoughtReactionsPrefix + authorName + '_' + getDateKeyOffset(0);
+            if (idx < 0 && authorName !== currentUser) pendingReactionNotifications.set(reactionKey,{value:JSON.stringify(map),author:currentUser,id:crypto.randomUUID?.()||'reaction_'+Date.now()});
+            else pendingReactionNotifications.delete(reactionKey);
             renderThoughtsAndVisibility();
             if (fullThoughtModal.classList.contains('is-open') && activeReactionTargetAuthor === authorName) {
                 renderModalThoughtReactions(authorName);
@@ -1463,6 +1484,7 @@ function markCloudflareAiQuestion(element){
 
             try {
                 await saveTodaySparkMessages(msgs[msgs.length - 1]);
+                window.EmmaNotifications?.notify('spark','spark_'+currentUser+'_'+now.getTime());
             } catch (err) {
                 console.error('Sincronizzazione Daily Spark non riuscita:', err);
                 alert('Messaggio salvato solo su questo dispositivo: Firebase non è riuscito a sincronizzarlo. ' +
@@ -1991,7 +2013,7 @@ function markCloudflareAiQuestion(element){
             if (cleanText.length > 0) {
                 localStorage.setItem(STORAGE_KEYS.thoughtTextPrefix + currentUser, cleanText);
                 localStorage.setItem(STORAGE_KEYS.thoughtDatePrefix + currentUser, today);
-                saveThoughtToCloud(currentUser, cleanText, today);
+                saveThoughtToCloud(currentUser, cleanText, today, true);
             } else {
                 localStorage.removeItem(STORAGE_KEYS.thoughtTextPrefix + currentUser);
                 localStorage.removeItem(STORAGE_KEYS.thoughtDatePrefix + currentUser);
@@ -2123,6 +2145,7 @@ function markCloudflareAiQuestion(element){
                 done: false,
                 createdAt: Date.now()
             });
+            pendingNoteNotifications.add(notes[0].id);
             setSavedNotes(notes);
             
             renderNotesSection();
@@ -2520,37 +2543,27 @@ function markCloudflareAiQuestion(element){
             }
         } catch (e) {}
 
+        function notificationStateNow() { return window.EmmaNotifications?.state() || 'unsupported'; }
         async function promptBrowserNotificationsNow(showBlockedHint = false) {
-            if (!('Notification' in window)) {
-                localStorage.setItem(STORAGE_KEYS.widgetNotifPerm, 'granted');
-                return 'granted';
-            }
-            if (Notification.permission === 'granted') {
-                localStorage.setItem(STORAGE_KEYS.widgetNotifPerm, 'granted');
-                return 'granted';
-            }
-            try {
-                const res = await Notification.requestPermission();
-                localStorage.setItem(STORAGE_KEYS.widgetNotifPerm, res);
-                if (showBlockedHint && res === 'denied') {
-                    const subEl = document.getElementById('widgetsPermissionSub');
-                    if (subEl) {
-                        subEl.textContent = 'Notifiche bloccate dal browser: abilita le Notifiche dalle impostazioni del sito nella barra indirizzo e ripremi Abilita.';
-                    }
-                }
-                return res;
-            } catch (e) {
-                return Notification.permission || 'default';
-            }
+            let status;
+            try { status = await window.EmmaNotifications?.activate() || 'unsupported'; }
+            catch(err) { status = notificationStateNow(); if(showBlockedHint) alert(err.message || 'Impossibile collegare le notifiche. Riprova.'); }
+            localStorage.setItem(STORAGE_KEYS.widgetNotifPerm, status === 'active' ? 'granted' : status);
+            await syncWidgetPermissionsUi();
+            if(showBlockedHint && ['denied','unsupported'].includes(status)) alert(window.EmmaNotifications?.hint(status) || 'Notifiche non disponibili.');
+            return status === 'active' ? 'granted' : status;
         }
-
+        async function testEmmaNotification() {
+            try { await window.EmmaNotifications?.test(); }
+            catch(err) { alert(err.message || 'Non è stato possibile inviare la notifica di prova.'); }
+            await syncWidgetPermissionsUi();
+        }
         async function requestWidgetPermissionsFlow(fromSettings = false) {
             softVibrate(14);
-            const geoRes = await promptBrowserGeolocationNow(true);
-            if (geoRes === 'granted') {
-                ensureLocationWatcherStarted();
-            }
+            // Il permesso delle notifiche deve partire direttamente dal tocco.
             await promptBrowserNotificationsNow(true);
+            const geoRes = await promptBrowserGeolocationNow(true);
+            if (geoRes === 'granted') ensureLocationWatcherStarted();
             await syncWidgetPermissionsUi();
         }
 
@@ -2575,16 +2588,11 @@ function markCloudflareAiQuestion(element){
                 // In fase di richiesta esplicita il permesso può essere ancora prompt.
                 if (!locationPromptPending || locState === 'denied') stopLocationWatcher();
             } else if (!locationPromptPending) ensureLocationWatcherStarted();
-            const notifBrowserState = ('Notification' in window)
-                ? Notification.permission
-                : (localStorage.getItem(STORAGE_KEYS.widgetNotifPerm) || 'prompt');
-
-            if (notifBrowserState === 'granted') {
-                localStorage.setItem(STORAGE_KEYS.widgetNotifPerm, 'granted');
-            }
-
+            const notifBrowserState = notificationStateNow();
+            const notifGranted = notifBrowserState === 'active';
+            const storedNotif = notifGranted ? 'granted' : notifBrowserState;
+            if(localStorage.getItem(STORAGE_KEYS.widgetNotifPerm)!==storedNotif) localStorage.setItem(STORAGE_KEYS.widgetNotifPerm,storedNotif);
             const locGranted = locState === 'granted';
-            const notifGranted = notifBrowserState === 'granted' || localStorage.getItem(STORAGE_KEYS.widgetNotifPerm) === 'granted';
 
             const locStatusEl = document.getElementById('settingLocationStatus');
             const locBtnEl = document.getElementById('settingToggleLocationBtn');
@@ -2599,10 +2607,8 @@ function markCloudflareAiQuestion(element){
             const notifStatusEl = document.getElementById('settingNotifStatus');
             const notifBtnEl = document.getElementById('settingToggleNotifBtn');
             if (notifStatusEl && notifBtnEl) {
-                notifStatusEl.textContent = notifGranted
-                    ? 'Attive'
-                    : (notifBrowserState === 'denied' ? 'Negate (tocca per riprovare)' : 'Non attive');
-                notifBtnEl.textContent = notifGranted ? 'Attive ✓' : 'Abilita';
+                notifStatusEl.textContent = window.EmmaNotifications?.label(notifBrowserState)||'Non disponibili';
+                notifBtnEl.textContent = notifGranted ? 'Prova' : 'Abilita';
                 notifBtnEl.classList.toggle('is-enabled', notifGranted);
             }
 
@@ -2612,7 +2618,9 @@ function markCloudflareAiQuestion(element){
                 const bothGranted = locGranted && notifGranted;
                 permBar.classList.toggle('is-hidden', bothGranted);
                 if (!bothGranted && permSub) {
-                    if (!locGranted && !notifGranted) {
+                    if (!notifGranted && ['denied','unsupported'].includes(notifBrowserState)) {
+                        permSub.textContent = window.EmmaNotifications?.hint(notifBrowserState) || 'Notifiche non disponibili.';
+                    } else if (!locGranted && !notifGranted) {
                         permSub.textContent = 'Attiva Posizione e Notifiche per far funzionare i widget.';
                     } else if (!locGranted) {
                         permSub.textContent = 'Attiva la Posizione per calcolare la distanza live.';
@@ -2773,20 +2781,7 @@ function markCloudflareAiQuestion(element){
             });
         }
 
-         if (settingToggleNotifBtn) {
-            settingToggleNotifBtn.addEventListener('click', () => {
-                if ('Notification' in window) {
-                    Notification.requestPermission().then((res) => {
-                        localStorage.setItem(STORAGE_KEYS.widgetNotifPerm, res);
-                        syncWidgetPermissionsUi();
-                    }).catch(() => {});
-                } else {
-                    localStorage.setItem(STORAGE_KEYS.widgetNotifPerm, 'granted');
-                    syncWidgetPermissionsUi();
-                }
-                softVibrate(12);
-            });
-        }
+
 
         // Lavagnetta Doodle professionale: tipi di pennello + colori standard + matita sfumature SV/Hue
         const DOODLE_STANDARD_COLORS = [
@@ -3669,6 +3664,7 @@ function markCloudflareAiQuestion(element){
                     try { _origSetItem(STORAGE_KEYS.widgetCanvasData, dataUrl); }
                     finally { isApplyingRemoteCloudUpdate = false; }
                     renderWidgetCanvasPreview();
+                    window.EmmaNotifications?.notify('drawing');
                     scheduleLiveDoodlePublish(true);
                     closeWidgetDoodleModal();
                     softVibrate(16);
@@ -3963,6 +3959,7 @@ function markCloudflareAiQuestion(element){
                     if (doodleMemoryName) doodleMemoryName.value = '';
                     if (doodleMemoryDescription) doodleMemoryDescription.value = '';
                     softVibrate(16);
+                    window.EmmaNotifications?.notify('memory','memory_'+memoryRef.id);
                     alert('Disegno aggiunto ai vostri ricordi!');
                 } catch (err) {
                     console.error('Salvataggio ricordo non riuscito:', err);
@@ -4028,6 +4025,7 @@ function markCloudflareAiQuestion(element){
             hasLoggedUser = true;
             startFirebaseRealtimeSync();
             loadProfileForUser(userName);
+            window.EmmaNotifications?.restore().then(()=>syncWidgetPermissionsUi());
 
             if (animateButton) {
                 whoChoiceBtns.forEach((btn) => {
@@ -4130,6 +4128,9 @@ function markCloudflareAiQuestion(element){
                 hasLoggedUser = false;
                 stopLocationWatcher();
                 stopFirebaseRealtimeSync();
+                pendingNoteNotifications.clear();
+                pendingReactionNotifications.clear();
+                await window.EmmaNotifications?.deactivate();
                 try {
                     await window.LoveAuth.release();
                     hasLoggedUser = false;
@@ -4205,9 +4206,11 @@ function markCloudflareAiQuestion(element){
           }],
           permissions: ['Permessi', () => {
              const p=readProfilePrefs();
-             const notificationState=('Notification' in window)?Notification.permission:'non supportato';
+             const notificationState=window.EmmaNotifications?.label()||'Non disponibili';
+             const notificationPrefs=window.EmmaNotifications?.getPrefs()||{};
+             const notificationRows=(window.EmmaNotifications?.categories||[]).map(([id,title,description])=>`<label class="profile-permission-toggle"><span><strong>${title}</strong><small>${description}</small></span><input type="checkbox" data-notification-kind="${id}" ${notificationPrefs[id]?'checked':''}></label>`).join('');
              const locationState=localStorage.getItem(STORAGE_KEYS.widgetLocationPerm)||'non ancora richiesto';
-             return `<div class="profile-permission-card"><div class="profile-permission-heading"><span>🔔</span><div><strong>Notifiche</strong><small>Avvisi e aggiornamenti dell'app</small></div><b>${notificationState}</b></div><button type="button" class="profile-setting-action" data-profile-action="enable-notifications">Attiva / gestisci notifiche</button></div><div class="profile-permission-card"><div class="profile-permission-heading"><span>📍</span><div><strong>Posizione</strong><small>Necessaria per la distanza in tempo reale</small></div><b>${locationState}</b></div><button type="button" class="profile-setting-action" data-profile-action="enable-location">Attiva / gestisci posizione</button></div><label class="profile-permission-toggle"><span><strong>Vibrazione</strong><small>Feedback quando tocchi i pulsanti</small></span><input type="checkbox" id="profileVibration" ${p.vibration===false?'':'checked'}></label><p class="profile-setting-note">Notifiche e posizione vengono autorizzate dal browser. Se le hai bloccate in precedenza, modifica il permesso dalle impostazioni del browser o del dispositivo.</p>`;
+             return `<div class="profile-permission-card"><div class="profile-permission-heading"><span>🔔</span><div><strong>Notifiche</strong><small>Avvisi anche quando Emma è chiusa</small></div><b>${notificationState}</b></div><button type="button" class="profile-setting-action" data-profile-action="enable-notifications">Attiva / gestisci notifiche</button><button type="button" class="profile-setting-action" data-profile-action="test-notifications">Invia notifica di prova</button><button type="button" class="profile-setting-action" data-profile-action="disable-notifications">Disattiva su questo dispositivo</button></div><div class="profile-permission-card"><strong>Quali notifiche vuoi ricevere?</strong><small>Preferenze di questo dispositivo. Il testo dei messaggi rimane privato.</small>${notificationRows}</div><div class="profile-permission-card"><div class="profile-permission-heading"><span>📍</span><div><strong>Posizione</strong><small>Necessaria per la distanza in tempo reale</small></div><b>${locationState}</b></div><button type="button" class="profile-setting-action" data-profile-action="enable-location">Attiva / gestisci posizione</button></div><label class="profile-permission-toggle"><span><strong>Vibrazione</strong><small>Feedback quando tocchi i pulsanti</small></span><input type="checkbox" id="profileVibration" ${p.vibration===false?'':'checked'}></label><p class="profile-setting-note">Notifiche e posizione vengono autorizzate dal browser. Se le hai bloccate in precedenza, modifica il permesso dalle impostazioni del browser o del dispositivo.</p>`;
            }],
 
           management: ["Gestione dell'app", () => {
@@ -4222,7 +4225,7 @@ function markCloudflareAiQuestion(element){
             return `<label class="profile-setting-label">Nome della ricorrenza<input id="specialDateName" class="profile-setting-input" maxlength="40" placeholder="Es. Primo viaggio insieme"></label><input id="specialDateValue" type="hidden"><div class="profile-setting-label">Data<button type="button" id="specialDatePickerBtn" class="profile-setting-input emma-date-trigger">Scegli la data</button></div><button class="profile-setting-action" data-profile-action="add-special-date">＋ Aggiungi data speciale</button><div class="profile-setting-list">${visibleDates.length?visibleDates.map(d=>`<div class="profile-setting-item"><span><strong>${escapeHtmlText(d.name)}</strong><br>${escapeHtmlText(d.date)}</span>${d.isAnniversary?'<small>Data principale</small>':`<button data-profile-action="remove-special-date" data-index="${d.index}">Rimuovi</button>`}</div>`).join(''):'<p class="profile-setting-note">Non hai ancora aggiunto date speciali.</p>'}</div><p class="profile-setting-note">Puoi aggiungere tutte le ricorrenze che vuoi e rimuoverle quando preferisci.</p>`;
           }],
           info: ['Informazioni e attività', () => {
-            return `<div class="profile-setting-row"><span>Applicazione</span><strong>Love Me</strong></div><div class="profile-setting-row"><span>Versione installata</span><strong>1.00.319</strong></div><div class="profile-setting-row"><span>Lingua</span><strong>Italiano</strong></div><button class="profile-setting-action" data-profile-action="check-updates">Controlla aggiornamenti</button><p class="profile-setting-note">Il controllo verifica se è disponibile una nuova versione dell'app installata.</p>`;
+            return `<div class="profile-setting-row"><span>Applicazione</span><strong>Love Me</strong></div><div class="profile-setting-row"><span>Versione installata</span><strong>1.00.320</strong></div><div class="profile-setting-row"><span>Lingua</span><strong>Italiano</strong></div><button class="profile-setting-action" data-profile-action="check-updates">Controlla aggiornamenti</button><p class="profile-setting-note">Il controllo verifica se è disponibile una nuova versione dell'app installata.</p>`;
           }]
         };
         function applyProfileVisualPrefs(){
@@ -4263,6 +4266,13 @@ function markCloudflareAiQuestion(element){
            renderProfileSection(btn.dataset.profileSection);
          });
         profileSettingsBack.addEventListener('click',showProfileMenu);
+        profileSettingsDetailBody.addEventListener('change',async(e)=>{
+          const input=e.target.closest('[data-notification-kind]');if(!input)return;
+          const previous=!input.checked;const all=[...profileSettingsDetailBody.querySelectorAll('[data-notification-kind]')];all.forEach(el=>el.disabled=true);
+          try{if(!await window.EmmaNotifications?.setPreference(input.dataset.notificationKind,input.checked))throw Error('Preferenza non salvata.');}
+          catch(error){input.checked=previous;alert(error.message||'Riprova con una connessione attiva.');}
+          finally{all.forEach(el=>el.disabled=false);}
+        });
         profileSettingsDetailBody.addEventListener('click',async(e)=>{
           const btn=e.target.closest('[data-profile-action]');if(!btn)return;
           const action=btn.dataset.profileAction;
@@ -4273,6 +4283,8 @@ function markCloudflareAiQuestion(element){
           }
           if(action==='save-alias'){const v=(document.getElementById('profileAliasInput').value||'').trim();if(!v)return;localStorage.setItem('loveMe_displayName_'+currentUser,v);profileDisplayName.textContent=v;}
           if(action==='enable-notifications'){await promptBrowserNotificationsNow(true);renderProfileSection('permissions');}
+          if(action==='test-notifications'){await testEmmaNotification();renderProfileSection('permissions');}
+          if(action==='disable-notifications'){await window.EmmaNotifications?.deactivate();await syncWidgetPermissionsUi();renderProfileSection('permissions');}
           if(action==='enable-location'){const r=await promptBrowserGeolocationNow(true);if(r==='granted')ensureLocationWatcherStarted();await syncWidgetPermissionsUi();renderProfileSection('permissions');}
           if(action==='add-special-date'){const name=document.getElementById('specialDateName').value.trim(),date=document.getElementById('specialDateValue').value;if(!name||!date){alert('Inserisci il nome e scegli una data.');return;}if(name.toLocaleLowerCase()==='anniversario di fidanzamento'){alert('Questa data viene gestita automaticamente dalla data principale del fidanzamento.');return;}const list=readList(SPECIAL_DATES_KEY);list.push({name,date});list.sort((x,y)=>x.date.localeCompare(y.date));localStorage.setItem(SPECIAL_DATES_KEY,JSON.stringify(list));renderProfileSection('dates');}
           if(action==='remove-special-date'){const list=readList(SPECIAL_DATES_KEY);list.splice(Number(btn.dataset.index),1);localStorage.setItem(SPECIAL_DATES_KEY,JSON.stringify(list));renderProfileSection('dates');}
@@ -4760,10 +4772,13 @@ function ensureEmojiCatalogPopulated() {
                 ev.preventDefault();
                 ev.stopPropagation();
                 softVibrate(12);
-                await promptBrowserNotificationsNow(true);
+                if(window.EmmaNotifications?.enabled()) await testEmmaNotification();
+                else await promptBrowserNotificationsNow(true);
                 await syncWidgetPermissionsUi();
             };
         }
+        window.addEventListener('online',()=>window.EmmaNotifications?.restore().then(()=>syncWidgetPermissionsUi()));
+        document.addEventListener('visibilitychange',()=>{if(!document.hidden){window.EmmaNotifications?.restore().then(()=>syncWidgetPermissionsUi())}});
         ensureEmojiCatalogPopulated();
         syncWidgetPermissionsUi();
 

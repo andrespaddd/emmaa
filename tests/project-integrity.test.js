@@ -111,7 +111,7 @@ test('Album fase 3: copertina unica e compatibilità documenti esistenti', () =>
   assert.match(html, /album-cover\.css\?v=album-28/);
   assert.match(html, /album-pages\.css\?v=album-pages-32/);
   assert.match(html, /album-interaction\.js\?v=album-23/);
-  assert.match(html, /album-pages\.js\?v=album-pages-42/);
+  assert.match(html, /album-pages\.js\?v=album-pages-43/);
   assert.equal(manifest.orientation, undefined, 'La PWA non deve imporre l’orientamento a tutte le sezioni');
 });
 
@@ -142,8 +142,8 @@ test('Album fase 3: orientamento, uscita e cache', () => {
   assert.match(bridge, /send\('closing'\)/);
   assert.match(pages, /emma-album-phase3-frame/);
   assert.match(cover, /body\.album-reading-mode \.liquid-dock-container/);
-  assert.match(sw, /love-app-v319/);
-  assert.match(sw, /album-fase-3\.html\?v=15/);
+  assert.match(sw, /love-app-v320/);
+  assert.match(sw, /album-fase-3\.html\?v=16/);
   const inline = editor.match(/<script>([\s\S]*?)<\/script>/);
   assert.ok(inline);
   assert.doesNotThrow(()=>new vm.Script(inline[1]));
@@ -301,14 +301,14 @@ test('Album Auto: rispetta movimento ridotto e non forza la rotazione nativa', (
   assert.doesNotThrow(()=>new vm.Script(script));
 });
 
-test('Emma 1.00.319: versione visibile e cache coerenti', () => {
+test('Emma 1.00.320: versione visibile e cache coerenti', () => {
   for(const name of ['index.html','home.html','js/app-part-1.js']){
-    assert.match(read(name),/1\.00\.319/);
+    assert.match(read(name),/1\.00\.320/);
     assert.doesNotMatch(read(name),/1\.00\.243/);
   }
-  assert.match(read('home.html'),/app-part-1\.js\?v=168/);
-  assert.match(read('sw.js'),/app-part-1\.js\?v=168/);
-  assert.match(read('js/album-pages.js'),/album-fase-3\.html\?v=15/);
+  assert.match(read('home.html'),/app-part-1\.js\?v=169/);
+  assert.match(read('sw.js'),/app-part-1\.js\?v=169/);
+  assert.match(read('js/album-pages.js'),/album-fase-3\.html\?v=16/);
 });
 
 
@@ -541,7 +541,7 @@ test('Photo Drop e Voice Love: scadono 24 ore esatte dopo l’invio, anche per d
     assert.equal(ctx.visibleMediaData(kind,{url:d.url},sent),null);
     assert.ok(ctx.visibleMediaData(kind,{...d,updatedAt:sent+day-1},sent+day));
   }
-  for(const file of ['home.html','sw.js'])assert.match(read(file),/emma-home-widgets\.js\?v=193/);
+  for(const file of ['home.html','sw.js'])assert.match(read(file),/emma-home-widgets\.js\?v=194/);
 });
 
 test('Media scaduti: pulizia transazionale non cancella invii nuovi o di un profilo non autorizzato',async()=>{
@@ -614,7 +614,7 @@ test('Home: bersagli di trascinamento consentono righe singole, metà vuote e in
   assert.deepEqual(hit(false,240,290),{kind:'insert',row:1,col:1});
   assert.deepEqual(hit(true,240,-5),{kind:'insert',row:0,col:1});
   for(const file of ['home.html','sw.js']){
-    assert.match(read(file),/emma-home-widgets\.js\?v=193/);
+    assert.match(read(file),/emma-home-widgets\.js\?v=194/);
     assert.match(read(file),/emma-home-widgets\.css\?v=203/);
   }
   assert.match(read('css/emma-home-widgets.css'),/#emmaHomeGrid>\.emma-square\.emma-square-solo\{width:calc\(\(100% - var\(--emma-home-grid-gap\)\) \/ 2\);justify-self:center\}/);
