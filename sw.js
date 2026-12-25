@@ -1,4 +1,4 @@
-const CACHE_NAME = 'love-app-v326-games-catalog';
+const CACHE_NAME = 'love-app-v327-motion-arcade';
 // Cache degli asset immutabili riutilizzata tra gli aggiornamenti; niente risposte delle API.
 const RUNTIME_CACHE = 'emma-offline-resources-v1';
 const DATA_CACHE = 'emma-offline-data-v1';
@@ -64,19 +64,23 @@ const APP_SHELL = [
   './css/cuoreapp.css?v=cuore-33',
   './css/album-cover.css?v=album-28',
   './css/album-pages.css?v=album-pages-32',
-  './css/giochiapp.css?v=1',
+  './css/giochiapp.css?v=2',
+  './css/emma-arcade.css?v=4',
   './js/story-sync.js?v=1',
   './js/index-part-1.js?v=321-app-entry',
   './js/letter-unfold.js?v=12',
   './assets/gifts/paper-physics.bin',
   './js/emma-notifications.js?v=2',
-  './js/app-part-1.js?v=175',
+  './js/app-part-1.js?v=176',
   './js/carteapp-part-1.js',
   './js/cuoreapp-part-1.js?v=cuore-30',
   './js/album-interaction.js?v=album-23',
   './js/album-pages.js?v=album-pages-43',
   './js/giochiapp-part-1.js',
-  './js/emma-games.js?v=1',
+  './js/emma-arcade-engine.js?v=2',
+  './js/emma-arcade-records.js?v=1',
+  './js/emma-arcade-play.js?v=4',
+  './js/emma-games.js?v=4',
   './js/shared-cuore-giochi-part-2.js',
   './js/shared-cuore-giochi-part-3.js',
   './manifest.json',

@@ -1,0 +1,66 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const E=require('../js/emma-arcade-engine.js');
+const source=fs.readFileSync(path.join(__dirname,'../js/emma-arcade-play.js'),'utf8');
+class Target{
+ constructor(){this.listeners=new Map()}
+ addEventListener(name,fn){if(!this.listeners.has(name))this.listeners.set(name,new Set());this.listeners.get(name).add(fn)}
+ removeEventListener(name,fn){this.listeners.get(name)?.delete(fn)}
+ emit(name,event={}){for(const fn of [...(this.listeners.get(name)||[])])fn(event)}
+}
+class Element extends Target{
+ constructor(tag){super();this.tagName=tag;this.children=[];this.parentElement=null;this.className='';this.dataset={};this.attributes={};this.style={setProperty(k,v){this[k]=v}};this.disabled=false;this.textContent='';this.capture=new Set();
+  this.classList={contains:c=>this.className.split(/\s+/).includes(c),toggle:(c,force)=>{const a=new Set(this.className.split(/\s+/).filter(Boolean));const yes=force??!a.has(c);yes?a.add(c):a.delete(c);this.className=[...a].join(' ');return yes},add:c=>this.classList.toggle(c,true),remove:c=>this.classList.toggle(c,false)};
+ }
+ append(...children){for(const c of children){if(c.parentElement)c.remove();c.parentElement=this;this.children.push(c)}}
+ replaceChildren(...children){this.children.forEach(c=>c.parentElement=null);this.children=[];this.append(...children)}
+ remove(){if(this.parentElement)this.parentElement.children=this.parentElement.children.filter(c=>c!==this);this.parentElement=null}
+ get firstElementChild(){return this.children[0]||null}
+ closest(tag){if(this.tagName===tag)return this;return this.parentElement?.closest(tag)||null}
+ querySelector(selector){return this.querySelectorAll(selector)[0]||null}
+ querySelectorAll(selector){const out=[];for(const c of this.children){if(selector.startsWith('.')&&c.classList.contains(selector.slice(1)))out.push(c);out.push(...c.querySelectorAll(selector))}return out}
+ setAttribute(k,v){this.attributes[k]=v}
+ setPointerCapture(id){this.capture.add(id)}
+ hasPointerCapture(id){return this.capture.has(id)}
+ releasePointerCapture(id){this.capture.delete(id)}
+ getBoundingClientRect(){
+  const p=this.parentElement;
+  if(p?.classList.contains('arc-grid')&&this.classList.contains('arc-tile')){
+   const i=p.children.indexOf(this),left=20+(i%7)*45,top=100+Math.floor(i/7)*45;return {left,top,width:40,height:40,right:left+40,bottom:top+40};
+  }
+  if(p?.classList.contains('arc-mini')){
+   const b=p.parentElement,slot=b.parentElement.children.indexOf(b),left=40+slot*100,top=445;return {left,top,width:17,height:17,right:left+17,bottom:top+17};
+  }
+  return {left:20,top:100,width:350,height:350,right:370,bottom:450};
+ }
+ get offsetWidth(){return parseFloat(this.style.width)||this.getBoundingClientRect().width}
+ get offsetHeight(){return parseFloat(this.style.height)||this.getBoundingClientRect().height}
+ get offsetLeft(){return this.getBoundingClientRect().left-20}
+ get offsetTop(){return this.getBoundingClientRect().top-100}
+ getAnimations(){return []}
+}
+test('Interazione simulata: il terzo pezzo segue il dito esattamente, nessuno slot viene bloccato',()=>{
+ const window=new Target(),document=new Target();document.body=new Element('body');document.createElement=tag=>new Element(tag);window.matchMedia=()=>({matches:true});document.hidden=false;
+ window.EmmaArcadeEngine={...E,newGarden:()=>E.newGarden(()=>0)};
+ const context={window,document,performance,setTimeout,clearTimeout};vm.runInNewContext(source,context);
+ const dialog=new Element('dialog'),content=new Element('div');dialog.append(content);
+ let record=0;const game=window.EmmaArcadePlay.mount(content,{id:'blocchi-mici',art:'cat-4-still',description:'test'},value=>{record=Math.max(record,value)},()=>record||null);
+ const tray=content.querySelector('.arc-tray'),buttons=tray.children,board=content.querySelector('.arc-garden-board');
+ const pointer=(x,y,id=1)=>({pointerId:id,clientX:x,clientY:y,isPrimary:true,button:0,pointerType:'touch',cancelable:true,preventDefault(){}});
+ buttons[2].emit('pointerdown',pointer(248.5,453.5));assert.equal(buttons[2].attributes['aria-pressed'],'true');assert.equal(buttons[0].attributes['aria-pressed'],'false');
+ let proxy=dialog.querySelector('.arc-drag-piece');assert.ok(proxy);
+ window.emit('pointermove',pointer(130,210));assert.equal(proxy.style.transform,'translate3d(110px,190px,0)');assert.ok(proxy.classList.contains('arc-drag-valid'));
+ window.emit('pointerup',pointer(130,210));assert.equal(buttons[2].disabled,true);assert.equal(buttons[0].disabled,false);assert.equal(buttons[1].disabled,false);assert.equal(board.children[2*7+2].dataset.value,'1');assert.equal(record,5);
+ assert.equal(dialog.querySelector('.arc-drag-piece'),null);
+ // Invalid drop is cancelled, and the same piece can be picked up immediately.
+ buttons[1].emit('pointerdown',pointer(148.5,453.5));window.emit('pointermove',pointer(5,70));window.emit('pointerup',pointer(5,70));
+ assert.equal(buttons[1].disabled,false);assert.equal(record,5);assert.equal(dialog.querySelector('.arc-drag-piece'),null);
+ buttons[1].emit('pointerdown',pointer(148.5,453.5));window.emit('pointermove',pointer(85,165));window.emit('pointerup',pointer(85,165));
+ assert.equal(buttons[1].disabled,true);assert.equal(buttons[0].disabled,false);assert.equal(record,10);
+ // An interrupted gesture doesn't consume a piece, or leave a floating proxy.
+ buttons[0].emit('pointerdown',pointer(48.5,453.5));window.emit('pointercancel',pointer(48.5,453.5));assert.equal(buttons[0].disabled,false);assert.equal(dialog.querySelector('.arc-drag-piece'),null);
+ game.destroy();assert.equal(window.listeners.get('pointermove').size,0);
+});
