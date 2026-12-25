@@ -89,3 +89,37 @@ test('Notifiche server: cifratura AES128GCM decifrabile dal destinatario secondo
  const decoded=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:nonce},await crypto.subtle.importKey('raw',cek,'AES-GCM',false,['decrypt']),ciphertext));
  assert.equal(decoded.at(-1),2);assert.deepEqual(JSON.parse(Buffer.from(decoded.slice(0,-1)).toString()),payload);
 });
+
+test('Impostazioni notifiche: due gruppi chiusi, categorie uniche e stato scelto indipendente dal predefinito',()=>{
+ const s=read('js/app-part-1.js'),f=frontend(),prefs=f.api.getPrefs();
+ prefs.spark=false;prefs.garden=true;
+ const ctx=vm.createContext({});
+ vm.runInContext(s.slice(s.indexOf('function profileSwitch('),s.indexOf('const profileSections =')),ctx);
+ const html=ctx.renderNotificationGroups(f.api.categories,prefs);
+ assert.equal((html.match(/aria-expanded="false"/g)||[]).length,2);
+ assert.equal((html.match(/ inert>/g)||[]).length,2);
+ const [preset,optional]=html.split('data-notification-group="optional"');
+ assert.match(preset,/Notifiche preimpostate/);assert.match(preset,/7\/8 attive/);
+ assert.match(optional,/Notifiche facoltative/);assert.match(optional,/1\/7 attive/);
+ for(const [id,,,enabled] of f.api.categories){
+  const pattern=new RegExp('data-notification-kind="'+id+'"[^>]*>');
+  assert.equal((html.match(new RegExp(pattern.source,'g'))||[]).length,1);
+  assert.match(enabled?preset:optional,pattern);
+  assert.equal(/\bchecked\b/.test(html.match(pattern)[0]),prefs[id],id);
+ }
+ assert.equal((html.match(/role="switch"/g)||[]).length,15);
+});
+test('Impostazioni notifiche: conteggio dopo una selezione o ripristino e interruttori animati accessibili',()=>{
+ const s=read('js/app-part-1.js'),ctx=vm.createContext({});
+ vm.runInContext(s.slice(s.indexOf('function profileSwitch('),s.indexOf('const profileSections =')),ctx);
+ const values=[{checked:true},{checked:false}],count={textContent:''};
+ const input={closest:()=>({querySelectorAll:()=>values,querySelector:()=>count})};
+ ctx.updateNotificationGroupCount(input);assert.equal(count.textContent,'1/2 attive');
+ values[1].checked=true;ctx.updateNotificationGroupCount(input);assert.equal(count.textContent,'2/2 attive');
+ const css=read('css/app.css');
+ assert.match(css,/\.profile-switch input:checked\+\.profile-switch-track::before/);
+ assert.match(css,/\.profile-switch input:focus-visible/);
+ assert.match(css,/prefers-reduced-motion:reduce/);
+ assert.match(s,/panel\.inert=!open/);
+ assert.match(s,/finally\{all\.forEach\(el=>el\.disabled=false\);updateNotificationGroupCount\(input\);\}/);
+});

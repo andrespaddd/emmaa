@@ -4192,6 +4192,26 @@ function markCloudflareAiQuestion(element){
         const readProfilePrefs = () => { try { return JSON.parse(localStorage.getItem(PROFILE_PREFS) || '{}'); } catch(e) { return {}; } };
         const writeProfilePrefs = (patch) => { const p = {...readProfilePrefs(), ...patch}; localStorage.setItem(PROFILE_PREFS, JSON.stringify(p)); return p; };
         const readList = (key) => { try { const v=JSON.parse(localStorage.getItem(key)||'[]'); return Array.isArray(v)?v:[]; } catch(e){ return []; } };
+        function profileSwitch(inputAttributes,checked){
+          return `<span class="profile-switch"><input type="checkbox" role="switch" ${inputAttributes} ${checked?'checked':''}><span class="profile-switch-track" aria-hidden="true"></span></span>`;
+        }
+        function renderNotificationGroups(categories,prefs){
+          return [
+            ['preset','Notifiche preimpostate','Attive inizialmente',true],
+            ['optional','Notifiche facoltative','Widget e altre attività',false]
+          ].map(([group,title,subtitle,defaultEnabled])=>{
+            const entries=categories.filter(([, , ,enabled])=>enabled===defaultEnabled);
+            const count=entries.filter(([id])=>prefs[id]).length;
+            const rows=entries.map(([id,name,description])=>`<label class="profile-permission-toggle profile-notification-row"><span><strong>${name}</strong><small>${description}</small></span>${profileSwitch('data-notification-kind="'+id+'"',prefs[id])}</label>`).join('');
+            return `<div class="profile-notification-group"><button type="button" class="profile-notification-heading" data-notification-group="${group}" aria-expanded="false" aria-controls="notification-group-${group}"><span class="profile-notification-heading-text"><strong>${title}</strong><small>${subtitle}</small></span><span class="profile-notification-count" data-notification-count>${count}/${entries.length} attive</span><span class="profile-notification-chevron" aria-hidden="true"></span></button><div class="profile-notification-panel" id="notification-group-${group}" inert><div class="profile-notification-list">${rows}</div></div></div>`;
+          }).join('');
+        }
+        function updateNotificationGroupCount(input){
+          const group=input.closest('.profile-notification-group');
+          if(!group)return;
+          const all=Array.from(group.querySelectorAll('[data-notification-kind]'));
+          group.querySelector('[data-notification-count]').textContent=all.filter(el=>el.checked).length+'/'+all.length+' attive';
+        }
         const profileSections = {
           account: ['Il tuo profilo', () => {
             const authUser = window.firebase && firebase.auth ? firebase.auth().currentUser : null;
@@ -4202,15 +4222,15 @@ function markCloudflareAiQuestion(element){
           appearance: ["Aspetto dell'app", () => {
             const p=readProfilePrefs(),ink=localStorage.getItem(STORAGE_KEYS.inkMode)||'default';
             const primary=localStorage.getItem(STORAGE_KEYS.primaryColor)||'#F4A8C4',secondary=localStorage.getItem(STORAGE_KEYS.secondaryColor)||'#E56B9A';
-            return `<div class="profile-setting-color-pair"><div><span class="profile-setting-label">Colore primario</span><span class="profile-setting-color-dot" style="background:${primary}"></span><strong>${primary}</strong></div><div><span class="profile-setting-label">Colore secondario</span><span class="profile-setting-color-dot" style="background:${secondary}"></span><strong>${secondary}</strong></div></div><button type="button" class="profile-setting-action" data-profile-action="open-app-colors">🎨 Personalizza i colori dell'app</button><div><div class="profile-setting-label">Colore del testo</div><div class="profile-ink-options"><button type="button" data-profile-ink="white" class="${ink==='white'?'is-selected':''}">Testo bianco</button><button type="button" data-profile-ink="black" class="${ink==='black'?'is-selected':''}">Testo nero</button></div></div><label class="profile-setting-label">Dimensione del testo<select id="profileFontScale" class="profile-setting-select"><option value="0.9">Piccolo</option><option value="1">Normale</option><option value="1.1">Grande</option><option value="1.2">Molto grande</option></select></label><label class="profile-setting-label">Stile dei pulsanti<select id="profileButtonStyle" class="profile-setting-select"><option value="rounded">Arrotondati</option><option value="soft">Morbidi</option><option value="square">Squadrati</option></select></label><label class="profile-setting-row"><span>Riduci animazioni</span><input type="checkbox" id="profileReduceMotion" ${p.reduceMotion?'checked':''}></label><p class="profile-setting-note">Il colore primario modifica sfondo e superfici; quello secondario dettagli e contorni. Le modifiche vengono salvate su questo dispositivo.</p>`;
+            return `<div class="profile-setting-color-pair"><div><span class="profile-setting-label">Colore primario</span><span class="profile-setting-color-dot" style="background:${primary}"></span><strong>${primary}</strong></div><div><span class="profile-setting-label">Colore secondario</span><span class="profile-setting-color-dot" style="background:${secondary}"></span><strong>${secondary}</strong></div></div><button type="button" class="profile-setting-action" data-profile-action="open-app-colors">🎨 Personalizza i colori dell'app</button><div><div class="profile-setting-label">Colore del testo</div><div class="profile-ink-options"><button type="button" data-profile-ink="white" class="${ink==='white'?'is-selected':''}">Testo bianco</button><button type="button" data-profile-ink="black" class="${ink==='black'?'is-selected':''}">Testo nero</button></div></div><label class="profile-setting-label">Dimensione del testo<select id="profileFontScale" class="profile-setting-select"><option value="0.9">Piccolo</option><option value="1">Normale</option><option value="1.1">Grande</option><option value="1.2">Molto grande</option></select></label><label class="profile-setting-label">Stile dei pulsanti<select id="profileButtonStyle" class="profile-setting-select"><option value="rounded">Arrotondati</option><option value="soft">Morbidi</option><option value="square">Squadrati</option></select></label><label class="profile-setting-row"><span>Riduci animazioni</span>${profileSwitch('id="profileReduceMotion"',!!p.reduceMotion)}</label><p class="profile-setting-note">Il colore primario modifica sfondo e superfici; quello secondario dettagli e contorni. Le modifiche vengono salvate su questo dispositivo.</p>`;
           }],
           permissions: ['Permessi', () => {
              const p=readProfilePrefs();
              const notificationState=window.EmmaNotifications?.label()||'Non disponibili';
              const notificationPrefs=window.EmmaNotifications?.getPrefs()||{};
-             const notificationRows=(window.EmmaNotifications?.categories||[]).map(([id,title,description])=>`<label class="profile-permission-toggle"><span><strong>${title}</strong><small>${description}</small></span><input type="checkbox" data-notification-kind="${id}" ${notificationPrefs[id]?'checked':''}></label>`).join('');
+             const notificationRows=renderNotificationGroups(window.EmmaNotifications?.categories||[],notificationPrefs);
              const locationState=localStorage.getItem(STORAGE_KEYS.widgetLocationPerm)||'non ancora richiesto';
-             return `<div class="profile-permission-card"><div class="profile-permission-heading"><span>🔔</span><div><strong>Notifiche</strong><small>Avvisi anche quando Emma è chiusa</small></div><b>${notificationState}</b></div><button type="button" class="profile-setting-action" data-profile-action="enable-notifications">Attiva / gestisci notifiche</button><button type="button" class="profile-setting-action" data-profile-action="test-notifications">Invia notifica di prova</button><button type="button" class="profile-setting-action" data-profile-action="disable-notifications">Disattiva su questo dispositivo</button></div><div class="profile-permission-card"><strong>Quali notifiche vuoi ricevere?</strong><small>Preferenze di questo dispositivo. Il testo dei messaggi rimane privato.</small>${notificationRows}</div><div class="profile-permission-card"><div class="profile-permission-heading"><span>📍</span><div><strong>Posizione</strong><small>Necessaria per la distanza in tempo reale</small></div><b>${locationState}</b></div><button type="button" class="profile-setting-action" data-profile-action="enable-location">Attiva / gestisci posizione</button></div><label class="profile-permission-toggle"><span><strong>Vibrazione</strong><small>Feedback quando tocchi i pulsanti</small></span><input type="checkbox" id="profileVibration" ${p.vibration===false?'':'checked'}></label><p class="profile-setting-note">Notifiche e posizione vengono autorizzate dal browser. Se le hai bloccate in precedenza, modifica il permesso dalle impostazioni del browser o del dispositivo.</p>`;
+             return `<div class="profile-permission-card"><div class="profile-permission-heading"><span>🔔</span><div><strong>Notifiche</strong><small>Avvisi anche quando Emma è chiusa</small></div><b>${notificationState}</b></div><button type="button" class="profile-setting-action" data-profile-action="enable-notifications">Attiva / gestisci notifiche</button><button type="button" class="profile-setting-action" data-profile-action="test-notifications">Invia notifica di prova</button><button type="button" class="profile-setting-action" data-profile-action="disable-notifications">Disattiva su questo dispositivo</button></div><div class="profile-permission-card"><strong>Quali notifiche vuoi ricevere?</strong><small>Preferenze di questo dispositivo. Il testo dei messaggi rimane privato.</small>${notificationRows}</div><div class="profile-permission-card"><div class="profile-permission-heading"><span>📍</span><div><strong>Posizione</strong><small>Necessaria per la distanza in tempo reale</small></div><b>${locationState}</b></div><button type="button" class="profile-setting-action" data-profile-action="enable-location">Attiva / gestisci posizione</button></div><label class="profile-permission-toggle"><span><strong>Vibrazione</strong><small>Feedback quando tocchi i pulsanti</small></span>${profileSwitch('id="profileVibration"',p.vibration!==false)}</label><p class="profile-setting-note">Notifiche e posizione vengono autorizzate dal browser. Se le hai bloccate in precedenza, modifica il permesso dalle impostazioni del browser o del dispositivo.</p>`;
            }],
 
           management: ["Gestione dell'app", () => {
@@ -4225,7 +4245,7 @@ function markCloudflareAiQuestion(element){
             return `<label class="profile-setting-label">Nome della ricorrenza<input id="specialDateName" class="profile-setting-input" maxlength="40" placeholder="Es. Primo viaggio insieme"></label><input id="specialDateValue" type="hidden"><div class="profile-setting-label">Data<button type="button" id="specialDatePickerBtn" class="profile-setting-input emma-date-trigger">Scegli la data</button></div><button class="profile-setting-action" data-profile-action="add-special-date">＋ Aggiungi data speciale</button><div class="profile-setting-list">${visibleDates.length?visibleDates.map(d=>`<div class="profile-setting-item"><span><strong>${escapeHtmlText(d.name)}</strong><br>${escapeHtmlText(d.date)}</span>${d.isAnniversary?'<small>Data principale</small>':`<button data-profile-action="remove-special-date" data-index="${d.index}">Rimuovi</button>`}</div>`).join(''):'<p class="profile-setting-note">Non hai ancora aggiunto date speciali.</p>'}</div><p class="profile-setting-note">Puoi aggiungere tutte le ricorrenze che vuoi e rimuoverle quando preferisci.</p>`;
           }],
           info: ['Informazioni e attività', () => {
-            return `<div class="profile-setting-row"><span>Applicazione</span><strong>Love Me</strong></div><div class="profile-setting-row"><span>Versione installata</span><strong>1.00.321</strong></div><div class="profile-setting-row"><span>Lingua</span><strong>Italiano</strong></div><button class="profile-setting-action" data-profile-action="check-updates">Controlla aggiornamenti</button><p class="profile-setting-note">Il controllo verifica se è disponibile una nuova versione dell'app installata.</p>`;
+            return `<div class="profile-setting-row"><span>Applicazione</span><strong>Love Me</strong></div><div class="profile-setting-row"><span>Versione installata</span><strong>1.00.322</strong></div><div class="profile-setting-row"><span>Lingua</span><strong>Italiano</strong></div><button class="profile-setting-action" data-profile-action="check-updates">Controlla aggiornamenti</button><p class="profile-setting-note">Il controllo verifica se è disponibile una nuova versione dell'app installata.</p>`;
           }]
         };
         function applyProfileVisualPrefs(){
@@ -4269,11 +4289,19 @@ function markCloudflareAiQuestion(element){
         profileSettingsDetailBody.addEventListener('change',async(e)=>{
           const input=e.target.closest('[data-notification-kind]');if(!input)return;
           const previous=!input.checked;const all=[...profileSettingsDetailBody.querySelectorAll('[data-notification-kind]')];all.forEach(el=>el.disabled=true);
+          updateNotificationGroupCount(input);
           try{if(!await window.EmmaNotifications?.setPreference(input.dataset.notificationKind,input.checked))throw Error('Preferenza non salvata.');}
           catch(error){input.checked=previous;alert(error.message||'Riprova con una connessione attiva.');}
-          finally{all.forEach(el=>el.disabled=false);}
+          finally{all.forEach(el=>el.disabled=false);updateNotificationGroupCount(input);}
         });
         profileSettingsDetailBody.addEventListener('click',async(e)=>{
+          const groupButton=e.target.closest('[data-notification-group]');
+          if(groupButton){
+            const open=groupButton.getAttribute('aria-expanded')!=='true';
+            const panel=document.getElementById(groupButton.getAttribute('aria-controls'));
+            if(panel){groupButton.setAttribute('aria-expanded',String(open));panel.inert=!open;}
+            return;
+          }
           const btn=e.target.closest('[data-profile-action]');if(!btn)return;
           const action=btn.dataset.profileAction;
           if(action==='open-app-colors'&&appColorVignette){

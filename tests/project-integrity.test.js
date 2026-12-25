@@ -142,7 +142,7 @@ test('Album fase 3: orientamento, uscita e cache', () => {
   assert.match(bridge, /send\('closing'\)/);
   assert.match(pages, /emma-album-phase3-frame/);
   assert.match(cover, /body\.album-reading-mode \.liquid-dock-container/);
-  assert.match(sw, /love-app-v321/);
+  assert.match(sw, /love-app-v322/);
   assert.match(sw, /album-fase-3\.html\?v=16/);
   const inline = editor.match(/<script>([\s\S]*?)<\/script>/);
   assert.ok(inline);
@@ -301,13 +301,13 @@ test('Album Auto: rispetta movimento ridotto e non forza la rotazione nativa', (
   assert.doesNotThrow(()=>new vm.Script(script));
 });
 
-test('Emma 1.00.321: versione visibile e cache coerenti', () => {
+test('Emma 1.00.322: versione visibile e cache coerenti', () => {
   for(const name of ['index.html','home.html','js/app-part-1.js']){
-    assert.match(read(name),/1\.00\.321/);
+    assert.match(read(name),/1\.00\.322/);
     assert.doesNotMatch(read(name),/1\.00\.243/);
   }
-  assert.match(read('home.html'),/app-part-1\.js\?v=170/);
-  assert.match(read('sw.js'),/app-part-1\.js\?v=170/);
+  assert.match(read('home.html'),/app-part-1\.js\?v=171/);
+  assert.match(read('sw.js'),/app-part-1\.js\?v=171/);
   assert.match(read('js/album-pages.js'),/album-fase-3\.html\?v=16/);
 });
 
