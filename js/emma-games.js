@@ -6,6 +6,11 @@ const catalog=Object.freeze([
  {id:'numeri-mici',mode:'solo',title:'Fusioni',subtitle:'Unisci i numeri',art:'cat-3-still',tint:'mango',skill:'Logica',score:'Numero più alto',description:'Scorri in qualsiasi direzione nella griglia 5×5: due tessere dello stesso numero si fondono. Ogni mossa valida aggiunge una tessera. Dopo 20 mosse può uscire anche il 4, dopo 40 anche l’8, e così via fino al 1024. I numeri sbloccati si alternano casualmente. La partita si salva automaticamente.'},
  {id:'pioggia-mici',mode:'solo',title:'Caduta',subtitle:'Completa le righe',art:'cat-5-still',tint:'aqua',skill:'Precisione',score:'Punti',description:'Mentre cadono i blocchi, spostali e ruotali per completare le righe. Le forme sono diverse per grandezza; più righe elimini, più velocemente cadono. Usa i tasti o scorri sulla griglia. Le combo moltiplicano i punti delle righe; la partita si salva automaticamente.'},
  {id:'riflessi',mode:'solo',title:'Riflessi',subtitle:'Tocca al verde',art:'cat-3-still',tint:'grape',skill:'Riflessi',score:'Tempo migliore (ms)',description:'Tocca per iniziare e aspetta che la luce rossa diventi verde. Appena cambia colore, tocca più velocemente possibile! Se anticipi il verde, il tentativo non conta. Vince il tempo più basso.'},
+ {id:'memory-mici',mode:'solo',title:'Memory',subtitle:'Trova le coppie',art:'cat-2-still',tint:'memory',skill:'Memoria',score:'Livelli',description:'Scopri le coppie di simboli uguali prima di finire i tentativi. I livelli aggiungono progressivamente carte.'},
+ {id:'torre-mici',mode:'solo',title:'Torre',subtitle:'Impila i blocchi',art:'cat-4-still',tint:'tower',skill:'Precisione',score:'Altezza',description:'Tocca per fermare il blocco in movimento sopra la torre. Le parti che sporgono vengono tagliate. Arriva più in alto possibile.'},
+ {id:'serpente-mici',mode:'solo',title:'Serpente',subtitle:'Raccogli il cibo',art:'cat-5-still',tint:'snake',skill:'Agilità',score:'Lunghezza',description:'Scorri sul campo per cambiare direzione e raccogliere il cibo. Evita le pareti e il corpo del serpente.'},
+ {id:'frutti-mici',mode:'solo',title:'Frutti',subtitle:'Fondi i frutti',art:'cat-3-still',tint:'fruit',skill:'Puzzle',score:'Punti',description:'Fai cadere i frutti nel contenitore. Quando due frutti uguali si toccano si fondono in uno più grande. Non superare la linea.'},
+ {id:'colori-mici',mode:'solo',title:'Colori',subtitle:'Ordina le provette',art:'cat-1-still',tint:'colors',skill:'Logica',score:'Livelli',description:'Tocca una provetta poi un’altra per versare il liquido. Raggruppa ogni colore in una provetta per completare il livello.'},
  {id:'due-meta',mode:'coop',title:'Due metà',subtitle:'Completate il percorso',art:'decor-birds',tint:'rose',skill:'Collaborazione',description:'Ognuno controlla una parte del percorso. Aiutatevi ad attraversare le porte e raggiungete insieme il traguardo.'},
  {id:'in-sintonia',mode:'coop',title:'In sintonia',subtitle:'Toccate allo stesso ritmo',art:'decor-note',tint:'lilac',skill:'Coordinazione',description:'Seguite una sequenza visiva di pulsazioni: dovete toccare i vostri schermi al momento giusto e trovare il ritmo comune.'},
  {id:'messaggio-segreto',mode:'coop',title:'Messaggio segreto',subtitle:'Unite gli indizi',art:'decor-envelope',tint:'peach',skill:'Logica',description:'Ognuno vede una parte degli indizi. Confrontate le informazioni e risolvete il piccolo enigma insieme.'}
@@ -26,6 +31,12 @@ const miniLayouts={
  'blocchi-mici':{cols:5,cells:[0,0,2,2,0,1,1,0,2,0,1,0,3,3,3,0,0,3,0,0,4,4,0,0,0]},
  'numeri-mici':{cols:3,cells:[2,0,8,4,16,0,0,32,64]},
  'pioggia-mici':{cols:5,cells:[0,0,0,0,0,0,3,3,0,0,0,0,3,0,0,2,0,0,0,4,2,2,1,4,4]},
+ 'memory-mici':{cols:3,cells:[1,0,2,0,3,1,2,0,3],symbols:['♥','★','✿']},
+ 'torre-mici':{cols:5,cells:[0,0,4,4,0,0,0,0,0,0,0,3,3,0,0,0,2,2,2,0,1,1,1,1,0]},
+ 'serpente-mici':{cols:5,cells:[0,0,0,0,1,0,0,0,0,0,0,3,3,2,0,0,3,0,0,0,0,3,3,0,0]},
+ 'frutti-mici':{cols:3,cells:[0,1,0,0,2,0,3,4,5],symbols:['🍒','🍓','🍑','🍋','🍉']},
+ 'colori-mici':{cols:3,cells:[1,3,2,2,1,3,3,2,1]},
+
 };
 function widgetPreview(game){
  const preview=make('span','arc-widget-preview arc-preview-'+game.id);preview.setAttribute('aria-hidden','true');
@@ -33,13 +44,13 @@ function widgetPreview(game){
   const lamps=make('span','arc-preview-lamps');lamps.append(make('i','arc-preview-lamp arc-preview-red'),make('i','arc-preview-lamp arc-preview-green'));
   preview.append(lamps);
  }else{
-  const {cols,cells}=miniLayouts[game.id],board=make('span','arc-preview-board');board.style.setProperty('--mini-cols',cols);
+  const {cols,cells,symbols}=miniLayouts[game.id],board=make('span','arc-preview-board');board.style.setProperty('--mini-cols',cols);
   cells.forEach(value=>{
    const tile=make('span','arc-preview-cell'+(value?' filled':''));
    if(value){
     const hue=game.id==='numeri-mici'?Math.min(4,Math.log2(value)-1):value-1;
     tile.dataset.hue=String(hue);
-    if(game.id==='numeri-mici')tile.textContent=String(value);
+    if(game.id==='numeri-mici')tile.textContent=String(value);else if(symbols)tile.textContent=symbols[value-1]||'';
    }
    board.append(tile);
   });preview.append(board);

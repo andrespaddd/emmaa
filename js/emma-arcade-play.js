@@ -65,14 +65,15 @@ const BLOCK_PALETTES=[
 function gameUI(container,game,save,getRecord){
  let alive=true,cleanup=()=>{},reset=()=>{},recordChanged=()=>getRecord();
  const wrap=el('div','arc-play arc-'+game.id);
- const top=el('div','arc-stats'),score=stat(game.id==='riflessi'?'Ultimo tempo':game.id==='numeri-mici'?'Tessera max':'Punti'),best=stat('Il tuo record');
+ const extra=window.EmmaArcadeExtra?.ids.includes(game.id);
+ const top=el('div','arc-stats'),score=stat(extra?game.score:game.id==='riflessi'?'Ultimo tempo':game.id==='numeri-mici'?'Tessera max':'Punti'),best=stat('Il tuo record');
  const msg=el('p','arc-message');msg.setAttribute('role','status');
  const board=el('div','arc-game-area'),controls=el('div','arc-controls');
  const bottom=el('div','arc-footer');
  const restart=button('arc-secondary','↻ Nuova partita',()=>reset());
  const help=el('details','arc-help');help.append(el('summary','','Come si gioca'),el('p','',game.description));
  const mascot=el('img','arc-score-mascot');mascot.src='./assets/love-meter/'+game.art+'.webp';mascot.alt='';mascot.draggable=false;
- if(['blocchi-mici','numeri-mici','pioggia-mici','riflessi'].includes(game.id)){top.append(score.a,best.a);wrap.append(top,msg,board,controls)}else{top.append(mascot,score.a,best.a);bottom.append(restart,help);wrap.append(top,msg,board,controls,bottom)}container.append(wrap);
+ if(extra||['blocchi-mici','numeri-mici','pioggia-mici','riflessi'].includes(game.id)){top.append(score.a,best.a);wrap.append(top,msg,board,controls)}else{top.append(mascot,score.a,best.a);bottom.append(restart,help);wrap.append(top,msg,board,controls,bottom)}container.append(wrap);
  const scoreDisplay=scoreCounter(score.value,game.id==='riflessi'),bestDisplay=scoreCounter(best.value,game.id==='riflessi');
  const updateBest=()=>bestDisplay.set(recordChanged());
  const update=(n,record=true)=>{
@@ -779,7 +780,10 @@ function gameUI(container,game,save,getRecord){
   const prev=cleanup;cleanup=()=>{cancel();prev()};renderHistory();update(history[0]??null,false);setState('idle','Tocca per iniziare','Aspetta che diventi verde.');setMessage('Misura il tuo tempo di reazione.');
  }
  const factories={'blocchi-mici':garden,'numeri-mici':numbers,'pioggia-mici':rain,riflessi:reflex};
- reset=()=>start(factories[game.id]);reset();
+ const extraFactory=()=>window.EmmaArcadeExtra.mount({game,board,controls,update,setMessage,listen,
+  onCleanup:fn=>{const prev=cleanup;cleanup=()=>{fn();prev()}},
+  localRecord:fn=>{recordChanged=()=>Math.max(getRecord()||0,fn()||0)||null},saveBest:n=>save(n)});
+ reset=()=>start(extra?extraFactory:factories[game.id]);reset();
  return {destroy(){alive=false;scoreDisplay.stop();bestDisplay.stop();cleanup()},refreshRecord:updateBest};
 }
 window.EmmaArcadePlay={mount:gameUI};

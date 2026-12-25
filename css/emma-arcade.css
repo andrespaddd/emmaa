@@ -546,3 +546,47 @@ body.games-reduce-motion .arc-reflex-medal{animation:none}
 .arc-score-reel{mask-image:linear-gradient(to bottom,transparent 0%,#000 10%,#000 90%,transparent 100%)}
 .arc-score-strip{will-change:transform}
 .arc-block-drag-sprite{backface-visibility:hidden;transform-origin:top left}
+
+/* Emma's five new games — same square glass widgets and immersive compact vignettes. */
+.games-tint-memory{--widget-tint:#b17bc9;--widget-wash:#c8a4df36;--mini-a:#e49dbd;--mini-b:#bfa5e2;--mini-c:#edc58b}
+.games-tint-tower{--widget-tint:#d99276;--widget-wash:#e9a98b33;--mini-a:#eca7b0;--mini-b:#f2bf87;--mini-c:#a6cfc0;--mini-d:#a8b7e5}
+.games-tint-snake{--widget-tint:#59a993;--widget-wash:#84c9ad38;--mini-a:#ef91b2;--mini-b:#43b991;--mini-c:#8ad3b7}
+.games-tint-fruit{--widget-tint:#dd8e9a;--widget-wash:#f5a3b736;--mini-a:#e6a4b7;--mini-b:#efa9ae;--mini-c:#efc0a3;--mini-d:#efcf83;--mini-e:#8ac7aa}
+.games-tint-colors{--widget-tint:#7999c7;--widget-wash:#a0b7e137;--mini-a:#e8a4c4;--mini-b:#a8c9f0;--mini-c:#92d2bc}
+.arc-icon-memory-mici::before{content:'♥';font-size:20px;line-height:1}
+.arc-icon-torre-mici::before{width:9px;height:7px;top:5px;border-radius:2px;background:currentColor;box-shadow:-4px 8px currentColor,4px 8px currentColor}
+.arc-icon-serpente-mici::before{width:6px;height:6px;top:6px;left:8px;border-radius:2px;background:currentColor;box-shadow:7px 0 currentColor,7px 7px currentColor,0 7px currentColor,0 14px currentColor}
+.arc-icon-frutti-mici::before{width:13px;height:13px;top:10px;border-radius:50%;background:currentColor}
+.arc-icon-frutti-mici::after{width:7px;height:5px;top:5px;left:15px;border-radius:70% 0;background:#75b9a2;transform:rotate(-30deg)}
+.arc-icon-colori-mici::before{width:6px;height:15px;border:1.5px solid currentColor;border-radius:0 0 5px 5px;left:7px;top:6px}
+.arc-icon-colori-mici::after{width:6px;height:15px;border:1.5px solid currentColor;border-radius:0 0 5px 5px;left:16px;top:6px}
+.arc-preview-memory-mici .arc-preview-cell{border-radius:5px}.arc-preview-frutti-mici .arc-preview-cell{border-radius:50%;font-size:clamp(.65rem,3vw,1.05rem)}
+.arc-preview-colori-mici .arc-preview-board{gap:2px 6px;padding:6px}.arc-preview-colori-mici .arc-preview-cell{border-radius:3px;box-shadow:inset 0 1px 0 #fff8}
+.arc-preview-torre-mici .arc-preview-cell:not(.filled),.arc-preview-frutti-mici .arc-preview-cell:not(.filled){opacity:0}
+#gamesDetail:is([data-arc-game="memory-mici"],[data-arc-game="torre-mici"],[data-arc-game="serpente-mici"],[data-arc-game="frutti-mici"],[data-arc-game="colori-mici"]).arc-game-dialog{width:min(440px,calc(100% - 24px));height:auto;max-height:calc(100dvh - 28px);padding:13px 12px;border-radius:25px;border:1px solid var(--emma-highlight);background:var(--emma-layer-solid);overflow:auto}
+.arc-extra-stage{position:relative;width:min(100%,360px);padding:7px;background:var(--emma-layer);border:1px solid var(--emma-outline);border-radius:20px;box-shadow:inset 0 1px 4px #3c234013;overflow:hidden}
+.arc-extra-canvas{display:block;width:100%;height:auto;max-height:calc(100dvh - 230px);object-fit:contain;touch-action:none;user-select:none;border:0;border-radius:13px;background:color-mix(in srgb,var(--emma-tint) 48%,var(--emma-layer-solid))}
+.arc-extra-hint{padding:9px 10px;text-align:center;border-radius:13px;color:var(--emma-muted);background:var(--emma-layer);font-size:.77rem;font-weight:650;font-variant-numeric:tabular-nums}
+.arc-extra-end{position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;background:color-mix(in srgb,var(--emma-layer-solid) 91%,transparent);color:var(--emma-accent);font-weight:850;font-size:1.12rem;z-index:4;animation:arc-screen-open .25s ease both}
+.arc-extra-end[hidden]{display:none}
+.arc-memory-grid{display:grid;grid-template-columns:repeat(var(--memory-cols),minmax(0,1fr));gap:7px}
+.arc-memory-card{aspect-ratio:1;min-width:0;padding:0;border:0;background:none;perspective:400px;cursor:pointer;touch-action:manipulation}
+.arc-memory-inner{width:100%;height:100%;display:block;position:relative;transform-style:preserve-3d;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+.arc-memory-card.is-open .arc-memory-inner{transform:rotateY(180deg)}
+.arc-memory-front,.arc-memory-back{position:absolute;inset:0;display:grid;place-items:center;border-radius:13px;backface-visibility:hidden;font-size:clamp(1.05rem,6vw,1.65rem);font-weight:850;border:1px solid var(--emma-outline);box-shadow:inset 0 2px 0 #fff7,inset 0 -3px 0 #0001}
+.arc-memory-back{background:linear-gradient(145deg,#c59bde,#a98cd6);color:#fff7}
+.arc-memory-front{transform:rotateY(180deg);background:color-mix(in srgb,var(--memory-tone) 55%,var(--emma-layer-solid));color:var(--emma-text)}
+.arc-memory-card.is-matched{opacity:.68}
+.arc-tube-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));justify-items:center;gap:12px 8px;padding:12px 4px}
+.arc-tube{width:min(100%,51px);height:112px;padding:0 4px 4px;border:2px solid color-mix(in srgb,var(--emma-muted) 50%,transparent);border-top:0;border-radius:0 0 20px 20px;background:#fff2;display:flex;align-items:flex-end;box-shadow:inset 2px 0 0 #fff6;cursor:pointer;position:relative;transition:transform .18s ease;touch-action:manipulation}
+.arc-tube::before{content:"";position:absolute;top:-3px;left:-4px;right:-4px;height:6px;border:1px solid var(--emma-outline);border-radius:6px;background:var(--emma-layer-solid)}
+.arc-tube.is-selected{transform:translateY(-8px);border-color:var(--emma-accent);box-shadow:0 0 0 2px var(--emma-accent)}
+.arc-tube-liquid{display:flex;flex-direction:column-reverse;width:100%;border-radius:0 0 14px 14px;overflow:hidden;height:96px;justify-content:flex-start}
+.arc-liquid-layer{height:25%;flex:none;box-shadow:inset 1px 2px 1px #fff3,inset -2px -2px 1px #0001}
+.arc-extra-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+@media(max-height:700px){.arc-memory-grid{gap:4px}.arc-memory-card{max-height:63px}.arc-tube{height:90px}.arc-tube-liquid{height:76px}}
+@media(prefers-reduced-motion:reduce){.arc-memory-inner,.arc-tube{transition:none}.arc-extra-end{animation:none}}
+.arc-extra-canvas{max-height:none}
+.arc-tower-stage{max-width:min(360px,max(180px,calc((100dvh - 220px)*.91)))}
+.arc-snake-stage{max-width:min(360px,max(180px,calc(100dvh - 220px)))}
+.arc-fruit-stage{max-width:min(360px,max(180px,calc((100dvh - 220px)*.84)))}
