@@ -52,7 +52,7 @@
   return {board:next,lines:rows.length,count:rows.length*b[0].length,rows,cols};
  }
  function newGarden(random=Math.random){
-  const s={board:empty(7),tray:[],score:0,combo:0,ended:false};
+  const s={board:empty(8),tray:[],score:0,combo:0,ended:false};
   refillGarden(s,random);return s;
  }
  function refillGarden(s,random){
@@ -66,11 +66,22 @@
   s.board.forEach((r,yy)=>r.forEach((v,xx)=>{if(v&&(cleared.rows.includes(yy)||cleared.cols.includes(xx)))vanished.push({x:xx,y:yy,color:v})}));
   s.lastMove={placed,vanished,lines:cleared.lines};s.board=cleared.board;
   s.combo=cleared.lines?s.combo+1:0;
-  s.score+=p.cells.length*5+cleared.count*10+cleared.lines*25+Math.max(0,s.combo-1)*35;
+  s.score+=p.cells.length+10*cleared.lines*cleared.lines;
   if(s.tray.every(p=>!p))refillGarden(s,random);
-  s.ended=!s.tray.some(p=>p&&[p.cells,rotate(p.cells),rotate(rotate(p.cells)),rotate(rotate(rotate(p.cells)))].some(c=>available(s.board,c)));
+  s.ended=!s.tray.some(p=>p&&available(s.board,p.cells));
   return true;
  }
+ // Versioned save format. Old 7×7 games cannot be mixed with new scoring.
+ function restoreGarden(data){
+  if(!data||data.version!==2||!Array.isArray(data.board)||data.board.length!==8||
+     data.board.some(r=>!Array.isArray(r)||r.length!==8||r.some(v=>!Number.isInteger(v)||v<0||v>6))||
+     !Array.isArray(data.tray)||data.tray.length!==3||!Number.isSafeInteger(data.score)||data.score<0||data.score>1000000000)return null;
+  const validPiece=p=>p===null||(p&&Number.isInteger(p.color)&&p.color>=1&&p.color<=6&&Array.isArray(p.cells)&&SHAPES.some(shape=>JSON.stringify(shape)===JSON.stringify(p.cells)));
+  if(!data.tray.every(validPiece)||data.tray.every(p=>!p))return null;
+  const s={board:copy(data.board),tray:data.tray.map(p=>p?{color:p.color,cells:p.cells.map(c=>c.slice())}:null),score:data.score,combo:0,ended:false};
+  s.ended=!s.tray.some(p=>p&&available(s.board,p.cells));return s;
+ }
+ function serializeGarden(s){return {version:2,board:copy(s.board),tray:s.tray.map(p=>p?{color:p.color,cells:p.cells.map(c=>c.slice())}:null),score:s.score}}
  function compress(values){
   const v=values.filter(Boolean),out=[];
   for(let i=0;i<v.length;i++){
@@ -156,5 +167,5 @@
  function rainDrop(s,random=Math.random){s.lastLock=null;if(s.ended)return false;const y=rainGhost(s);s.score+=(y-s.active.y)*2;s.active.y=y;lockRain(s,random);return true}
  const validScore=(id,value)=>Number.isSafeInteger(value)&&value>=1&&value<=(id==='riflessi'?60000:1000000000);
  const better=(id,a,b)=>validScore(id,a)&&(!validScore(id,b)||(id==='riflessi'?a<b:a>b));
- return {empty,copy,fits,rotate,available,grabCell,dragPosition,clearLines,newGarden,gardenMove,compress,scale,newNumbers,numberPlan,numberMove,numberCanMove,newRain,rainShift,rainRotate,rainGhost,rainStep,rainDrop,rainInterval,validScore,better};
+ return {empty,copy,fits,rotate,available,grabCell,dragPosition,clearLines,newGarden,gardenMove,restoreGarden,serializeGarden,compress,scale,newNumbers,numberPlan,numberMove,numberCanMove,newRain,rainShift,rainRotate,rainGhost,rainStep,rainDrop,rainInterval,validScore,better};
 });

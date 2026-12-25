@@ -2,7 +2,7 @@
 (()=>{
 'use strict';
 const catalog=Object.freeze([
- {id:'blocchi-mici',mode:'solo',title:'Blocchi',subtitle:'Incastra i pezzi',art:'cat-4-still',tint:'candy',skill:'Puzzle',score:'Punti',description:'Disponi i pezzi di gattini nella griglia 7×7. Completa righe o colonne per liberare spazio e ottenere combo. Puoi ruotare i pezzi: trascinali oppure selezionali e tocca la griglia.'},
+ {id:'blocchi-mici',mode:'solo',title:'Blocchi',subtitle:'Incastra i pezzi',art:'cat-4-still',tint:'candy',skill:'Puzzle',score:'Punti',description:'Disponi i pezzi nella griglia 8×8. Ogni quadratino vale 1 punto; le linee completate insieme valgono 10, 40, 90, 160, 250 o 360 punti. La partita si salva automaticamente.'},
  {id:'numeri-mici',mode:'solo',title:'Fusioni',subtitle:'Unisci i numeri',art:'cat-3-still',tint:'mango',skill:'Logica',score:'Numero più alto',description:'Scorri in qualsiasi direzione nella griglia 5×5: due tessere dello stesso numero si fondono. Ogni mossa valida aggiunge una tessera. Dopo 20 mosse arriva il 4, dopo 40 l’8, e così via fino al 1024.'},
  {id:'pioggia-mici',mode:'solo',title:'Caduta',subtitle:'Completa le righe',art:'cat-5-still',tint:'aqua',skill:'Precisione',score:'Punti',description:'Mentre cadono i gruppi di gattini, spostali e ruotali per completare le righe. Le forme sono diverse per grandezza; più righe elimini, più velocemente cadono. Usa i tasti o scorri sulla griglia.'},
  {id:'riflessi',mode:'solo',title:'Riflessi',subtitle:'Tocca al verde',art:'cat-3-still',tint:'grape',skill:'Riflessi',score:'Tempo migliore (ms)',description:'Tocca per iniziare e aspetta che la luce rossa diventi verde. Appena cambia colore, tocca più velocemente possibile! Se anticipi il verde, il tentativo non conta. Vince il tempo più basso.'},
@@ -97,6 +97,7 @@ function mountSolo(game){
  content.replaceChildren();detail.classList.add('arc-game-dialog');
  detail.dataset.arcGame=game.id;
  playing=window.EmmaArcadePlay.mount(content,game,n=>records?.save(game.id,n),()=>records?.mine(game.id));
+ if(game.id==='blocchi-mici')return;
  const link=make('button','arc-ranking-link','Vedi classifica');link.type='button';
  link.addEventListener('click',()=>{
   playing.destroy();playing=null;records?.flush();detail.classList.remove('arc-game-dialog');

@@ -8,7 +8,7 @@ const stat=(label)=>{const a=el('div','arc-stat');const value=el('strong','','�
 const pretty=n=>n.toLocaleString('it-IT');
 const reduced=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches||document.body.classList.contains('games-reduce-motion');
 function gameUI(container,game,save,getRecord){
- let alive=true,cleanup=()=>{},reset=()=>{};
+ let alive=true,cleanup=()=>{},reset=()=>{},recordChanged=()=>{};
  const wrap=el('div','arc-play arc-'+game.id);
  const top=el('div','arc-stats'),score=stat(game.id==='riflessi'?'Tempo':game.id==='numeri-mici'?'Tessera max':'Punti'),best=stat('Il tuo record');
  const msg=el('p','arc-message');msg.setAttribute('role','status');
@@ -17,8 +17,8 @@ function gameUI(container,game,save,getRecord){
  const restart=button('arc-secondary','↻ Nuova partita',()=>reset());
  const help=el('details','arc-help');help.append(el('summary','','Come si gioca'),el('p','',game.description));
  const mascot=el('img','arc-score-mascot');mascot.src='./assets/love-meter/'+game.art+'.webp';mascot.alt='';mascot.draggable=false;
- top.append(mascot,score.a,best.a);bottom.append(restart,help);wrap.append(top,msg,board,controls,bottom);container.append(wrap);
- const updateBest=()=>{const n=getRecord();best.value.textContent=n==null?'—':pretty(n)+(game.id==='riflessi'?' ms':'')};
+ if(game.id==='blocchi-mici'){top.append(score.a,best.a);wrap.append(top,msg,board,controls)}else{top.append(mascot,score.a,best.a);bottom.append(restart,help);wrap.append(top,msg,board,controls,bottom)}container.append(wrap);
+ const updateBest=()=>{const n=getRecord();best.value.textContent=n==null?'—':pretty(n)+(game.id==='riflessi'?' ms':'');recordChanged()};
  const update=(n,record=true)=>{
   const label=n==null?'—':pretty(n)+(game.id==='riflessi'?' ms':'');
   if(score.value.textContent!==label){score.value.textContent=label;if(n!=null&&!reduced()&&score.value.animate)score.value.animate([{transform:'scale(.94)',opacity:.75},{transform:'scale(1)',opacity:1}],{duration:165,easing:'ease-out'})}
@@ -40,6 +40,8 @@ function gameUI(container,game,save,getRecord){
   grid.cells.forEach((c,i)=>{
    const v=b[Math.floor(i/grid.w)][i%grid.w];const mark=p.get(i);
    const old=Number(c.dataset.value||0);
+   if(grid.w===8&&grid.h===8&&c.dataset.value===String(v)&&c.dataset.preview===String(mark||0))return;
+   if(grid.w===8&&grid.h===8)c.dataset.preview=String(mark||0);
    c.className='arc-tile'+(v?' arc-colored arc-color-'+v:'')+(mark?' arc-ghost arc-color-'+mark:'')+(v&&!old?' arc-tile-arrive':'')+(old&&!v?' arc-tile-cleared':'');
    c.dataset.value=String(v);
   });
@@ -70,27 +72,46 @@ function gameUI(container,game,save,getRecord){
  }
  function effectLayer(grid){const layer=el('div','arc-effect-layer');layer.setAttribute('aria-hidden','true');grid.g.append(layer);return layer}
  function garden(){
-  let s=E.newGarden(),selected=0,drag=null,suppressUntil=0,suppressButton=null;
-  const g=grid(7,7,(x,y)=>{if(!drag)place(selected,x,y)});g.g.classList.add('arc-garden-board');
+  const palettes=[
+   {id:'classic',name:'Classico',at:0,colors:['#E66F87','#E7AD49','#58B3DC','#64B89B','#927DCE','#E88C67']},
+   {id:'sorbet',name:'Sorbetto',at:100,colors:['#F4A8CD','#FFD391','#91D9E7','#ABD9B4','#C4AFE9','#F3AD9A']},
+   {id:'jewel',name:'Cristallo',at:300,colors:['#BE4B75','#D49E39','#367BB9','#2F9A83','#7652BE','#D17149']},
+   {id:'night',name:'Aurora',at:750,colors:['#E45C9E','#F6C755','#559DFF','#4DD6C3','#A580FF','#FB966E']},
+   {id:'mono',name:'Minimal',at:1500,colors:['#D9B7C7','#BDB1CB','#9FBAC5','#A4BDAF','#C6B9A5','#C8A8A2']}
+  ];
+  const role=window.LoveAuth?.role||'anteprima',key='emmaBlocksRound_v2_'+role;
+  let stored=null;try{stored=JSON.parse(localStorage.getItem(key)||'null')}catch(_){}
+  let s=E.restoreGarden(stored?.round)||E.newGarden(),selected=s.tray.findIndex(Boolean),drag=null,suppressUntil=0,suppressButton=null;
+  let skin=palettes.find(p=>p.id===stored?.skin)||palettes[0];
+  const highest=()=>Math.max(getRecord()||0,s.score,E.validScore("blocchi-mici",stored?.best)?stored.best:0);
+  if(skin.at>highest())skin=palettes[0];
+  const g=grid(8,8,(x,y)=>{if(!drag)place(selected,x,y)});g.g.classList.add('arc-garden-board');
   const tray=el('div','arc-tray'),slots=[];
   const dialog=container.closest('dialog')||wrap;
-  const effects=new Set();
-  const rotateBtn=button('arc-secondary','⟳ Ruota pezzo',()=>{
-   if(s.ended||drag||!s.tray[selected])return;
-   const p=s.tray[selected];p.cells=E.rotate(p.cells);paint();refreshSlots(true);
-  });
-  controls.append(tray,rotateBtn);
+  const effects=new Set(),styleRow=el('label','arc-skin-row','Stile'),selector=el('select','arc-skin-select');
+  styleRow.append(selector);controls.append(tray,styleRow);
+  const retry=button('arc-primary','Gioca ancora',()=>{s=E.newGarden();selected=s.tray.findIndex(Boolean);persist();render()});
+  controls.append(retry);retry.hidden=true;
+  function persist(){
+   stored={round:E.serializeGarden(s),skin:skin.id,best:highest()};
+   try{localStorage.setItem(key,JSON.stringify(stored))}catch(_){}
+  }
+  function applySkin(){skin.colors.forEach((value,i)=>wrap.style.setProperty('--blocks-color-'+(i+1),value))}
+  function refreshStyles(){
+   const high=highest(),signature=palettes.map(p=>high>=p.at?'1':'0').join('');
+   if(selector.dataset.unlocks!==signature){
+    selector.dataset.unlocks=signature;selector.replaceChildren();
+    palettes.forEach(p=>{const option=el('option','',p.name+(high<p.at?' · '+p.at+' pt':''));
+     option.value=p.id;option.disabled=high<p.at;selector.append(option)});
+   }
+   selector.value=skin.id;
+  }
+  selector.addEventListener('change',()=>{const p=palettes.find(p=>p.id===selector.value);if(p&&highest()>=p.at){skin=p;applySkin();persist()}else selector.value=skin.id});
+  recordChanged=()=>{refreshStyles();best.value.textContent=highest()?pretty(highest()):"—"};applySkin();refreshStyles();
   function paint(x,y,index=selected){
    const p=s.tray[index],ghost=[];
    if(p&&Number.isInteger(x)&&Number.isInteger(y)&&E.fits(s.board,p.cells,x,y))p.cells.forEach(([dx,dy])=>ghost.push([x+dx,y+dy,p.color]));
    draw(g,s.board,ghost);
-  }
-  function transient(node,frames,options){
-   effects.add(node);
-   if(reduced()||!node.animate){node.remove();effects.delete(node);return}
-   const anim=node.animate(frames,options);
-   const finish=()=>{node.remove();effects.delete(node)};
-   anim.onfinish=finish;anim.oncancel=finish;
   }
   function animateClear(move){
    if(!move?.vanished?.length||reduced())return;
@@ -105,7 +126,7 @@ function gameUI(container,game,save,getRecord){
   function place(index,x,y){
    if(s.ended||index<0||!s.tray[index])return false;
    if(!E.gardenMove(s,index,x,y)){paint();setMessage('Qui non entra. Prova un altro spazio.');return false}
-   selected=s.tray.findIndex(Boolean);render();animateClear(s.lastMove);return true;
+   selected=s.tray.findIndex(Boolean);persist();render();animateClear(s.lastMove);return true;
   }
   function select(index){
    if(s.ended||!s.tray[index])return;selected=index;refreshSlots();paint();
@@ -121,11 +142,11 @@ function gameUI(container,game,save,getRecord){
      if(p&&!reduced()&&b.firstElementChild.animate)b.firstElementChild.animate([{transform:rotated&&i===selected?'rotate(-90deg) scale(.8)':'scale(.84)',opacity:.65},{transform:'none',opacity:1}],{duration:180,easing:'cubic-bezier(.2,.8,.2,1)'});
     }
    });
-   rotateBtn.disabled=s.ended||selected<0||!!drag;
+   retry.hidden=!s.ended;selector.disabled=!!drag;
   }
   function render(){
-   paint();update(s.score);refreshSlots();
-   setMessage(s.ended?'Nessun pezzo entra più. Nuovo giro?':s.combo>1?'Combo ×'+s.combo+'!':'Trascina un pezzo qualsiasi o selezionalo e tocca la griglia.');
+   paint();update(s.score);refreshSlots();refreshStyles();
+   setMessage(s.ended?'Partita terminata':s.lastMove?.lines?'+'+(10*s.lastMove.lines*s.lastMove.lines)+' punti · '+s.lastMove.lines+' linee':'Partita salvata automaticamente');
   }
   function grabbed(p,b,event){
    const mini=b.querySelector('.arc-mini'),nodes=[...mini.children],w=Math.max(...p.cells.map(c=>c[0]))+1;
@@ -138,16 +159,24 @@ function gameUI(container,game,save,getRecord){
    }
    return nearest;
   }
+  // Canvas overlay avoids continuous style mutations watched by the SPA's dock
+  // observer; the pointer event draws directly, with no transition or timer.
   function buildProxy(p,geo){
-   const node=el('div','arc-drag-piece');node.setAttribute('aria-hidden','true');
-   const w=Math.max(...p.cells.map(c=>c[0]))+1,h=Math.max(...p.cells.map(c=>c[1]))+1;
-   node.style.width=((w-1)*geo.pitchX+geo.cellW)+'px';node.style.height=((h-1)*geo.pitchY+geo.cellH)+'px';
-   p.cells.forEach(([dx,dy])=>{
-    const cell=el('span','arc-tile arc-colored arc-color-'+p.color);
-    Object.assign(cell.style,{position:'absolute',left:(dx*geo.pitchX)+'px',top:(dy*geo.pitchY)+'px',width:geo.cellW+'px',height:geo.cellH+'px'});
-    node.append(cell);
-   });
-   dialog.append(node);return node;
+   const node=el('canvas','arc-drag-piece arc-block-drag-canvas');node.setAttribute('aria-hidden','true');
+   const dpr=Math.min(2,window.devicePixelRatio||1),w=window.innerWidth,h=window.innerHeight;
+   node.width=Math.round(w*dpr);node.height=Math.round(h*dpr);node.style.width=w+'px';node.style.height=h+'px';
+   dialog.append(node);const ctx=node.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);return {node,ctx,w,h};
+  }
+  function drawProxy(proxy,p,geo,pos){
+   const {ctx}=proxy;if(proxy.bounds)ctx.clearRect(...proxy.bounds);
+   proxy.bounds=[pos.x-2,pos.y-2,Math.max(...p.cells.map(c=>c[0]))*geo.pitchX+geo.cellW+4,Math.max(...p.cells.map(c=>c[1]))*geo.pitchY+geo.cellH+4];
+   ctx.fillStyle=skin.colors[p.color-1];
+   for(const [dx,dy] of p.cells){
+    const x=pos.x+dx*geo.pitchX,y=pos.y+dy*geo.pitchY;
+    if(ctx.roundRect){ctx.beginPath();ctx.roundRect(x,y,geo.cellW,geo.cellH,Math.max(2,geo.cellW*.13));ctx.fill()}else ctx.fillRect(x,y,geo.cellW,geo.cellH);
+    ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(x+3,y+3,Math.max(0,geo.cellW-6),2);
+    ctx.fillStyle=skin.colors[p.color-1];
+   }
   }
   function moveDrag(ev){
    if(!drag||ev.pointerId!==drag.id)return;
@@ -156,9 +185,9 @@ function gameUI(container,game,save,getRecord){
    drag.pos=pos;drag.geo=geo;
    if(Math.hypot(ev.clientX-drag.startX,ev.clientY-drag.startY)>4)drag.moved=true;
    // Direct write, not a transition: proxy always stays exactly on the finger.
-   drag.proxy.style.transform='translate3d('+pos.x+'px,'+pos.y+'px,0)';
+   drawProxy(drag.proxy,drag.piece,geo,pos);
    const valid=pos.inBoard&&E.fits(s.board,drag.piece.cells,pos.col,pos.row);
-   drag.proxy.classList.toggle('arc-drag-valid',valid);
+
    const key=valid?pos.col+':'+pos.row:'';
    if(key!==drag.previewKey){drag.previewKey=key;valid?paint(pos.col,pos.row,drag.index):paint()}
   }
@@ -183,20 +212,11 @@ function gameUI(container,game,save,getRecord){
    try{if(d.button.hasPointerCapture(d.id))d.button.releasePointerCapture(d.id)}catch(_){}
    suppressUntil=performance.now()+240;suppressButton=d.button;
    const pos=d.pos,geo=d.geo;
-   if(!cancelled&&d.moved&&pos?.inBoard&&E.fits(s.board,d.piece.cells,pos.col,pos.row)&&place(d.index,pos.col,pos.row)){
-    const x=geo.left+pos.col*geo.pitchX,y=geo.top+pos.row*geo.pitchY;
-    transient(d.proxy,[{transform:'translate3d('+pos.x+'px,'+pos.y+'px,0)',opacity:1},{transform:'translate3d('+x+'px,'+y+'px,0)',opacity:0}],{duration:105,easing:'ease-out',fill:'forwards'});
-   }else{
-    // Cancel/invalid drop never consumes the piece. It remains selectable.
-    paint();refreshSlots();
-    const mini=d.button.querySelector('.arc-mini');
-    if(d.moved&&!cancelled&&mini&&pos&&!reduced()){
-     const r=mini.getBoundingClientRect(),width=d.proxy.offsetWidth,scale=width?r.width/width:0.4;
-     transient(d.proxy,[{transform:'translate3d('+pos.x+'px,'+pos.y+'px,0)',opacity:1},{transform:'translate3d('+r.left+'px,'+r.top+'px,0) scale('+scale+')',opacity:0}],{duration:150,easing:'ease-out',fill:'forwards'});
-    }else d.proxy.remove();
-    if(d.moved&&!cancelled&&pos?.inBoard)setMessage('Qui non entra. Puoi provare lo stesso pezzo altrove.');
-    if(d.moved&&!cancelled&&!reduced()&&d.button.firstElementChild?.animate)d.button.firstElementChild.animate([{transform:'scale(.88)',opacity:.5},{transform:'scale(1)',opacity:1}],{duration:160,easing:'ease-out'});
-   }
+   d.proxy.node.remove();
+   if(!cancelled&&d.moved&&pos?.inBoard&&E.fits(s.board,d.piece.cells,pos.col,pos.row)&&place(d.index,pos.col,pos.row))return;
+   paint();refreshSlots();
+   if(d.moved&&!cancelled&&pos?.inBoard)setMessage('Qui non entra. Puoi provare lo stesso pezzo altrove.');
+
   }
   for(let i=0;i<3;i++){
    const b=button('arc-piece','',ev=>{if(ev.detail===0||b!==suppressButton||performance.now()>=suppressUntil)select(i)});
@@ -212,10 +232,10 @@ function gameUI(container,game,save,getRecord){
   listen(window,'resize',()=>endDrag(null,true));
   listen(dialog,'scroll',()=>{if(drag)endDrag(null,true)});
   listen(document,'visibilitychange',()=>{if(document.hidden)endDrag(null,true)});
-  g.cells.forEach((c,i)=>c.addEventListener('pointerenter',ev=>{if(ev.pointerType==='mouse'&&!drag)paint(i%7,Math.floor(i/7))}));
+  g.cells.forEach((c,i)=>c.addEventListener('pointerenter',ev=>{if(ev.pointerType==='mouse'&&!drag)paint(i%8,Math.floor(i/8))}));
   g.g.addEventListener('pointerleave',()=>{if(!drag)paint()});
   const prev=cleanup;cleanup=()=>{endDrag(null,true);effects.forEach(n=>{n.getAnimations?.().forEach(a=>a.cancel());n.remove()});effects.clear();prev()};
-  render();
+  persist();render();
  }
  function swipeTarget(target,fn){
   let origin=null;
