@@ -54,7 +54,13 @@ function gameCard(game){
   const head=make('span','arc-widget-head'),icon=make('span','arc-widget-icon arc-icon-'+game.id);icon.setAttribute('aria-hidden','true');
   head.append(icon,make('strong','games-card-name',game.title));
   const value=make('span','games-card-record','Record '+format(game,records?.mine(game.id)));value.dataset.arcRecord=game.id;
-  btn.append(head,value,widgetPreview(game));return btn;
+  btn.append(head,value,widgetPreview(game));
+  // Separate sibling buttons: tapping the trophy never launches a game.
+  const widget=make('div','arc-catalog-widget games-tint-'+game.tint);
+  const rank=make('button','arc-widget-rank');rank.type='button';rank.dataset.rankGameId=game.id;
+  rank.setAttribute('aria-label','Classifica '+game.title);rank.setAttribute('aria-haspopup','dialog');
+  rank.addEventListener('click',()=>showRankings(game,rank));
+  widget.append(btn,rank);return widget;
  }
  const visual=make('span','games-card-visual');visual.append(make('span','games-card-skill',game.skill),image(game,'games-card-art'));
  const text=make('span','games-card-copy');text.append(make('strong','games-card-name',game.title),make('span','games-card-description',game.subtitle));
@@ -77,8 +83,8 @@ tabs.forEach(tab=>{tab.addEventListener('click',()=>selectMode(tab.dataset.gameM
  const mode=event.key==='Home'?'solo':event.key==='End'?'coop':tab.dataset.gameMode==='solo'?'coop':'solo';selectMode(mode,true);
 })});
 function ranking(game){
- const section=make('section','games-score-card');
- section.append(make('h3','games-score-title',game.title),make('p','games-score-subtitle',game.score));
+ const section=make('section','games-score-card arc-game-ranking');
+ section.append(make('h3','games-score-title',game.score));
  const entries=['Emma','Andrea'].map(name=>({name,value:records?.get(game.id,name)??null})).sort((a,b)=>engine.better(game.id,a.value,b.value)?-1:engine.better(game.id,b.value,a.value)?1:0);
  entries.forEach(({name,value},i)=>{
   const row=make('div','games-score-row'),player=make('span','games-score-player');
@@ -97,13 +103,7 @@ function mountSolo(game){
  content.replaceChildren();detail.classList.add('arc-game-dialog');
  detail.dataset.arcGame=game.id;
  playing=window.EmmaArcadePlay.mount(content,game,n=>records?.save(game.id,n),()=>records?.mine(game.id));
- if(['blocchi-mici','numeri-mici','pioggia-mici','riflessi'].includes(game.id))return;
- const link=make('button','arc-ranking-link','Vedi classifica');link.type='button';
- link.addEventListener('click',()=>{
-  playing.destroy();playing=null;records?.flush();detail.classList.remove('arc-game-dialog');
-  content.replaceChildren(ranking(game),make('p','games-detail-note',records?.getStatus()));
-  const again=make('button','arc-primary','Gioca ancora');again.type='button';again.addEventListener('click',()=>mountSolo(game));content.append(again);again.focus();
- });content.append(link);
+
 }
 function showGame(game,source){
  content.replaceChildren();view=game;
@@ -116,22 +116,20 @@ function showGame(game,source){
   openDialog(game.title,source);
  }
 }
-function rankingContents(){
- content.replaceChildren(make('p','games-detail-description','Il vostro miglior risultato per ciascun gioco.'));
- byMode('solo').forEach(game=>content.append(ranking(game)));
- content.append(make('p','games-detail-note',records?.getStatus()||'Nessuna partita ancora registrata'));
+function showRankings(game,source){
+ view=game;
+ content.replaceChildren(ranking(game),make('p','games-detail-note',records?.getStatus()||'Nessuna partita ancora registrata'));
+ openDialog('Classifica '+game.title,source);
+ records?.flush();
 }
-function showRankings(source){view='rankings';rankingContents();records?.flush();openDialog('Classifiche',source)}
 function refresh(){
  solo.querySelectorAll('[data-arc-record]').forEach(node=>{const g=getGame(node.dataset.arcRecord);node.textContent='Record '+format(g,records?.mine(g.id))});
  playing?.refreshRecord();
- if(detail.open&&view==='rankings')rankingContents();
- else if(detail.open&&!playing&&view?.mode==='solo'){
+ if(detail.open&&!playing&&view?.mode==='solo'){
   const card=content.querySelector('.games-score-card'),note=content.querySelector('.games-detail-note');if(card)card.replaceWith(ranking(view));if(note)note.textContent=records?.getStatus();
  }
 }
 document.querySelector('.games-shell').addEventListener('click',event=>{const btn=event.target.closest('[data-game-id]');if(btn){const game=getGame(btn.dataset.gameId);if(game)showGame(game,btn)}});
-$('gamesRankingBtn').addEventListener('click',event=>showRankings(event.currentTarget));
 $('gamesDetailClose').addEventListener('click',()=>detail.close());
 detail.addEventListener('click',event=>{if(event.target!==detail||playing)return;const rect=detail.getBoundingClientRect();if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)detail.close()});
 detail.addEventListener('close',()=>{playing?.destroy();playing=null;view=null;records?.flush();detail.classList.remove('arc-game-dialog');delete detail.dataset.arcGame;detail.setAttribute('aria-hidden','true');if(opener?.isConnected)opener.focus();opener=null;});

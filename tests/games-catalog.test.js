@@ -19,12 +19,15 @@ test('Giochi: sezioni accessibili, record autentici, cache sincronizzata',()=>{
  assert.match(html,/id="gamesSoloTab"[^>]*aria-selected="true"[^>]*aria-controls="gamesSoloPanel"/);
  assert.match(html,/id="gamesCoopTab"[^>]*aria-selected="false"[^>]*aria-controls="gamesCoopPanel"/);
  assert.match(html,/id="gamesCoopPanel"[^>]*hidden/);
- assert.match(html,/id="gamesRankingBtn"/);assert.match(html,/id="gamesDetail"/);
+ assert.doesNotMatch(html,/id="gamesRankingBtn"/);assert.match(html,/id="gamesDetail"/);
  assert.match(js,/const emptyScore='—'/);
  assert.match(js,/\['Emma','Andrea'\]/);
+ assert.match(js,/widget.append\(btn,rank\)/);
+ assert.match(js,/showRankings\(game,rank\)/);
+ assert.match(js,/content.replaceChildren\(ranking\(game\)/);
  assert.match(css,/\.games-panel\[hidden\]\{display:none\}/);
  assert.match(css,/prefers-reduced-motion:reduce/);
- for(const resource of ['css/giochiapp.css?v=2','css/emma-arcade.css?v=22','js/emma-arcade-engine.js?v=14','js/emma-arcade-records.js?v=2','js/emma-arcade-play.js?v=25','js/emma-games.js?v=11']){assert.ok(html.includes(resource));assert.ok(sw.includes(resource));}
+ for(const resource of ['css/giochiapp.css?v=2','css/emma-arcade.css?v=23','js/emma-arcade-engine.js?v=14','js/emma-arcade-records.js?v=2','js/emma-arcade-play.js?v=25','js/emma-games.js?v=12']){assert.ok(html.includes(resource));assert.ok(sw.includes(resource));}
 });
 test('Blocchi: posizionamento valido, riga e colonna insieme, combo e pezzi utilizzati',()=>{
  const s=unitGarden();s.board[0].fill(1);s.board[0][0]=0;for(let y=1;y<8;y++)s.board[y][0]=2;

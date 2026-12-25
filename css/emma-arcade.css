@@ -14,6 +14,17 @@
  display:flex;flex-direction:column;align-items:stretch;gap:7px;padding:12px 12px 11px;text-align:left;overflow:hidden;
  border-radius:25px;border:1px solid var(--emma-highlight);background:radial-gradient(ellipse at 82% 0%,var(--widget-wash),transparent 74%),var(--emma-glass);
  color:var(--emma-text);box-shadow:var(--emma-shadow);transition:transform .2s,box-shadow .2s}
+.arc-catalog-widget{position:relative;min-width:0}
+.arc-catalog-widget .arc-widget-head{padding-inline-end:34px}
+.arc-widget-rank{position:absolute;top:9px;right:9px;z-index:2;display:grid;place-items:center;width:34px;height:34px;padding:0;border:1px solid var(--emma-outline);border-radius:11px;background:var(--emma-layer);color:var(--widget-tint);box-shadow:var(--emma-inset);cursor:pointer;touch-action:manipulation;transition:transform .18s ease,background .18s ease}
+.arc-widget-rank::before{content:"";width:19px;height:19px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 21h8M12 17v4M7 4h10v7a5 5 0 0 1-10 0V4ZM7 6H4v2a4 4 0 0 0 3 4m10-6h3v2a4 4 0 0 1-3 4'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 21h8M12 17v4M7 4h10v7a5 5 0 0 1-10 0V4ZM7 6H4v2a4 4 0 0 0 3 4m10-6h3v2a4 4 0 0 1-3 4'/%3E%3C/svg%3E") center/contain no-repeat}
+.arc-widget-rank:active{transform:scale(.91);background:var(--widget-wash)}
+.arc-widget-rank:focus-visible{outline:2px solid var(--emma-accent);outline-offset:2px}
+.arc-game-ranking .games-score-title{color:var(--emma-muted);font-size:.77rem;margin-bottom:8px}
+.arc-game-ranking .games-score-row{padding:12px 0}
+.arc-game-ranking .games-score-value{font-size:clamp(1rem,5vw,1.3rem);color:var(--emma-text)}
+@media(max-width:350px){.arc-widget-rank{width:30px;height:30px;top:7px;right:7px}.arc-catalog-widget .arc-widget-head{padding-inline-end:29px}}
+@media(prefers-reduced-motion:reduce){.arc-widget-rank{transition:none}}
 .arc-catalog-card:active{transform:scale(.96)}
 .arc-widget-head{display:flex;align-items:center;gap:7px;min-height:29px;flex:none}
 .arc-catalog-card .games-card-name{font-size:clamp(.72rem,3.2vw,.93rem);line-height:1.2;font-weight:700;letter-spacing:-.02em;color:var(--emma-text);overflow-wrap:normal}
