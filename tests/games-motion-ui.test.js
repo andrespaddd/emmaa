@@ -44,7 +44,7 @@ class Element extends Target{
  getContext(){const self=this;return {setTransform(){},clearRect(){},beginPath(){},roundRect(x,y,w,h){self.lastRect={x,y,w,h}},fill(){},fillRect(){}}}
  getAnimations(){return []}
 }
-test('Interazione simulata: il terzo pezzo segue il dito esattamente, nessuno slot viene bloccato',()=>{
+test('Interazione simulata: il pezzo segue il dito sollevato, anteprima e rilascio coincidono',()=>{
  const window=new Target(),document=new Target();document.body=new Element('body');document.createElement=tag=>new Element(tag);window.matchMedia=()=>({matches:true});document.hidden=false;
  window.EmmaArcadeEngine={...E,newGarden:()=>{const s=E.newGarden(()=>0);s.tray=Array.from({length:3},()=>({cells:[[0,0]],color:1}));return s}};
  window.innerWidth=400;window.innerHeight=800;const storage=new Map(),localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)};
@@ -53,10 +53,12 @@ test('Interazione simulata: il terzo pezzo segue il dito esattamente, nessuno sl
  let record=0;const game=window.EmmaArcadePlay.mount(content,{id:'blocchi-mici',art:'cat-4-still',description:'test'},value=>{record=Math.max(record,value)},()=>record||null);
  const tray=content.querySelector('.arc-tray'),buttons=tray.children,board=content.querySelector('.arc-garden-board');
  const pointer=(x,y,id=1)=>({pointerId:id,clientX:x,clientY:y,isPrimary:true,button:0,pointerType:'touch',cancelable:true,preventDefault(){}});
+ let frameId=0;const frames=new Map();window.requestAnimationFrame=fn=>{frames.set(++frameId,fn);return frameId};window.cancelAnimationFrame=id=>frames.delete(id);
+ const flush=()=>{for(const [id,fn] of [...frames]){frames.delete(id);fn()}};
  buttons[2].emit('pointerdown',pointer(248.5,453.5));assert.equal(buttons[2].attributes['aria-pressed'],'true');assert.equal(buttons[0].attributes['aria-pressed'],'false');
  let proxy=dialog.querySelector('.arc-drag-piece');assert.ok(proxy);assert.equal(proxy.style.background,'transparent');
- window.emit('pointermove',pointer(130,210));assert.equal(proxy.style.transform,'translate3d(110px,190px,0)');assert.equal(proxy.children.length,1);assert.equal(proxy.children[0].style.width,'40px');
- window.emit('pointerup',pointer(130,210));assert.equal(buttons[2].disabled,true);assert.equal(buttons[0].disabled,false);assert.equal(buttons[1].disabled,false);assert.equal(board.children[2*8+2].dataset.value,'1');assert.equal(record,1);
+ window.emit('pointermove',pointer(130,210));window.emit('pointermove',pointer(130,235));assert.equal(proxy.style.transform,'translate3d(110px,199px,0)');assert.equal(frames.size,1);flush();assert.equal(board.children[2*8+2].dataset.preview,'1');assert.equal(proxy.children.length,1);assert.equal(proxy.children[0].style.width,'40px');
+ window.emit('pointerup',pointer(130,235));assert.equal(buttons[2].disabled,true);assert.equal(buttons[0].disabled,false);assert.equal(buttons[1].disabled,false);assert.equal(board.children[2*8+2].dataset.value,'1');assert.equal(record,1);
  assert.equal(dialog.querySelector('.arc-drag-piece'),null);
  // Invalid drop is cancelled, and the same piece can be picked up immediately.
  buttons[1].emit('pointerdown',pointer(148.5,453.5));window.emit('pointermove',pointer(5,70));window.emit('pointerup',pointer(5,70));

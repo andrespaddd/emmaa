@@ -519,3 +519,17 @@ body.games-reduce-motion .arc-reflex-medal{animation:none}
 .arc-riflessi .arc-beacon{background:var(--arc-bg);border:1px solid var(--arc-line);box-shadow:inset 0 1px 0 #fff5,0 3px 0 #00000013}
 .arc-riflessi .arc-beacon-lens{background:linear-gradient(155deg,color-mix(in srgb,var(--signal) 86%,white),var(--signal) 60%);box-shadow:inset 0 1px 0 #fff8,inset 0 -5px 0 color-mix(in srgb,var(--signal) 65%,#30223b),0 0 10px var(--signal-glow)}
 .arc-riflessi .arc-beacon-lens::after{height:8%;width:32%;top:14%;left:18%;background:#fff6}
+
+
+/* Larger, steadier score typography; reel edges gently fade like a mechanical counter. */
+.arc-play .arc-stats{container-type:inline-size}
+.arc-play .arc-stat{min-width:0;gap:3px}
+.arc-play .arc-stat strong{font-size:clamp(1.6rem,8vw,2.45rem);font-weight:850;line-height:1.18;letter-spacing:0;font-variant-numeric:tabular-nums;white-space:nowrap;max-width:100%}
+.arc-play .arc-stat:first-of-type strong{color:var(--arc-ink)}
+.arc-play .arc-stat+.arc-stat strong{font-size:clamp(1.35rem,6.7vw,2rem);font-weight:780}
+.arc-play .arc-stat strong[data-score-length="wide"]{font-size:clamp(1.02rem,5.6vw,1.7rem)}
+.arc-play .arc-stat strong[data-score-length="long"]{font-size:clamp(.85rem,4.7vw,1.38rem)}
+.arc-score-reels{vertical-align:top}
+.arc-score-reel{mask-image:linear-gradient(to bottom,transparent 0%,#000 10%,#000 90%,transparent 100%)}
+.arc-score-strip{will-change:transform}
+.arc-block-drag-sprite{backface-visibility:hidden;transform-origin:top left}
