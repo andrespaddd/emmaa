@@ -100,3 +100,30 @@ test('Blocchi: pezzo impossibile attenuato e nuovamente attivo quando si libera 
  board.children[0].emit('click');assert.equal(buttons[0].disabled,false);assert.equal(buttons[0].classList.contains('arc-piece-blocked'),false);
  assert.equal(buttons[0].attributes['aria-pressed'],'true');game.destroy();
 });
+
+test('Blocchi: fine partita animata, ripartenza a 3 secondi, record e chiusura preservati',()=>{
+ const window=new Target(),document=new Target();document.body=new Element('body');document.createElement=tag=>new Element(tag);window.matchMedia=()=>({matches:true});document.hidden=false;
+ window.EmmaArcadeEngine={...E,newGarden:()=>E.newGarden(()=>0)};
+ const s=E.newGarden(()=>0);s.board=E.empty(8).map((r,y)=>r.map((_,x)=>(x+y)%2));
+ s.tray=[{cells:[[0,0]],color:1},{cells:[[0,0],[1,0]],color:2},null];s.score=120;
+ const key='emmaBlocksRound_v2_anteprima',storage=new Map([[key,JSON.stringify({round:E.serializeGarden(s),skin:'classic',best:120})]]);
+ const localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)};
+ let clock=10000,id=0;const timers=new Map();
+ const setTimeout=(fn,delay)=>{timers.set(++id,{fn,at:clock+delay});return id};
+ const clearTimeout=id=>timers.delete(id);
+ function advance(ms){const goal=clock+ms;while(true){const next=[...timers].filter(([,v])=>v.at<=goal).sort((a,b)=>a[1].at-b[1].at)[0];if(!next)break;clock=next[1].at;timers.delete(next[0]);next[1].fn()}clock=goal}
+ vm.runInNewContext(source,{window,document,performance,setTimeout,clearTimeout,localStorage,Date:{now:()=>clock}});
+ let record=120;
+ const open=()=>{const dialog=new Element('dialog'),content=new Element('div');dialog.append(content);return {content,game:window.EmmaArcadePlay.mount(content,{id:'blocchi-mici',art:'cat-4-still',description:'test'},value=>record=Math.max(record,value),()=>record)}};
+ const a=open(),board=a.content.querySelector('.arc-garden-board');
+ board.children[0].emit('click');assert.ok(a.content.querySelector('.arc-block-end'));assert.equal(a.content.querySelector('.arc-block-end-score').textContent,'121');assert.equal(a.content.querySelector('.arc-block-end-count').textContent,'Nuova partita tra 3 s');
+ assert.equal(JSON.parse(storage.get(key)).restartAt,13000);assert.equal(record,121);assert.equal(a.content.querySelector('.arc-primary'),null);
+ advance(1000);assert.equal(a.content.querySelector('.arc-block-end-count').textContent,'Nuova partita tra 2 s');
+ advance(1999);assert.ok(a.content.querySelector('.arc-block-end'));assert.equal(JSON.parse(storage.get(key)).round.score,121);
+ advance(1);assert.equal(a.content.querySelector('.arc-block-end'),null);assert.equal(JSON.parse(storage.get(key)).round.score,0);assert.equal(JSON.parse(storage.get(key)).best,121);assert.equal(record,121);assert.equal(board.children.every(c=>c.dataset.value==='0'),true);assert.equal(timers.size,0);
+ a.game.destroy();
+ // Close during the countdown, then reopen after its deadline: fresh game already waiting.
+ storage.set(key,JSON.stringify({round:E.serializeGarden(s),skin:'classic',best:121}));
+ const b=open();b.content.querySelector('.arc-garden-board').children[0].emit('click');advance(1000);b.game.destroy();assert.equal(timers.size,0);advance(2000);
+ const c=open();assert.equal(c.content.querySelector('.arc-block-end'),null);assert.equal(JSON.parse(storage.get(key)).round.score,0);assert.equal(record,121);c.game.destroy();
+});
