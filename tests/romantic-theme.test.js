@@ -56,13 +56,13 @@ test('appearance works even if storage is blocked',()=>{
   s.choose('dark');
   assert.equal(s.root.dataset.emmaTheme,'dark');
 });
-test('theme loads on app pages and stays out of gift and games',()=>{
-  for (const name of ['app.html','home.html','carteapp.html','cuoreapp.html']) {
+test('theme loads on all app pages and stays out of gift',()=>{
+  for (const name of ['app.html','home.html','carteapp.html','cuoreapp.html','giochiapp.html']) {
     const html=fs.readFileSync(path.join(repo,name),'utf8');
     assert.match(html,/js\/romantic-theme\.js/);
     assert.match(html,/css\/romantic-glass\.css/);
   }
-  for(const name of ['index.html','giochiapp.html']) {
+  for(const name of ['index.html']) {
     assert.doesNotMatch(fs.readFileSync(path.join(repo,name),'utf8'),/romantic-(theme|glass)/);
   }
   const sw=fs.readFileSync(path.join(repo,'sw.js'),'utf8');

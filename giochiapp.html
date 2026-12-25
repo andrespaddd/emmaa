@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="it">
+<html lang="it" data-emma-surface="games">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -12,7 +12,9 @@
     <meta name="apple-mobile-web-app-title" content="Love Me">
     <link rel="apple-touch-icon" href="./icon-192.png">
 
-    <link rel="stylesheet" href="./css/giochiapp.css">
+    <script src="./js/romantic-theme.js?v=romantic-2"></script>
+    <link rel="stylesheet" href="./css/giochiapp.css?v=1">
+    <link rel="stylesheet" href="./css/romantic-glass.css?v=romantic-2">
     <script src="./js/page-transitions.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -28,7 +30,30 @@
 
     <main class="app-pages-stage">
         <section id="giochiPage" class="app-screen-page" aria-label="Giochi">
-            <p style="margin-top:4rem;font-size:1.4rem;font-weight:800;">funziona</p>
+            <div class="games-shell">
+                <header class="games-hero">
+                    <div class="games-hero-copy"><h1>Giochi</h1><p>Sfidatevi o giocate dalla stessa parte.</p></div>
+                    <img class="games-hero-art" src="./assets/love-meter/cat-5-still.webp" alt="" width="112" height="112" decoding="async">
+                </header>
+                <div class="games-mode-switch" data-mode="solo" role="tablist" aria-label="Modalità di gioco">
+                    <span class="games-mode-pill" aria-hidden="true"></span>
+                    <button type="button" class="games-mode-button" id="gamesSoloTab" role="tab" aria-selected="true" aria-controls="gamesSoloPanel" data-game-mode="solo"><span class="games-mode-symbol" aria-hidden="true">♟</span> Individuali</button>
+                    <button type="button" class="games-mode-button" id="gamesCoopTab" role="tab" aria-selected="false" aria-controls="gamesCoopPanel" data-game-mode="coop" tabindex="-1"><span class="games-mode-symbol games-duo-symbol" aria-hidden="true">♥♥</span> Co-op</button>
+                </div>
+                <section id="gamesSoloPanel" class="games-panel" role="tabpanel" aria-labelledby="gamesSoloTab">
+                    <div class="games-section-heading"><div><h2>Sfide individuali</h2><p>Gioca quando vuoi e supera il record.</p></div><button type="button" class="games-ranking-button" id="gamesRankingBtn"><span aria-hidden="true">🏆</span> Classifiche</button></div>
+                    <div class="games-grid" id="gamesSoloGrid"></div>
+                </section>
+                <section id="gamesCoopPanel" class="games-panel" role="tabpanel" aria-labelledby="gamesCoopTab" hidden>
+                    <div class="games-section-heading"><div><h2>Insieme</h2><p>Due giocatori, un solo obiettivo.</p></div></div>
+                    <div class="games-team-card"><span class="games-team-avatars" aria-hidden="true"><span>E</span><span>A</span></span><div><strong>Emma &amp; Andrea</strong><small>Partite pensate per due dispositivi connessi.</small></div></div>
+                    <div class="games-grid" id="gamesCoopGrid"></div>
+                </section>
+            </div>
+            <dialog id="gamesDetail" class="games-dialog" aria-labelledby="gamesDetailTitle" aria-hidden="true">
+                <div class="games-dialog-heading"><h2 id="gamesDetailTitle">Giochi</h2><button type="button" class="games-close" id="gamesDetailClose" aria-label="Chiudi">×</button></div>
+                <div id="gamesDetailContent" class="games-dialog-content"></div>
+            </dialog>
         </section>
     </main>
 
@@ -66,6 +91,7 @@
     </div>
 
     <script src="./js/giochiapp-part-1.js"></script>
+    <script src="./js/emma-games.js?v=1"></script>
 
 
 <script src="./js/shared-cuore-giochi-part-2.js"></script>
