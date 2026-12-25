@@ -20,5 +20,15 @@
       "type": "image/png",
       "purpose": "any maskable"
     }
-  ]
+  ],
+  "launch_handler": {
+    "client_mode": "navigate-existing"
+  },
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "https://andrespaddd.github.io/emmaa/manifest.json"
+    }
+  ],
+  "prefer_related_applications": false
 }

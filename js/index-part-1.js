@@ -3738,15 +3738,17 @@
             const statusSub = document.getElementById('pwaStatusSub');
             const guideBox = document.getElementById('pwaManualGuideBox');
             const guideText = document.getElementById('pwaManualGuideText');
-
             if (!mainBtn || !openMiniBtn) return;
 
             let deferredInstallPrompt = null;
-            const INSTALLED_FLAG_KEY = 'loveGiftPwaInstalledFlag_v1';
-
+            let knownInstalled = false;
+            // Il vecchio flag veniva scritto anche cliccando un link, non dopo l'installazione.
+            const INSTALLED_FLAG_KEY = 'loveGiftPwaInstalledFlag_v2';
             const ua = navigator.userAgent || '';
             const isIOS = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
             const isAndroid = /Android/i.test(ua);
+            // I WebView incorporati spesso non gestiscono intent://. Usano il link HTTPS.
+            const androidChrome = isAndroid && /Chrome\//i.test(ua) && !/;\s*wv\b|Version\/4\.0|SamsungBrowser|EdgA|OPR\//i.test(ua);
 
             function isRunningAsStandalone() {
                 return (
@@ -3756,66 +3758,57 @@
                     window.navigator.standalone === true
                 );
             }
-
             function markInstalledLocally() {
-                try { localStorage.setItem(INSTALLED_FLAG_KEY, '1'); } catch (e) {}
+                try { localStorage.setItem(INSTALLED_FLAG_KEY, '1'); } catch (_) {}
+            }
+            function getAppLaunchUrl() {
+                // Il punto d'ingresso della PWA è app.html, non la landing/lettera.
+                return new URL('./app.html', window.location.href).href;
+            }
+            function getAppLaunchHref() {
+                const target = getAppLaunchUrl();
+                if (isRunningAsStandalone() || !androidChrome) return target;
+                const url = new URL(target);
+                if (url.protocol !== 'https:') return target;
+                // Chrome sceglie il gestore installato. Se non può aprirlo, il
+                // fallback nativo porta alla Home vera, senza timer che scavalcano l'app.
+                return 'intent://' + url.host + url.pathname +
+                    '#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;S.browser_fallback_url=' +
+                    encodeURIComponent(target) + ';end';
+            }
+            function launchInstalledApp() {
+                triggerHapticFeedback('gift');
+                window.location.assign(getAppLaunchHref());
             }
 
             async function detectIfAlreadyInstalled() {
                 if (isRunningAsStandalone()) return true;
+                if (deferredInstallPrompt) return false;
                 try {
                     if (typeof navigator.getInstalledRelatedApps === 'function') {
                         const apps = await navigator.getInstalledRelatedApps();
-                        if (Array.isArray(apps) && apps.length > 0) return true;
+                        const manifestUrl = new URL('./manifest.json', window.location.href).href;
+                        if (Array.isArray(apps)) return apps.some(app => app.platform === 'webapp' &&
+                            (app.url === manifestUrl || app.id === getAppLaunchUrl()));
                     }
-                } catch (e) {}
-                try {
-                    if (localStorage.getItem(INSTALLED_FLAG_KEY) === '1') return true;
-                } catch (e) {}
-                return false;
-            }
-
-            function getAppLaunchUrl() {
-                const base = window.location.href.split('#')[0];
-                const sep = base.includes('?') ? '&' : '?';
-                return `${base}${sep}app=1#open-app`;
-            }
-
-            function launchInstalledApp() {
-                triggerHapticFeedback('gift');
-                if (isRunningAsStandalone()) {
-                    showBookPageImmediately(1);
-                    showToast("Sei già nell'app!");
-                    return;
-                }
-                const targetUrl = getAppLaunchUrl();
-                if (isAndroid) {
-                    const cleanUrl = targetUrl.replace(/^https?:\/\//i, '');
-                    window.location.href = `intent://${cleanUrl}#Intent;scheme=https;action=android.intent.action.VIEW;end`;
-                    setTimeout(() => {
-                        window.location.href = targetUrl;
-                    }, 350);
-                } else {
-                    window.location.href = targetUrl;
-                }
+                } catch (_) {}
+                try { return localStorage.getItem(INSTALLED_FLAG_KEY) === '1'; } catch (_) { return false; }
             }
 
             async function refreshPwaUi() {
                 const standalone = isRunningAsStandalone();
-                const alreadyInstalled = await detectIfAlreadyInstalled();
-
+                knownInstalled = standalone || await detectIfAlreadyInstalled();
+                if (deferredInstallPrompt && !standalone) knownInstalled = false;
                 if (standalone) {
+                    markInstalledLocally();
                     statusBadge.textContent = "App aperta ✓";
-                    statusSub.textContent = "È già installata sul telefono";
+                    statusSub.textContent = "Accedi alla tua Home";
                     mainBtn.textContent = "Apri";
-                    openMiniLabel.textContent = "Torna all'inizio";
+                    openMiniLabel.textContent = "Apri la Home dell'app";
                     if (guideBox) guideBox.classList.add('hidden');
-                    return;
-                }
-
-                if (alreadyInstalled) {
+                } else if (knownInstalled) {
                     statusBadge.textContent = "App già installata ✓";
-                    statusSub.textContent = "Puoi aprirla subito da qui";
+                    statusSub.textContent = "Apri la Home dell'app";
                     mainBtn.textContent = "Apri";
                     openMiniLabel.textContent = "Apri l'app installata";
                 } else {
@@ -3826,64 +3819,59 @@
                 }
             }
 
+            // Il link resta utilizzabile anche senza JavaScript (href="./app.html").
+            openMiniBtn.href = getAppLaunchHref();
+            openMiniBtn.addEventListener('click', () => {
+                triggerHapticFeedback('gift');
+            });
             window.addEventListener('beforeinstallprompt', (e) => {
                 e.preventDefault();
                 deferredInstallPrompt = e;
+                knownInstalled = false;
                 refreshPwaUi();
             });
-
             window.addEventListener('appinstalled', () => {
                 deferredInstallPrompt = null;
+                knownInstalled = true;
                 markInstalledLocally();
-                refreshPwaUi();
+                statusBadge.textContent = "App installata ✓";
+                statusSub.textContent = "Apri la Home dell'app";
+                mainBtn.textContent = "Apri";
+                openMiniLabel.textContent = "Apri l'app installata";
                 spawnHeartBurst(16);
                 showToast("App installata sulla home!");
             });
-
             mainBtn.addEventListener('click', async () => {
-                triggerHapticFeedback('gift');
-                const alreadyInstalled = await detectIfAlreadyInstalled();
-
-                if (isRunningAsStandalone() || alreadyInstalled) {
+                // Non attendere verifiche asincrone prima dell'avvio: Android richiede
+                // un tocco reale per poter aprire un'app esterna.
+                if (isRunningAsStandalone() || knownInstalled) {
                     launchInstalledApp();
                     return;
                 }
-
+                triggerHapticFeedback('gift');
                 if (deferredInstallPrompt) {
-                    deferredInstallPrompt.prompt();
-                    const choiceResult = await deferredInstallPrompt.userChoice;
-                    if (choiceResult && choiceResult.outcome === 'accepted') {
-                        markInstalledLocally();
+                    const prompt = deferredInstallPrompt;
+                    try {
+                        await prompt.prompt();
+                        const choice = await prompt.userChoice;
                         deferredInstallPrompt = null;
+                        if (choice?.outcome === 'accepted') showToast("Installazione avviata!");
+                        else showToast("Puoi installarla quando vuoi!");
                         refreshPwaUi();
-                        showToast("Installazione avviata!");
-                    } else {
-                        showToast("Puoi installarla quando vuoi!");
-                    }
+                    } catch (_) { deferredInstallPrompt = null; }
                     return;
                 }
-
                 if (guideBox && guideText) {
                     guideBox.classList.remove('hidden');
                     if (isIOS) {
-                        guideText.innerHTML = 'Su iPhone/Safari tocca <i class="fa-solid fa-arrow-up-from-bracket text-[#9E0B3D]"></i> <strong>Condividi</strong> → <strong>Aggiungi a Home</strong>.';
+                        guideText.innerHTML = 'Su iPhone/Safari tocca <i class="fa-solid fa-arrow-up-from-bracket text-[#9E0B3D]"></i> <strong>Condividi</strong> → <strong>Aggiungi a Home</strong>. Per aprire l’app installata, usa la sua icona sulla schermata Home.';
                     } else if (isAndroid) {
                         guideText.innerHTML = 'Tocca il menu in alto → <strong>Installa app</strong> oppure <strong>Aggiungi a schermata Home</strong>.';
                     } else {
-                        guideText.innerHTML = 'Usa l\'icona di installazione nella barra del browser per aggiungerla al dispositivo.';
+                        guideText.innerHTML = 'Usa l’icona di installazione nella barra del browser per aggiungerla al dispositivo.';
                     }
                 }
             });
-
-            openMiniBtn.addEventListener('click', () => {
-                launchInstalledApp();
-            });
-
-            if (window.location.hash === '#open-app' || new URLSearchParams(window.location.search).get('app') === '1') {
-                markInstalledLocally();
-                setTimeout(() => showBookPageImmediately(1), 80);
-            }
-
             refreshPwaUi();
         })();
 

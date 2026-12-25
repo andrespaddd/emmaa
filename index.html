@@ -4,6 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>How much do you love me?</title>
+    <!-- Compatibilità con i vecchi link di apertura: non rientrare nella lettera/regali. -->
+    <script>
+      if (new URLSearchParams(location.search).get('app') === '1' || location.hash === '#open-app') {
+        location.replace(new URL('./app.html', location.href).href);
+      }
+    </script>
     <!-- PWA Manifest & Mobile Web App Meta Tags -->
     <link rel="manifest" href="./manifest.json">
     <meta name="theme-color" content="#FDF0F2">
@@ -45,7 +51,7 @@
                 Next
             </button>
             <div class="fixed bottom-[max(12px,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 text-[10px] sm:text-xs font-semibold tracking-wide text-[#A65E74]/70 whitespace-nowrap pointer-events-none select-none">
-                Versione 1.00.320
+                Versione 1.00.321
             </div>
         </main>
 
@@ -564,11 +570,11 @@
 
                 <!-- Tastino dedicato per aprire l'app se è già installata -->
                 <div id="pwaAlreadyInstalledRow" class="mt-3.5 flex flex-col items-center gap-1.5">
-                    <button type="button" id="pwaOpenAppMiniBtn"
+                    <a href="./app.html" id="pwaOpenAppMiniBtn"
                         class="open-app-mini-pill inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-extrabold text-[#9E0B3D] cursor-pointer">
                         <i class="fa-solid fa-arrow-up-right-from-square text-[11px]"></i>
                         <span id="pwaOpenAppMiniLabel">Già installata? Apri l'app</span>
-                    </button>
+                    </a>
                 </div>
 
                 <!-- Guida rapida visiva per iOS / Android se il browser non apre il prompt automatico -->
@@ -747,7 +753,7 @@
     <script id="embeddedGiftData" type="application/json">null</script>
 
     <script src="./js/story-sync.js?v=1"></script>
-    <script src="./js/index-part-1.js?v=318-letter-ready"></script>
+    <script src="./js/index-part-1.js?v=321-app-entry"></script>
     <script src="./js/letter-unfold.js?v=12"></script>
 </body>
 </html>

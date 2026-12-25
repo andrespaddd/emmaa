@@ -142,7 +142,7 @@ test('Album fase 3: orientamento, uscita e cache', () => {
   assert.match(bridge, /send\('closing'\)/);
   assert.match(pages, /emma-album-phase3-frame/);
   assert.match(cover, /body\.album-reading-mode \.liquid-dock-container/);
-  assert.match(sw, /love-app-v320/);
+  assert.match(sw, /love-app-v321/);
   assert.match(sw, /album-fase-3\.html\?v=16/);
   const inline = editor.match(/<script>([\s\S]*?)<\/script>/);
   assert.ok(inline);
@@ -301,13 +301,13 @@ test('Album Auto: rispetta movimento ridotto e non forza la rotazione nativa', (
   assert.doesNotThrow(()=>new vm.Script(script));
 });
 
-test('Emma 1.00.320: versione visibile e cache coerenti', () => {
+test('Emma 1.00.321: versione visibile e cache coerenti', () => {
   for(const name of ['index.html','home.html','js/app-part-1.js']){
-    assert.match(read(name),/1\.00\.320/);
+    assert.match(read(name),/1\.00\.321/);
     assert.doesNotMatch(read(name),/1\.00\.243/);
   }
-  assert.match(read('home.html'),/app-part-1\.js\?v=169/);
-  assert.match(read('sw.js'),/app-part-1\.js\?v=169/);
+  assert.match(read('home.html'),/app-part-1\.js\?v=170/);
+  assert.match(read('sw.js'),/app-part-1\.js\?v=170/);
   assert.match(read('js/album-pages.js'),/album-fase-3\.html\?v=16/);
 });
 
@@ -735,7 +735,7 @@ test('Regali: hub e tre pagine hanno lo stesso sfondo e i ricordi non sono trasp
   assert.ok(html.includes('id="storySectionsSaveStatus"'));
   for(const name of ['index.html','sw.js']){
     assert.ok(read(name).includes('story-sync.js?v=1'));
-    assert.ok(read(name).includes('index-part-1.js?v=318-letter-ready'));
+    assert.ok(read(name).includes('index-part-1.js?v=321-app-entry'));
     assert.ok(read(name).includes('letter-unfold.js?v=12'));
   }
 });
