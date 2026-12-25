@@ -24,7 +24,7 @@ test('Giochi: sezioni accessibili, record autentici, cache sincronizzata',()=>{
  assert.match(js,/\['Emma','Andrea'\]/);
  assert.match(css,/\.games-panel\[hidden\]\{display:none\}/);
  assert.match(css,/prefers-reduced-motion:reduce/);
- for(const resource of ['css/giochiapp.css?v=2','css/emma-arcade.css?v=20','js/emma-arcade-engine.js?v=13','js/emma-arcade-records.js?v=2','js/emma-arcade-play.js?v=23','js/emma-games.js?v=11']){assert.ok(html.includes(resource));assert.ok(sw.includes(resource));}
+ for(const resource of ['css/giochiapp.css?v=2','css/emma-arcade.css?v=21','js/emma-arcade-engine.js?v=14','js/emma-arcade-records.js?v=2','js/emma-arcade-play.js?v=24','js/emma-games.js?v=11']){assert.ok(html.includes(resource));assert.ok(sw.includes(resource));}
 });
 test('Blocchi: posizionamento valido, riga e colonna insieme, combo e pezzi utilizzati',()=>{
  const s=unitGarden();s.board[0].fill(1);s.board[0][0]=0;for(let y=1;y<8;y++)s.board[y][0]=2;
@@ -110,23 +110,36 @@ test('Trascinamento: il punto esatto del pezzo resta sotto il dito, anche con sp
  assert.equal(E.dragPosition({x:12,y:200},geometry,grab).inBoard,false);
  const nearest=E.grabCell([[0,0],[1,0],[1,1]],.2,.7);assert.equal(nearest.cx,0);assert.equal(nearest.cy,0);assert.equal(nearest.fx,.2);assert.equal(nearest.fy,.7);
 });
-test('Blocchi: aggancio magnetico vicino, bordo tollerante e rifiuto a distanza',()=>{
+test('Blocchi: aggancio alla casella geometricamente più vicina senza deviazioni',()=>{
  const board=E.empty(8),geometry={left:20,top:100,pitchX:45,pitchY:45,cellW:40,cellH:40,w:8,h:8};
  const snap=(x,y,cells=[[0,0]])=>E.gardenDropTarget(board,cells,{x:20+x*45,y:100+y*45},geometry);
  board[2][2]=1;
  assert.equal(snap(2.35,2),null); // Clearly over a blocked slot: do not snap away.
- assert.deepEqual(snap(2.46,2),{col:3,row:2});
+ assert.equal(snap(2.46,2),null);
+ assert.deepEqual(snap(2.51,2),{col:3,row:2});
  assert.deepEqual(snap(3.49,2),{col:3,row:2});
  assert.deepEqual(snap(3.51,2),{col:4,row:2});
  assert.deepEqual(snap(3.48,3.48),{col:3,row:3});
  assert.deepEqual(snap(3.53,3.53),{col:4,row:4});
  assert.equal(snap(-.85,0),null); // A sliver touching the edge is not enough.
  assert.equal(snap(2,2),null); // No jump by a whole cell from an occupied slot.
- assert.deepEqual(snap(-.65,0),{col:0,row:0});
- assert.deepEqual(snap(6.6,6,[[0,0],[1,0],[0,1],[1,1]]),{col:6,row:6});
+ assert.equal(snap(-.65,0),null);
+ assert.deepEqual(snap(-.49,0),{col:0,row:0});
+ assert.equal(snap(6.6,6,[[0,0],[1,0],[0,1],[1,1]]),null);
+ assert.deepEqual(snap(6.49,6,[[0,0],[1,0],[0,1],[1,1]]),{col:6,row:6});
  assert.equal(snap(7.1,6,[[0,0],[1,0],[0,1],[1,1]]),null);
  assert.equal(snap(-1.1,0),null);
  assert.equal(snap(2,9),null);
+ // Across every grid cell and all four near-boundary quadrants, verify
+ // the nearest anchor both when it is free and when it is occupied.
+ for(let row=0;row<8;row++)for(let col=0;col<8;col++){
+  const free=E.empty(8),blocked=E.empty(8);blocked[row][col]=1;
+  for(const dx of [-.49,.49])for(const dy of [-.49,.49]){
+   const point={x:20+(col+dx)*45,y:100+(row+dy)*45};
+   assert.deepEqual(E.gardenDropTarget(free,[[0,0]],point,geometry),{col,row});
+   assert.equal(E.gardenDropTarget(blocked,[[0,0]],point,geometry),null);
+  }
+ }
 });
 test('Blocchi: qualsiasi slot in qualsiasi ordine, invalidi non consumati, refill dopo tre pezzi',()=>{
  const s=unitGarden();

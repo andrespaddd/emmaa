@@ -117,7 +117,8 @@ function gameUI(container,game,save,getRecord){
    lastCol=grid.cells[grid.w-1],lastRow=grid.cells[(grid.h-1)*grid.w];
   const pitchX=(lastCol.offsetLeft-first.offsetLeft)/(grid.w-1),
    pitchY=(lastRow.offsetTop-first.offsetTop)/(grid.h-1);
-  return {left:area.left+(grid.g.clientLeft||0)+first.offsetLeft,top:area.top+(grid.g.clientTop||0)+first.offsetTop,
+  const originX=area.left+(grid.g.clientLeft||0),originY=area.top+(grid.g.clientTop||0);
+  return {originX,originY,left:originX+first.offsetLeft,top:originY+first.offsetTop,
    pitchX,pitchY,cellW:first.offsetWidth,cellH:first.offsetHeight,w:grid.w,h:grid.h};
  }
  function cellBox(grid,x,y){
@@ -368,7 +369,7 @@ function gameUI(container,game,save,getRecord){
    const width=Math.max(...p.cells.map(c=>c[0]))*geo.pitchX+geo.cellW,height=Math.max(...p.cells.map(c=>c[1]))*geo.pitchY+geo.cellH;
    Object.assign(node.style,{width:width+'px',height:height+'px'});
    for(const [x,y] of p.cells){const tile=el('span','arc-tile arc-colored arc-color-'+p.color);Object.assign(tile.style,{left:x*geo.pitchX+'px',top:y*geo.pitchY+'px',width:geo.cellW+'px',height:geo.cellH+'px',boxSizing:'border-box'});node.append(tile)}
-   wrap.append(node);return {node};
+   g.g.classList.add('arc-grid-dragging');g.g.append(node);return {node};
   }
   function previewDrag(d){
    if(drag!==d)return;
@@ -392,7 +393,7 @@ function gameUI(container,game,save,getRecord){
    d.pos=pos;
    if(Math.abs(ev.clientX-d.startX)>4||Math.abs(ev.clientY-d.startY)>4)d.moved=true;
    // Direct compositor transform, no easing or input delay.
-   drag.proxy.node.style.transform='translate3d('+pos.x+'px,'+pos.y+'px,0)';
+   drag.proxy.node.style.transform='translate3d('+(pos.x-geo.originX)+'px,'+(pos.y-geo.originY)+'px,0)';
    // Resolve the nearest position from this exact touch sample. Only
    // mutate the grid when the destination actually changes.
    previewDrag(d);
@@ -401,7 +402,7 @@ function gameUI(container,game,save,getRecord){
    const p=s.tray[index],b=slots[index].button;
    if(!p||s.ended||slots[index].blocked||drag||!ev.isPrimary||ev.button!==0)return;
    if(ev.cancelable)ev.preventDefault();
-   // Settle the opening transform before using viewport-based fixed positioning.
+   // Settle the opening transform before measuring the grid-local sprite origin.
    dialog.getAnimations?.().forEach(a=>{if(a.playState==='running')a.finish()});
    b.firstElementChild?.getAnimations?.().forEach(a=>a.finish());
    const geo=geometry(g),grab=grabbed(p,b,ev);
@@ -418,6 +419,8 @@ function gameUI(container,game,save,getRecord){
   }
   function endDrag(ev,cancelled=false){
    if(!drag||(ev&&ev.pointerId!==drag.id))return;
+   // The final sample may be newer than the last pointermove (especially on
+   // mobile). Resolve it with the same nearest-cell calculation before placing.
    if(ev&&!cancelled)moveDrag(ev);
    const d=drag;drag=null;
    d.button.classList.remove('is-dragging');
@@ -425,7 +428,7 @@ function gameUI(container,game,save,getRecord){
    suppressUntil=performance.now()+240;suppressButton=d.button;
    const pos=d.pos;
    const target=!cancelled&&d.moved?d.target:null;
-   d.proxy.node.remove();
+   d.proxy.node.remove();g.g.classList.remove('arc-grid-dragging');
    if(target&&place(d.index,target.col,target.row))return;
    paint();refreshSlots(false);
    if(d.moved&&!cancelled&&pos?.inBoard)setMessage('Qui non entra. Puoi provare lo stesso pezzo altrove.');

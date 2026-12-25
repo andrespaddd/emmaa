@@ -44,27 +44,15 @@
   return {x,y,col:Math.round((x-left)/pitchX),row:Math.round((y-top)/pitchY),
    inBoard:point.x>=left&&point.y>=top&&point.x<=left+(w-1)*pitchX+cellW&&point.y<=top+(h-1)*pitchY+cellH};
  }
- // Match the visible squares by their actual overlap, including grid gaps.
- // No previous target or distant free slot can influence this decision.
+ // The nearest geometric anchor is the only candidate. Occupancy must
+ // never shift a piece into a different row or column.
  function gardenDropTarget(board,cells,position,geometry){
-  const {left,top,pitchX,pitchY,cellW,cellH}=geometry;
+  const {left,top,pitchX,pitchY}=geometry;
+  if(!(pitchX>0&&pitchY>0))return null;
   const x=(position.x-left)/pitchX,y=(position.y-top)/pitchY;
-  if(!Number.isFinite(x)||!Number.isFinite(y)||!(pitchX>0&&pitchY>0&&cellW>0&&cellH>0))return null;
-  let minCol=0,minRow=0,maxCol=board[0].length-1,maxRow=board.length-1;
-  for(const [dx,dy] of cells){minCol=Math.max(minCol,-dx);minRow=Math.max(minRow,-dy);maxCol=Math.min(maxCol,board[0].length-1-dx);maxRow=Math.min(maxRow,board.length-1-dy)}
-  const candidates=[];
-  for(let row=Math.max(minRow,Math.floor(y));row<=Math.min(maxRow,Math.ceil(y));row++){
-   for(let col=Math.max(minCol,Math.floor(x));col<=Math.min(maxCol,Math.ceil(x));col++){
-    const dx=Math.abs(x-col)*pitchX,dy=Math.abs(y-row)*pitchY;
-    const overlap=Math.max(0,1-dx/cellW)*Math.max(0,1-dy/cellH);
-    if(overlap>=.16)candidates.push({col,row,overlap,distance:dx*dx+dy*dy});
-   }
-  }
-  candidates.sort((a,b)=>b.overlap-a.overlap||a.distance-b.distance||b.row-a.row||b.col-a.col);
-  if(!candidates.length)return null;
-  const closest=candidates[0];
-  const best=candidates.find(p=>closest.overlap-p.overlap<=.25&&fits(board,cells,p.col,p.row));
-  return best?{col:best.col,row:best.row}:null;
+  if(!Number.isFinite(x)||!Number.isFinite(y))return null;
+  const col=Math.round(x)||0,row=Math.round(y)||0;
+  return fits(board,cells,col,row)?{col,row}:null;
  }
  function clearLines(b,columns=false){
   const rows=[],cols=[];

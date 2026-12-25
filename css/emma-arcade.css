@@ -308,7 +308,8 @@ body.games-reduce-motion :is(.arc-number-merge,.arc-number-spawn){animation:none
 @media(prefers-reduced-motion:reduce){:is(.arc-blocchi-mici,.arc-pioggia-mici)[data-block-skin="titanium"] .arc-colored::after,[data-preview-skin="titanium"] .arc-skin-swatch::after{animation:none!important;opacity:0}}
 body.games-reduce-motion :is(:is(.arc-blocchi-mici,.arc-pioggia-mici)[data-block-skin="titanium"] .arc-colored,[data-preview-skin="titanium"] .arc-skin-swatch)::after{animation:none!important;opacity:0}
 /* A tiny isolated composited sprite; its inner blocks never redraw on movement. */
-.arc-block-drag-sprite{position:fixed;top:0;left:0;inset:auto;top:0;left:0;z-index:45;pointer-events:none;filter:none;contain:layout paint style;will-change:transform;transition:none!important;animation:none!important}
+.arc-garden-board.arc-grid-dragging{z-index:4;overflow:visible}
+.arc-block-drag-sprite{position:absolute;top:0;left:0;z-index:45;pointer-events:none;filter:none;contain:layout paint style;will-change:transform;transition:none!important;animation:none!important}
 .arc-block-drag-sprite .arc-tile{position:absolute;min-width:0;min-height:0;opacity:1;transition:none!important;animation:none!important}
 .arc-line-flash{position:absolute;pointer-events:none;border-radius:8px;background:linear-gradient(90deg,transparent,#fff9,#fff, #fff9,transparent);box-shadow:0 0 13px #fff9;z-index:2;transform-origin:center}
 .arc-line-vertical{background:linear-gradient(0deg,transparent,#fff9,#fff,#fff9,transparent)}

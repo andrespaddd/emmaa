@@ -56,19 +56,21 @@ test('Interazione simulata: il pezzo segue il dito sollevato, anteprima e rilasc
  // An animated cell reports a scaled/shifted visual rectangle, but layout is unchanged.
  board.children[0].getBoundingClientRect=()=>({left:35,top:115,width:10,height:10,right:45,bottom:125});
  buttons[2].emit('pointerdown',pointer(248.5,453.5));assert.equal(buttons[2].attributes['aria-pressed'],'true');assert.equal(buttons[0].attributes['aria-pressed'],'false');
- let proxy=dialog.querySelector('.arc-drag-piece');assert.ok(proxy);assert.equal(proxy.style.background,'transparent');
- window.emit('pointermove',pointer(375,275));assert.equal(proxy.style.transform,'translate3d(335px,199px,0)');window.emit('pointermove',pointer(170,235));assert.equal(board.children[1*8+2].dataset.preview,'1');window.emit('pointermove',pointer(170,275));assert.equal(board.children[1*8+2].dataset.preview,'0');assert.equal(proxy.style.transform,'translate3d(110px,199px,0)');assert.equal(board.children[2*8+2].dataset.preview,'1');assert.equal(proxy.children.length,1);assert.equal(proxy.children[0].style.width,'40px');
+ let proxy=dialog.querySelector('.arc-drag-piece');assert.ok(proxy);assert.equal(proxy.style.background,'transparent');assert.equal(proxy.parentElement,board);
+ window.emit('pointermove',pointer(375,275));assert.equal(proxy.style.transform,'translate3d(315px,99px,0)');window.emit('pointermove',pointer(170,235));assert.equal(board.children[1*8+2].dataset.preview,'1');window.emit('pointermove',pointer(170,275));assert.equal(board.children[1*8+2].dataset.preview,'0');assert.equal(proxy.style.transform,'translate3d(90px,99px,0)');assert.equal(board.children[2*8+2].dataset.preview,'1');assert.equal(proxy.children.length,1);assert.equal(proxy.children[0].style.width,'40px');
  window.emit('pointerup',pointer(170,275));assert.equal(buttons[2].disabled,true);assert.equal(buttons[0].disabled,false);assert.equal(buttons[1].disabled,false);assert.equal(board.children[2*8+2].dataset.value,'1');assert.equal(record,1);
  assert.equal(dialog.querySelector('.arc-drag-piece'),null);
  // Invalid drop is cancelled, and the same piece can be picked up immediately.
  buttons[1].emit('pointerdown',pointer(148.5,453.5));window.emit('pointermove',pointer(5,70));window.emit('pointerup',pointer(5,70));
  assert.equal(buttons[1].disabled,false);assert.equal(record,1);assert.equal(dialog.querySelector('.arc-drag-piece'),null);
- // The rounded cell is occupied, but the adjacent free cell is close enough.
- buttons[1].emit('pointerdown',pointer(148.5,453.5));window.emit('pointermove',pointer(191,266));assert.equal(board.children[2*8+3].dataset.preview,'1');
+ // An occupied nearest cell must never redirect into the adjacent free cell.
+ buttons[1].emit('pointerdown',pointer(148.5,453.5));window.emit('pointermove',pointer(191,266));assert.equal(board.children[2*8+3].dataset.preview,'0');
  window.emit('pointermove',pointer(183,266));assert.equal(board.children[2*8+3].dataset.preview,'0');
- window.emit('pointermove',{...pointer(191,266),timeStamp:20});assert.equal(board.children[2*8+3].dataset.preview,'1');
+ window.emit('pointermove',{...pointer(194,266),timeStamp:20});assert.equal(board.children[2*8+3].dataset.preview,'1');
  window.emit('pointermove',{...pointer(235,266),timeStamp:19});assert.equal(board.children[2*8+3].dataset.preview,'1');
- window.emit('pointerup',pointer(191,266));
+ // The final touch sample must select the actual closest cell, even if the last move was elsewhere.
+ window.emit('pointermove',{...pointer(191,266),timeStamp:21});assert.equal(board.children[2*8+3].dataset.preview,'0');
+ window.emit('pointerup',{...pointer(194,266),timeStamp:22});
  assert.equal(board.children[2*8+3].dataset.value,'1');assert.equal(buttons[1].disabled,true);assert.equal(buttons[0].disabled,false);assert.equal(record,2);
  // An interrupted gesture doesn't consume a piece, or leave a floating proxy.
  buttons[0].emit('pointerdown',pointer(48.5,453.5));window.emit('pointercancel',pointer(48.5,453.5));assert.equal(buttons[0].disabled,false);assert.equal(dialog.querySelector('.arc-drag-piece'),null);
