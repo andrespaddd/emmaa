@@ -34,12 +34,12 @@ test('Album: il validatore cloud accetta sia una, sia due, sia tre pagine intern
  for(const n of [2,3,4,239,240])assert.doesNotThrow(()=>c.validate({cover:{},pages:Array.from({length:n},()=>blank)}));
  for(const n of [1,241])assert.throws(()=>c.validate({cover:{},pages:Array.from({length:n},()=>blank)}));
 });
-function frontend(permission='granted'){
+function frontend(permission='granted',hook=null){
  const map=new Map(),calls=[];let current=permission,sub=null;
  const subscription={endpoint:'https://fcm.googleapis.com/fcm/send/test',toJSON:()=>({endpoint:'https://fcm.googleapis.com/fcm/send/test',keys:{p256dh:'abc',auth:'def'}}),unsubscribe:async()=>{sub=null;return true}};
  const registration={active:true,pushManager:{getSubscription:async()=>sub,subscribe:async()=>{sub=subscription;return sub}},getNotifications:async()=>[]};
  const window={location:{href:'https://andrespaddd.github.io/emmaa/home.html',origin:'https://andrespaddd.github.io'},LoveAuth:{role:'Andrea',auth:{currentUser:{getIdToken:async()=>'TEST'}}},PushManager:function(){},Notification:{get permission(){return current},requestPermission:async()=>{current='granted';return current}}};window.top=window;
- const c=vm.createContext({window,navigator:{serviceWorker:{getRegistration:async()=>registration}},localStorage:{getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)},URL,Uint8Array,atob,crypto:webcrypto,AbortSignal,console,fetch:async(url,options)=>{calls.push(JSON.parse(options.body));return {ok:true,json:async()=>({ok:true,accepted:1})}}});
+ const c=vm.createContext({window,navigator:{serviceWorker:{getRegistration:async()=>registration}},localStorage:{getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)},URL,Uint8Array,atob,crypto:webcrypto,AbortSignal,console,fetch:async(url,options)=>{const body=JSON.parse(options.body);calls.push(body);if(hook)await hook(body);return {ok:true,json:async()=>({ok:true,accepted:1})}}});
  vm.runInContext(read('js/emma-notifications.js'),c);
  return {api:window.EmmaNotifications,window,calls,map,setPermission:p=>current=p};
 }
@@ -122,4 +122,83 @@ test('Impostazioni notifiche: conteggio dopo una selezione o ripristino e interr
  assert.match(css,/prefers-reduced-motion:reduce/);
  assert.match(s,/panel\.inert=!open/);
  assert.match(s,/finally\{all\.forEach\(el=>el\.disabled=false\);updateNotificationGroupCount\(input\);\}/);
+});
+
+test('Notifiche: la sincronizzazione al rientro non sovrascrive una categoria appena disattivata',async()=>{
+ let block=false,release,started;const waiting=new Promise(r=>started=r);
+ const f=frontend('granted',async body=>{if(block&&body.action==='subscribe'){block=false;started();await new Promise(r=>release=r);}});
+ await f.api.activate();block=true;
+ const restoration=f.api.restore();await waiting;
+ const off=f.api.setPreference('spark',false);
+ await new Promise(r=>setImmediate(r));
+ assert.equal(f.calls.length,2,'il nuovo valore deve attendere la sincronizzazione precedente');
+ release();await restoration;await off;
+ assert.equal(f.calls.at(-1).preferences.spark,false);
+ assert.equal(f.api.getPrefs().spark,false);
+ await f.api.restore();assert.equal(f.calls.at(-1).preferences.spark,false);
+ await Promise.all([f.api.setPreference('photo',false),f.api.setPreference('voice',false)]);
+ assert.equal(f.calls.at(-1).preferences.photo,false);assert.equal(f.calls.at(-1).preferences.voice,false);
+});
+test('Notifiche: nessuna falsa conferma se il server non salva la disattivazione',async()=>{
+ let fail=false;const f=frontend('granted',async body=>{if(fail&&body.action==='subscribe')throw Error('offline')});
+ await f.api.activate();fail=true;await assert.rejects(f.api.setPreference('spark',false));assert.equal(f.api.getPrefs().spark,true);
+ fail=false;await f.api.setPreference('spark',false);assert.equal(f.api.getPrefs().spark,false);
+});
+test('Notifiche: tutte le attività hanno un invio e il service worker mostra gli avvisi senza pagine aperte',async()=>{
+ const f=frontend(),sources=['js/app-part-1.js','js/album-pages.js','js/cuoreapp-part-1.js','js/emma-extra-widgets.js','js/emma-film.js','js/emma-home-widgets.js','js/emma-kitchen.js'].map(read).join('\n');
+ const handlers={},notices=[];
+ const ctx=vm.createContext({self:{location:{href:'https://andrespaddd.github.io/emmaa/sw.js'},addEventListener:(k,fn)=>handlers[k]=fn,registration:{showNotification:async(...a)=>notices.push(a)},clients:{matchAll:async()=>[]}},URL,Request,Response,Headers,AbortController,setTimeout,clearTimeout,console});
+ vm.runInContext(read('sw.js'),ctx);
+ for(const [kind] of f.api.categories){
+  assert.ok(sources.includes("notify('"+kind+"'"),kind);
+  let wait;handlers.push({data:{json:()=>({kind,sender:'Emma',id:'test_'+kind+'_0000'})},waitUntil:p=>wait=p});await wait;
+  assert.equal(notices.at(-1)[1].data.kind,kind);
+  assert.match(notices.at(-1)[1].body,/^Emma /);
+  assert.doesNotMatch(notices.at(-1)[1].body,/nuovo aggiornamento in Emma/);
+ }
+ assert.equal(notices.length,15);
+});
+test('Notifiche: tutte le 15 categorie rispettano il filtro del dispositivo destinatario nel Worker',async()=>{
+ const originalFetch=globalThis.fetch;
+ if(!globalThis.crypto)globalThis.crypto=webcrypto;
+ const workerSource=read('cloudflare/emma-notifications/worker.mjs');
+ const users=vm.runInNewContext('('+workerSource.match(/const USERS=(\{[^\n]+\});/)[1]+')');
+ const signing=await crypto.subtle.generateKey({name:'RSASSA-PKCS1-v1_5',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},true,['sign','verify']);
+ const jwk=await crypto.subtle.exportKey('jwk',signing.publicKey);jwk.kid='test-key';
+ const b64=v=>Buffer.from(v).toString('base64url');
+ const token=async uid=>{const now=Math.floor(Date.now()/1000),raw=b64(JSON.stringify({alg:'RS256',kid:'test-key'}))+'.'+b64(JSON.stringify({sub:uid,aud:'emmaa-b13f5',iss:'https://securetoken.google.com/emmaa-b13f5',iat:now,auth_time:now,exp:now+3600}));return raw+'.'+b64(await crypto.subtle.sign('RSASSA-PKCS1-v1_5',signing.privateKey,Buffer.from(raw)))};
+ const [senderToken,recipientToken]=await Promise.all([token(users.Andrea),token(users.Emma)]);
+ const vapidPair=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+ const pushPair=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveBits']);
+ const keys={p256dh:b64(await crypto.subtle.exportKey('raw',pushPair.publicKey)),auth:b64(crypto.getRandomValues(new Uint8Array(16)))};
+ const env={VAPID_JWK:JSON.stringify(await crypto.subtle.exportKey('jwk',vapidPair.privateKey))},rows=new Map(),events=new Set(),sent=[];
+ env.DB={prepare(sql){return {bind(...args){return {
+  async first(){return {n:0}},
+  async run(){if(sql.startsWith('INSERT INTO subscriptions')){const [endpoint,uid,p256dh,auth,preferences]=args;rows.set(endpoint,{endpoint,uid,p256dh,auth,preferences})}
+   if(sql.startsWith('INSERT OR IGNORE')){const k=args[0]+':'+args[1];if(events.has(k))return {meta:{changes:0}};events.add(k)}
+   return {meta:{changes:1}};},
+  async all(){return {results:[...rows.values()].filter(r=>r.uid===args[0]&&(!sql.includes('endpoint=?')||r.endpoint===args[1]))}}
+ }}}}};
+ globalThis.fetch=async(url,options)=>{
+  if(String(url).includes('googleapis.com/service_accounts/'))return Response.json({keys:[jwk]});
+  assert.ok(String(url).startsWith('https://fcm.googleapis.com/fcm/send/'));
+  assert.equal(options.headers['Content-Encoding'],'aes128gcm');sent.push(String(url));return new Response(null,{status:201});
+ };
+ try{
+  const w=await import(pathToFileURL(path.join(root,'cloudflare/emma-notifications/worker.mjs')).href+'?all-preferences-test');
+  const request=async(t,body)=>{const res=await w.default.fetch(new Request('https://test.workers.dev/',{method:'POST',headers:{Authorization:'Bearer '+t},body:JSON.stringify(body)}),env);assert.equal(res.status,200);return res.json()};
+  const endpoint=n=>'https://fcm.googleapis.com/fcm/send/test-'+n;
+  const subscribe=(t,n,prefs)=>request(t,{action:'subscribe',subscription:{endpoint:endpoint(n),keys},preferences:prefs});
+  const all=Object.fromEntries(w.KINDS.map(k=>[k,true])),none=Object.fromEntries(w.KINDS.map(k=>[k,false]));
+  await subscribe(senderToken,'sender',all);
+  await subscribe(recipientToken,'on',all);await subscribe(recipientToken,'off',none);
+  let index=0;
+  for(const kind of w.KINDS){
+   sent.length=0;let result=await request(senderToken,{action:'notify',kind,id:'test_event_'+index++});assert.equal(result.attempted,1,kind);assert.equal(result.accepted,1);assert.deepEqual(sent,[endpoint('on')]);
+   await subscribe(recipientToken,'on',{...all,[kind]:false});
+   sent.length=0;result=await request(senderToken,{action:'notify',kind,id:'test_event_'+index++});assert.equal(result.attempted,0,kind);assert.equal(result.accepted,0);assert.deepEqual(sent,[]);
+   await subscribe(recipientToken,'on',all);
+  }
+  assert.equal(rows.size,3);
+ }finally{globalThis.fetch=originalFetch}
 });
