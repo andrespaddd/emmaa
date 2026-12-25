@@ -23,7 +23,7 @@ test('Giochi: sezioni accessibili, record autentici, cache sincronizzata',()=>{
  assert.match(js,/\['Emma','Andrea'\]/);
  assert.match(css,/\.games-panel\[hidden\]\{display:none\}/);
  assert.match(css,/prefers-reduced-motion:reduce/);
- for(const resource of ['css/giochiapp.css?v=2','css/emma-arcade.css?v=7','js/emma-arcade-engine.js?v=5','js/emma-arcade-records.js?v=2','js/emma-arcade-play.js?v=7','js/emma-games.js?v=6']){assert.ok(html.includes(resource));assert.ok(sw.includes(resource));}
+ for(const resource of ['css/giochiapp.css?v=2','css/emma-arcade.css?v=8','js/emma-arcade-engine.js?v=6','js/emma-arcade-records.js?v=2','js/emma-arcade-play.js?v=8','js/emma-games.js?v=7']){assert.ok(html.includes(resource));assert.ok(sw.includes(resource));}
 });
 test('Blocchi: posizionamento valido, riga e colonna insieme, combo e pezzi utilizzati',()=>{
  const s=E.newGarden(()=>0);s.board[0].fill(1);s.board[0][0]=0;for(let y=1;y<8;y++)s.board[y][0]=2;
@@ -204,4 +204,41 @@ test('Blocchi: vignetta, stili con geometrie differenti e proxy senza ridisegno'
  for(const at of [1000,3000,7500,15000])assert.ok(js.includes('at:'+at+','));
  assert.match(js,/arc-line-flash/);assert.match(js,/COMBO/);assert.match(js,/pointerrawupdate/);
  assert.match(app,/changes\.every\(change=>change\.target\.closest/);
+});
+
+test('Blocchi: rettangoli 3×2 / 2×3, quadrati 3×3 e pezzi lunghi salvabili',()=>{
+ const seen=new Set();
+ for(let i=0;i<200;i++){
+  const s=E.newGarden(()=>i/200);
+  const piece=s.tray[0],w=Math.max(...piece.cells.map(c=>c[0]))+1,h=Math.max(...piece.cells.map(c=>c[1]))+1;
+  if(piece.cells.length===w*h)seen.add(w+'x'+h);
+  assert.deepEqual(E.serializeGarden(E.restoreGarden(E.serializeGarden(s))),E.serializeGarden(s));
+ }
+ for(const shape of ['3x2','2x3','3x3','5x1','1x5'])assert.ok(seen.has(shape),shape);
+});
+test('Blocchi: generazione adattiva suggerisce un quadrato 3×3 che chiude tre righe',()=>{
+ const board=E.empty(8);for(let y=0;y<3;y++)for(let x=3;x<8;x++)board[y][x]=1;
+ const original=E.copy(board);
+ for(const random of [()=>0,()=>.5,()=>.99]){
+  const tray=E.gardenTray(board,random);
+  assert.equal(tray.length,3);assert.deepEqual(board,original);
+  const square=tray.find(p=>p.cells.length===9);assert.ok(square);
+  assert.ok(E.fits(board,square.cells,0,0));
+  const s=E.newGarden(()=>0);s.board=E.copy(board);s.tray=tray;assert.ok(E.gardenMove(s,tray.indexOf(square),0,0,random));
+  assert.equal(s.lastMove.lines,3);assert.equal(s.score,99);
+ }
+});
+test('Blocchi: griglia quasi bloccata riceve almeno un pezzo utile e il trio ha un percorso fattibile',()=>{
+ const board=E.empty(8).map((r,y)=>r.map((_,x)=>(x+y)%2));board[0].fill(1);board[0][0]=0;
+ const tray=E.gardenTray(board,()=>.61);
+ assert.ok(tray.some(p=>E.fits(board,p.cells,0,0)&&p.cells.length===1));
+ const allFit=(b,remaining)=>{
+  if(!remaining.length)return true;
+  return remaining.some((p,i)=>b.some((r,y)=>r.some((_,x)=>{
+   if(!E.fits(b,p.cells,x,y))return false;
+   const next=E.copy(b);p.cells.forEach(([dx,dy])=>next[y+dy][x+dx]=1);
+   return allFit(E.clearLines(next,true).board,remaining.filter((_,j)=>i!==j));
+  })));
+ };
+ assert.ok(allFit(board,tray));
 });

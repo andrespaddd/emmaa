@@ -48,7 +48,7 @@ function gameUI(container,game,save,getRecord){
  }
  function miniature(piece){
   const p=el('span','arc-mini');const w=Math.max(...piece.cells.map(c=>c[0]))+1,h=Math.max(...piece.cells.map(c=>c[1]))+1;
-  p.style.gridTemplateColumns='repeat('+w+', 1fr)';p.style.gridTemplateRows='repeat('+h+', 1fr)';
+  p.dataset.rows=String(h);p.style.gridTemplateColumns='repeat('+w+', 1fr)';p.style.gridTemplateRows='repeat('+h+', 1fr)';
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
    const filled=piece.cells.some(c=>c[0]===x&&c[1]===y);
    p.append(el('span',filled?'arc-tile arc-colored arc-color-'+piece.color:'arc-mini-empty'));
