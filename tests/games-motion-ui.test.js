@@ -191,3 +191,19 @@ test('Fusioni: swipe immediato, salvataggio, stili e anteprima senza alterare re
  const reopened=new Element('div');dialog.append(reopened);const game2=window.EmmaArcadePlay.mount(reopened,{id:'numeri-mici',art:'cat-3-still',description:'test'},v=>{record=Math.max(record,v)},()=>record);
  assert.equal(reopened.querySelector('.arc-play').dataset.blockSkin,'sorbet');assert.equal(reopened.querySelector('.arc-number-board').children[0].textContent,'4');assert.equal(reopened.querySelector('.arc-number-turns').textContent,'21 mosse');game2.destroy();
 });
+
+test('Caduta: salvataggio del pezzo attivo e prova stili senza sblocco',()=>{
+ const window=new Target(),document=new Target();document.body=new Element('body');document.createElement=tag=>new Element(tag);window.matchMedia=()=>({matches:true});document.hidden=false;window.EmmaArcadeEngine=E;
+ const s=E.newRain(()=>0);s.score=100;s.active={cells:[[0,0],[1,0]],color:2,x:3,y:2};
+ const key='emmaRainRound_v1_anteprima',storage=new Map([[key,JSON.stringify({round:E.serializeRain(s),skin:'classic',best:100})]]);
+ const localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)};
+ vm.runInNewContext(source,{window,document,performance,setTimeout,clearTimeout,localStorage,requestAnimationFrame:()=>1,cancelAnimationFrame:()=>{}});
+ const dialog=new Element('dialog'),content=new Element('div');dialog.append(content);let record=100;
+ const game=window.EmmaArcadePlay.mount(content,{id:'pioggia-mici',art:'cat-5-still',description:'test'},v=>{record=Math.max(record,v)},()=>record);
+ assert.equal(content.querySelector('.arc-footer'),null);const start=content.querySelector('.arc-primary');assert.equal(start.textContent,'Riprendi');start.emit('click');
+ content.querySelector('.arc-arrows').children[0].emit('click');assert.equal(JSON.parse(storage.get(key)).round.active.x,2);
+ const testButton=content.querySelector('.arc-skin-test'),menu=content.querySelector('.arc-skin-menu');testButton.emit('click');assert.equal(menu.querySelectorAll('.arc-skin-choice').length,5);
+ menu.querySelectorAll('.arc-skin-choice')[4].emit('click');assert.equal(content.querySelector('.arc-play').dataset.blockSkin,'titanium');assert.equal(JSON.parse(storage.get(key)).skin,'classic');assert.equal(record,100);
+ game.destroy();const reopened=new Element('div');dialog.append(reopened);const g2=window.EmmaArcadePlay.mount(reopened,{id:'pioggia-mici',art:'cat-5-still',description:'test'},v=>{record=Math.max(record,v)},()=>record);
+ assert.equal(reopened.querySelector('.arc-play').dataset.blockSkin,'classic');assert.equal(JSON.parse(storage.get(key)).round.active.x,2);assert.equal(reopened.querySelector('.arc-primary').textContent,'Riprendi');g2.destroy();
+});

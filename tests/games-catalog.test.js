@@ -24,7 +24,7 @@ test('Giochi: sezioni accessibili, record autentici, cache sincronizzata',()=>{
  assert.match(js,/\['Emma','Andrea'\]/);
  assert.match(css,/\.games-panel\[hidden\]\{display:none\}/);
  assert.match(css,/prefers-reduced-motion:reduce/);
- for(const resource of ['css/giochiapp.css?v=2','css/emma-arcade.css?v=14','js/emma-arcade-engine.js?v=8','js/emma-arcade-records.js?v=2','js/emma-arcade-play.js?v=13','js/emma-games.js?v=9']){assert.ok(html.includes(resource));assert.ok(sw.includes(resource));}
+ for(const resource of ['css/giochiapp.css?v=2','css/emma-arcade.css?v=15','js/emma-arcade-engine.js?v=9','js/emma-arcade-records.js?v=2','js/emma-arcade-play.js?v=14','js/emma-games.js?v=10']){assert.ok(html.includes(resource));assert.ok(sw.includes(resource));}
 });
 test('Blocchi: posizionamento valido, riga e colonna insieme, combo e pezzi utilizzati',()=>{
  const s=unitGarden();s.board[0].fill(1);s.board[0][0]=0;for(let y=1;y<8;y++)s.board[y][0]=2;
@@ -274,4 +274,15 @@ test('Fusioni: ripristino sicuro e combo con una mossa di tolleranza',()=>{
  restored.board=E.empty(5);restored.board[0]=[4,4,0,0,0];assert.ok(E.numberMove(restored,'left',()=>.99));assert.equal(restored.combo,2);assert.equal(restored.highest,8);
  restored.board=E.empty(5);restored.board[1][1]=8;assert.ok(E.numberMove(restored,'left',()=>.99));assert.ok(E.numberMove(restored,'up',()=>.99));assert.equal(restored.combo,0);
  const invalid=E.serializeNumbers(restored);invalid.board[0][0]=3;assert.equal(E.restoreNumbers(invalid),null);
+});
+
+test('Caduta: salva posizione e rotazione, combo con una tolleranza',()=>{
+ const s=E.newRain(()=>0);s.board[13].fill(1);s.board[13][0]=s.board[13][1]=0;
+ s.active={cells:[[0,0],[1,0]],color:2,x:0,y:0};assert.ok(E.rainDrop(s,()=>0));assert.equal(s.combo,1);assert.equal(s.lastLock.earned,106);
+ s.board=E.empty(8,14);s.active={cells:[[0,0],[1,0]],color:2,x:0,y:0};assert.ok(E.rainDrop(s,()=>0));assert.equal(s.comboMisses,1);
+ s.board=E.empty(8,14);s.board[13].fill(1);s.board[13][0]=s.board[13][1]=0;s.active={cells:[[0,0],[1,0]],color:2,x:0,y:0};
+ assert.ok(E.rainDrop(s,()=>0));assert.equal(s.combo,2);assert.equal(s.lastLock.earned,206);
+ assert.ok(E.rainRotate(s));assert.ok(E.rainStep(s,()=>0));
+ const copy=E.restoreRain(E.serializeRain(s));assert.deepEqual(E.serializeRain(copy),E.serializeRain(s));
+ const invalid=E.serializeRain(s);invalid.active.cells=[[0,0],[0,0]];assert.equal(E.restoreRain(invalid),null);
 });

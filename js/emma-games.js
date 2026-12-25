@@ -4,7 +4,7 @@
 const catalog=Object.freeze([
  {id:'blocchi-mici',mode:'solo',title:'Blocchi',subtitle:'Incastra i pezzi',art:'cat-4-still',tint:'candy',skill:'Puzzle',score:'Punti',description:'Disponi i pezzi nella griglia 8×8: il gioco sceglie tutti e tre i pezzi in base agli spazi disponibili, per completare o preparare le linee. Ogni quadratino vale 1 punto; le linee completate insieme valgono 10, 40, 90, 160, 250 o 360 punti. Completa un’altra linea entro due mosse per mantenere la combo che moltiplica i punti delle linee. La partita si salva automaticamente.'},
  {id:'numeri-mici',mode:'solo',title:'Fusioni',subtitle:'Unisci i numeri',art:'cat-3-still',tint:'mango',skill:'Logica',score:'Numero più alto',description:'Scorri in qualsiasi direzione nella griglia 5×5: due tessere dello stesso numero si fondono. Ogni mossa valida aggiunge una tessera. Dopo 20 mosse arriva il 4, dopo 40 l’8, e così via fino al 1024. La partita si salva automaticamente.'},
- {id:'pioggia-mici',mode:'solo',title:'Caduta',subtitle:'Completa le righe',art:'cat-5-still',tint:'aqua',skill:'Precisione',score:'Punti',description:'Mentre cadono i gruppi di gattini, spostali e ruotali per completare le righe. Le forme sono diverse per grandezza; più righe elimini, più velocemente cadono. Usa i tasti o scorri sulla griglia.'},
+ {id:'pioggia-mici',mode:'solo',title:'Caduta',subtitle:'Completa le righe',art:'cat-5-still',tint:'aqua',skill:'Precisione',score:'Punti',description:'Mentre cadono i blocchi, spostali e ruotali per completare le righe. Le forme sono diverse per grandezza; più righe elimini, più velocemente cadono. Usa i tasti o scorri sulla griglia. Le combo moltiplicano i punti delle righe; la partita si salva automaticamente.'},
  {id:'riflessi',mode:'solo',title:'Riflessi',subtitle:'Tocca al verde',art:'cat-3-still',tint:'grape',skill:'Riflessi',score:'Tempo migliore (ms)',description:'Tocca per iniziare e aspetta che la luce rossa diventi verde. Appena cambia colore, tocca più velocemente possibile! Se anticipi il verde, il tentativo non conta. Vince il tempo più basso.'},
  {id:'due-meta',mode:'coop',title:'Due metà',subtitle:'Completate il percorso',art:'decor-birds',tint:'rose',skill:'Collaborazione',description:'Ognuno controlla una parte del percorso. Aiutatevi ad attraversare le porte e raggiungete insieme il traguardo.'},
  {id:'in-sintonia',mode:'coop',title:'In sintonia',subtitle:'Toccate allo stesso ritmo',art:'decor-note',tint:'lilac',skill:'Coordinazione',description:'Seguite una sequenza visiva di pulsazioni: dovete toccare i vostri schermi al momento giusto e trovare il ritmo comune.'},
@@ -97,7 +97,7 @@ function mountSolo(game){
  content.replaceChildren();detail.classList.add('arc-game-dialog');
  detail.dataset.arcGame=game.id;
  playing=window.EmmaArcadePlay.mount(content,game,n=>records?.save(game.id,n),()=>records?.mine(game.id));
- if(['blocchi-mici','numeri-mici'].includes(game.id))return;
+ if(['blocchi-mici','numeri-mici','pioggia-mici'].includes(game.id))return;
  const link=make('button','arc-ranking-link','Vedi classifica');link.type='button';
  link.addEventListener('click',()=>{
   playing.destroy();playing=null;records?.flush();detail.classList.remove('arc-game-dialog');
@@ -137,5 +137,6 @@ detail.addEventListener('click',event=>{if(event.target!==detail||playing)return
 detail.addEventListener('close',()=>{playing?.destroy();playing=null;view=null;records?.flush();detail.classList.remove('arc-game-dialog');delete detail.dataset.arcGame;detail.setAttribute('aria-hidden','true');if(opener?.isConnected)opener.focus();opener=null;});
 function syncMotion(){try{const p=JSON.parse(localStorage.getItem('loveMe_profilePreferences_v1')||'{}');document.body.classList.toggle('games-reduce-motion',!!p.reduceMotion)}catch(_){}}
 window.addEventListener('storage',event=>{if(event.key==='loveMe_profilePreferences_v1'||event.key===null)syncMotion()});
+detail.addEventListener('pointerdown',()=>{for(const a of detail.getAnimations?.()||[])if(a.animationName==='arc-screen-open')a.finish()},true);
 render();syncMotion();records?.subscribe(refresh);
 })();

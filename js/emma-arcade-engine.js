@@ -236,7 +236,7 @@
   if(!fits(s.board,p.cells,s.active.x,s.active.y))s.ended=true;
  }
  function newRain(random=Math.random){
-  const s={board:empty(8,14),score:0,lines:0,ended:false,next:rainPiece(random),active:null};spawnRain(s,random);return s;
+  const s={board:empty(8,14),score:0,lines:0,combo:0,comboMisses:0,ended:false,next:rainPiece(random),active:null};spawnRain(s,random);return s;
  }
  const rainInterval=s=>Math.max(135,780-Math.floor(s.lines/4)*75);
  function rainShift(s,dx,dy){
@@ -255,12 +255,24 @@
    if(!v)return;if(c.rows.includes(y))vanished.push({x,y,color:v});
    else{const delta=c.rows.filter(r=>r>y).length;if(delta)shifted.push({x,y,toY:y+delta,color:v})}
   }));
-  s.lastLock={vanished,shifted,lines:c.lines};s.board=c.board;s.lines+=c.lines;s.score+=p.cells.length*3+c.lines*c.lines*100;
+  if(c.lines){s.combo=(s.combo||0)+1;s.comboMisses=0}
+  else if(s.combo>0){s.comboMisses=(s.comboMisses||0)+1;if(s.comboMisses>=2){s.combo=0;s.comboMisses=0}}
+  const earned=p.cells.length*3+c.lines*c.lines*100*Math.max(1,s.combo||0);
+  s.lastLock={vanished,shifted,lines:c.lines,combo:s.combo||0,earned,rows:c.rows};s.board=c.board;s.lines+=c.lines;s.score+=earned;
   spawnRain(s,random);
  }
  function rainStep(s,random=Math.random){s.lastLock=null;if(s.ended)return false;if(!rainShift(s,0,1))lockRain(s,random);return true}
  function rainDrop(s,random=Math.random){s.lastLock=null;if(s.ended)return false;const y=rainGhost(s);s.score+=(y-s.active.y)*2;s.active.y=y;lockRain(s,random);return true}
+ // Save the active piece and its exact orientation/position.
+ function restoreRain(data){
+  const validShape=p=>p&&Number.isInteger(p.color)&&p.color>=1&&p.color<=6&&Array.isArray(p.cells)&&p.cells.length>=2&&p.cells.length<=5&&p.cells.every(c=>Array.isArray(c)&&c.length===2&&c.every(v=>Number.isInteger(v)&&v>=0&&v<5))&&RAIN_SHAPES.some(shape=>{let rotated=shape;const key=c=>c.map(x=>x.join(',')).sort().join(';');for(let i=0;i<4;i++){if(key(rotated)===key(p.cells))return true;rotated=rotate(rotated)}return false});
+  if(!data||data.version!==1||!Array.isArray(data.board)||data.board.length!==14||data.board.some(r=>!Array.isArray(r)||r.length!==8||r.some(v=>!Number.isInteger(v)||v<0||v>6))||!Number.isSafeInteger(data.score)||data.score<0||data.score>1000000000||!Number.isSafeInteger(data.lines)||data.lines<0||!validShape(data.next)||!validShape(data.active)||!Number.isInteger(data.active.x)||!Number.isInteger(data.active.y)||data.active.x<0||data.active.y<0||data.active.cells.some(([x,y])=>data.active.x+x>=8||data.active.y+y>=14))return null;
+  const board=copy(data.board),piece=p=>({cells:p.cells.map(c=>c.slice()),color:p.color}),active={...piece(data.active),x:data.active.x,y:data.active.y},ended=!fits(board,active.cells,active.x,active.y);
+  const combo=Number.isSafeInteger(data.combo)&&data.combo>=0&&data.combo<=data.lines?data.combo:0;
+  return {board,active,next:piece(data.next),score:data.score,lines:data.lines,combo,comboMisses:combo>0&&data.comboMisses===1?1:0,ended};
+ }
+ function serializeRain(s){return {version:1,board:copy(s.board),score:s.score,lines:s.lines,combo:s.combo||0,comboMisses:s.comboMisses||0,active:{...s.active,cells:s.active.cells.map(c=>c.slice())},next:{...s.next,cells:s.next.cells.map(c=>c.slice())}}}
  const validScore=(id,value)=>Number.isSafeInteger(value)&&value>=1&&value<=(id==='riflessi'?60000:1000000000);
  const better=(id,a,b)=>validScore(id,a)&&(!validScore(id,b)||(id==='riflessi'?a<b:a>b));
- return {empty,copy,fits,rotate,available,grabCell,dragPosition,clearLines,newGarden,gardenPlan,gardenTray,gardenMove,restoreGarden,serializeGarden,compress,scale,newNumbers,numberPlan,numberMove,numberCanMove,restoreNumbers,serializeNumbers,newRain,rainShift,rainRotate,rainGhost,rainStep,rainDrop,rainInterval,validScore,better};
+ return {empty,copy,fits,rotate,available,grabCell,dragPosition,clearLines,newGarden,gardenPlan,gardenTray,gardenMove,restoreGarden,serializeGarden,compress,scale,newNumbers,numberPlan,numberMove,numberCanMove,restoreNumbers,serializeNumbers,newRain,rainShift,rainRotate,rainGhost,rainStep,rainDrop,rainInterval,restoreRain,serializeRain,validScore,better};
 });
