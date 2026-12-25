@@ -82,7 +82,9 @@ function gameUI(container,game,save,getRecord){
   const role=window.LoveAuth?.role||'anteprima',key='emmaBlocksRound_v2_'+role;
   let stored=null;try{stored=JSON.parse(localStorage.getItem(key)||'null')}catch(_){}
   let s=E.restoreGarden(stored?.round)||E.newGarden(),selected=s.tray.findIndex(p=>p&&E.available(s.board,p.cells)),drag=null,suppressUntil=0,suppressButton=null;
-  let skin=palettes.find(p=>p.id===stored?.skin)||palettes[0];
+  let skin=palettes.find(p=>p.id===stored?.skin)||palettes[0],previewSkin=null;
+  const STYLE_PREVIEW_ENABLED=true; // Temporary visual QA; does not unlock or persist a style.
+  const visualSkin=()=>previewSkin||skin;
   const highest=()=>Math.max(getRecord()||0,s.score,E.validScore("blocchi-mici",stored?.best)?stored.best:0);
   if(skin.at>highest())skin=palettes[0];
   const g=grid(8,8,(x,y)=>{if(!drag)place(selected,x,y)});g.g.classList.add('arc-garden-board');
@@ -95,10 +97,12 @@ function gameUI(container,game,save,getRecord){
   skinInfo.append(nextCaption,nextName);
   const skinActions=el('div','arc-skin-actions'),lock=el('span','arc-skin-lock');
   lock.setAttribute('aria-hidden','true');
-  const stylesButton=button('arc-skin-open','Stili',()=>toggleStyles());
+  const stylesButton=button('arc-skin-open','Stili',()=>toggleStyles(undefined,'owned'));
   stylesButton.setAttribute('aria-expanded','false');stylesButton.setAttribute('aria-controls','arcBlockStyles');
   stylesButton.setAttribute('aria-label','Mostra gli stili sbloccati');
-  skinActions.append(lock,stylesButton);skinHead.append(skinInfo,skinActions);
+  const previewButton=button('arc-skin-open arc-skin-test','Prova',()=>toggleStyles(undefined,'preview'));
+  previewButton.hidden=!STYLE_PREVIEW_ENABLED;previewButton.setAttribute('aria-expanded','false');previewButton.setAttribute('aria-controls','arcBlockStyles');previewButton.setAttribute('aria-label','Prova tutti gli stili temporaneamente');
+  skinActions.append(lock,stylesButton,previewButton);skinHead.append(skinInfo,skinActions);
   const nextPreview=el('div','arc-skin-preview'),track=el('div','arc-skin-track'),fill=el('span','arc-skin-fill');
   track.append(fill);track.setAttribute('role','progressbar');track.setAttribute('aria-label','Prossimo stile');
   const progressText=el('div','arc-skin-progress-text'),progressPoints=el('span',''),progressPercent=el('span','');
@@ -106,11 +110,15 @@ function gameUI(container,game,save,getRecord){
   const styleMenu=el('div','arc-skin-menu');styleMenu.id='arcBlockStyles';styleMenu.hidden=true;
   skinCard.append(skinHead,nextPreview,track,progressText,styleMenu);
   controls.append(tray,styleRow,skinCard);
-  let previewId='',menuSignature='';
-  function toggleStyles(force){
-   const open=force??styleMenu.hidden;
-   styleMenu.hidden=!open||stylesButton.hidden||stylesButton.disabled;
-   stylesButton.setAttribute('aria-expanded',String(!styleMenu.hidden));
+  let previewId='',menuSignature='',menuMode='owned';
+  function toggleStyles(force,mode=menuMode){
+   const open=force??(styleMenu.hidden||mode!==menuMode);
+   const trigger=mode==='preview'?previewButton:stylesButton;
+   styleMenu.hidden=!open||trigger.hidden||trigger.disabled;
+   if(!styleMenu.hidden)menuMode=mode;
+   stylesButton.setAttribute('aria-expanded',String(!styleMenu.hidden&&menuMode==='owned'));
+   previewButton.setAttribute('aria-expanded',String(!styleMenu.hidden&&menuMode==='preview'));
+   if(!styleMenu.hidden)refreshStyles();
   }
   function swatches(target,p,limit=5){
    target.dataset.previewSkin=p.id;target.replaceChildren();
@@ -164,40 +172,45 @@ function gameUI(container,game,save,getRecord){
    stored={round:E.serializeGarden(s),skin:skin.id,best:highest(),restartAt:s.ended?restartAt:null};
    try{localStorage.setItem(key,JSON.stringify(stored))}catch(_){}
   }
-  function applySkin(){wrap.dataset.blockSkin=skin.id;skin.colors.forEach((value,i)=>wrap.style.setProperty('--blocks-color-'+(i+1),value))}
+  function applySkin(){const shown=visualSkin();wrap.dataset.blockSkin=shown.id;shown.colors.forEach((value,i)=>wrap.style.setProperty('--blocks-color-'+(i+1),value))}
   function refreshStyles(){
    const high=highest(),unlocked=palettes.filter(p=>high>=p.at),next=palettes.find(p=>p.at>high);
-   activeStyle.textContent=skin.name;
+   activeStyle.textContent=visualSkin().name+(previewSkin?' · Anteprima':'');
    stylesButton.hidden=unlocked.length<2;
-   stylesButton.disabled=!!drag||s.ended;
-   if(stylesButton.hidden||stylesButton.disabled)toggleStyles(false);
+   stylesButton.disabled=previewButton.disabled=!!drag||s.ended;
+   if(stylesButton.disabled||(!styleMenu.hidden&&menuMode==='owned'&&stylesButton.hidden))toggleStyles(false);
    lock.hidden=!next;
    nextCaption.textContent=next?'Prossimo stile':'Collezione completa';
    nextName.textContent=next?next.name:'Tutti gli stili sbloccati';
-   const preview=next||skin;
+   const preview=next||visualSkin();
    if(previewId!==preview.id){previewId=preview.id;swatches(nextPreview,preview)}
    const pct=next?Math.min(100,Math.floor(high/next.at*100)):100;
    fill.style.width=pct+'%';
    track.setAttribute('aria-valuemin','0');track.setAttribute('aria-valuemax','100');track.setAttribute('aria-valuenow',String(pct));
    progressPoints.textContent=next?pretty(high)+' / '+pretty(next.at)+' punti record':'5 / 5 stili';
    progressPercent.textContent=pct+'%';
-   const signature=unlocked.map(p=>p.id).join(',')+':'+skin.id;
+   const testing=menuMode==='preview'&&STYLE_PREVIEW_ENABLED,options=testing?palettes:unlocked;
+   const signature=menuMode+':'+unlocked.map(p=>p.id).join(',')+':'+skin.id+':'+(previewSkin?.id||'');
    if(menuSignature!==signature){
-    menuSignature=signature;styleMenu.replaceChildren(el('strong','arc-skin-menu-title','I tuoi stili'));
-    for(const p of unlocked){
+    menuSignature=signature;styleMenu.replaceChildren(el('strong','arc-skin-menu-title',testing?'Prova tutti gli stili':'I tuoi stili'));
+    for(const p of options){
      const choice=button('arc-skin-choice','',()=>{
-      if(drag||s.ended||highest()<p.at)return;
-      skin=p;applySkin();persist();refreshStyles();toggleStyles(false);stylesButton.focus?.();
+      if(drag||s.ended||(!testing&&highest()<p.at))return;
+      if(testing){previewSkin=p===skin?null:p;applySkin()}
+      else{previewSkin=null;skin=p;applySkin();persist()}
+      refreshStyles();toggleStyles(false);(testing?previewButton:stylesButton).focus?.();
      });
-     choice.dataset.skin=p.id;choice.setAttribute('aria-pressed',String(p.id===skin.id));
+     const isSelected=p.id===visualSkin().id;
+     choice.dataset.skin=p.id;choice.setAttribute('aria-pressed',String(isSelected));
      const sample=el('span','arc-skin-menu-preview');swatches(sample,p,3);
-     choice.append(sample,el('span','arc-skin-choice-name',p.name),el('span','arc-skin-choice-check',p.id===skin.id?'✓':''));
+     choice.append(sample,el('span','arc-skin-choice-name',p.name+(testing&&high<p.at?' · Bloccato':'')),el('span','arc-skin-choice-check',isSelected?'✓':''));
      styleMenu.append(choice);
     }
+    if(testing&&previewSkin)styleMenu.append(button('arc-skin-reset','Torna allo stile scelto',()=>{previewSkin=null;applySkin();refreshStyles();toggleStyles(false);previewButton.focus?.()}));
    }
   }
   listen(document,'pointerdown',ev=>{if(!styleMenu.hidden&&!skinCard.contains(ev.target))toggleStyles(false)});
-  listen(document,'keydown',ev=>{if(ev.key==='Escape'&&!styleMenu.hidden){ev.preventDefault();ev.stopPropagation();toggleStyles(false);stylesButton.focus?.()}});
+  listen(document,'keydown',ev=>{if(ev.key==='Escape'&&!styleMenu.hidden){ev.preventDefault();ev.stopPropagation();toggleStyles(false);(menuMode==='preview'?previewButton:stylesButton).focus?.()}});
   recordChanged=()=>{refreshStyles();best.value.textContent=highest()?pretty(highest()):"—"};applySkin();refreshStyles();
   let ghostCells=new Map();
   function paint(x,y,index=selected,ghostOnly=false){
@@ -252,7 +265,7 @@ function gameUI(container,game,save,getRecord){
      if(p&&!reduced()&&b.firstElementChild.animate)b.firstElementChild.animate([{transform:rotated&&i===selected?'rotate(-90deg) scale(.8)':'scale(.84)',opacity:.65},{transform:'none',opacity:1}],{duration:180,easing:'cubic-bezier(.2,.8,.2,1)'});
     }
    });
-   stylesButton.disabled=!!drag||s.ended;if(stylesButton.disabled)toggleStyles(false);
+   stylesButton.disabled=previewButton.disabled=!!drag||s.ended;if(stylesButton.disabled)toggleStyles(false);
   }
   function render(){
    paint();update(s.score);refreshSlots();refreshStyles();
@@ -274,7 +287,7 @@ function gameUI(container,game,save,getRecord){
   // layout queries or animation duration in the pointer-move path.
   function buildProxy(p,geo){
    const node=el('div','arc-drag-piece arc-block-drag-sprite arc-blocchi-mici');node.setAttribute('aria-hidden','true');node.style.background='transparent';
-   node.dataset.blockSkin=skin.id;skin.colors.forEach((value,i)=>node.style.setProperty('--blocks-color-'+(i+1),value));
+   const shown=visualSkin();node.dataset.blockSkin=shown.id;shown.colors.forEach((value,i)=>node.style.setProperty('--blocks-color-'+(i+1),value));
    const width=Math.max(...p.cells.map(c=>c[0]))*geo.pitchX+geo.cellW,height=Math.max(...p.cells.map(c=>c[1]))*geo.pitchY+geo.cellH;
    Object.assign(node.style,{width:width+'px',height:height+'px'});
    for(const [x,y] of p.cells){const tile=el('span','arc-tile arc-colored arc-color-'+p.color);Object.assign(tile.style,{left:x*geo.pitchX+'px',top:y*geo.pitchY+'px',width:geo.cellW+'px',height:geo.cellH+'px'});node.append(tile)}
