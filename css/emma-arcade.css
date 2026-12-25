@@ -365,3 +365,6 @@ body.games-reduce-motion :is(.arc-block-end,.arc-block-end-card,.arc-round-ended
 @media(max-height:700px){.arc-skin-card{padding:7px 10px;gap:5px}.arc-skin-preview .arc-skin-swatch{width:23px}#gamesDetail[data-arc-game="blocchi-mici"] .arc-garden-board{width:min(100%,390px,max(175px,calc(100dvh - 350px)))}}
 @media(prefers-reduced-motion:reduce){.arc-skin-fill,.arc-skin-menu{animation:none!important;transition:none!important}}
 body.games-reduce-motion :is(.arc-skin-fill,.arc-skin-menu){animation:none!important;transition:none!important}
+/* Temporary visual test control; unlock requirements remain unchanged. */
+.arc-skin-test{border-style:dashed;font-size:.7rem;white-space:nowrap}
+.arc-skin-reset{border:0;background:transparent;color:var(--emma-accent);font:inherit;font-size:.74rem;font-weight:700;min-height:32px;cursor:pointer}
