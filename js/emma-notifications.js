@@ -7,6 +7,13 @@ const categories=[["thought","Pensieri","Quando l’altra persona salva un nuovo
 const defaults=Object.fromEntries(categories.map(([id,,,enabled])=>[id,enabled]));
 
 let activeRole=null,registration=null,syncing=null,deactivating=false;
+// Serializza le iscrizioni: una sincronizzazione di riapertura non deve sovrascrivere una scelta più recente.
+let subscriptionQueue=Promise.resolve();
+function serializeSubscription(task){
+ const result=subscriptionQueue.then(()=>navigator.locks?.request?navigator.locks.request('emma-push-subscription',task):task());
+ subscriptionQueue=result.catch(()=>{});
+ return result;
+}
 const role=()=>window.LoveAuth?.role||null;
 const validRole=r=>r==='Andrea'||r==='Emma';
 const prefKey=r=>'loveMe_pushPreferences_v1_'+r,activeKey=r=>'loveMe_pushActive_v1_'+r;
@@ -59,28 +66,38 @@ async function activate(){
  const p=permission();
  if(p==='default'){try{await host().Notification.requestPermission()}catch(_){}}
  if(permission()!=='granted')return state();
- if(await subscribe({explicit:true}))return 'active';
- return state();
+ return serializeSubscription(async()=>{
+  if(deactivating)throw Error('Disattivazione in corso. Riprova.');
+  if(await subscribe({explicit:true}))return 'active';
+  return state();
+ });
 }
 async function restore(){
  const r=role();if(deactivating||!validRole(r)||permission()!=='granted'||localStorage.getItem(activeKey(r))!=='1')return false;
  if(syncing)return syncing;
- syncing=subscribe().catch(()=>{activeRole=null;return false}).finally(()=>{syncing=null});
+ syncing=serializeSubscription(()=>{
+  if(deactivating||role()!==r||permission()!=='granted'||localStorage.getItem(activeKey(r))!=='1')return false;
+  return subscribe();
+ }).catch(()=>{activeRole=null;return false}).finally(()=>{syncing=null});
  return syncing;
 }
 async function setPreference(kind,value){
  if(!Object.hasOwn(defaults,kind))return false;
  const r=role();if(!validRole(r))return false;
- const old=getPrefs(r),next={...old,[kind]:Boolean(value)};
- // Preferenze offline: non indicare come salvata una modifica server non confermata.
- if(!enabled()&&localStorage.getItem(activeKey(r))==='1'&&!await restore())throw Error('Collega Emma a Internet per sincronizzare questa preferenza.');
- if(enabled())await subscribe({preferences:next});
- localStorage.setItem(prefKey(r),JSON.stringify(next));return true;
+ return serializeSubscription(async()=>{
+  if(role()!==r||deactivating)throw Error('Profilo cambiato o disattivazione in corso. Riprova.');
+  const next={...getPrefs(r),[kind]:Boolean(value)};
+  // Non confermare una modifica di un dispositivo collegato senza conferma dal server.
+  if((enabled()||localStorage.getItem(activeKey(r))==='1')&&!await subscribe({preferences:next}))
+   throw Error('Collega Emma a Internet per sincronizzare questa preferenza.');
+  if(role()!==r)throw Error('Profilo cambiato. Riprova.');
+  localStorage.setItem(prefKey(r),JSON.stringify(next));return true;
+ });
 }
 async function deactivate(){
  if(deactivating)return;deactivating=true;
  const r=role(),user=window.LoveAuth?.auth?.currentUser;
- if(syncing)await syncing.catch(()=>false);
+ await subscriptionQueue;
  activeRole=null;if(validRole(r))localStorage.removeItem(activeKey(r));
  if(!('serviceWorker' in navigator)){deactivating=false;return;}
  try{
