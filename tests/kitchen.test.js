@@ -24,5 +24,5 @@ test('Kitchen: rules restrict collection and validate both creates and updates; 
  assert.match(rules,/match \/emmaKitchenRecipes_v1\/\{recipeId\} \{\s*allow read: if widgetCouple\(\)/);
  assert.match(rules,/allow create: if widgetCouple\(\) && kitchenShape\(request.resource.data\)/);
  assert.match(rules,/allow update: if widgetCouple\(\) && kitchenShape\(request.resource.data\)/);
- for(const file of [home,sw]){assert.match(file,/emma-kitchen\.js\?v=2/);assert.match(file,/emma-kitchen\.css\?v=2/);}
+ for(const file of [home,sw]){assert.match(file,/emma-kitchen\.js\?v=3/);assert.match(file,/emma-kitchen\.css\?v=2/);}
 });

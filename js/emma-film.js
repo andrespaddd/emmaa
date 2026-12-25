@@ -135,7 +135,7 @@ function create(api){
     const dest=status==='planned'&&old.status==='watched'?'watched':status;
     tx.set(doc,filmData({...movie,runtime:movie.runtime||old.runtime,poster:movie.poster||old.poster,backdrop:movie.backdrop||old.backdrop,overview:movie.overview||old.overview},dest,author,old,note));
    });
-  });if(e!==epoch)return;busy=false;if(ok)after?.();else if(view==='list'&&tab==='discover')refreshFeedControls();
+  });if(e!==epoch)return;busy=false;if(ok){window.EmmaNotifications?.notify('film');after?.();}else if(view==='list'&&tab==='discover')refreshFeedControls();
  }
  async function remove(movie){
   if(busy)return;busy=true;const e=epoch,k=key;const ok=await write('film',async()=>{if(k!==key)throw Error('Profilo cambiato.');await collection().doc(String(movie.id)).delete()});

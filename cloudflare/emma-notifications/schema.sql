@@ -1,0 +1,3 @@
+CREATE TABLE IF NOT EXISTS subscriptions(endpoint TEXT PRIMARY KEY, uid TEXT NOT NULL, p256dh TEXT NOT NULL, auth TEXT NOT NULL, preferences TEXT NOT NULL, updated INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS subscription_uid ON subscriptions(uid);
+CREATE TABLE IF NOT EXISTS events(uid TEXT NOT NULL, event TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(uid,event));

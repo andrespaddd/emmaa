@@ -280,6 +280,7 @@ body.has-open-overlay #emmaDock{display:none!important;visibility:hidden!importa
    else { setLoading(true); next.dataset.pendingTarget=String(index); const tryStart=()=>{if(next.dataset.ready==='1'&&busy&&Number(next.dataset.pendingTarget)===index){next.removeEventListener('emma-spa-ready',tryStart);startTransition();}}; next.addEventListener('emma-spa-ready',tryStart); next.addEventListener('load',tryStart,{once:true}); }
  }
  buttons.forEach(button=>button.addEventListener('click',()=>{const index=Number(button.dataset.tab);navigate(index,index>active?'forward':'backward');}));
+ navigator.serviceWorker?.addEventListener('message',event=>{if(event.data?.type==='emma:notification-open')navigate(0,active>0?'backward':'forward');});
  window.addEventListener('message',event=>{if(event.origin!==location.origin||!event.data)return;if(event.data.type==='emma:page-ready'){const frame=[...frames.values()].find(item=>item.contentWindow===event.source);if(frame){frame.dataset.ready='1';frame.dispatchEvent(new Event('emma-spa-ready'));}return;}if(event.data.type==='emma:navigate')navigate(event.data.target,event.data.direction||(event.data.target>active?'forward':'backward'));});
  window.addEventListener('popstate',event=>{const index=event.state&&Number.isInteger(event.state.emmaPage)?event.state.emmaPage:Math.max(0,['home','carte','cuore','giochi'].indexOf(location.hash.slice(1)));navigate(index,index>active?'forward':'backward',false);});
  history.replaceState({emmaPage:0},'','#home');syncDock(0);

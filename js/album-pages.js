@@ -41,7 +41,7 @@ function migrate(legacy){
  return {cover,pages};
 }
 function validate(s){
- if(!s||!s.cover||!Array.isArray(s.pages)||s.pages.length<3||s.pages.length>maxPages||(s.pages.length-1)%2)throw Error('Numero di pagine non valido o limite raggiunto.');
+ if(!s||!s.cover||!Array.isArray(s.pages)||s.pages.length<2||s.pages.length>maxPages)throw Error('Numero di pagine non valido o limite raggiunto.');
  if(bytes({cover:s.cover,page:s.pages[0]})>maxBytes)throw Error('La foto di copertina è troppo grande.');
  for(const p of s.pages)if(!p||!Array.isArray(p.photos)||!Array.isArray(p.stickers)||bytes(p)>maxBytes)throw Error('Una pagina è troppo grande per la sincronizzazione: riduci la dimensione delle fotografie.');
 }
@@ -56,7 +56,7 @@ async function readState(){
   const m=await tx.get(metaRef());
   if(!m.exists)return null;
   const {revision,count}=m.data();
-  if(!Number.isInteger(revision)||!Number.isInteger(count)||count<3||count>maxPages)throw Error('Metadati dell’album non validi.');
+  if(!Number.isInteger(revision)||!Number.isInteger(count)||count<2||count>maxPages)throw Error('Metadati dell’album non validi.');
   const docs=await Promise.all(Array.from({length:count},(_,i)=>tx.get(pageRef(i))));
   if(docs.some(d=>!d.exists))throw Error('Album incompleto: nessun dato è stato sovrascritto.');
   const state={cover:docs[0].data().cover,pages:docs.map(d=>d.data().page)};
@@ -84,7 +84,7 @@ async function saveState(raw,revision){
  const result=await db.runTransaction(async tx=>{
   const m=await tx.get(metaRef());if(!m.exists||m.data().revision!==revision)return null;
   const count=m.data().count;
-  if(!Number.isInteger(count)||count<3||count>maxPages)throw Error('Metadati dell’album non validi.');
+  if(!Number.isInteger(count)||count<2||count>maxPages)throw Error('Metadati dell’album non validi.');
   // Legge tutti i documenti prima della prima scrittura; aggiorna solo quelli modificati.
   const refs=Array.from({length:Math.max(count,state.pages.length)},(_,i)=>pageRef(i));
   const existing=await Promise.all(refs.slice(0,count).map(r=>tx.get(r)));
@@ -100,6 +100,7 @@ async function saveState(raw,revision){
   return next;
  });
  if(result===null)return {conflict:await readState()};
+ window.EmmaNotifications?.notify('album');
  return {revision:result};
 }
 // Remote snapshots are retained while the iframe is moving, not structured-
@@ -216,7 +217,7 @@ function closeAlbum(){
 function mount(){
  if(frame)return;generation++;
  backdrop=document.createElement('div');backdrop.className='emma-album-motion-backdrop';backdrop.setAttribute('aria-hidden','true');document.body.append(backdrop);
- frame=document.createElement('iframe');frame.title='Il nostro album';frame.className='emma-album-phase3-frame';frame.src='./album-fase-3.html?v=15';
+ frame=document.createElement('iframe');frame.title='Il nostro album';frame.className='emma-album-phase3-frame';frame.src='./album-fase-3.html?v=16';
  frame.setAttribute('loading','eager');frame.inert=true;frame.tabIndex=-1;
  document.body.append(frame);refresh();
  new MutationObserver(refresh).observe(panel,{attributes:true,attributeFilter:['class','aria-hidden']});
