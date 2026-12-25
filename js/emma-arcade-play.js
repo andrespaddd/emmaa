@@ -54,8 +54,8 @@ function scoreCounter(value,isTime){
  return {set,stop};
 }
 const BLOCK_PALETTES=[
-   {id:'classic',name:'Classico',at:0,colors:['#E66F87','#E7AD49','#58B3DC','#64B89B','#927DCE','#E88C67']},
-   {id:'sorbet',name:'Sorbetto',at:1000,colors:['#F4A8CD','#FFD391','#91D9E7','#ABD9B4','#C4AFE9','#F3AD9A']},
+   {id:'classic',name:'Classico',at:0,colors:['#E95780','#F0B747','#4AA9DF','#39B99B','#9875E4','#F28557']},
+   {id:'sorbet',name:'Sorbetto',at:1000,colors:['#FF70AF','#FFC84D','#46CDE8','#61D995','#B088F7','#FF916D']},
    {id:'jewel',name:'Cristallo',at:3000,colors:['#BE4B75','#D49E39','#367BB9','#2F9A83','#7652BE','#D17149']},
    {id:'pixel',name:'Pixel',at:7500,colors:['#F85F5A','#F9CD41','#429DEC','#63D06E','#AE78EE','#F58C42']},
    {id:'titanium',name:'Titanio',at:15000,colors:['#D8447F','#E9AB45','#418BCB','#2BAD91','#8567CC','#E57B52']}
@@ -438,7 +438,7 @@ function gameUI(container,game,save,getRecord){
   dirs.forEach(([d,t])=>{const b=button('arc-key',t,()=>fn(d));b.setAttribute('aria-label',names[d]);group.append(b)});controls.append(group);return group;
  }
  function numbers(){
-  const palettes=BLOCK_PALETTES.map((p,i)=>({...p,at:[0,128,512,2048,8192][i],colors:[...p.colors,...[i===1?'#F4C5E5':'#D66CB0',i===1?'#B5BAF6':'#708BE0']]}));
+  const palettes=BLOCK_PALETTES.map((p,i)=>({...p,at:[0,128,512,2048,8192][i],colors:[...p.colors,...[i===1?'#F477D4':'#D66CB0',i===1?'#758DF9':'#708BE0']]}));
   const key='emmaNumbersRound_v1_'+(window.LoveAuth?.role||'anteprima');
   let stored=null;try{stored=JSON.parse(localStorage.getItem(key)||'null')}catch(_){}
   let s=E.restoreNumbers(stored?.round)||E.newNumbers(),skin=palettes.find(p=>p.id===stored?.skin)||palettes[0],preview=null;
