@@ -299,3 +299,12 @@ body.games-reduce-motion :is(.arc-number-merge,.arc-number-spawn){animation:none
 .arc-line-flash{position:absolute;pointer-events:none;border-radius:8px;background:linear-gradient(90deg,transparent,#fff9,#fff, #fff9,transparent);box-shadow:0 0 13px #fff9;z-index:2;transform-origin:center}
 .arc-line-vertical{background:linear-gradient(0deg,transparent,#fff9,#fff,#fff9,transparent)}
 .arc-clear-pop{position:absolute;left:50%;top:38%;z-index:4;white-space:nowrap;pointer-events:none;border-radius:99px;background:var(--emma-layer-solid);color:var(--emma-accent);padding:7px 12px;font-size:clamp(.85rem,4vw,1.15rem);font-weight:850;box-shadow:0 5px 16px #2b153d35}
+
+/* Only the actual moving cells are opaque. The placement hint stays an outline. */
+.arc-block-drag-sprite{background:transparent!important;box-shadow:none!important;border:0!important}
+.arc-block-drag-sprite::before,.arc-block-drag-sprite::after{content:none!important}
+.arc-blocchi-mici .arc-ghost:not(.arc-colored){background:color-mix(in srgb,var(--arc-empty) 94%,white);outline:2px dashed color-mix(in srgb,var(--tile) 80%,transparent);outline-offset:-2px}
+.arc-blocchi-mici .arc-piece.is-dragging{background:transparent!important;box-shadow:none!important;border-color:transparent!important}
+.arc-blocchi-mici .arc-piece.is-dragging .arc-mini{opacity:0}
+.arc-blocchi-mici .arc-piece.arc-piece-blocked{opacity:.55;cursor:default}
+.arc-blocchi-mici .arc-piece.arc-piece-blocked .arc-mini{filter:saturate(.35);opacity:.7}

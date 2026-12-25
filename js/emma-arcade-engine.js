@@ -52,7 +52,7 @@
   return {board:next,lines:rows.length,count:rows.length*b[0].length,rows,cols};
  }
  function newGarden(random=Math.random){
-  const s={board:empty(8),tray:[],score:0,combo:0,ended:false};
+  const s={board:empty(8),tray:[],score:0,combo:0,comboMisses:0,ended:false};
   refillGarden(s,random);return s;
  }
  function refillGarden(s,random){
@@ -65,9 +65,11 @@
   const cleared=clearLines(s.board,true),vanished=[];
   s.board.forEach((r,yy)=>r.forEach((v,xx)=>{if(v&&(cleared.rows.includes(yy)||cleared.cols.includes(xx)))vanished.push({x:xx,y:yy,color:v})}));
   s.board=cleared.board;
-  s.combo=cleared.lines?s.combo+1:0;
-  const lineBonus=10*cleared.lines*cleared.lines,comboBonus=10*Math.max(0,s.combo-1),earned=p.cells.length+lineBonus+comboBonus;
-  s.lastMove={placed,vanished,lines:cleared.lines,rows:cleared.rows,cols:cleared.cols,combo:s.combo,comboBonus,lineBonus,earned};
+  const previousCombo=s.combo;
+  if(cleared.lines){s.combo++;s.comboMisses=0}
+  else if(s.combo>0){s.comboMisses=(s.comboMisses||0)+1;if(s.comboMisses>=2){s.combo=0;s.comboMisses=0}}
+  const baseLineBonus=10*cleared.lines*cleared.lines,lineBonus=baseLineBonus*Math.max(1,s.combo),comboBonus=lineBonus-baseLineBonus,earned=p.cells.length+lineBonus;
+  s.lastMove={placed,vanished,lines:cleared.lines,rows:cleared.rows,cols:cleared.cols,combo:s.combo,comboMisses:s.comboMisses,comboLost:previousCombo>0&&s.combo===0,comboBonus,baseLineBonus,lineBonus,earned};
   s.score+=earned;
   if(s.tray.every(p=>!p))refillGarden(s,random);
   s.ended=!s.tray.some(p=>p&&available(s.board,p.cells));
@@ -81,9 +83,10 @@
   const validPiece=p=>p===null||(p&&Number.isInteger(p.color)&&p.color>=1&&p.color<=6&&Array.isArray(p.cells)&&SHAPES.some(shape=>JSON.stringify(shape)===JSON.stringify(p.cells)));
   if(!data.tray.every(validPiece)||data.tray.every(p=>!p))return null;
   const s={board:copy(data.board),tray:data.tray.map(p=>p?{color:p.color,cells:p.cells.map(c=>c.slice())}:null),score:data.score,combo:Number.isSafeInteger(data.combo)&&data.combo>=0&&data.combo<=data.score?data.combo:0,ended:false};
+  s.comboMisses=s.combo>0&&data.comboMisses===1?1:0;
   s.ended=!s.tray.some(p=>p&&available(s.board,p.cells));return s;
  }
- function serializeGarden(s){return {version:2,board:copy(s.board),tray:s.tray.map(p=>p?{color:p.color,cells:p.cells.map(c=>c.slice())}:null),score:s.score,combo:s.combo}}
+ function serializeGarden(s){return {version:2,board:copy(s.board),tray:s.tray.map(p=>p?{color:p.color,cells:p.cells.map(c=>c.slice())}:null),score:s.score,combo:s.combo,comboMisses:s.comboMisses||0}}
  function compress(values){
   const v=values.filter(Boolean),out=[];
   for(let i=0;i<v.length;i++){
