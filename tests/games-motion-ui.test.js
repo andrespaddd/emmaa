@@ -17,6 +17,7 @@ class Element extends Target{
  }
  append(...children){for(const c of children){if(c.parentElement)c.remove();c.parentElement=this;this.children.push(c)}}
  replaceChildren(...children){this.children.forEach(c=>c.parentElement=null);this.children=[];this.append(...children)}
+ insertBefore(node,ref){if(node.parentElement)node.remove();const i=this.children.indexOf(ref);node.parentElement=this;this.children.splice(i<0?this.children.length:i,0,node)}
  remove(){if(this.parentElement)this.parentElement.children=this.parentElement.children.filter(c=>c!==this);this.parentElement=null}
  get firstElementChild(){return this.children[0]||null}
  closest(tag){if(this.tagName===tag)return this;return this.parentElement?.closest(tag)||null}
@@ -287,4 +288,36 @@ test('Contatore punti: rotelle, riporto, aggiornamento rapido e reset immediato'
  assert.deepEqual(value.querySelectorAll('.arc-score-strip').map(x=>x.children.at(-1).textContent),['1','0','7']);
  counter.set(0);assert.equal(value.textContent,'0');assert.equal(value.attributes['aria-label'],undefined);
  window.matchMedia=()=>({matches:true});counter.set(250);assert.equal(value.textContent,'250');
+});
+
+
+test('Memory: anteprima temporizzata, animazioni coppie, ripresa e progressione ogni tre livelli',()=>{
+ const window=new Target(),document=new Target();document.body=new Element('body');document.createElement=tag=>new Element(tag);window.matchMedia=()=>({matches:false});document.hidden=false;
+ window.EmmaArcadeEngine=E;let clock=10000,id=0;const timers=new Map();
+ const setTimeout=(fn,delay)=>{timers.set(++id,{fn,at:clock+delay});return id};
+ const clearTimeout=id=>timers.delete(id);
+ function advance(ms){const goal=clock+ms;while(true){const next=[...timers].filter(([,v])=>v.at<=goal).sort((a,b)=>a[1].at-b[1].at)[0];if(!next)break;clock=next[1].at;timers.delete(next[0]);next[1].fn()}clock=goal}
+ const key='emmaExtraRound_v1_memory-mici_anteprima',storage=new Map(),localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)};
+ const context={window,document,performance,setTimeout,clearTimeout,localStorage,Date:{now:()=>clock},requestAnimationFrame:()=>0,cancelAnimationFrame(){}};
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../js/emma-arcade-extra.js'),'utf8'),context);
+ window.EmmaArcadeExtra=context.EmmaArcadeExtra;vm.runInNewContext(source,context);
+ const X=window.EmmaArcadeExtra;
+ assert.equal(X.newMemory(1).cards.length,12);assert.equal(X.newMemory(3).cards.length,12);assert.equal(X.newMemory(4).cards.length,16);
+ assert.ok(X.memoryDifficulty(4).previewMs<X.memoryDifficulty(1).previewMs);
+ let record=0;function open(){const dialog=new Element('dialog'),content=new Element('div');dialog.append(content);return {content,game:window.EmmaArcadePlay.mount(content,{id:'memory-mici',score:'Livelli',art:'cat-2-still'},n=>record=Math.max(record,n),()=>record||null)}}
+ const a=open(),grid=a.content.querySelector('.arc-memory-grid');assert.equal(grid.children.length,12);
+ advance(180);assert.ok(grid.children.every(c=>c.classList.contains('is-open')&&c.disabled));
+ grid.children[0].emit('click');assert.equal(JSON.parse(storage.get(key)).state.matched.length,0);
+ advance(6000);assert.ok(grid.children.every(c=>!c.classList.contains('is-open')&&c.disabled));
+ advance(400);assert.ok(grid.children.every(c=>!c.disabled));
+ const cards=JSON.parse(storage.get(key)).state.cards,pair=cards.findIndex((v,i)=>i>0&&v===cards[0]);
+ grid.children[0].emit('click');grid.children[pair].emit('click');advance(400);
+ assert.ok(grid.children[0].classList.contains('is-matched'));assert.ok(grid.children[pair].querySelector('.arc-memory-sparks'));
+ assert.equal(JSON.parse(storage.get(key)).state.matched.length,2);
+ a.game.destroy();const b=open(),grid2=b.content.querySelector('.arc-memory-grid');
+ assert.equal(grid2.children.filter(c=>c.classList.contains('is-open')).length,2);assert.equal(b.content.querySelector('.arc-memory-stage').dataset.phase,'play');b.game.destroy();
+ const end=X.newMemory(3,()=>.4);const last=end.cards.findIndex((v,i)=>i>0&&v===end.cards[0]);end.previewed=true;end.matched=Array.from({length:12},(_,i)=>i).filter(i=>i!==0&&i!==last);
+ storage.set(key,JSON.stringify({state:end,best:2}));
+ const c=open(),grid3=c.content.querySelector('.arc-memory-grid');grid3.children[0].emit('click');grid3.children[last].emit('click');advance(400);assert.equal(record,3);advance(1050+180);
+ assert.equal(grid3.children.length,16);assert.ok(grid3.children.every(card=>card.classList.contains('is-open')&&card.disabled));c.game.destroy();assert.equal(timers.size,0);
 });

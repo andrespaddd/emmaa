@@ -6,7 +6,7 @@ const catalog=Object.freeze([
  {id:'numeri-mici',mode:'solo',title:'Fusioni',subtitle:'Unisci i numeri',art:'cat-3-still',tint:'mango',skill:'Logica',score:'Numero più alto',description:'Scorri in qualsiasi direzione nella griglia 5×5: due tessere dello stesso numero si fondono. Ogni mossa valida aggiunge una tessera. Dopo 20 mosse può uscire anche il 4, dopo 40 anche l’8, e così via fino al 1024. I numeri sbloccati si alternano casualmente. La partita si salva automaticamente.'},
  {id:'pioggia-mici',mode:'solo',title:'Caduta',subtitle:'Completa le righe',art:'cat-5-still',tint:'aqua',skill:'Precisione',score:'Punti',description:'Mentre cadono i blocchi, spostali e ruotali per completare le righe. Le forme sono diverse per grandezza; più righe elimini, più velocemente cadono. Usa i tasti o scorri sulla griglia. Le combo moltiplicano i punti delle righe; la partita si salva automaticamente.'},
  {id:'riflessi',mode:'solo',title:'Riflessi',subtitle:'Tocca al verde',art:'cat-3-still',tint:'grape',skill:'Riflessi',score:'Tempo migliore (ms)',description:'Tocca per iniziare e aspetta che la luce rossa diventi verde. Appena cambia colore, tocca più velocemente possibile! Se anticipi il verde, il tentativo non conta. Vince il tempo più basso.'},
- {id:'memory-mici',mode:'solo',title:'Memory',subtitle:'Trova le coppie',art:'cat-2-still',tint:'memory',skill:'Memoria',score:'Livelli',description:'Scopri le coppie di simboli uguali prima di finire i tentativi. I livelli aggiungono progressivamente carte.'},
+ {id:'memory-mici',mode:'solo',title:'Memory',subtitle:'Trova le coppie',art:'cat-2-still',tint:'memory',skill:'Memoria',score:'Livelli',description:'Memorizza le carte illustrate prima che si coprano, poi trova le coppie uguali. Ogni tre livelli aumenta la difficoltà.'},
  {id:'torre-mici',mode:'solo',title:'Torre',subtitle:'Impila i blocchi',art:'cat-4-still',tint:'tower',skill:'Precisione',score:'Altezza',description:'Tocca per fermare il blocco in movimento sopra la torre. Le parti che sporgono vengono tagliate. Arriva più in alto possibile.'},
  {id:'serpente-mici',mode:'solo',title:'Serpente',subtitle:'Raccogli il cibo',art:'cat-5-still',tint:'snake',skill:'Agilità',score:'Lunghezza',description:'Scorri sul campo per cambiare direzione e raccogliere il cibo. Evita le pareti e il corpo del serpente.'},
  {id:'frutti-mici',mode:'solo',title:'Frutti',subtitle:'Fondi i frutti',art:'cat-3-still',tint:'fruit',skill:'Puzzle',score:'Punti',description:'Fai cadere i frutti nel contenitore. Quando due frutti uguali si toccano si fondono in uno più grande. Non superare la linea.'},
@@ -31,7 +31,7 @@ const miniLayouts={
  'blocchi-mici':{cols:5,cells:[0,0,2,2,0,1,1,0,2,0,1,0,3,3,3,0,0,3,0,0,4,4,0,0,0]},
  'numeri-mici':{cols:3,cells:[2,0,8,4,16,0,0,32,64]},
  'pioggia-mici':{cols:5,cells:[0,0,0,0,0,0,3,3,0,0,0,0,3,0,0,2,0,0,0,4,2,2,1,4,4]},
- 'memory-mici':{cols:3,cells:[1,0,2,0,3,1,2,0,3],symbols:['♥','★','✿']},
+ 'memory-mici':{cols:3,cells:[1,0,2,0,3,1,2,0,3]},
  'torre-mici':{cols:5,cells:[0,0,4,4,0,0,0,0,0,0,0,3,3,0,0,0,2,2,2,0,1,1,1,1,0]},
  'serpente-mici':{cols:5,cells:[0,0,0,0,1,0,0,0,0,0,0,3,3,2,0,0,3,0,0,0,0,3,3,0,0]},
  'frutti-mici':{cols:3,cells:[0,1,0,0,2,0,3,4,5],symbols:['🍒','🍓','🍑','🍋','🍉']},
@@ -51,6 +51,10 @@ function widgetPreview(game){
     const hue=game.id==='numeri-mici'?Math.min(4,Math.log2(value)-1):value-1;
     tile.dataset.hue=String(hue);
     if(game.id==='numeri-mici')tile.textContent=String(value);else if(symbols)tile.textContent=symbols[value-1]||'';
+   }
+   if(game.id==='memory-mici'){
+    const index=value?value-1:15,art=make('span','arc-memory-art');
+    art.style.setProperty('--art-x',((index%4)*100/3)+'%');art.style.setProperty('--art-y',(Math.floor(index/4)*100/3)+'%');tile.append(art);tile.classList.toggle('arc-memory-mini-back',!value);
    }
    board.append(tile);
   });preview.append(board);
