@@ -108,6 +108,44 @@ test('Interazione simulata: il pezzo segue il dito sollevato, anteprima e rilasc
  assert.equal(third.querySelector('.arc-play').dataset.blockSkin,'jewel');last.destroy();
 });
 
+test('Touch nativo: movimento verso destra e basso con viewport scalato e senza eventi duplicati',()=>{
+ const window=new Target(),document=new Target();document.body=new Element('body');document.createElement=tag=>new Element(tag);window.matchMedia=()=>({matches:true});document.hidden=false;
+ window.ontouchstart=null;window.onpointerrawupdate=null;window.innerWidth=400;window.innerHeight=800;
+ window.EmmaArcadeEngine={...E,newGarden:()=>({...E.newGarden(()=>0),tray:Array.from({length:3},()=>({cells:[[0,0]],color:1}))})};
+ const storage=new Map(),localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)};
+ vm.runInNewContext(source,{window,document,performance,setTimeout,clearTimeout,localStorage});
+ const dialog=new Element('dialog'),content=new Element('div');dialog.append(content);
+ let record=0;const game=window.EmmaArcadePlay.mount(content,{id:'blocchi-mici',description:'test',art:'cat-4-still'},v=>record=v,()=>record||null);
+ const board=content.querySelector('.arc-garden-board'),slot=content.querySelector('.arc-tray').children[0];
+ let left=20,top=100;const scale=.8;
+ Object.defineProperty(board,'offsetWidth',{value:350});Object.defineProperty(board,'offsetHeight',{value:350});
+ board.getBoundingClientRect=()=>({left,top,width:350*scale,height:350*scale});
+ const touch=(x,y)=>({identifier:7,clientX:x,clientY:y});
+ const evt=(t,end=false)=>({touches:end?[]:[t],changedTouches:[t],cancelable:true,preventDefault(){}});
+ const start=touch(48.5,453.5);
+ slot.emit('pointerdown',{...start,pointerId:7,pointerType:'touch',isPrimary:true,button:0});
+ assert.equal(content.querySelector('.arc-block-drag-sprite'),null);
+ slot.emit('touchstart',evt(start));
+ const sprite=content.querySelector('.arc-block-drag-sprite');assert.ok(sprite.classList.contains('arc-native-touch'));
+ const point=(col,row)=>touch(left+scale*(col*45+20)+40,top+scale*(row*45+20)+56);
+ const move=(col,row)=>window.emit('touchmove',evt(point(col,row)));
+ move(2,2);assert.equal(board.children[18].dataset.preview,'1');
+ move(2.9,2);assert.equal(board.children[18].dataset.preview,'0');assert.equal(board.children[19].dataset.preview,'1');
+ move(3,2.9);assert.equal(board.children[19].dataset.preview,'0');assert.equal(board.children[27].dataset.preview,'1');
+ // Duplicate or delayed pointer events must not change the native touch position.
+ window.emit('pointerrawupdate',{pointerId:7,pointerType:'touch',clientX:10,clientY:10});
+ window.emit('pointerup',{pointerId:7,pointerType:'touch',clientX:10,clientY:10});
+ assert.equal(board.children[27].dataset.preview,'1');
+ left=28;top=114;move(4,4);
+ assert.equal(board.children[27].dataset.preview,'0');assert.equal(board.children[36].dataset.preview,'1');
+ assert.ok(Math.abs(parseFloat(sprite.style.left)-180)<.01);assert.ok(Math.abs(parseFloat(sprite.style.top)-180)<.01);
+ // Touchend can advance one more column without an intervening touchmove.
+ window.emit('touchend',evt(point(5,4),true));
+ assert.equal(board.children[37].dataset.value,'1');assert.equal(board.children[36].dataset.value,'0');assert.equal(record,1);
+ board.children[36].emit('click',{detail:1});assert.equal(record,1);
+ game.destroy();assert.equal(window.listeners.get('touchmove').size,0);
+});
+
 test('Blocchi: pezzo impossibile attenuato e nuovamente attivo quando si libera spazio',()=>{
  const window=new Target(),document=new Target();document.body=new Element('body');document.createElement=tag=>new Element(tag);window.matchMedia=()=>({matches:true});document.hidden=false;
  window.EmmaArcadeEngine=E;

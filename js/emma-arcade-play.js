@@ -85,7 +85,7 @@ function gameUI(container,game,save,getRecord){
  function grid(w,h,click){
   const g=el('div','arc-grid');g.style.setProperty('--cols',w);g.dataset.grid=String(w)+'x'+h;
   const cells=Array.from({length:w*h},(_,i)=>{
-   const c=el(click?'button':'div','arc-tile');if(click){c.type='button';c.setAttribute('aria-label','Riga '+(Math.floor(i/w)+1)+', colonna '+(i%w+1));c.addEventListener('click',()=>click(i%w,Math.floor(i/w)))}
+   const c=el(click?'button':'div','arc-tile');if(click){c.type='button';c.setAttribute('aria-label','Riga '+(Math.floor(i/w)+1)+', colonna '+(i%w+1));c.addEventListener('click',ev=>click(i%w,Math.floor(i/w),ev))}
    g.append(c);return c;
   });
   board.append(g);return {g,cells,w,h};
@@ -117,8 +117,9 @@ function gameUI(container,game,save,getRecord){
    lastCol=grid.cells[grid.w-1],lastRow=grid.cells[(grid.h-1)*grid.w];
   const pitchX=(lastCol.offsetLeft-first.offsetLeft)/(grid.w-1),
    pitchY=(lastRow.offsetTop-first.offsetTop)/(grid.h-1);
-  const originX=area.left+(grid.g.clientLeft||0),originY=area.top+(grid.g.clientTop||0);
-  return {originX,originY,left:originX+first.offsetLeft,top:originY+first.offsetTop,
+  const scaleX=area.width/grid.g.offsetWidth||1,scaleY=area.height/grid.g.offsetHeight||1;
+  const originX=area.left+(grid.g.clientLeft||0)*scaleX,originY=area.top+(grid.g.clientTop||0)*scaleY;
+  return {originX,originY,scaleX,scaleY,left:first.offsetLeft,top:first.offsetTop,
    pitchX,pitchY,cellW:first.offsetWidth,cellH:first.offsetHeight,w:grid.w,h:grid.h};
  }
  function cellBox(grid,x,y){
@@ -142,8 +143,9 @@ function gameUI(container,game,save,getRecord){
   const visualSkin=()=>previewSkin||skin;
   const highest=()=>Math.max(getRecord()||0,s.score,E.validScore("blocchi-mici",stored?.best)?stored.best:0);
   if(skin.at>highest())skin=palettes[0];
-  const g=grid(8,8,(x,y)=>{if(!drag)place(selected,x,y)});g.g.classList.add('arc-garden-board');
+  const g=grid(8,8,(x,y,ev)=>{if(!drag&&(ev?.detail===0||performance.now()>=suppressUntil))place(selected,x,y)});g.g.classList.add('arc-garden-board');
   const tray=el('div','arc-tray'),slots=[];
+  const nativeTouch='ontouchstart' in window;
   const dialog=container.closest('dialog')||wrap;
   const effects=new Set(),styleRow=el('div','arc-skin-row'),activeStyle=el('strong','arc-skin-active');
   styleRow.append(el('span','','Stile'),activeStyle);
@@ -379,28 +381,39 @@ function gameUI(container,game,save,getRecord){
    if(key!==d.previewKey){d.previewKey=key;target?paint(target.col,target.row,d.index,true):paint(undefined,undefined,d.index,true)}
   }
   function moveDrag(ev){
-   const d=drag;if(!d||ev.pointerId!==d.id)return;
+   const d=drag;if(!d||ev.pointerId!==d.id||!!ev.nativeTouch!==d.nativeTouch)return;
    if(ev.cancelable&&ev.type!=='pointerrawupdate')ev.preventDefault();
    // A delayed pointermove must never override a newer raw touch sample.
-   if(Number.isFinite(ev.timeStamp)&&ev.timeStamp<d.lastStamp)return;
-   if(Number.isFinite(ev.timeStamp))d.lastStamp=ev.timeStamp;
+   if(!d.nativeTouch&&Number.isFinite(ev.timeStamp)&&ev.timeStamp<d.lastStamp)return;
+   if(!d.nativeTouch&&Number.isFinite(ev.timeStamp))d.lastStamp=ev.timeStamp;
    // Leave the piece clearly above-left of the fingertip. Taper the offset
    // near the screen's right/bottom edges so every board cell stays reachable.
+   // On a phone the viewport may shift (browser bars, iframe, scrolling).
+   // Resolve the touch against the board's current rectangle, in local pixels.
+   if(d.nativeTouch){
+    const area=g.g.getBoundingClientRect(),geo=d.geo;
+    geo.scaleX=area.width/g.g.offsetWidth||1;geo.scaleY=area.height/g.g.offsetHeight||1;
+    geo.originX=area.left+(g.g.clientLeft||0)*geo.scaleX;geo.originY=area.top+(g.g.clientTop||0)*geo.scaleY;
+   }
    const geo=d.geo,offsetX=Math.min(d.offsetX,Math.max(0,((window.innerWidth||Infinity)-ev.clientX)*.8)),
     offsetY=Math.min(d.offsetY,Math.max(0,((window.innerHeight||Infinity)-ev.clientY)*.8));
-   const pos=E.dragPosition({x:ev.clientX-offsetX,y:ev.clientY-offsetY},geo,d.grab);
+   const pos=E.dragPosition({x:(ev.clientX-offsetX-geo.originX)/geo.scaleX,y:(ev.clientY-offsetY-geo.originY)/geo.scaleY},geo,d.grab);
    if(d.pos?.x===pos.x&&d.pos?.y===pos.y)return;
    d.pos=pos;
    if(Math.abs(ev.clientX-d.startX)>4||Math.abs(ev.clientY-d.startY)>4)d.moved=true;
    // Direct compositor transform, no easing or input delay.
-   drag.proxy.node.style.transform='translate3d('+(pos.x-geo.originX)+'px,'+(pos.y-geo.originY)+'px,0)';
+   if(d.nativeTouch){
+    // Use a single main-thread layout position for the mobile sprite and ghost,
+    // instead of letting an independent GPU transform trail the touch preview.
+    d.proxy.node.style.left=pos.x+'px';d.proxy.node.style.top=pos.y+'px';
+   }else drag.proxy.node.style.transform='translate3d('+pos.x+'px,'+pos.y+'px,0)';
    // Resolve the nearest position from this exact touch sample. Only
    // mutate the grid when the destination actually changes.
    previewDrag(d);
   }
   function beginDrag(ev,index){
    const p=s.tray[index],b=slots[index].button;
-   if(!p||s.ended||slots[index].blocked||drag||!ev.isPrimary||ev.button!==0)return;
+   if(!p||s.ended||slots[index].blocked||drag||!ev.isPrimary||ev.button!==0||(nativeTouch&&ev.pointerType==='touch'&&!ev.nativeTouch))return;
    if(ev.cancelable)ev.preventDefault();
    // Settle the opening transform before measuring the grid-local sprite origin.
    dialog.getAnimations?.().forEach(a=>{if(a.playState==='running')a.finish()});
@@ -411,20 +424,21 @@ function gameUI(container,game,save,getRecord){
    const mouse=ev.pointerType==='mouse',offsetX=mouse?0:Math.min(48,Math.max(30,Math.round(geo.cellW))),
     offsetY=mouse?0:Math.min(64,Math.max(42,Math.round(geo.cellH*1.4)));
    const proxy=buildProxy(p,geo);
-   drag={id:ev.pointerId,index,piece:p,button:b,grab,proxy,geo,offsetX,offsetY,startX:ev.clientX,startY:ev.clientY,moved:false,previewKey:null,target:null,lastStamp:-Infinity};
+   if(ev.nativeTouch)proxy.node.classList.add('arc-native-touch');
+   drag={id:ev.pointerId,nativeTouch:!!ev.nativeTouch,index,piece:p,button:b,grab,proxy,geo,offsetX,offsetY,startX:ev.clientX,startY:ev.clientY,moved:false,previewKey:null,target:null,lastStamp:-Infinity};
    paint(undefined,undefined,index,true);
    b.classList.add('is-dragging');
-   try{b.setPointerCapture(ev.pointerId)}catch(_){}
+   if(!ev.nativeTouch)try{b.setPointerCapture(ev.pointerId)}catch(_){}
    moveDrag(ev);refreshSlots(false);
   }
   function endDrag(ev,cancelled=false){
-   if(!drag||(ev&&ev.pointerId!==drag.id))return;
+   if(!drag||(ev&&(ev.pointerId!==drag.id||!!ev.nativeTouch!==drag.nativeTouch)))return;
    // The final sample may be newer than the last pointermove (especially on
    // mobile). Resolve it with the same nearest-cell calculation before placing.
    if(ev&&!cancelled)moveDrag(ev);
    const d=drag;drag=null;
    d.button.classList.remove('is-dragging');
-   try{if(d.button.hasPointerCapture(d.id))d.button.releasePointerCapture(d.id)}catch(_){}
+   if(!d.nativeTouch)try{if(d.button.hasPointerCapture(d.id))d.button.releasePointerCapture(d.id)}catch(_){}
    suppressUntil=performance.now()+240;suppressButton=d.button;
    const pos=d.pos;
    const target=!cancelled&&d.moved?d.target:null;
@@ -434,12 +448,35 @@ function gameUI(container,game,save,getRecord){
    if(d.moved&&!cancelled&&pos?.inBoard)setMessage('Qui non entra. Puoi provare lo stesso pezzo altrove.');
 
   }
+  // Native TouchEvents are a single stream, keyed by the original finger;
+  // ignore duplicate pointer/raw events generated by the same Android gesture.
+  function touchSample(ev,touch){
+   return {pointerId:touch.identifier,clientX:touch.clientX,clientY:touch.clientY,pointerType:'touch',nativeTouch:true,
+    isPrimary:true,button:0,cancelable:ev.cancelable,preventDefault:()=>ev.preventDefault()};
+  }
+  function handleTouch(ev,end=false,cancel=false){
+   if(!drag?.nativeTouch)return;
+   const touch=Array.from(ev.changedTouches||[]).find(t=>t.identifier===drag.id);
+   if(!touch)return;
+   if(ev.cancelable)ev.preventDefault();
+   const sample=touchSample(ev,touch);
+   if(end)endDrag(sample,cancel);else moveDrag(sample);
+  }
   for(let i=0;i<3;i++){
    const b=button('arc-piece','',ev=>{if(ev.detail===0||b!==suppressButton||performance.now()>=suppressUntil)select(i)});
    slots.push({button:b,piece:undefined,shape:''});
    b.addEventListener('pointerdown',ev=>beginDrag(ev,i));
-   b.addEventListener('lostpointercapture',ev=>{if(drag&&drag.id===ev.pointerId)endDrag(ev,true)});
+   if(nativeTouch)b.addEventListener('touchstart',ev=>{
+    if(drag||ev.touches.length!==1)return;
+    const touch=ev.changedTouches[0];if(touch)beginDrag(touchSample(ev,touch),i);
+   },{passive:false});
+   b.addEventListener('lostpointercapture',ev=>{if(drag&&!drag.nativeTouch&&drag.id===ev.pointerId)endDrag(ev,true)});
    tray.append(b);
+  }
+  if(nativeTouch){
+   listen(window,'touchmove',ev=>handleTouch(ev),{passive:false,capture:true});
+   listen(window,'touchend',ev=>handleTouch(ev,true),{passive:false,capture:true});
+   listen(window,'touchcancel',ev=>handleTouch(ev,true,true),{passive:false,capture:true});
   }
   listen(window,'pointermove',moveDrag,{passive:false});
   if('onpointerrawupdate' in window)listen(window,'pointerrawupdate',moveDrag,{passive:true});
