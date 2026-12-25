@@ -182,7 +182,7 @@
  }
  function numberCanMove(b){return b.some((r,y)=>r.some((v,x)=>!v||v===r[x+1]||v===b[y+1]?.[x]))}
  function newNumbers(random=Math.random){
-  const s={board:empty(5),turns:0,highest:2,ended:false};spawnNumber(s,random);spawnNumber(s,random);return s;
+  const s={board:empty(5),turns:0,highest:2,combo:0,comboMisses:0,ended:false};spawnNumber(s,random);spawnNumber(s,random);return s;
  }
  // Produce a deterministic movement map, including both tiles in each merge.
  function numberPlan(b,dir){
@@ -210,9 +210,19 @@
   s.lastMove=null;if(s.ended)return false;const plan=numberPlan(s.board,dir);
   if(!plan||!plan.changed)return false;
   s.board=plan.board;s.turns++;const spawn=spawnNumber(s,random);
-  s.lastMove={motions:plan.motions,merges:plan.merges,spawn};
+  if(plan.merges.length){s.combo=(s.combo||0)+1;s.comboMisses=0}
+  else if(s.combo>0){s.comboMisses=(s.comboMisses||0)+1;if(s.comboMisses>=2){s.combo=0;s.comboMisses=0}}
+  s.lastMove={motions:plan.motions,merges:plan.merges,spawn,combo:s.combo||0};
   s.highest=Math.max(s.highest,...s.board.flat());s.ended=!numberCanMove(s.board);return true;
  }
+ // Saved Fusioni sessions use only valid powers of two and a complete 5×5 board.
+ function restoreNumbers(data){
+  const power=v=>Number.isSafeInteger(v)&&v>=2&&v<=2**52&&Number.isInteger(Math.log2(v));
+  if(!data||data.version!==1||!Array.isArray(data.board)||data.board.length!==5||data.board.some(r=>!Array.isArray(r)||r.length!==5||r.some(v=>v!==0&&!power(v)))||!data.board.flat().some(Boolean)||!Number.isSafeInteger(data.turns)||data.turns<0||!power(data.highest)||data.highest<Math.max(...data.board.flat()))return null;
+  const combo=Number.isSafeInteger(data.combo)&&data.combo>=0&&data.combo<=data.turns?data.combo:0;
+  return {board:copy(data.board),turns:data.turns,highest:data.highest,combo,comboMisses:combo>0&&data.comboMisses===1?1:0,ended:!numberCanMove(data.board)};
+ }
+ function serializeNumbers(s){return {version:1,board:copy(s.board),turns:s.turns,highest:s.highest,combo:s.combo||0,comboMisses:s.comboMisses||0}}
  // Smaller and irregular original pieces, not the seven-piece classic set.
  const RAIN_SHAPES=[
  [[0,0],[1,0]],[[0,0],[0,1],[1,1]],[[0,0],[1,0],[2,0]],
@@ -252,5 +262,5 @@
  function rainDrop(s,random=Math.random){s.lastLock=null;if(s.ended)return false;const y=rainGhost(s);s.score+=(y-s.active.y)*2;s.active.y=y;lockRain(s,random);return true}
  const validScore=(id,value)=>Number.isSafeInteger(value)&&value>=1&&value<=(id==='riflessi'?60000:1000000000);
  const better=(id,a,b)=>validScore(id,a)&&(!validScore(id,b)||(id==='riflessi'?a<b:a>b));
- return {empty,copy,fits,rotate,available,grabCell,dragPosition,clearLines,newGarden,gardenPlan,gardenTray,gardenMove,restoreGarden,serializeGarden,compress,scale,newNumbers,numberPlan,numberMove,numberCanMove,newRain,rainShift,rainRotate,rainGhost,rainStep,rainDrop,rainInterval,validScore,better};
+ return {empty,copy,fits,rotate,available,grabCell,dragPosition,clearLines,newGarden,gardenPlan,gardenTray,gardenMove,restoreGarden,serializeGarden,compress,scale,newNumbers,numberPlan,numberMove,numberCanMove,restoreNumbers,serializeNumbers,newRain,rainShift,rainRotate,rainGhost,rainStep,rainDrop,rainInterval,validScore,better};
 });

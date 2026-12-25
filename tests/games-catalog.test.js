@@ -24,7 +24,7 @@ test('Giochi: sezioni accessibili, record autentici, cache sincronizzata',()=>{
  assert.match(js,/\['Emma','Andrea'\]/);
  assert.match(css,/\.games-panel\[hidden\]\{display:none\}/);
  assert.match(css,/prefers-reduced-motion:reduce/);
- for(const resource of ['css/giochiapp.css?v=2','css/emma-arcade.css?v=13','js/emma-arcade-engine.js?v=7','js/emma-arcade-records.js?v=2','js/emma-arcade-play.js?v=12','js/emma-games.js?v=8']){assert.ok(html.includes(resource));assert.ok(sw.includes(resource));}
+ for(const resource of ['css/giochiapp.css?v=2','css/emma-arcade.css?v=14','js/emma-arcade-engine.js?v=8','js/emma-arcade-records.js?v=2','js/emma-arcade-play.js?v=13','js/emma-games.js?v=9']){assert.ok(html.includes(resource));assert.ok(sw.includes(resource));}
 });
 test('Blocchi: posizionamento valido, riga e colonna insieme, combo e pezzi utilizzati',()=>{
  const s=unitGarden();s.board[0].fill(1);s.board[0][0]=0;for(let y=1;y<8;y++)s.board[y][0]=2;
@@ -265,4 +265,13 @@ test('Blocchi: tutti e tre i pezzi sono pianificati con ruoli utili e rimangono 
  const opening=E.gardenPlan(E.empty(8),()=>.4);
  assert.ok(opening[1].gain>0||opening[1].touches>0);
  assert.ok(opening[2].gain>0||opening[2].touches>0);
+});
+
+test('Fusioni: ripristino sicuro e combo con una mossa di tolleranza',()=>{
+ const s=E.newNumbers(()=>0);s.board=E.empty(5);s.board[0]=[2,2,0,0,0];assert.ok(E.numberMove(s,'left',()=>.99));assert.equal(s.combo,1);
+ s.board=E.empty(5);s.board[1][1]=4;assert.ok(E.numberMove(s,'left',()=>.99));assert.equal(s.combo,1);assert.equal(s.comboMisses,1);
+ let restored=E.restoreNumbers(E.serializeNumbers(s));assert.deepEqual(E.serializeNumbers(restored),E.serializeNumbers(s));
+ restored.board=E.empty(5);restored.board[0]=[4,4,0,0,0];assert.ok(E.numberMove(restored,'left',()=>.99));assert.equal(restored.combo,2);assert.equal(restored.highest,8);
+ restored.board=E.empty(5);restored.board[1][1]=8;assert.ok(E.numberMove(restored,'left',()=>.99));assert.ok(E.numberMove(restored,'up',()=>.99));assert.equal(restored.combo,0);
+ const invalid=E.serializeNumbers(restored);invalid.board[0][0]=3;assert.equal(E.restoreNumbers(invalid),null);
 });

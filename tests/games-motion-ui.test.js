@@ -168,3 +168,26 @@ test('Blocchi: Titanio migrato e combo animata senza modificare il punteggio',as
   game.destroy();
  }finally{delete Element.prototype.animate}
 });
+
+test('Fusioni: swipe immediato, salvataggio, stili e anteprima senza alterare record',()=>{
+ const window=new Target(),document=new Target();document.body=new Element('body');document.createElement=tag=>new Element(tag);window.matchMedia=()=>({matches:true});document.hidden=false;window.EmmaArcadeEngine=E;
+ const s=E.newNumbers(()=>0);s.board=E.empty(5);s.board[0]=[0,2,2,0,0];s.turns=20;s.highest=2;
+ const key='emmaNumbersRound_v1_anteprima',storage=new Map([[key,JSON.stringify({round:E.serializeNumbers(s),skin:'classic',best:2})]]);
+ const localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)};
+ vm.runInNewContext(source,{window,document,performance,setTimeout,clearTimeout,localStorage});
+ const dialog=new Element('dialog'),content=new Element('div');dialog.append(content);let record=2;
+ const game=window.EmmaArcadePlay.mount(content,{id:'numeri-mici',art:'cat-3-still',description:'test'},v=>{record=Math.max(record,v)},()=>record);
+ const board=content.querySelector('.arc-number-board'),wrap=content.querySelector('.arc-play'),menu=content.querySelector('.arc-skin-menu');
+ assert.equal(board.children.length,25);assert.equal(content.querySelector('.arc-footer'),null);assert.equal(content.querySelector('.arc-next-number').textContent,'4');
+ const pointer=(x,y)=>({isPrimary:true,button:0,pointerId:1,clientX:x,clientY:y,cancelable:true,preventDefault(){}});
+ board.emit('pointerdown',pointer(180,120));board.emit('pointermove',pointer(140,120));
+ assert.equal(board.children[0].textContent,'4');assert.equal(JSON.parse(storage.get(key)).round.turns,21);
+ board.emit('pointerup',pointer(100,120));assert.equal(JSON.parse(storage.get(key)).round.turns,21);
+ assert.equal(record,4);
+ const testButton=content.querySelector('.arc-skin-test');testButton.emit('click');assert.equal(menu.querySelectorAll('.arc-skin-choice').length,5);
+ menu.querySelectorAll('.arc-skin-choice')[4].emit('click');assert.equal(wrap.dataset.blockSkin,'titanium');assert.equal(JSON.parse(storage.get(key)).skin,'classic');
+ record=128;game.refreshRecord();const owned=content.querySelector('.arc-skin-open');assert.equal(owned.hidden,false);owned.emit('click');assert.deepEqual(menu.querySelectorAll('.arc-skin-choice').map(x=>x.dataset.skin),['classic','sorbet']);menu.querySelectorAll('.arc-skin-choice')[1].emit('click');
+ assert.equal(JSON.parse(storage.get(key)).skin,'sorbet');game.destroy();
+ const reopened=new Element('div');dialog.append(reopened);const game2=window.EmmaArcadePlay.mount(reopened,{id:'numeri-mici',art:'cat-3-still',description:'test'},v=>{record=Math.max(record,v)},()=>record);
+ assert.equal(reopened.querySelector('.arc-play').dataset.blockSkin,'sorbet');assert.equal(reopened.querySelector('.arc-number-board').children[0].textContent,'4');assert.equal(reopened.querySelector('.arc-number-turns').textContent,'21 mosse');game2.destroy();
+});

@@ -391,3 +391,37 @@ body.games-reduce-motion :is(.arc-skin-fill,.arc-skin-menu){animation:none!impor
 /* Temporary visual test control; unlock requirements remain unchanged. */
 .arc-skin-test{border-style:dashed;font-size:.7rem;white-space:nowrap}
 .arc-skin-reset{border:0;background:transparent;color:var(--emma-accent);font:inherit;font-size:.74rem;font-weight:700;min-height:32px;cursor:pointer}
+
+/* Fusioni: the same compact floating vignette and earned materials as Blocchi. */
+#gamesDetail[data-arc-game="numeri-mici"].arc-game-dialog{width:min(440px,calc(100% - 24px));height:auto;max-height:calc(100dvh - 28px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));padding:13px 12px 12px;border-radius:26px;border:1px solid var(--emma-highlight);box-shadow:0 20px 65px #32192845,var(--emma-inset);overflow:auto;background:var(--emma-layer-solid)}
+#gamesDetail[data-arc-game="numeri-mici"] .games-dialog-heading{position:static;padding:0 1px 9px;margin:0;background:none;backdrop-filter:none;border-bottom:1px solid var(--emma-outline)}
+#gamesDetail[data-arc-game="numeri-mici"] .games-dialog-content{padding-top:8px;gap:6px;max-width:100%}
+#gamesDetail[data-arc-game="numeri-mici"] .arc-play{gap:7px}
+#gamesDetail[data-arc-game="numeri-mici"] .arc-stats{grid-template-columns:repeat(2,minmax(0,1fr));min-height:48px;padding:4px 8px;border-radius:16px}
+#gamesDetail[data-arc-game="numeri-mici"] .arc-stat{min-height:40px;padding:2px}
+#gamesDetail[data-arc-game="numeri-mici"] .arc-number-board{width:min(100%,390px,max(185px,calc(100dvh - 330px)));gap:4px;padding:5px;border-radius:16px;box-shadow:inset 0 2px 6px #3021321a}
+#gamesDetail[data-arc-game="numeri-mici"] .arc-controls{gap:5px}
+#gamesDetail[data-arc-game="numeri-mici"] .arc-message{font-size:.73rem}
+#gamesDetail[data-arc-game="numeri-mici"] .arc-skin-row{padding:2px 4px}
+.arc-numeri-mici .arc-number-1{--tile:var(--number-color-1,#E66F87)}
+.arc-numeri-mici .arc-number-2{--tile:var(--number-color-2,#E7AD49)}
+.arc-numeri-mici .arc-number-3{--tile:var(--number-color-3,#58B3DC)}
+.arc-numeri-mici .arc-number-4{--tile:var(--number-color-4,#64B89B)}
+.arc-numeri-mici .arc-number-5{--tile:var(--number-color-5,#927DCE)}
+.arc-numeri-mici .arc-number-6{--tile:var(--number-color-6,#E88C67)}
+.arc-numeri-mici .arc-number-7{--tile:var(--number-color-7,#D46DAC)}
+.arc-numeri-mici .arc-number-8{--tile:var(--number-color-8,#6F9FD8)}
+.arc-numeri-mici .arc-number.arc-colored{position:relative;overflow:hidden;border-radius:15%;border:1px solid color-mix(in srgb,var(--tile) 78%,#38293d);color:#322237;font-weight:850;font-size:clamp(.65rem,5vw,1.42rem);background:linear-gradient(155deg,color-mix(in srgb,var(--tile) 47%,white),color-mix(in srgb,var(--tile) 80%,white) 50%,var(--tile));box-shadow:inset 0 1px 1px #fff9,inset 1px 0 0 #fff4,inset -1px 0 0 #0002,inset 0 -3px 0 #38253b36,0 1px 1px #0002;text-shadow:0 1px 0 #fff4}
+.arc-numeri-mici .arc-number[data-digits="5"]{font-size:clamp(.62rem,3.8vw,1.03rem)}
+.arc-numeri-mici .arc-number:is([data-digits="6"],[data-digits="7"],[data-digits="8"],[data-digits="9"]){font-size:clamp(.48rem,2.7vw,.85rem)}
+.arc-numeri-mici[data-block-skin="sorbet"] .arc-number.arc-colored{border-radius:29%;background:radial-gradient(ellipse at 29% 15%,#fff9,transparent 45%),linear-gradient(150deg,color-mix(in srgb,var(--tile) 65%,white),var(--tile) 75%);box-shadow:inset 0 -4px 0 #6c35552c,inset 0 2px 2px #fff9,0 1px 2px #0002}
+.arc-numeri-mici[data-block-skin="jewel"] .arc-number.arc-colored{border-radius:9%;clip-path:polygon(15% 0,85% 0,100% 15%,100% 85%,85% 100%,15% 100%,0 85%,0 15%);background:conic-gradient(from 45deg,#0002 0deg 90deg,#0004 90deg 180deg,#fff3 180deg 270deg,#fff7 270deg),color-mix(in srgb,var(--tile) 64%,white);box-shadow:inset 0 0 0 1px #fff6}
+.arc-numeri-mici[data-block-skin="pixel"] .arc-number.arc-colored{border-radius:3%;background:color-mix(in srgb,var(--tile) 72%,white);box-shadow:inset 3px 3px 0 #fff6,inset -3px -3px 0 #0005,inset 0 0 0 1px #fff3,0 1px 1px #0003}
+.arc-numeri-mici[data-block-skin="titanium"] .arc-number.arc-colored{border-radius:12%;background:linear-gradient(150deg,#fff4 0%,transparent 34%,#0002 100%),repeating-linear-gradient(0deg,#00000008 0 1px,#ffffff0c 1px 2px),color-mix(in srgb,var(--tile) 65%,white);box-shadow:inset 0 0 0 1px #fff8,inset 0 -4px 0 #0006,0 1px 1px #0003}
+.arc-numeri-mici[data-block-skin="titanium"] .arc-number.arc-colored::after{content:"";position:absolute;inset:-30% -55%;pointer-events:none;background:linear-gradient(115deg,transparent 38%,#fff2 44%,#fffa 50%,#fff4 56%,transparent 62%);transform:translateX(-95%);animation:arc-titanium-shine 4.2s ease-in-out infinite}
+.arc-numeri-mici[data-block-skin="titanium"] .arc-number.arc-colored:nth-child(3n)::after{animation-delay:-.25s}
+.arc-number-next{display:flex;align-items:center;gap:8px;padding:5px 9px}
+.arc-numeri-mici .arc-next-number.arc-colored{display:grid;place-items:center;min-width:28px;height:28px;aspect-ratio:auto;padding:2px 5px;font-size:.78rem;line-height:1}
+.arc-number-turns{margin-left:auto;color:var(--emma-muted);font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:reduce){.arc-numeri-mici[data-block-skin="titanium"] .arc-number.arc-colored::after{animation:none;opacity:0}}
+body.games-reduce-motion .arc-numeri-mici[data-block-skin="titanium"] .arc-number.arc-colored::after{animation:none;opacity:0}
