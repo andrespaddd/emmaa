@@ -1,4 +1,4 @@
-const CACHE_NAME = 'love-app-v320-notifications-album';
+const CACHE_NAME = 'love-app-v321-app-entry';
 // Cache degli asset immutabili riutilizzata tra gli aggiornamenti; niente risposte delle API.
 const RUNTIME_CACHE = 'emma-offline-resources-v1';
 const DATA_CACHE = 'emma-offline-data-v1';
@@ -66,11 +66,11 @@ const APP_SHELL = [
   './css/album-pages.css?v=album-pages-32',
   './css/giochiapp.css',
   './js/story-sync.js?v=1',
-  './js/index-part-1.js?v=318-letter-ready',
+  './js/index-part-1.js?v=321-app-entry',
   './js/letter-unfold.js?v=12',
   './assets/gifts/paper-physics.bin',
   './js/emma-notifications.js?v=1',
-  './js/app-part-1.js?v=169',
+  './js/app-part-1.js?v=170',
   './js/carteapp-part-1.js',
   './js/cuoreapp-part-1.js?v=cuore-30',
   './js/album-interaction.js?v=album-23',
