@@ -24,7 +24,7 @@ test('Giochi: sezioni accessibili, record autentici, cache sincronizzata',()=>{
  assert.match(js,/\['Emma','Andrea'\]/);
  assert.match(css,/\.games-panel\[hidden\]\{display:none\}/);
  assert.match(css,/prefers-reduced-motion:reduce/);
- for(const resource of ['css/giochiapp.css?v=2','css/emma-arcade.css?v=11','js/emma-arcade-engine.js?v=7','js/emma-arcade-records.js?v=2','js/emma-arcade-play.js?v=11','js/emma-games.js?v=8']){assert.ok(html.includes(resource));assert.ok(sw.includes(resource));}
+ for(const resource of ['css/giochiapp.css?v=2','css/emma-arcade.css?v=12','js/emma-arcade-engine.js?v=7','js/emma-arcade-records.js?v=2','js/emma-arcade-play.js?v=12','js/emma-games.js?v=8']){assert.ok(html.includes(resource));assert.ok(sw.includes(resource));}
 });
 test('Blocchi: posizionamento valido, riga e colonna insieme, combo e pezzi utilizzati',()=>{
  const s=unitGarden();s.board[0].fill(1);s.board[0][0]=0;for(let y=1;y<8;y++)s.board[y][0]=2;
@@ -201,9 +201,9 @@ test('Blocchi: moltiplicatore linee, una mossa di tolleranza, reset e ripristino
 test('Blocchi: vignetta, stili con geometrie differenti e proxy senza ridisegno',()=>{
  const js=read('js/emma-arcade-play.js'),css=read('css/emma-arcade.css'),app=read('app.html');
  assert.match(css,/#gamesDetail\[data-arc-game="blocchi-mici"\]\.arc-game-dialog\{\s*width:min\(440px,calc\(100% - 24px\)\);height:auto/);
- for(const id of ['sorbet','jewel','night','mono'])assert.ok(css.includes('data-block-skin="'+id+'"'));
+ for(const id of ['sorbet','jewel','pixel','titanium'])assert.ok(css.includes('data-block-skin="'+id+'"'));
  for(const at of [1000,3000,7500,15000])assert.ok(js.includes('at:'+at+','));
- assert.match(js,/arc-line-flash/);assert.match(js,/COMBO/);assert.match(js,/pointerrawupdate/);
+ assert.match(js,/arc-line-flash/);assert.match(js,/COMBO/);assert.match(css,/@keyframes arc-titanium-shine/);assert.match(css,/arc-combo-pop/);assert.match(css,/animation-play-state:paused/);assert.match(js,/pointerrawupdate/);
  assert.match(app,/changes\.every\(change=>change\.target\.closest/);
 });
 

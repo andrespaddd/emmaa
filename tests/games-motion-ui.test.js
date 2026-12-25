@@ -80,8 +80,8 @@ test('Interazione simulata: il terzo pezzo segue il dito esattamente, nessuno sl
  record=650;next.refreshRecord();assert.equal(progress.style.width,'65%');assert.equal(stylesButton.hidden,true);
  const testButton=reopened.querySelector('.arc-skin-test');assert.equal(testButton.hidden,false);
  testButton.emit('click');assert.equal(menu.hidden,false);assert.equal(menu.querySelectorAll('.arc-skin-choice').length,5);
- menu.querySelectorAll('.arc-skin-choice')[4].emit('click');assert.equal(wrap.dataset.blockSkin,'mono');assert.equal(reopened.querySelector('.arc-skin-active').textContent,'Minimal · Anteprima');assert.equal(progress.style.width,'65%');assert.equal(record,650);assert.equal(stylesButton.hidden,true);
- reopened.querySelector('.arc-tray').children[0].emit('pointerdown',pointer(48.5,453.5));assert.equal(dialog.querySelector('.arc-drag-piece').dataset.blockSkin,'mono');window.emit('pointercancel',pointer(48.5,453.5));
+ menu.querySelectorAll('.arc-skin-choice')[4].emit('click');assert.equal(wrap.dataset.blockSkin,'titanium');assert.equal(reopened.querySelector('.arc-skin-active').textContent,'Titanio · Anteprima');assert.equal(progress.style.width,'65%');assert.equal(record,650);assert.equal(stylesButton.hidden,true);
+ reopened.querySelector('.arc-tray').children[0].emit('pointerdown',pointer(48.5,453.5));assert.equal(dialog.querySelector('.arc-drag-piece').dataset.blockSkin,'titanium');window.emit('pointercancel',pointer(48.5,453.5));
  assert.equal(JSON.parse(storage.get('emmaBlocksRound_v2_anteprima')).skin,'classic');
  testButton.emit('click');menu.querySelector('.arc-skin-reset').emit('click');assert.equal(wrap.dataset.blockSkin,'classic');assert.equal(menu.hidden,true);
 
@@ -91,7 +91,7 @@ test('Interazione simulata: il terzo pezzo segue il dito esattamente, nessuno sl
  record=3000;next.refreshRecord();stylesButton.emit('click');assert.equal(menu.hidden,false);
  assert.deepEqual(menu.querySelectorAll('.arc-skin-choice').map(o=>o.dataset.skin),['classic','sorbet','jewel']);
  menu.querySelectorAll('.arc-skin-choice')[2].emit('click');assert.equal(wrap.dataset.blockSkin,'jewel');assert.equal(menu.hidden,true);assert.equal(reopened.querySelector('.arc-skin-active').textContent,'Cristallo');
- testButton.emit('click');menu.querySelectorAll('.arc-skin-choice')[3].emit('click');assert.equal(wrap.dataset.blockSkin,'night');testButton.emit('click');menu.querySelector('.arc-skin-reset').emit('click');assert.equal(wrap.dataset.blockSkin,'jewel');
+ testButton.emit('click');menu.querySelectorAll('.arc-skin-choice')[3].emit('click');assert.equal(wrap.dataset.blockSkin,'pixel');testButton.emit('click');menu.querySelector('.arc-skin-reset').emit('click');assert.equal(wrap.dataset.blockSkin,'jewel');
  record=15000;next.refreshRecord();assert.equal(reopened.querySelector('.arc-skin-lock').hidden,true);assert.equal(progress.style.width,'100%');assert.equal(preview.dataset.previewSkin,'jewel');assert.equal(reopened.querySelector('.arc-skin-next-name').textContent,'Tutti gli stili sbloccati');
  next.destroy();
  const third=new Element('div');dialog.append(third);
@@ -142,4 +142,29 @@ test('Blocchi: fine partita animata, ripartenza a 3 secondi, record e chiusura p
  storage.set(key,JSON.stringify({round:E.serializeGarden(s),skin:'classic',best:121}));
  const b=open();b.content.querySelector('.arc-garden-board').children[0].emit('click');advance(1000);b.game.destroy();assert.equal(timers.size,0);advance(2000);
  const c=open();assert.equal(c.content.querySelector('.arc-block-end'),null);assert.equal(JSON.parse(storage.get(key)).round.score,0);assert.equal(record,121);c.game.destroy();
+});
+
+test('Blocchi: Titanio migrato e combo animata senza modificare il punteggio',async()=>{
+ const window=new Target(),document=new Target();document.body=new Element('body');document.createElement=tag=>new Element(tag);window.matchMedia=()=>({matches:false});document.hidden=false;
+ window.EmmaArcadeEngine=E;
+ const s=E.newGarden(()=>0);s.board[0].fill(1);s.board[0][0]=0;s.score=30;s.combo=2;
+ s.tray=[{cells:[[0,0]],color:2},{cells:[[0,0]],color:1},null];
+ const storage=new Map([['emmaBlocksRound_v2_anteprima',JSON.stringify({round:E.serializeGarden(s),skin:'mono',best:15000})]]);
+ const localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)};
+ const pending=[];
+ Element.prototype.animate=function(frames,options){let resolve;const finished=new Promise(r=>resolve=r);pending.push({node:this,frames,options,resolve});return {finished,cancel:resolve,finish:resolve}};
+ try{
+  vm.runInNewContext(source,{window,document,performance,setTimeout,clearTimeout,localStorage});
+  const dialog=new Element('dialog'),content=new Element('div');dialog.append(content);
+  const game=window.EmmaArcadePlay.mount(content,{id:'blocchi-mici',art:'cat-4-still',description:'test'},()=>{},()=>15000);
+  assert.equal(content.querySelector('.arc-play').dataset.blockSkin,'titanium');
+  assert.equal(JSON.parse(storage.get('emmaBlocksRound_v2_anteprima')).skin,'titanium');
+  const board=content.querySelector('.arc-garden-board');board.children[0].emit('click');
+  const pop=content.querySelector('.arc-combo-pop');assert.ok(pop);assert.equal(pop.dataset.tier,'mid');assert.equal(pop.querySelector('.arc-combo-number').textContent,'×3');assert.equal(pop.querySelector('.arc-combo-points').textContent,'+31 punti');
+  assert.equal(JSON.parse(storage.get('emmaBlocksRound_v2_anteprima')).round.score,61);
+  assert.ok(content.querySelector('.arc-combo-halo'));assert.ok(content.querySelectorAll('.arc-combo-spark').length>=8);assert.ok(content.querySelectorAll('.arc-combo-spark').length<=24);
+  assert.ok(pending.some(a=>a.node===pop&&a.options.duration===1050));
+  pending.forEach(a=>a.resolve());await new Promise(r=>setImmediate(r));assert.equal(content.querySelector('.arc-combo-layer'),null);
+  game.destroy();
+ }finally{delete Element.prototype.animate}
 });

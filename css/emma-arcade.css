@@ -289,16 +289,39 @@ body.games-reduce-motion :is(.arc-number-merge,.arc-number-spawn){animation:none
 .arc-blocchi-mici[data-block-skin="sorbet"] .arc-colored::before{inset:13% 17% auto;height:22%;border:0;border-radius:50%;background:#fff7}
 .arc-blocchi-mici[data-block-skin="jewel"] .arc-colored{border-radius:9%;clip-path:polygon(15% 0,85% 0,100% 15%,100% 85%,85% 100%,15% 100%,0 85%,0 15%);background:conic-gradient(from 45deg,#0002 0deg 90deg,#0004 90deg 180deg,#fff3 180deg 270deg,#fff7 270deg),var(--tile);box-shadow:inset 0 0 0 1px #fff4}
 .arc-blocchi-mici[data-block-skin="jewel"] .arc-colored::before{inset:19%;border-radius:8%;background:linear-gradient(145deg,#fff3,transparent 80%),var(--tile);border:1px solid #fff5}
-.arc-blocchi-mici[data-block-skin="night"] .arc-colored{border-radius:20%;border:1px solid var(--tile);background:linear-gradient(145deg,color-mix(in srgb,var(--tile) 70%,#1d1938),#302446);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--tile) 75%,transparent),inset 0 -4px 0 #0005,0 0 4px color-mix(in srgb,var(--tile) 65%,transparent)}
-.arc-blocchi-mici[data-block-skin="night"] .arc-colored::before{inset:22%;border-radius:22%;background:linear-gradient(145deg,var(--tile),color-mix(in srgb,var(--tile) 40%,#28233e));border:0}
-.arc-blocchi-mici[data-block-skin="mono"] .arc-colored{border-radius:9%;background:linear-gradient(155deg,#fff8,transparent 40%),var(--tile);box-shadow:inset 0 2px 0 #fff9,inset 0 -4px 0 #0002,inset -2px 0 2px #0002,0 1px 2px #0002}
-.arc-blocchi-mici[data-block-skin="mono"] .arc-colored::before{inset:20%;border:1px solid #fff8;border-radius:8%;background:linear-gradient(145deg,#0001,#fff5)}
+/* Pixel: raised, square arcade tiles. Titanio: satin metal with a moving specular stripe. */
+.arc-blocchi-mici[data-block-skin="pixel"] .arc-colored{border-radius:3%;background:var(--tile);border:1px solid color-mix(in srgb,var(--tile) 72%,#28233e);box-shadow:inset 3px 3px 0 #fff6,inset -3px -3px 0 #0005,inset 0 0 0 1px #fff3,0 1px 1px #0003}
+.arc-blocchi-mici[data-block-skin="pixel"] .arc-colored::before{inset:23% auto auto 23%;width:13%;height:13%;border:0;border-radius:0;background:#fff9;box-shadow:3px 0 #fff6,0 3px #fff6}
+.arc-blocchi-mici[data-block-skin="titanium"] .arc-colored{border-radius:12%;border:1px solid color-mix(in srgb,var(--tile) 75%,#2f3445);background:linear-gradient(120deg,#fff6 0%,#0002 19%,transparent 37%,#fff8 47%,#fff2 54%,#0003 70%,#fff5 100%),repeating-linear-gradient(0deg,#00000008 0 1px,#ffffff0c 1px 2px),var(--tile);box-shadow:inset 0 0 0 1px #fff8,inset 0 -4px 0 #0006,0 1px 1px #0003}
+.arc-blocchi-mici[data-block-skin="titanium"] .arc-colored::before{inset:12%;border-radius:10%;border-top:1px solid #fff9;border-bottom:1px solid #0006;background:none}
+.arc-blocchi-mici[data-block-skin="titanium"] .arc-colored::after,[data-preview-skin="titanium"] .arc-skin-swatch::after{content:""!important;position:absolute;inset:-30% -55%;pointer-events:none;background:linear-gradient(115deg,transparent 38%,#fff2 44%,#fffe 50%,#fff4 56%,transparent 62%);transform:translateX(-95%);animation:arc-titanium-shine 4.2s ease-in-out infinite}
+.arc-blocchi-mici[data-block-skin="titanium"] .arc-colored:nth-child(4n+2)::after{animation-delay:-.15s}
+.arc-blocchi-mici[data-block-skin="titanium"] .arc-colored:nth-child(4n+3)::after{animation-delay:-.3s}
+.arc-blocchi-mici[data-block-skin="titanium"] .arc-colored:nth-child(4n)::after{animation-delay:-.45s}
+/* Keep the board quiet during touch tracking; the dragged sprite stays reflective. */
+.arc-blocchi-mici:has(.is-dragging)[data-block-skin="titanium"] .arc-colored::after{animation-play-state:paused}
+@keyframes arc-titanium-shine{0%,52%{transform:translateX(-95%);opacity:0}57%{opacity:1}78%{transform:translateX(95%);opacity:1}82%,100%{transform:translateX(95%);opacity:0}}
+@media(prefers-reduced-motion:reduce){.arc-blocchi-mici[data-block-skin="titanium"] .arc-colored::after,[data-preview-skin="titanium"] .arc-skin-swatch::after{animation:none!important;opacity:0}}
+body.games-reduce-motion :is(.arc-blocchi-mici[data-block-skin="titanium"] .arc-colored,[data-preview-skin="titanium"] .arc-skin-swatch)::after{animation:none!important;opacity:0}
 /* A tiny isolated composited sprite; its inner blocks never redraw on movement. */
 .arc-block-drag-sprite{position:fixed;top:0;left:0;inset:auto;top:0;left:0;z-index:45;pointer-events:none;filter:none;contain:layout paint style;will-change:transform;transition:none!important;animation:none!important}
 .arc-block-drag-sprite .arc-tile{position:absolute;min-width:0;min-height:0;opacity:1;transition:none!important;animation:none!important}
 .arc-line-flash{position:absolute;pointer-events:none;border-radius:8px;background:linear-gradient(90deg,transparent,#fff9,#fff, #fff9,transparent);box-shadow:0 0 13px #fff9;z-index:2;transform-origin:center}
 .arc-line-vertical{background:linear-gradient(0deg,transparent,#fff9,#fff,#fff9,transparent)}
 .arc-clear-pop{position:absolute;left:50%;top:38%;z-index:4;white-space:nowrap;pointer-events:none;border-radius:99px;background:var(--emma-layer-solid);color:var(--emma-accent);padding:7px 12px;font-size:clamp(.85rem,4vw,1.15rem);font-weight:850;box-shadow:0 5px 16px #2b153d35}
+
+ 
+/* Combo celebration: translucent halo, tile-colored sparks and a bouncy multiplier. */
+.arc-combo-layer{overflow:hidden;isolation:isolate;border-radius:inherit}
+.arc-combo-halo{position:absolute;left:50%;top:50%;width:78%;aspect-ratio:1;border:3px solid #ffdc80;border-radius:50%;box-shadow:0 0 21px #ffbd6d99,inset 0 0 24px #fff3b866;z-index:2;pointer-events:none}
+.arc-combo-spark{position:absolute;width:7px;aspect-ratio:1;border-radius:2px;background:var(--tile);box-shadow:0 0 5px #fff9;pointer-events:none;z-index:3}
+.arc-combo-star{width:12px;background:#fff4bb;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);border-radius:0}
+.arc-combo-pop{--combo-light:#fff2c4;--combo-ink:#a94b26;position:absolute;top:50%;left:50%;display:grid;justify-items:center;gap:2px;padding:13px 25px 11px;min-width:132px;border-radius:22px;border:1px solid #fff9;background:linear-gradient(155deg,#fff9e6f5,#ffd8a9f5);color:var(--combo-ink);box-shadow:0 5px 0 #af672e50,0 8px 26px #4c284957,0 0 24px #ffdc8099;line-height:1;text-align:center;z-index:5}
+.arc-combo-kicker{font-size:.76rem;letter-spacing:.15em;font-weight:900}
+.arc-combo-number{font-size:clamp(2rem,10vw,3rem);font-weight:950;letter-spacing:-.055em;font-variant-numeric:tabular-nums;text-shadow:0 2px 0 #fff9}
+.arc-combo-points{font-size:.8rem;font-weight:850;margin-top:3px}
+.arc-combo-pop[data-tier="mid"]{--combo-ink:#8f2858;background:linear-gradient(155deg,#fff0cf,#ffb1d6);box-shadow:0 5px 0 #a64e7c55,0 8px 26px #4c284957,0 0 25px #ff9acf99}
+.arc-combo-pop[data-tier="high"]{--combo-ink:#532e8d;background:linear-gradient(145deg,#fff0c1,#e8b6ff 55%,#a6d9fff5);box-shadow:0 5px 0 #7746a655,0 8px 26px #4c284957,0 0 28px #d2acffb0}
 
 /* Only the actual moving cells are opaque. The placement hint stays an outline. */
 .arc-block-drag-sprite{background:transparent!important;box-shadow:none!important;border:0!important}
@@ -350,8 +373,8 @@ body.games-reduce-motion :is(.arc-block-end,.arc-block-end-card,.arc-round-ended
 .arc-skin-swatch{display:block;width:clamp(23px,7vw,32px);aspect-ratio:1;border:1px solid color-mix(in srgb,var(--swatch) 77%,#38293d);border-radius:15%;background:linear-gradient(155deg,color-mix(in srgb,var(--swatch) 60%,white),var(--swatch) 38%,color-mix(in srgb,var(--swatch) 89%,#3b253f));box-shadow:inset 0 1px 1px #fff9,inset 0 -3px 0 #38253b36,0 1px 1px #0002}
 [data-preview-skin="sorbet"] .arc-skin-swatch{border-radius:35%;background:radial-gradient(ellipse at 29% 15%,#fff9,transparent 40%),linear-gradient(150deg,color-mix(in srgb,var(--swatch) 65%,white),var(--swatch) 68%);box-shadow:inset 0 -3px 0 #6c35552c,inset 0 2px 2px #fff9}
 [data-preview-skin="jewel"] .arc-skin-swatch{border-radius:9%;clip-path:polygon(15% 0,85% 0,100% 15%,100% 85%,85% 100%,15% 100%,0 85%,0 15%);background:conic-gradient(from 45deg,#0002 0deg 90deg,#0004 90deg 180deg,#fff3 180deg 270deg,#fff7 270deg),var(--swatch);box-shadow:inset 0 0 0 1px #fff4}
-[data-preview-skin="night"] .arc-skin-swatch{border-radius:20%;border-color:var(--swatch);background:linear-gradient(145deg,color-mix(in srgb,var(--swatch) 70%,#1d1938),#302446);box-shadow:inset 0 0 0 2px var(--swatch),inset 0 -3px 0 #0005,0 0 4px var(--swatch)}
-[data-preview-skin="mono"] .arc-skin-swatch{border-radius:9%;background:linear-gradient(155deg,#fff8,transparent 40%),var(--swatch);box-shadow:inset 0 2px 0 #fff9,inset 0 -3px 0 #0002}
+[data-preview-skin="pixel"] .arc-skin-swatch{border-radius:3%;background:var(--swatch);box-shadow:inset 3px 3px 0 #fff6,inset -3px -3px 0 #0005}
+[data-preview-skin="titanium"] .arc-skin-swatch{position:relative;overflow:hidden;border-radius:12%;background:linear-gradient(120deg,#fff6 0%,#0002 19%,transparent 37%,#fff8 47%,#fff2 54%,#0003 70%,#fff5 100%),repeating-linear-gradient(0deg,#00000008 0 1px,#ffffff0c 1px 2px),var(--swatch);box-shadow:inset 0 0 0 1px #fff8,inset 0 -3px 0 #0006}
 .arc-skin-track{height:5px;background:var(--emma-outline);border-radius:99px;overflow:hidden}
 .arc-skin-fill{display:block;height:100%;width:0;background:var(--emma-accent);border-radius:99px;transition:width .25s ease-out}
 .arc-skin-progress-text{font-size:.65rem;color:var(--emma-muted);font-variant-numeric:tabular-nums}
