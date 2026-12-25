@@ -368,9 +368,9 @@ function gameUI(container,game,save,getRecord){
   }
   function previewDrag(d){
    d.frame=null;if(drag!==d)return;
-   const pos=d.pos,valid=pos.inBoard&&E.fits(s.board,d.piece.cells,pos.col,pos.row);
-   const key=valid?pos.col+':'+pos.row:'';
-   if(key!==d.previewKey){d.previewKey=key;valid?paint(pos.col,pos.row,d.index,true):paint(undefined,undefined,d.index,true)}
+   const target=E.gardenDropTarget(s.board,d.piece.cells,d.pos,d.geo);
+   const key=target?target.col+':'+target.row:'';
+   if(key!==d.previewKey){d.previewKey=key;target?paint(target.col,target.row,d.index,true):paint(undefined,undefined,d.index,true)}
   }
   function moveDrag(ev,final=false){
    const d=drag;if(!d||ev.pointerId!==d.id)return;
@@ -384,10 +384,8 @@ function gameUI(container,game,save,getRecord){
    if(Math.abs(ev.clientX-d.startX)>4||Math.abs(ev.clientY-d.startY)>4)d.moved=true;
    // Direct compositor transform, no easing or input delay.
    drag.proxy.node.style.transform='translate3d('+pos.x+'px,'+pos.y+'px,0)';
-   const candidate=pos.inBoard?pos.col+':'+pos.row:'';
-   if(candidate===d.candidateKey)return;
-   d.candidateKey=candidate;
-   // Slow-changing board highlights need at most one update per display frame.
+   // The closest legal slot may change even within the same rounded cell.
+   // Resolve the magnetic highlight at most once per display frame.
    if(d.frame===null&&!final){
     if(window.requestAnimationFrame)d.frame=window.requestAnimationFrame(()=>previewDrag(d));
     else previewDrag(d);
@@ -403,7 +401,7 @@ function gameUI(container,game,save,getRecord){
    selected=index;
    const lift=ev.pointerType==='mouse'?0:Math.min(16,Math.max(12,Math.round(geo.cellH*.4)));
    const proxy=buildProxy(p,geo);
-   drag={id:ev.pointerId,index,piece:p,button:b,grab,proxy,geo,lift,startX:ev.clientX,startY:ev.clientY,moved:false,previewKey:null,candidateKey:null,frame:null,lastStamp:-Infinity};
+   drag={id:ev.pointerId,index,piece:p,button:b,grab,proxy,geo,lift,startX:ev.clientX,startY:ev.clientY,moved:false,previewKey:null,frame:null,lastStamp:-Infinity};
    paint(undefined,undefined,index,true);
    b.classList.add('is-dragging');
    try{b.setPointerCapture(ev.pointerId)}catch(_){}
@@ -417,9 +415,10 @@ function gameUI(container,game,save,getRecord){
    d.button.classList.remove('is-dragging');
    try{if(d.button.hasPointerCapture(d.id))d.button.releasePointerCapture(d.id)}catch(_){}
    suppressUntil=performance.now()+240;suppressButton=d.button;
-   const pos=d.pos,geo=d.geo;
+   const pos=d.pos;
+   const target=!cancelled&&d.moved&&pos?E.gardenDropTarget(s.board,d.piece.cells,pos,d.geo):null;
    d.proxy.node.remove();
-   if(!cancelled&&d.moved&&pos?.inBoard&&E.fits(s.board,d.piece.cells,pos.col,pos.row)&&place(d.index,pos.col,pos.row))return;
+   if(target&&place(d.index,target.col,target.row))return;
    paint();refreshSlots(false);
    if(d.moved&&!cancelled&&pos?.inBoard)setMessage('Qui non entra. Puoi provare lo stesso pezzo altrove.');
 

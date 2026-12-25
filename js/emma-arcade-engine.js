@@ -44,6 +44,22 @@
   return {x,y,col:Math.round((x-left)/pitchX),row:Math.round((y-top)/pitchY),
    inBoard:point.x>=left&&point.y>=top&&point.x<=left+(w-1)*pitchX+cellW&&point.y<=top+(h-1)*pitchY+cellH};
  }
+ // Magnetic drop: compare the visible piece's origin with nearby legal
+ // anchors, allowing a small border/spacing tolerance, never a distant fit.
+ function gardenDropTarget(board,cells,position,geometry){
+  const x=(position.x-geometry.left)/geometry.pitchX,y=(position.y-geometry.top)/geometry.pitchY;
+  if(!Number.isFinite(x)||!Number.isFinite(y))return null;
+  const maxDistance=.82;
+  let best=null,bestDistance=maxDistance*maxDistance+1e-9;
+  for(let row=Math.floor(y);row<=Math.ceil(y);row++){
+   for(let col=Math.floor(x);col<=Math.ceil(x);col++){
+    const distance=(x-col)**2+(y-row)**2;
+    if(distance>=bestDistance||!fits(board,cells,col,row))continue;
+    bestDistance=distance;best={col,row};
+   }
+  }
+  return best;
+ }
  function clearLines(b,columns=false){
   const rows=[],cols=[];
   b.forEach((r,y)=>{if(r.every(Boolean))rows.push(y)});
@@ -281,5 +297,5 @@
  function serializeRain(s){return {version:1,board:copy(s.board),score:s.score,lines:s.lines,combo:s.combo||0,comboMisses:s.comboMisses||0,active:{...s.active,cells:s.active.cells.map(c=>c.slice())},next:{...s.next,cells:s.next.cells.map(c=>c.slice())}}}
  const validScore=(id,value)=>Number.isSafeInteger(value)&&value>=1&&value<=(id==='riflessi'?60000:1000000000);
  const better=(id,a,b)=>validScore(id,a)&&(!validScore(id,b)||(id==='riflessi'?a<b:a>b));
- return {empty,copy,fits,rotate,available,grabCell,dragPosition,clearLines,newGarden,gardenPlan,gardenTray,gardenMove,restoreGarden,serializeGarden,compress,scale,numberOptions,nextNumber,newNumbers,numberPlan,numberMove,numberCanMove,restoreNumbers,serializeNumbers,newRain,rainShift,rainRotate,rainGhost,rainStep,rainDrop,rainInterval,restoreRain,serializeRain,validScore,better};
+ return {empty,copy,fits,rotate,available,grabCell,dragPosition,gardenDropTarget,clearLines,newGarden,gardenPlan,gardenTray,gardenMove,restoreGarden,serializeGarden,compress,scale,numberOptions,nextNumber,newNumbers,numberPlan,numberMove,numberCanMove,restoreNumbers,serializeNumbers,newRain,rainShift,rainRotate,rainGhost,rainStep,rainDrop,rainInterval,restoreRain,serializeRain,validScore,better};
 });

@@ -63,8 +63,10 @@ test('Interazione simulata: il pezzo segue il dito sollevato, anteprima e rilasc
  // Invalid drop is cancelled, and the same piece can be picked up immediately.
  buttons[1].emit('pointerdown',pointer(148.5,453.5));window.emit('pointermove',pointer(5,70));window.emit('pointerup',pointer(5,70));
  assert.equal(buttons[1].disabled,false);assert.equal(record,1);assert.equal(dialog.querySelector('.arc-drag-piece'),null);
- buttons[1].emit('pointerdown',pointer(148.5,453.5));window.emit('pointermove',pointer(85,165));window.emit('pointerup',pointer(85,165));
- assert.equal(buttons[1].disabled,true);assert.equal(buttons[0].disabled,false);assert.equal(record,2);
+ // The rounded cell is occupied, but the adjacent free cell is close enough.
+ buttons[1].emit('pointerdown',pointer(148.5,453.5));window.emit('pointermove',pointer(146,226));flush();assert.equal(board.children[2*8+3].dataset.preview,'1');
+ window.emit('pointerup',pointer(146,226));
+ assert.equal(board.children[2*8+3].dataset.value,'1');assert.equal(buttons[1].disabled,true);assert.equal(buttons[0].disabled,false);assert.equal(record,2);
  // An interrupted gesture doesn't consume a piece, or leave a floating proxy.
  buttons[0].emit('pointerdown',pointer(48.5,453.5));window.emit('pointercancel',pointer(48.5,453.5));assert.equal(buttons[0].disabled,false);assert.equal(dialog.querySelector('.arc-drag-piece'),null);
  game.destroy();assert.equal(window.listeners.get('pointermove').size,0);
