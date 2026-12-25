@@ -1,4 +1,4 @@
-const CACHE_NAME = 'love-app-v337-aggancio-blocchi';
+const CACHE_NAME = 'love-app-v337-tocco-alto-sinistra';
 // Cache degli asset immutabili riutilizzata tra gli aggiornamenti; niente risposte delle API.
 const RUNTIME_CACHE = 'emma-offline-resources-v1';
 const DATA_CACHE = 'emma-offline-data-v1';
@@ -79,7 +79,7 @@ const APP_SHELL = [
   './js/giochiapp-part-1.js',
   './js/emma-arcade-engine.js?v=11',
   './js/emma-arcade-records.js?v=2',
-  './js/emma-arcade-play.js?v=20',
+  './js/emma-arcade-play.js?v=21',
   './js/emma-games.js?v=11',
   './js/shared-cuore-giochi-part-2.js',
   './js/shared-cuore-giochi-part-3.js',

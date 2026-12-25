@@ -378,7 +378,11 @@ function gameUI(container,game,save,getRecord){
    // A delayed pointermove must never override a newer raw touch sample.
    if(!final&&Number.isFinite(ev.timeStamp)&&ev.timeStamp<d.lastStamp)return;
    if(Number.isFinite(ev.timeStamp))d.lastStamp=ev.timeStamp;
-   const geo=d.geo,pos=E.dragPosition({x:ev.clientX,y:ev.clientY-d.lift},geo,d.grab);
+   // Leave the piece clearly above-left of the fingertip. Taper the offset
+   // near the screen's right/bottom edges so every board cell stays reachable.
+   const geo=d.geo,offsetX=Math.min(d.offsetX,Math.max(0,((window.innerWidth||Infinity)-ev.clientX)*.8)),
+    offsetY=Math.min(d.offsetY,Math.max(0,((window.innerHeight||Infinity)-ev.clientY)*.8));
+   const pos=E.dragPosition({x:ev.clientX-offsetX,y:ev.clientY-offsetY},geo,d.grab);
    if(d.pos?.x===pos.x&&d.pos?.y===pos.y)return;
    d.pos=pos;
    if(Math.abs(ev.clientX-d.startX)>4||Math.abs(ev.clientY-d.startY)>4)d.moved=true;
@@ -399,9 +403,10 @@ function gameUI(container,game,save,getRecord){
    const geo=geometry(g),grab=grabbed(p,b,ev);
    if(!grab||!geo.cellW)return;
    selected=index;
-   const lift=ev.pointerType==='mouse'?0:Math.min(16,Math.max(12,Math.round(geo.cellH*.4)));
+   const mouse=ev.pointerType==='mouse',offsetX=mouse?0:Math.min(48,Math.max(30,Math.round(geo.cellW))),
+    offsetY=mouse?0:Math.min(64,Math.max(42,Math.round(geo.cellH*1.4)));
    const proxy=buildProxy(p,geo);
-   drag={id:ev.pointerId,index,piece:p,button:b,grab,proxy,geo,lift,startX:ev.clientX,startY:ev.clientY,moved:false,previewKey:null,frame:null,lastStamp:-Infinity};
+   drag={id:ev.pointerId,index,piece:p,button:b,grab,proxy,geo,offsetX,offsetY,startX:ev.clientX,startY:ev.clientY,moved:false,previewKey:null,frame:null,lastStamp:-Infinity};
    paint(undefined,undefined,index,true);
    b.classList.add('is-dragging');
    try{b.setPointerCapture(ev.pointerId)}catch(_){}
