@@ -37,10 +37,10 @@ class Element extends Target{
   }
   return {left:20,top:100,width:350,height:350,right:370,bottom:450};
  }
- get offsetWidth(){return parseFloat(this.style.width)||this.getBoundingClientRect().width}
- get offsetHeight(){return parseFloat(this.style.height)||this.getBoundingClientRect().height}
- get offsetLeft(){return this.getBoundingClientRect().left-20}
- get offsetTop(){return this.getBoundingClientRect().top-100}
+ get offsetWidth(){return parseFloat(this.style.width)||((this.parentElement?.classList.contains('arc-grid')&&this.classList.contains('arc-tile'))?40:this.getBoundingClientRect().width)}
+ get offsetHeight(){return parseFloat(this.style.height)||((this.parentElement?.classList.contains('arc-grid')&&this.classList.contains('arc-tile'))?40:this.getBoundingClientRect().height)}
+ get offsetLeft(){return this.parentElement?.classList.contains('arc-grid')&&this.classList.contains('arc-tile')?(this.parentElement.children.indexOf(this)%8)*45:this.getBoundingClientRect().left-20}
+ get offsetTop(){return this.parentElement?.classList.contains('arc-grid')&&this.classList.contains('arc-tile')?Math.floor(this.parentElement.children.indexOf(this)/8)*45:this.getBoundingClientRect().top-100}
  getContext(){const self=this;return {setTransform(){},clearRect(){},beginPath(){},roundRect(x,y,w,h){self.lastRect={x,y,w,h}},fill(){},fillRect(){}}}
  getAnimations(){return []}
 }
@@ -53,6 +53,8 @@ test('Interazione simulata: il pezzo segue il dito sollevato, anteprima e rilasc
  let record=0;const game=window.EmmaArcadePlay.mount(content,{id:'blocchi-mici',art:'cat-4-still',description:'test'},value=>{record=Math.max(record,value)},()=>record||null);
  const tray=content.querySelector('.arc-tray'),buttons=tray.children,board=content.querySelector('.arc-garden-board');
  const pointer=(x,y,id=1)=>({pointerId:id,clientX:x,clientY:y,isPrimary:true,button:0,pointerType:'touch',cancelable:true,preventDefault(){}});
+ // An animated cell reports a scaled/shifted visual rectangle, but layout is unchanged.
+ board.children[0].getBoundingClientRect=()=>({left:35,top:115,width:10,height:10,right:45,bottom:125});
  buttons[2].emit('pointerdown',pointer(248.5,453.5));assert.equal(buttons[2].attributes['aria-pressed'],'true');assert.equal(buttons[0].attributes['aria-pressed'],'false');
  let proxy=dialog.querySelector('.arc-drag-piece');assert.ok(proxy);assert.equal(proxy.style.background,'transparent');
  window.emit('pointermove',pointer(375,275));assert.equal(proxy.style.transform,'translate3d(335px,199px,0)');window.emit('pointermove',pointer(170,235));assert.equal(board.children[1*8+2].dataset.preview,'1');window.emit('pointermove',pointer(170,275));assert.equal(board.children[1*8+2].dataset.preview,'0');assert.equal(proxy.style.transform,'translate3d(110px,199px,0)');assert.equal(board.children[2*8+2].dataset.preview,'1');assert.equal(proxy.children.length,1);assert.equal(proxy.children[0].style.width,'40px');

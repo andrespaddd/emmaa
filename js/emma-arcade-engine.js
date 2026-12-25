@@ -44,28 +44,27 @@
   return {x,y,col:Math.round((x-left)/pitchX),row:Math.round((y-top)/pitchY),
    inBoard:point.x>=left&&point.y>=top&&point.x<=left+(w-1)*pitchX+cellW&&point.y<=top+(h-1)*pitchY+cellH};
  }
- // Prefer the geometrically nearest anchor. Only forgive a blocked slot
- // when the adjacent legal anchor is almost equally close (between cells).
+ // Match the visible squares by their actual overlap, including grid gaps.
+ // No previous target or distant free slot can influence this decision.
  function gardenDropTarget(board,cells,position,geometry){
-  const x=(position.x-geometry.left)/geometry.pitchX,y=(position.y-geometry.top)/geometry.pitchY;
-  if(!Number.isFinite(x)||!Number.isFinite(y))return null;
+  const {left,top,pitchX,pitchY,cellW,cellH}=geometry;
+  const x=(position.x-left)/pitchX,y=(position.y-top)/pitchY;
+  if(!Number.isFinite(x)||!Number.isFinite(y)||!(pitchX>0&&pitchY>0&&cellW>0&&cellH>0))return null;
   let minCol=0,minRow=0,maxCol=board[0].length-1,maxRow=board.length-1;
   for(const [dx,dy] of cells){minCol=Math.max(minCol,-dx);minRow=Math.max(minRow,-dy);maxCol=Math.min(maxCol,board[0].length-1-dx);maxRow=Math.min(maxRow,board.length-1-dy)}
-  const col=Math.max(minCol,Math.min(maxCol,Math.round(x))),row=Math.max(minRow,Math.min(maxRow,Math.round(y)));
-  const nearest=(x-col)**2+(y-row)**2,maxDistance=.82**2;
-  if(nearest>maxDistance)return null;
-  if(fits(board,cells,col,row))return {col,row};
-  // Don't pull a piece backwards to an old open slot when most of it
-  // is already over a different, blocked slot.
-  let best=null,bestDistance=Math.min(maxDistance,nearest+.22)+1e-9;
-  for(let r=Math.max(minRow,Math.floor(y));r<=Math.min(maxRow,Math.ceil(y));r++){
-   for(let c=Math.max(minCol,Math.floor(x));c<=Math.min(maxCol,Math.ceil(x));c++){
-    const distance=(x-c)**2+(y-r)**2;
-    if(distance>=bestDistance||!fits(board,cells,c,r))continue;
-    bestDistance=distance;best={col:c,row:r};
+  const candidates=[];
+  for(let row=Math.max(minRow,Math.floor(y));row<=Math.min(maxRow,Math.ceil(y));row++){
+   for(let col=Math.max(minCol,Math.floor(x));col<=Math.min(maxCol,Math.ceil(x));col++){
+    const dx=Math.abs(x-col)*pitchX,dy=Math.abs(y-row)*pitchY;
+    const overlap=Math.max(0,1-dx/cellW)*Math.max(0,1-dy/cellH);
+    if(overlap>=.16)candidates.push({col,row,overlap,distance:dx*dx+dy*dy});
    }
   }
-  return best;
+  candidates.sort((a,b)=>b.overlap-a.overlap||a.distance-b.distance||b.row-a.row||b.col-a.col);
+  if(!candidates.length)return null;
+  const closest=candidates[0];
+  const best=candidates.find(p=>closest.overlap-p.overlap<=.25&&fits(board,cells,p.col,p.row));
+  return best?{col:best.col,row:best.row}:null;
  }
  function clearLines(b,columns=false){
   const rows=[],cols=[];

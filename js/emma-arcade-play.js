@@ -110,11 +110,15 @@ function gameUI(container,game,save,getRecord){
   }
   return p;
  }
- // The actual cell rectangles include the board padding and gaps. No guessed
- // center offset, and no lagging transform while the pointer is moving.
+ // Read the grid's layout coordinates, never the animated tile rectangles.
+ // The first cell may be scaling after a drop or a line clear.
  function geometry(grid){
-  const first=grid.cells[0].getBoundingClientRect(),right=grid.cells[1].getBoundingClientRect(),down=grid.cells[grid.w].getBoundingClientRect();
-  return {left:first.left,top:first.top,pitchX:right.left-first.left,pitchY:down.top-first.top,cellW:first.width,cellH:first.height,w:grid.w,h:grid.h};
+  const area=grid.g.getBoundingClientRect(),first=grid.cells[0],
+   lastCol=grid.cells[grid.w-1],lastRow=grid.cells[(grid.h-1)*grid.w];
+  const pitchX=(lastCol.offsetLeft-first.offsetLeft)/(grid.w-1),
+   pitchY=(lastRow.offsetTop-first.offsetTop)/(grid.h-1);
+  return {left:area.left+(grid.g.clientLeft||0)+first.offsetLeft,top:area.top+(grid.g.clientTop||0)+first.offsetTop,
+   pitchX,pitchY,cellW:first.offsetWidth,cellH:first.offsetHeight,w:grid.w,h:grid.h};
  }
  function cellBox(grid,x,y){
   const c=grid.cells[y*grid.w+x];
@@ -363,7 +367,7 @@ function gameUI(container,game,save,getRecord){
    const shown=visualSkin();node.dataset.blockSkin=shown.id;shown.colors.forEach((value,i)=>node.style.setProperty('--blocks-color-'+(i+1),value));
    const width=Math.max(...p.cells.map(c=>c[0]))*geo.pitchX+geo.cellW,height=Math.max(...p.cells.map(c=>c[1]))*geo.pitchY+geo.cellH;
    Object.assign(node.style,{width:width+'px',height:height+'px'});
-   for(const [x,y] of p.cells){const tile=el('span','arc-tile arc-colored arc-color-'+p.color);Object.assign(tile.style,{left:x*geo.pitchX+'px',top:y*geo.pitchY+'px',width:geo.cellW+'px',height:geo.cellH+'px'});node.append(tile)}
+   for(const [x,y] of p.cells){const tile=el('span','arc-tile arc-colored arc-color-'+p.color);Object.assign(tile.style,{left:x*geo.pitchX+'px',top:y*geo.pitchY+'px',width:geo.cellW+'px',height:geo.cellH+'px',boxSizing:'border-box'});node.append(tile)}
    wrap.append(node);return {node};
   }
   function previewDrag(d){
@@ -397,9 +401,11 @@ function gameUI(container,game,save,getRecord){
    const p=s.tray[index],b=slots[index].button;
    if(!p||s.ended||slots[index].blocked||drag||!ev.isPrimary||ev.button!==0)return;
    if(ev.cancelable)ev.preventDefault();
+   // Settle the opening transform before using viewport-based fixed positioning.
+   dialog.getAnimations?.().forEach(a=>{if(a.playState==='running')a.finish()});
    b.firstElementChild?.getAnimations?.().forEach(a=>a.finish());
    const geo=geometry(g),grab=grabbed(p,b,ev);
-   if(!grab||!geo.cellW)return;
+   if(!grab||!geo.cellW||!(geo.pitchX>0&&geo.pitchY>0))return;
    selected=index;
    const mouse=ev.pointerType==='mouse',offsetX=mouse?0:Math.min(48,Math.max(30,Math.round(geo.cellW))),
     offsetY=mouse?0:Math.min(64,Math.max(42,Math.round(geo.cellH*1.4)));
