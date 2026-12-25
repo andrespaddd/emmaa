@@ -20,6 +20,7 @@ class Element extends Target{
  remove(){if(this.parentElement)this.parentElement.children=this.parentElement.children.filter(c=>c!==this);this.parentElement=null}
  get firstElementChild(){return this.children[0]||null}
  closest(tag){if(this.tagName===tag)return this;return this.parentElement?.closest(tag)||null}
+ contains(node){return this===node||this.children.some(c=>c.contains(node))}
  querySelector(selector){return this.querySelectorAll(selector)[0]||null}
  querySelectorAll(selector){const out=[];for(const c of this.children){if(selector.startsWith('.')&&c.classList.contains(selector.slice(1)))out.push(c);out.push(...c.querySelectorAll(selector))}return out}
  setAttribute(k,v){this.attributes[k]=v}
@@ -73,10 +74,17 @@ test('Interazione simulata: il terzo pezzo segue il dito esattamente, nessuno sl
  assert.equal(reopened.querySelector('.arc-tray').children[2].disabled,true);
  assert.equal(reopened.querySelector('.arc-footer'),null);
  assert.equal(record,2);
- const select=reopened.querySelector('.arc-skin-select'),wrap=reopened.querySelector('.arc-play');
- assert.deepEqual(select.children.map(o=>o.disabled),[false,true,true,true,true]);
- record=3000;next.refreshRecord();assert.deepEqual(select.children.map(o=>o.disabled),[false,false,false,true,true]);
- select.value='jewel';select.emit('change');assert.equal(wrap.dataset.blockSkin,'jewel');
+ const stylesButton=reopened.querySelector('.arc-skin-open'),menu=reopened.querySelector('.arc-skin-menu'),wrap=reopened.querySelector('.arc-play');
+ const progress=reopened.querySelector('.arc-skin-fill'),preview=reopened.querySelector('.arc-skin-preview');
+ assert.equal(stylesButton.hidden,true);assert.equal(menu.hidden,true);assert.equal(preview.dataset.previewSkin,'sorbet');
+ record=650;next.refreshRecord();assert.equal(progress.style.width,'65%');assert.equal(stylesButton.hidden,true);
+ record=1000;next.refreshRecord();assert.equal(stylesButton.hidden,false);assert.equal(preview.dataset.previewSkin,'jewel');
+ stylesButton.emit('click');assert.equal(menu.hidden,false);assert.deepEqual(menu.querySelectorAll('.arc-skin-choice').map(o=>o.dataset.skin),['classic','sorbet']);
+ document.emit('pointerdown',{target:board});assert.equal(menu.hidden,true);
+ record=3000;next.refreshRecord();stylesButton.emit('click');assert.equal(menu.hidden,false);
+ assert.deepEqual(menu.querySelectorAll('.arc-skin-choice').map(o=>o.dataset.skin),['classic','sorbet','jewel']);
+ menu.querySelectorAll('.arc-skin-choice')[2].emit('click');assert.equal(wrap.dataset.blockSkin,'jewel');assert.equal(menu.hidden,true);assert.equal(reopened.querySelector('.arc-skin-active').textContent,'Cristallo');
+ record=15000;next.refreshRecord();assert.equal(reopened.querySelector('.arc-skin-lock').hidden,true);assert.equal(progress.style.width,'100%');assert.equal(preview.dataset.previewSkin,'jewel');assert.equal(reopened.querySelector('.arc-skin-next-name').textContent,'Tutti gli stili sbloccati');
  next.destroy();
  const third=new Element('div');dialog.append(third);
  const last=window.EmmaArcadePlay.mount(third,{id:'blocchi-mici',art:'cat-4-still',description:'test'},value=>{record=Math.max(record,value)},()=>record||null);

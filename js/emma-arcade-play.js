@@ -88,8 +88,37 @@ function gameUI(container,game,save,getRecord){
   const g=grid(8,8,(x,y)=>{if(!drag)place(selected,x,y)});g.g.classList.add('arc-garden-board');
   const tray=el('div','arc-tray'),slots=[];
   const dialog=container.closest('dialog')||wrap;
-  const effects=new Set(),styleRow=el('label','arc-skin-row','Stile'),selector=el('select','arc-skin-select');
-  styleRow.append(selector);controls.append(tray,styleRow);
+  const effects=new Set(),styleRow=el('div','arc-skin-row'),activeStyle=el('strong','arc-skin-active');
+  styleRow.append(el('span','','Stile'),activeStyle);
+  const skinCard=el('section','arc-skin-card'),skinHead=el('div','arc-skin-head'),skinInfo=el('div','arc-skin-info');
+  const nextCaption=el('span','arc-skin-caption','Prossimo stile'),nextName=el('strong','arc-skin-next-name');
+  skinInfo.append(nextCaption,nextName);
+  const skinActions=el('div','arc-skin-actions'),lock=el('span','arc-skin-lock');
+  lock.setAttribute('aria-hidden','true');
+  const stylesButton=button('arc-skin-open','Stili',()=>toggleStyles());
+  stylesButton.setAttribute('aria-expanded','false');stylesButton.setAttribute('aria-controls','arcBlockStyles');
+  stylesButton.setAttribute('aria-label','Mostra gli stili sbloccati');
+  skinActions.append(lock,stylesButton);skinHead.append(skinInfo,skinActions);
+  const nextPreview=el('div','arc-skin-preview'),track=el('div','arc-skin-track'),fill=el('span','arc-skin-fill');
+  track.append(fill);track.setAttribute('role','progressbar');track.setAttribute('aria-label','Prossimo stile');
+  const progressText=el('div','arc-skin-progress-text'),progressPoints=el('span',''),progressPercent=el('span','');
+  progressText.append(progressPoints,progressPercent);
+  const styleMenu=el('div','arc-skin-menu');styleMenu.id='arcBlockStyles';styleMenu.hidden=true;
+  skinCard.append(skinHead,nextPreview,track,progressText,styleMenu);
+  controls.append(tray,styleRow,skinCard);
+  let previewId='',menuSignature='';
+  function toggleStyles(force){
+   const open=force??styleMenu.hidden;
+   styleMenu.hidden=!open||stylesButton.hidden||stylesButton.disabled;
+   stylesButton.setAttribute('aria-expanded',String(!styleMenu.hidden));
+  }
+  function swatches(target,p,limit=5){
+   target.dataset.previewSkin=p.id;target.replaceChildren();
+   for(const color of p.colors.slice(0,limit)){
+    const swatch=el('span','arc-skin-swatch');swatch.style.setProperty('--swatch',color);target.append(swatch);
+   }
+   target.setAttribute('aria-hidden','true');
+  }
   board.classList.add('arc-block-board-wrap');
   const endDelay=3000;
   let restartAt=s.ended&&Number.isFinite(stored?.restartAt)&&stored.restartAt>0?Math.min(stored.restartAt,Date.now()+endDelay):null;
@@ -137,15 +166,38 @@ function gameUI(container,game,save,getRecord){
   }
   function applySkin(){wrap.dataset.blockSkin=skin.id;skin.colors.forEach((value,i)=>wrap.style.setProperty('--blocks-color-'+(i+1),value))}
   function refreshStyles(){
-   const high=highest(),signature=palettes.map(p=>high>=p.at?'1':'0').join('');
-   if(selector.dataset.unlocks!==signature){
-    selector.dataset.unlocks=signature;selector.replaceChildren();
-    palettes.forEach(p=>{const option=el('option','',p.name+(high<p.at?' · '+pretty(p.at)+' pt':''));
-     option.value=p.id;option.disabled=high<p.at;selector.append(option)});
+   const high=highest(),unlocked=palettes.filter(p=>high>=p.at),next=palettes.find(p=>p.at>high);
+   activeStyle.textContent=skin.name;
+   stylesButton.hidden=unlocked.length<2;
+   stylesButton.disabled=!!drag||s.ended;
+   if(stylesButton.hidden||stylesButton.disabled)toggleStyles(false);
+   lock.hidden=!next;
+   nextCaption.textContent=next?'Prossimo stile':'Collezione completa';
+   nextName.textContent=next?next.name:'Tutti gli stili sbloccati';
+   const preview=next||skin;
+   if(previewId!==preview.id){previewId=preview.id;swatches(nextPreview,preview)}
+   const pct=next?Math.min(100,Math.floor(high/next.at*100)):100;
+   fill.style.width=pct+'%';
+   track.setAttribute('aria-valuemin','0');track.setAttribute('aria-valuemax','100');track.setAttribute('aria-valuenow',String(pct));
+   progressPoints.textContent=next?pretty(high)+' / '+pretty(next.at)+' punti record':'5 / 5 stili';
+   progressPercent.textContent=pct+'%';
+   const signature=unlocked.map(p=>p.id).join(',')+':'+skin.id;
+   if(menuSignature!==signature){
+    menuSignature=signature;styleMenu.replaceChildren(el('strong','arc-skin-menu-title','I tuoi stili'));
+    for(const p of unlocked){
+     const choice=button('arc-skin-choice','',()=>{
+      if(drag||s.ended||highest()<p.at)return;
+      skin=p;applySkin();persist();refreshStyles();toggleStyles(false);stylesButton.focus?.();
+     });
+     choice.dataset.skin=p.id;choice.setAttribute('aria-pressed',String(p.id===skin.id));
+     const sample=el('span','arc-skin-menu-preview');swatches(sample,p,3);
+     choice.append(sample,el('span','arc-skin-choice-name',p.name),el('span','arc-skin-choice-check',p.id===skin.id?'✓':''));
+     styleMenu.append(choice);
+    }
    }
-   selector.value=skin.id;
   }
-  selector.addEventListener('change',()=>{const p=palettes.find(p=>p.id===selector.value);if(p&&highest()>=p.at){skin=p;applySkin();persist()}else selector.value=skin.id});
+  listen(document,'pointerdown',ev=>{if(!styleMenu.hidden&&!skinCard.contains(ev.target))toggleStyles(false)});
+  listen(document,'keydown',ev=>{if(ev.key==='Escape'&&!styleMenu.hidden){ev.preventDefault();ev.stopPropagation();toggleStyles(false);stylesButton.focus?.()}});
   recordChanged=()=>{refreshStyles();best.value.textContent=highest()?pretty(highest()):"—"};applySkin();refreshStyles();
   let ghostCells=new Map();
   function paint(x,y,index=selected,ghostOnly=false){
@@ -200,7 +252,7 @@ function gameUI(container,game,save,getRecord){
      if(p&&!reduced()&&b.firstElementChild.animate)b.firstElementChild.animate([{transform:rotated&&i===selected?'rotate(-90deg) scale(.8)':'scale(.84)',opacity:.65},{transform:'none',opacity:1}],{duration:180,easing:'cubic-bezier(.2,.8,.2,1)'});
     }
    });
-   selector.disabled=!!drag||s.ended;
+   stylesButton.disabled=!!drag||s.ended;if(stylesButton.disabled)toggleStyles(false);
   }
   function render(){
    paint();update(s.score);refreshSlots();refreshStyles();
