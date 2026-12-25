@@ -44,18 +44,25 @@
   return {x,y,col:Math.round((x-left)/pitchX),row:Math.round((y-top)/pitchY),
    inBoard:point.x>=left&&point.y>=top&&point.x<=left+(w-1)*pitchX+cellW&&point.y<=top+(h-1)*pitchY+cellH};
  }
- // Magnetic drop: compare the visible piece's origin with nearby legal
- // anchors, allowing a small border/spacing tolerance, never a distant fit.
+ // Prefer the geometrically nearest anchor. Only forgive a blocked slot
+ // when the adjacent legal anchor is almost equally close (between cells).
  function gardenDropTarget(board,cells,position,geometry){
   const x=(position.x-geometry.left)/geometry.pitchX,y=(position.y-geometry.top)/geometry.pitchY;
   if(!Number.isFinite(x)||!Number.isFinite(y))return null;
-  const maxDistance=.82;
-  let best=null,bestDistance=maxDistance*maxDistance+1e-9;
-  for(let row=Math.floor(y);row<=Math.ceil(y);row++){
-   for(let col=Math.floor(x);col<=Math.ceil(x);col++){
-    const distance=(x-col)**2+(y-row)**2;
-    if(distance>=bestDistance||!fits(board,cells,col,row))continue;
-    bestDistance=distance;best={col,row};
+  let minCol=0,minRow=0,maxCol=board[0].length-1,maxRow=board.length-1;
+  for(const [dx,dy] of cells){minCol=Math.max(minCol,-dx);minRow=Math.max(minRow,-dy);maxCol=Math.min(maxCol,board[0].length-1-dx);maxRow=Math.min(maxRow,board.length-1-dy)}
+  const col=Math.max(minCol,Math.min(maxCol,Math.round(x))),row=Math.max(minRow,Math.min(maxRow,Math.round(y)));
+  const nearest=(x-col)**2+(y-row)**2,maxDistance=.82**2;
+  if(nearest>maxDistance)return null;
+  if(fits(board,cells,col,row))return {col,row};
+  // Don't pull a piece backwards to an old open slot when most of it
+  // is already over a different, blocked slot.
+  let best=null,bestDistance=Math.min(maxDistance,nearest+.22)+1e-9;
+  for(let r=Math.max(minRow,Math.floor(y));r<=Math.min(maxRow,Math.ceil(y));r++){
+   for(let c=Math.max(minCol,Math.floor(x));c<=Math.min(maxCol,Math.ceil(x));c++){
+    const distance=(x-c)**2+(y-r)**2;
+    if(distance>=bestDistance||!fits(board,cells,c,r))continue;
+    bestDistance=distance;best={col:c,row:r};
    }
   }
   return best;

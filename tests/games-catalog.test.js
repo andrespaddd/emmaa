@@ -24,7 +24,7 @@ test('Giochi: sezioni accessibili, record autentici, cache sincronizzata',()=>{
  assert.match(js,/\['Emma','Andrea'\]/);
  assert.match(css,/\.games-panel\[hidden\]\{display:none\}/);
  assert.match(css,/prefers-reduced-motion:reduce/);
- for(const resource of ['css/giochiapp.css?v=2','css/emma-arcade.css?v=20','js/emma-arcade-engine.js?v=11','js/emma-arcade-records.js?v=2','js/emma-arcade-play.js?v=21','js/emma-games.js?v=11']){assert.ok(html.includes(resource));assert.ok(sw.includes(resource));}
+ for(const resource of ['css/giochiapp.css?v=2','css/emma-arcade.css?v=20','js/emma-arcade-engine.js?v=12','js/emma-arcade-records.js?v=2','js/emma-arcade-play.js?v=22','js/emma-games.js?v=11']){assert.ok(html.includes(resource));assert.ok(sw.includes(resource));}
 });
 test('Blocchi: posizionamento valido, riga e colonna insieme, combo e pezzi utilizzati',()=>{
  const s=unitGarden();s.board[0].fill(1);s.board[0][0]=0;for(let y=1;y<8;y++)s.board[y][0]=2;
@@ -114,7 +114,10 @@ test('Blocchi: aggancio magnetico vicino, bordo tollerante e rifiuto a distanza'
  const board=E.empty(8),geometry={left:20,top:100,pitchX:45,pitchY:45,cellW:40,cellH:40,w:8,h:8};
  const snap=(x,y,cells=[[0,0]])=>E.gardenDropTarget(board,cells,{x:20+x*45,y:100+y*45},geometry);
  board[2][2]=1;
- assert.deepEqual(snap(2.35,2),{col:3,row:2});
+ assert.equal(snap(2.35,2),null); // Clearly over a blocked slot: do not snap away.
+ assert.deepEqual(snap(2.46,2),{col:3,row:2});
+ assert.deepEqual(snap(3.49,2),{col:3,row:2});
+ assert.deepEqual(snap(3.51,2),{col:4,row:2});
  assert.equal(snap(2,2),null); // No jump by a whole cell from an occupied slot.
  assert.deepEqual(snap(-.65,0),{col:0,row:0});
  assert.deepEqual(snap(6.6,6,[[0,0],[1,0],[0,1],[1,1]]),{col:6,row:6});

@@ -367,16 +367,17 @@ function gameUI(container,game,save,getRecord){
    wrap.append(node);return {node};
   }
   function previewDrag(d){
-   d.frame=null;if(drag!==d)return;
+   if(drag!==d)return;
    const target=E.gardenDropTarget(s.board,d.piece.cells,d.pos,d.geo);
+   d.target=target;
    const key=target?target.col+':'+target.row:'';
    if(key!==d.previewKey){d.previewKey=key;target?paint(target.col,target.row,d.index,true):paint(undefined,undefined,d.index,true)}
   }
-  function moveDrag(ev,final=false){
+  function moveDrag(ev){
    const d=drag;if(!d||ev.pointerId!==d.id)return;
    if(ev.cancelable&&ev.type!=='pointerrawupdate')ev.preventDefault();
    // A delayed pointermove must never override a newer raw touch sample.
-   if(!final&&Number.isFinite(ev.timeStamp)&&ev.timeStamp<d.lastStamp)return;
+   if(Number.isFinite(ev.timeStamp)&&ev.timeStamp<d.lastStamp)return;
    if(Number.isFinite(ev.timeStamp))d.lastStamp=ev.timeStamp;
    // Leave the piece clearly above-left of the fingertip. Taper the offset
    // near the screen's right/bottom edges so every board cell stays reachable.
@@ -388,12 +389,9 @@ function gameUI(container,game,save,getRecord){
    if(Math.abs(ev.clientX-d.startX)>4||Math.abs(ev.clientY-d.startY)>4)d.moved=true;
    // Direct compositor transform, no easing or input delay.
    drag.proxy.node.style.transform='translate3d('+pos.x+'px,'+pos.y+'px,0)';
-   // The closest legal slot may change even within the same rounded cell.
-   // Resolve the magnetic highlight at most once per display frame.
-   if(d.frame===null&&!final){
-    if(window.requestAnimationFrame)d.frame=window.requestAnimationFrame(()=>previewDrag(d));
-    else previewDrag(d);
-   }
+   // Resolve the nearest position from this exact touch sample. Only
+   // mutate the grid when the destination actually changes.
+   previewDrag(d);
   }
   function beginDrag(ev,index){
    const p=s.tray[index],b=slots[index].button;
@@ -406,7 +404,7 @@ function gameUI(container,game,save,getRecord){
    const mouse=ev.pointerType==='mouse',offsetX=mouse?0:Math.min(48,Math.max(30,Math.round(geo.cellW))),
     offsetY=mouse?0:Math.min(64,Math.max(42,Math.round(geo.cellH*1.4)));
    const proxy=buildProxy(p,geo);
-   drag={id:ev.pointerId,index,piece:p,button:b,grab,proxy,geo,offsetX,offsetY,startX:ev.clientX,startY:ev.clientY,moved:false,previewKey:null,frame:null,lastStamp:-Infinity};
+   drag={id:ev.pointerId,index,piece:p,button:b,grab,proxy,geo,offsetX,offsetY,startX:ev.clientX,startY:ev.clientY,moved:false,previewKey:null,target:null,lastStamp:-Infinity};
    paint(undefined,undefined,index,true);
    b.classList.add('is-dragging');
    try{b.setPointerCapture(ev.pointerId)}catch(_){}
@@ -414,14 +412,13 @@ function gameUI(container,game,save,getRecord){
   }
   function endDrag(ev,cancelled=false){
    if(!drag||(ev&&ev.pointerId!==drag.id))return;
-   if(ev&&!cancelled)moveDrag(ev,true);
+   if(ev&&!cancelled)moveDrag(ev);
    const d=drag;drag=null;
-   if(d.frame!==null)window.cancelAnimationFrame?.(d.frame);
    d.button.classList.remove('is-dragging');
    try{if(d.button.hasPointerCapture(d.id))d.button.releasePointerCapture(d.id)}catch(_){}
    suppressUntil=performance.now()+240;suppressButton=d.button;
    const pos=d.pos;
-   const target=!cancelled&&d.moved&&pos?E.gardenDropTarget(s.board,d.piece.cells,pos,d.geo):null;
+   const target=!cancelled&&d.moved?d.target:null;
    d.proxy.node.remove();
    if(target&&place(d.index,target.col,target.row))return;
    paint();refreshSlots(false);
