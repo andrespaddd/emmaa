@@ -208,7 +208,7 @@ test('Caduta: salvataggio del pezzo attivo e prova stili senza sblocco',()=>{
  assert.equal(reopened.querySelector('.arc-play').dataset.blockSkin,'classic');assert.equal(JSON.parse(storage.get(key)).round.active.x,2);assert.equal(reopened.querySelector('.arc-primary').textContent,'Riprendi');g2.destroy();
 });
 
-test('Riflessi: falso avvio escluso, tempo e storico salvati, stili indipendenti',()=>{
+test('Riflessi: falso avvio escluso, tempo e storico salvati, senza stili',()=>{
  const window=new Target(),document=new Target();document.body=new Element('body');document.createElement=tag=>new Element(tag);window.matchMedia=()=>({matches:true});document.hidden=false;window.EmmaArcadeEngine=E;
  let now=1000,record=null,id=0;const timers=new Map(),frames=new Map(),storage=new Map(),localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)};
  const context={window,document,performance:{now:()=>now},localStorage,setTimeout:fn=>{timers.set(++id,fn);return id},clearTimeout:i=>timers.delete(i),requestAnimationFrame:fn=>{frames.set(++id,fn);return id},cancelAnimationFrame:i=>frames.delete(i)};
@@ -219,6 +219,6 @@ test('Riflessi: falso avvio escluso, tempo e storico salvati, stili indipendenti
  press();assert.equal(light.dataset.light,'wait');press();assert.equal(light.dataset.light,'early');assert.equal(record,null);assert.equal(timers.size,0);
  press();run(timers);run(frames);assert.equal(light.dataset.light,'go');now+=245;press();assert.equal(record,245);assert.equal(light.dataset.light,'done');assert.equal(content.querySelector('.arc-reflex-medal').hidden,false);
  const key='emmaReflex_v1_anteprima';assert.deepEqual(JSON.parse(storage.get(key)).history,[245]);
- const menu=content.querySelector('.arc-skin-menu');content.querySelector('.arc-skin-test').emit('click');menu.querySelectorAll('.arc-skin-choice')[4].emit('click');assert.equal(content.querySelector('.arc-play').dataset.blockSkin,'titanium');assert.equal(JSON.parse(storage.get(key)).skin,'classic');
- game.destroy();const r=new Element('div');dialog.append(r);const g2=window.EmmaArcadePlay.mount(r,{id:'riflessi',description:'test',art:'cat-3-still'},()=>{},()=>record);assert.equal(r.querySelector('.arc-reflex-result').textContent,'245 ms');assert.equal(r.querySelector('.arc-play').dataset.blockSkin,'classic');g2.destroy();
+ assert.equal(content.querySelector('.arc-skin-menu'),null);assert.equal(content.querySelector('.arc-skin-test'),null);assert.equal(JSON.parse(storage.get(key)).skin,undefined);
+ game.destroy();const r=new Element('div');dialog.append(r);const g2=window.EmmaArcadePlay.mount(r,{id:'riflessi',description:'test',art:'cat-3-still'},()=>{},()=>record);assert.equal(r.querySelector('.arc-reflex-result').textContent,'245 ms');assert.equal(r.querySelector('.arc-skin-card'),null);g2.destroy();
 });

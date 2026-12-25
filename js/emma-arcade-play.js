@@ -627,47 +627,25 @@ function gameUI(container,game,save,getRecord){
   timer=requestAnimationFrame(tick);const prev=cleanup;cleanup=()=>{cancelAnimationFrame(timer);clearFx();clearCelebration();clearEnd();persist();prev()};applySkin();persist();render();
  }
  function reflex(){
-  const palettes=BLOCK_PALETTES.map((p,i)=>({...p,at:[0,350,280,230,190][i]})),key='emmaReflex_v1_'+(window.LoveAuth?.role||'anteprima');
+  const key='emmaReflex_v1_'+(window.LoveAuth?.role||'anteprima');
   let stored=null;try{stored=JSON.parse(localStorage.getItem(key)||'null')}catch(_){}
   const valid=v=>E.validScore('riflessi',v);
   let history=Array.isArray(stored?.history)?stored.history.filter(valid).slice(0,5):[],localBest=valid(stored?.best)?stored.best:null;
-  let skin=palettes.find(p=>p.id===stored?.skin)||palettes[0],preview=null,state='idle',timeout=0,frame=0,greenAt=0,finished=false;
-  const bestTime=()=>{const values=[getRecord(),localBest].filter(valid);return values.length?Math.min(...values):null},unlocked=p=>p.at===0||bestTime()!=null&&bestTime()<=p.at;
-  if(!unlocked(skin))skin=palettes[0];
-  const shown=()=>preview||skin;
+  let state='idle',timeout=0,frame=0,greenAt=0,finished=false;
+  const bestTime=()=>{const values=[getRecord(),localBest].filter(valid);return values.length?Math.min(...values):null};
   const light=button('arc-reflex-light','',()=>{}),label=el('strong','arc-reflex-title','Tocca per iniziare'),sub=el('span','arc-reflex-sub','Aspetta il verde.');
   const beacon=el('span','arc-beacon');beacon.setAttribute('aria-hidden','true');beacon.append(el('span','arc-beacon-lens'));
   const medal=el('span','arc-reflex-medal');medal.hidden=true;light.append(beacon,label,sub,medal);board.append(light);
   const recent=el('section','arc-reflex-recent'),recentHead=el('div','arc-reflex-recent-head'),average=el('strong','arc-reflex-average','—'),recentList=el('div','arc-reflex-results');
   recentHead.append(el('span','','Ultimi tentativi'),average);recent.append(recentHead,recentList);controls.append(recent);
-  function persist(){try{localStorage.setItem(key,JSON.stringify({history,skin:skin.id,best:localBest}))}catch(_){}}
+  function persist(){try{localStorage.setItem(key,JSON.stringify({history,best:localBest}))}catch(_){}}
   function renderHistory(){recentList.replaceChildren();if(!history.length)recentList.append(el('span','arc-reflex-empty','Nessun tentativo ancora'));else for(const v of history)recentList.append(el('span','arc-reflex-result',pretty(v)+' ms'));average.textContent=history.length?'Media '+pretty(Math.round(history.reduce((a,b)=>a+b,0)/history.length))+' ms':'—'}
-  const styleRow=el('div','arc-skin-row'),activeStyle=el('strong','arc-skin-active');styleRow.append(el('span','','Stile'),activeStyle);
-  const card=el('section','arc-skin-card'),head=el('div','arc-skin-head'),info=el('div','arc-skin-info'),caption=el('span','arc-skin-caption','Prossimo stile'),name=el('strong','arc-skin-next-name');info.append(caption,name);
-  const actions=el('div','arc-skin-actions'),lock=el('span','arc-skin-lock'),ownedButton=button('arc-skin-open','Stili',()=>toggle('owned')),testButton=button('arc-skin-open arc-skin-test','Prova',()=>toggle('preview'));lock.setAttribute('aria-hidden','true');actions.append(lock,ownedButton,testButton);head.append(info,actions);
-  const sample=el('div','arc-skin-preview'),track=el('div','arc-skin-track'),fill=el('span','arc-skin-fill'),pt=el('div','arc-skin-progress-text'),points=el('span'),percent=el('span');track.append(fill);track.setAttribute('role','progressbar');track.setAttribute('aria-label','Prossimo stile');pt.append(points,percent);
-  const menu=el('div','arc-skin-menu');menu.id='arcReflexStyles';menu.hidden=true;card.append(head,sample,track,pt,menu);controls.append(styleRow,card);
-  let mode='owned',signature='',sampleId='';
-  for(const b of [ownedButton,testButton]){b.setAttribute('aria-controls',menu.id);b.setAttribute('aria-expanded','false')}
   const busy=()=>state==='wait'||state==='go';
-  function closeMenu(){menu.hidden=true;ownedButton.setAttribute('aria-expanded','false');testButton.setAttribute('aria-expanded','false')}
-  function toggle(which){if(busy())return;if(!menu.hidden&&mode===which){closeMenu();return}mode=which;menu.hidden=false;ownedButton.setAttribute('aria-expanded',String(which==='owned'));testButton.setAttribute('aria-expanded',String(which==='preview'));refreshStyles()}
-  function swatches(target,p,limit=5){target.dataset.previewSkin=p.id;target.replaceChildren();for(const color of p.colors.slice(0,limit)){const t=el('span','arc-skin-swatch');t.style.setProperty('--swatch',color);target.append(t)}target.setAttribute('aria-hidden','true')}
-  function applySkin(){wrap.dataset.blockSkin=shown().id;wrap.style.setProperty('--reflex-material',shown().colors[4])}
-  function refreshStyles(){
-   const best=bestTime(),owned=palettes.filter(unlocked),upcoming=palettes.find(p=>!unlocked(p));activeStyle.textContent=shown().name+(preview?' · Anteprima':'');ownedButton.hidden=owned.length<2;ownedButton.disabled=testButton.disabled=busy();lock.hidden=!upcoming;if(busy())closeMenu();
-   caption.textContent=upcoming?'Prossimo stile':'Collezione completa';name.textContent=upcoming?upcoming.name:'Tutti gli stili sbloccati';
-   const p=upcoming||shown();if(sampleId!==p.id){sampleId=p.id;swatches(sample,p)}
-   const pct=upcoming?(best?Math.min(100,Math.floor(upcoming.at/best*100)):0):100;fill.style.width=pct+'%';track.setAttribute('aria-valuemin','0');track.setAttribute('aria-valuemax','100');track.setAttribute('aria-valuenow',String(pct));points.textContent=upcoming?(best?pretty(best)+' ms · Obiettivo '+upcoming.at+' ms':'Obiettivo '+upcoming.at+' ms'):'5 / 5 stili';percent.textContent=pct+'%';
-   const opts=mode==='preview'?palettes:owned,stamp=mode+':'+opts.map(p=>p.id+(unlocked(p)?'':'l')).join(',')+':'+skin.id+':'+(preview?.id||'');if(signature===stamp)return;signature=stamp;menu.replaceChildren(el('strong','arc-skin-menu-title',mode==='preview'?'Prova tutti gli stili':'I tuoi stili'));
-   for(const p of opts){const choice=button('arc-skin-choice','',()=>{if(busy()||mode==='owned'&&!unlocked(p))return;if(mode==='preview')preview=p===skin?null:p;else{preview=null;skin=p;persist()}applySkin();refreshStyles();closeMenu()});choice.dataset.skin=p.id;choice.setAttribute('aria-pressed',String(shown()===p));const sw=el('span','arc-skin-menu-preview');swatches(sw,p,3);choice.append(sw,el('span','arc-skin-choice-name',p.name+(unlocked(p)?'':' · Bloccato')),el('span','arc-skin-choice-check',shown()===p?'✓':''));menu.append(choice)}
-   if(mode==='preview'&&preview)menu.append(button('arc-skin-reset','Torna allo stile scelto',()=>{preview=null;applySkin();refreshStyles();closeMenu()}));
-  }
-  recordChanged=()=>{const bestValue=bestTime();best.value.textContent=bestValue==null?'—':pretty(bestValue)+' ms';refreshStyles()};
+  recordChanged=()=>{const bestValue=bestTime();best.value.textContent=bestValue==null?'—':pretty(bestValue)+' ms'};
   const cancel=()=>{clearTimeout(timeout);cancelAnimationFrame(frame)};
-  function setState(s,t,h){state=s;light.dataset.light=s;label.textContent=t;sub.textContent=h;light.setAttribute('aria-label',t+'. '+h);medal.hidden=s!=='done'||!finished;if((s==='done'||s==='early')&&!reduced()&&label.animate)label.animate([{transform:'scale(.78)',opacity:.4},{transform:'scale(1.07)',opacity:1,offset:.55},{transform:'scale(1)',opacity:1}],{duration:280,easing:'ease-out'});refreshStyles()}
+  function setState(s,t,h){state=s;light.dataset.light=s;label.textContent=t;sub.textContent=h;light.setAttribute('aria-label',t+'. '+h);medal.hidden=s!=='done'||!finished;if((s==='done'||s==='early')&&!reduced()&&label.animate)label.animate([{transform:'scale(.78)',opacity:.4},{transform:'scale(1.07)',opacity:1,offset:.55},{transform:'scale(1)',opacity:1}],{duration:280,easing:'ease-out'})}
   function begin(){
-   cancel();closeMenu();finished=false;update(null,false);setState('wait','Aspetta…','Non toccare finché non è verde.');setMessage('Il tempo parte quando compare il verde.');
+   cancel();finished=false;update(null,false);setState('wait','Aspetta…','Non toccare finché non è verde.');setMessage('Il tempo parte quando compare il verde.');
    timeout=setTimeout(()=>{if(document.hidden||!alive||state!=='wait'){if(alive)setState('idle','Riprova','Test interrotto.');return}frame=requestAnimationFrame(()=>{if(!alive||state!=='wait'||document.hidden)return;setState('go','TOCCA!','Ora!');greenAt=performance.now()})},1800+Math.random()*3500);
   }
   function press(){
@@ -682,10 +660,8 @@ function gameUI(container,game,save,getRecord){
   listen(light,'pointerdown',e=>{if(e.isPrimary&&e.button===0){e.preventDefault();press()}});
   listen(light,'keydown',e=>{if((e.key==='Enter'||e.code==='Space')&&!e.repeat){e.preventDefault();press()}});
   listen(light,'click',e=>{if(e.detail===0)press()});
-  listen(document,'pointerdown',e=>{if(!menu.hidden&&!card.contains(e.target))closeMenu()});
-  listen(document,'keydown',e=>{if(e.key==='Escape'&&!menu.hidden){e.preventDefault();e.stopPropagation();closeMenu()}});
   listen(document,'visibilitychange',()=>{if(document.hidden&&busy()){cancel();setState('idle','Riprova','Test interrotto.')}});
-  const prev=cleanup;cleanup=()=>{cancel();prev()};applySkin();renderHistory();update(history[0]??null,false);setState('idle','Tocca per iniziare','Aspetta che diventi verde.');setMessage('Misura il tuo tempo di reazione.');
+  const prev=cleanup;cleanup=()=>{cancel();prev()};renderHistory();update(history[0]??null,false);setState('idle','Tocca per iniziare','Aspetta che diventi verde.');setMessage('Misura il tuo tempo di reazione.');
  }
  const factories={'blocchi-mici':garden,'numeri-mici':numbers,'pioggia-mici':rain,riflessi:reflex};
  reset=()=>start(factories[game.id]);reset();

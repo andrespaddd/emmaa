@@ -454,30 +454,22 @@ body.games-reduce-motion .arc-numeri-mici[data-block-skin="titanium"] .arc-numbe
 .arc-pioggia-mici .arc-combo-number{font-size:clamp(1.7rem,8vw,2.4rem)}
 
 /* Riflessi: a compact, precise reaction test. Materials never animate the red-to-green cue. */
-#gamesDetail[data-arc-game="riflessi"].arc-game-dialog{width:min(440px,calc(100% - 24px));height:auto;max-height:calc(100dvh - 28px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));padding:13px 12px 12px;border-radius:26px;border:1px solid var(--emma-highlight);box-shadow:0 20px 65px #32192845,var(--emma-inset);overflow:auto;background:var(--emma-layer-solid)}
+#gamesDetail[data-arc-game="riflessi"].arc-game-dialog{width:min(440px,calc(100% - 24px));height:fit-content;min-height:0;max-height:calc(100dvh - 28px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));padding:12px 12px 10px;border-radius:26px;border:1px solid var(--emma-highlight);box-shadow:0 20px 65px #32192845,var(--emma-inset);overflow:auto;background:var(--emma-layer-solid)}
 #gamesDetail[data-arc-game="riflessi"] .games-dialog-heading{position:static;padding:0 1px 9px;margin:0;background:none;backdrop-filter:none;border-bottom:1px solid var(--emma-outline)}
-#gamesDetail[data-arc-game="riflessi"] .games-dialog-content{padding-top:8px;gap:6px;max-width:100%}
-#gamesDetail[data-arc-game="riflessi"] .arc-play{gap:7px}
+#gamesDetail[data-arc-game="riflessi"] .games-dialog-content{padding-top:7px;gap:5px;max-width:100%;margin:0}
+#gamesDetail[data-arc-game="riflessi"] .arc-play{gap:6px}
 #gamesDetail[data-arc-game="riflessi"] .arc-stats{grid-template-columns:repeat(2,minmax(0,1fr));min-height:48px;padding:4px 8px;border-radius:16px}
 #gamesDetail[data-arc-game="riflessi"] .arc-stat{min-height:40px;padding:2px}
 #gamesDetail[data-arc-game="riflessi"] .arc-message{font-size:.73rem}
-#gamesDetail[data-arc-game="riflessi"] .arc-skin-row{padding:2px 4px}
-.arc-riflessi .arc-reflex-light{min-height:clamp(174px,34dvh,258px);gap:10px;padding:17px 12px;transition:none!important;touch-action:manipulation}
-.arc-riflessi .arc-beacon{width:clamp(92px,28vw,132px);height:auto;aspect-ratio:1;border:1px solid color-mix(in srgb,var(--reflex-material) 45%,var(--emma-outline));background:linear-gradient(145deg,color-mix(in srgb,var(--reflex-material) 25%,var(--emma-layer-solid)),var(--emma-layer-solid));box-shadow:inset 0 2px 1px #fff8,0 5px 15px #24162b23}
+.arc-riflessi .arc-reflex-light{min-height:clamp(165px,27dvh,214px);gap:7px;padding:12px 10px;transition:none!important;touch-action:manipulation}
+.arc-riflessi .arc-beacon{width:clamp(88px,25vw,112px);height:auto;aspect-ratio:1;border:1px solid var(--emma-outline);background:linear-gradient(145deg,var(--arc-bg),var(--emma-layer-solid));box-shadow:inset 0 2px 1px #fff8,0 5px 15px #24162b23}
 .arc-riflessi .arc-beacon-lens{width:84%;height:84%;background:radial-gradient(circle at 34% 26%,#fff9,transparent 33%),var(--signal);transition:none!important}
 .arc-riflessi .arc-reflex-light[data-light="wait"]{--signal:#e83451;background:radial-gradient(ellipse at 50% 40%,#e8345127,transparent 65%),var(--emma-glass)}
 .arc-riflessi .arc-reflex-light[data-light="go"]{--signal:#19c978;background:radial-gradient(ellipse at 50% 40%,#19c97832,transparent 65%),var(--emma-glass)}
-.arc-riflessi[data-block-skin="sorbet"] .arc-beacon{border-radius:36%;box-shadow:inset 0 3px 4px #fff9,inset 0 -5px 0 #5c35552c,0 3px 8px #0002}
-.arc-riflessi[data-block-skin="jewel"] .arc-beacon{border-radius:13%;clip-path:polygon(15% 0,85% 0,100% 15%,100% 85%,85% 100%,15% 100%,0 85%,0 15%);background:conic-gradient(from 45deg,#0002 0deg 90deg,#0004 90deg 180deg,#fff3 180deg 270deg,#fff7 270deg),var(--reflex-material)}
-.arc-riflessi[data-block-skin="pixel"] .arc-beacon{border-radius:3%;box-shadow:inset 4px 4px 0 #fff7,inset -4px -4px 0 #0005;background:var(--reflex-material)}
-.arc-riflessi[data-block-skin="titanium"] .arc-beacon{border-radius:12%;overflow:hidden;background:linear-gradient(150deg,#fff4 0%,transparent 34%,#0002 100%),repeating-linear-gradient(0deg,#00000008 0 1px,#ffffff0c 1px 2px),var(--reflex-material);box-shadow:inset 0 0 0 1px #fff8,inset 0 -4px 0 #0006}
-.arc-riflessi[data-block-skin="titanium"] .arc-reflex-light:is([data-light="idle"],[data-light="done"],[data-light="early"]) .arc-beacon::after{content:"";position:absolute;inset:-30% -55%;pointer-events:none;background:linear-gradient(115deg,transparent 38%,#fff2 44%,#fffa 50%,#fff4 56%,transparent 62%);transform:translateX(-95%);animation:arc-titanium-shine 4.2s ease-in-out infinite}
-@media(prefers-reduced-motion:reduce){.arc-riflessi[data-block-skin="titanium"] .arc-beacon::after{animation:none!important;opacity:0}}
-body.games-reduce-motion .arc-riflessi[data-block-skin="titanium"] .arc-beacon::after{animation:none!important;opacity:0}
 .arc-reflex-medal{display:block;padding:5px 10px;border-radius:9px;color:#865326;background:#ffdea6;font-size:.73rem;font-weight:800;animation:arc-reflex-medal-in .32s cubic-bezier(.16,1,.3,1) both}
 .arc-reflex-medal[hidden]{display:none}
 @keyframes arc-reflex-medal-in{from{opacity:0;transform:translateY(6px) scale(.8)}to{opacity:1;transform:none}}
-.arc-reflex-recent{border:1px solid var(--emma-outline);border-radius:14px;padding:9px;display:grid;gap:7px;background:var(--emma-glass)}
+.arc-reflex-recent{border:1px solid var(--emma-outline);border-radius:14px;padding:8px;display:grid;gap:5px;background:var(--emma-glass)}
 .arc-reflex-recent-head{display:flex;justify-content:space-between;align-items:center;color:var(--emma-muted);font-size:.72rem;gap:5px}
 .arc-reflex-average{color:var(--emma-text);font-size:.73rem}
 .arc-reflex-results{display:flex;gap:4px;flex-wrap:wrap}
