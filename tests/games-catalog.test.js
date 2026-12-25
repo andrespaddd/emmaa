@@ -6,6 +6,7 @@ const root=path.join(__dirname,'..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 const {catalog,byMode,getGame}=require('../js/emma-games.js');
 const E=require('../js/emma-arcade-engine.js');
+const unitGarden=()=>{const s=E.newGarden(()=>0);s.tray=Array.from({length:3},()=>({cells:[[0,0]],color:1}));return s};
 test('Catalogo: quattro individuali giocabili e tre cooperativi invariati',()=>{
  assert.equal(catalog.length,7);assert.equal(new Set(catalog.map(g=>g.id)).size,catalog.length);
  assert.deepEqual(byMode('solo').map(g=>g.id),['blocchi-mici','numeri-mici','pioggia-mici','riflessi']);
@@ -23,20 +24,20 @@ test('Giochi: sezioni accessibili, record autentici, cache sincronizzata',()=>{
  assert.match(js,/\['Emma','Andrea'\]/);
  assert.match(css,/\.games-panel\[hidden\]\{display:none\}/);
  assert.match(css,/prefers-reduced-motion:reduce/);
- for(const resource of ['css/giochiapp.css?v=2','css/emma-arcade.css?v=9','js/emma-arcade-engine.js?v=6','js/emma-arcade-records.js?v=2','js/emma-arcade-play.js?v=9','js/emma-games.js?v=7']){assert.ok(html.includes(resource));assert.ok(sw.includes(resource));}
+ for(const resource of ['css/giochiapp.css?v=2','css/emma-arcade.css?v=9','js/emma-arcade-engine.js?v=7','js/emma-arcade-records.js?v=2','js/emma-arcade-play.js?v=9','js/emma-games.js?v=8']){assert.ok(html.includes(resource));assert.ok(sw.includes(resource));}
 });
 test('Blocchi: posizionamento valido, riga e colonna insieme, combo e pezzi utilizzati',()=>{
- const s=E.newGarden(()=>0);s.board[0].fill(1);s.board[0][0]=0;for(let y=1;y<8;y++)s.board[y][0]=2;
+ const s=unitGarden();s.board[0].fill(1);s.board[0][0]=0;for(let y=1;y<8;y++)s.board[y][0]=2;
  assert.equal(E.gardenMove(s,0,-1,0),false);assert.equal(E.gardenMove(s,0,0,0,()=>0),true);
  assert.equal(s.board.flat().filter(Boolean).length,0);assert.equal(s.combo,1);assert.equal(s.score,41);assert.equal(s.tray[0],null);
  assert.equal(E.gardenMove(s,0,1,1),false);
 });
 test('Blocchi: riempimento del vassoio e rotazione',()=>{
- const s=E.newGarden(()=>0);for(let i=0;i<3;i++)assert.ok(E.gardenMove(s,i,i,0,()=>0));
+ const s=unitGarden();for(let i=0;i<3;i++)assert.ok(E.gardenMove(s,i,i,0,()=>0));
  assert.ok(s.tray.every(Boolean));assert.deepEqual(E.rotate([[0,0],[1,0],[2,0]]),[[0,0],[0,1],[0,2]]);
 });
 test('Blocchi: termina solo quando nessuna forma entra nell’orientamento originale',()=>{
- const s=E.newGarden(()=>0);s.board=s.board.map(r=>r.map(()=>1));s.board[0][0]=0;s.board[1][1]=0;
+ const s=unitGarden();s.board=s.board.map(r=>r.map(()=>1));s.board[0][0]=0;s.board[1][1]=0;
  s.tray=[{cells:[[0,0]],color:2},{cells:[[0,0],[1,0]],color:3},null];
  // Full rows/columns would clear; verify actual fit helper on a checkerboard.
  const b=E.empty(8).map((r,y)=>r.map((v,x)=>(x+y)%2));
@@ -110,7 +111,7 @@ test('Trascinamento: il punto esatto del pezzo resta sotto il dito, anche con sp
  const nearest=E.grabCell([[0,0],[1,0],[1,1]],.2,.7);assert.equal(nearest.cx,0);assert.equal(nearest.cy,0);assert.equal(nearest.fx,.2);assert.equal(nearest.fy,.7);
 });
 test('Blocchi: qualsiasi slot in qualsiasi ordine, invalidi non consumati, refill dopo tre pezzi',()=>{
- const s=E.newGarden(()=>0);
+ const s=unitGarden();
  const first=s.tray[0],second=s.tray[1],third=s.tray[2];
  assert.equal(E.gardenMove(s,2,4,0,()=>0),true);assert.equal(s.tray[2],null);assert.equal(s.tray[0],first);assert.equal(s.tray[1],second);
  assert.equal(E.gardenMove(s,1,4,0),false);assert.equal(s.tray[1],second);
@@ -118,7 +119,7 @@ test('Blocchi: qualsiasi slot in qualsiasi ordine, invalidi non consumati, refil
  assert.equal(E.gardenMove(s,1,1,0,()=>0),true);assert.equal(s.tray.every(Boolean),true);assert.notEqual(s.tray[2],third);
 });
 test('Blocchi: il piano visivo conserva anche i blocchi appena collocati che scompaiono',()=>{
- const s=E.newGarden(()=>0);s.board[0].fill(1);s.board[0][3]=0;assert.ok(E.gardenMove(s,2,3,0,()=>0));
+ const s=unitGarden();s.board[0].fill(1);s.board[0][3]=0;assert.ok(E.gardenMove(s,2,3,0,()=>0));
  assert.equal(s.lastMove.placed.length,1);assert.equal(s.lastMove.vanished.length,8);
  assert.ok(s.lastMove.vanished.some(c=>c.x===3&&c.y===0));assert.equal(s.lastMove.lines,1);
 });
@@ -159,7 +160,7 @@ test('UI: pointer capture, proxy senza ritardo, risultati animati e luce immedia
 
 test('Blocchi 8×8: un punto per cella, bonus simultaneo 10/40/90/160/250/360',()=>{
  for(let n=0;n<=6;n++){
-  const s=E.newGarden(()=>0);
+  const s=unitGarden();
   assert.equal(s.board.length,8);assert.ok(s.board.every(r=>r.length===8));
   const rows=Math.min(3,n),cols=n-rows;
   // Three diagonal cells complete up to three rows and three columns at the same time.
@@ -172,7 +173,7 @@ test('Blocchi 8×8: un punto per cella, bonus simultaneo 10/40/90/160/250/360',(
  }
 });
 test('Blocchi: salvataggio ripristina celle, punti, vassoio e verifica la versione',()=>{
- const s=E.newGarden(()=>0);assert.ok(E.gardenMove(s,2,4,4));
+ const s=unitGarden();assert.ok(E.gardenMove(s,2,4,4));
  const serialized=E.serializeGarden(s),restored=E.restoreGarden(JSON.parse(JSON.stringify(serialized)));
  assert.deepEqual(E.serializeGarden(restored),serialized);
  assert.equal(restored.ended,false);assert.equal(E.restoreGarden({...serialized,version:1}),null);
@@ -181,8 +182,8 @@ test('Blocchi: salvataggio ripristina celle, punti, vassoio e verifica la versio
 });
 
 test('Blocchi: moltiplicatore linee, una mossa di tolleranza, reset e ripristino',()=>{
- const s=E.newGarden(()=>0);
- const move=(x,y)=>{const i=s.tray.findIndex(Boolean);assert.ok(E.gardenMove(s,i,x,y,()=>0));return s.lastMove};
+ const s=unitGarden();
+ const move=(x,y)=>{const i=s.tray.findIndex(Boolean);assert.ok(E.gardenMove(s,i,x,y,()=>0));if(s.tray.every(Boolean))s.tray=Array.from({length:3},()=>({cells:[[0,0]],color:1}));return s.lastMove};
  s.board[0].fill(1);s.board[0][0]=0;assert.equal(move(0,0).earned,11);assert.equal(s.combo,1);
  assert.equal(move(7,7).earned,1);assert.equal(s.combo,1);assert.equal(s.comboMisses,1);
  const restored=E.restoreGarden(E.serializeGarden(s));assert.equal(restored.combo,1);assert.equal(restored.comboMisses,1);
@@ -210,8 +211,8 @@ test('Blocchi: rettangoli 3×2 / 2×3, quadrati 3×3 e pezzi lunghi salvabili',(
  const seen=new Set();
  for(let i=0;i<200;i++){
   const s=E.newGarden(()=>i/200);
-  const piece=s.tray[0],w=Math.max(...piece.cells.map(c=>c[0]))+1,h=Math.max(...piece.cells.map(c=>c[1]))+1;
-  if(piece.cells.length===w*h)seen.add(w+'x'+h);
+  for(const piece of s.tray){const w=Math.max(...piece.cells.map(c=>c[0]))+1,h=Math.max(...piece.cells.map(c=>c[1]))+1;
+   if(piece.cells.length===w*h)seen.add(w+'x'+h)}
   assert.deepEqual(E.serializeGarden(E.restoreGarden(E.serializeGarden(s))),E.serializeGarden(s));
  }
  for(const shape of ['3x2','2x3','3x3','5x1','1x5'])assert.ok(seen.has(shape),shape);
@@ -224,7 +225,7 @@ test('Blocchi: generazione adattiva suggerisce un quadrato 3×3 che chiude tre r
   assert.equal(tray.length,3);assert.deepEqual(board,original);
   const square=tray.find(p=>p.cells.length===9);assert.ok(square);
   assert.ok(E.fits(board,square.cells,0,0));
-  const s=E.newGarden(()=>0);s.board=E.copy(board);s.tray=tray;assert.ok(E.gardenMove(s,tray.indexOf(square),0,0,random));
+  const s=unitGarden();s.board=E.copy(board);s.tray=tray;assert.ok(E.gardenMove(s,tray.indexOf(square),0,0,random));
   assert.equal(s.lastMove.lines,3);assert.equal(s.score,99);
  }
 });
@@ -241,4 +242,27 @@ test('Blocchi: griglia quasi bloccata riceve almeno un pezzo utile e il trio ha 
   })));
  };
  assert.ok(allFit(board,tray));
+});
+test('Blocchi: tutti e tre i pezzi sono pianificati con ruoli utili e rimangono giocabili',()=>{
+ const board=E.empty(8);
+ for(let y=0;y<3;y++)for(let x=3;x<8;x++)board[y][x]=1;
+ for(let x=0;x<5;x++)board[5][x]=2;
+ const original=E.copy(board),options=new Set();
+ for(const r of [0,.16,.5,.75,.99]){
+  let working=E.copy(board);const plan=E.gardenPlan(board,()=>r);
+  assert.deepEqual(plan.map(p=>p.role),[0,1,2]);
+  assert.equal(plan[0].lines,3);
+  assert.ok(plan[1].lines>0||plan[1].gain>0);
+  assert.ok(plan[2].lines>0||plan[2].gain>0||plan[2].touches>0);
+  options.add(JSON.stringify(plan.map(p=>p.cells)));
+  for(const p of plan){
+   assert.ok(p.placements>0);assert.ok(E.fits(working,p.cells,p.x,p.y));
+   p.cells.forEach(([dx,dy])=>working[p.y+dy][p.x+dx]=1);working=E.clearLines(working,true).board;
+  }
+  assert.deepEqual(board,original);
+ }
+ assert.ok(options.size>1,'varietà di terne utili');
+ const opening=E.gardenPlan(E.empty(8),()=>.4);
+ assert.ok(opening[1].gain>0||opening[1].touches>0);
+ assert.ok(opening[2].gain>0||opening[2].touches>0);
 });

@@ -45,7 +45,7 @@ class Element extends Target{
 }
 test('Interazione simulata: il terzo pezzo segue il dito esattamente, nessuno slot viene bloccato',()=>{
  const window=new Target(),document=new Target();document.body=new Element('body');document.createElement=tag=>new Element(tag);window.matchMedia=()=>({matches:true});document.hidden=false;
- window.EmmaArcadeEngine={...E,newGarden:()=>E.newGarden(()=>0)};
+ window.EmmaArcadeEngine={...E,newGarden:()=>{const s=E.newGarden(()=>0);s.tray=Array.from({length:3},()=>({cells:[[0,0]],color:1}));return s}};
  window.innerWidth=400;window.innerHeight=800;const storage=new Map(),localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)};
  const context={window,document,performance,setTimeout,clearTimeout,localStorage};vm.runInNewContext(source,context);
  const dialog=new Element('dialog'),content=new Element('div');dialog.append(content);
@@ -103,7 +103,7 @@ test('Blocchi: pezzo impossibile attenuato e nuovamente attivo quando si libera 
 
 test('Blocchi: fine partita animata, ripartenza a 3 secondi, record e chiusura preservati',()=>{
  const window=new Target(),document=new Target();document.body=new Element('body');document.createElement=tag=>new Element(tag);window.matchMedia=()=>({matches:true});document.hidden=false;
- window.EmmaArcadeEngine={...E,newGarden:()=>E.newGarden(()=>0)};
+ window.EmmaArcadeEngine={...E,newGarden:()=>{const s=E.newGarden(()=>0);s.tray=Array.from({length:3},()=>({cells:[[0,0]],color:1}));return s}};
  const s=E.newGarden(()=>0);s.board=E.empty(8).map((r,y)=>r.map((_,x)=>(x+y)%2));
  s.tray=[{cells:[[0,0]],color:1},{cells:[[0,0],[1,0]],color:2},null];s.score=120;
  const key='emmaBlocksRound_v2_anteprima',storage=new Map([[key,JSON.stringify({round:E.serializeGarden(s),skin:'classic',best:120})]]);
