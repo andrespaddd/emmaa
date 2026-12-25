@@ -308,3 +308,8 @@ body.games-reduce-motion :is(.arc-number-merge,.arc-number-spawn){animation:none
 .arc-blocchi-mici .arc-piece.is-dragging .arc-mini{opacity:0}
 .arc-blocchi-mici .arc-piece.arc-piece-blocked{opacity:.55;cursor:default}
 .arc-blocchi-mici .arc-piece.arc-piece-blocked .arc-mini{filter:saturate(.35);opacity:.7}
+
+/* Larger shapes fit the tray on small screens without clipping. */
+.arc-blocchi-mici .arc-mini[data-rows="3"]{--mini-size:clamp(11px,3.8vw,15px)}
+.arc-blocchi-mici .arc-mini[data-rows="4"]{--mini-size:clamp(9px,3vw,12px)}
+.arc-blocchi-mici .arc-mini[data-rows="5"]{--mini-size:clamp(7px,2.4vw,10px)}

@@ -8,12 +8,17 @@
  const copy=b=>b.map(r=>r.slice());
  const pick=(a,random=Math.random)=>a[Math.min(a.length-1,Math.floor(random()*a.length))];
  const color=random=>1+Math.min(5,Math.floor(random()*6));
+ const rectangle=(w,h)=>Array.from({length:w*h},(_,i)=>[i%w,Math.floor(i/w)]);
  const SHAPES=[
  [[0,0]],[[0,0],[1,0]],[[0,0],[0,1]],[[0,0],[1,0],[2,0]],[[0,0],[0,1],[0,2]],
  [[0,0],[1,0],[1,1]],[[0,0],[0,1],[1,1]],[[0,0],[1,0],[0,1],[1,1]],
  [[0,0],[1,0],[2,0],[1,1]],[[0,0],[0,1],[0,2],[1,2]],
  [[0,0],[1,0],[1,1],[2,1]],[[1,0],[0,1],[1,1],[2,1],[1,2]],
- [[0,0],[1,0],[2,0],[0,1],[2,1]],[[0,0],[1,0],[2,0],[3,0]]
+ [[0,0],[1,0],[2,0],[0,1],[2,1]],[[0,0],[1,0],[2,0],[3,0]],
+ rectangle(3,2),rectangle(2,3),rectangle(3,3),rectangle(1,4),rectangle(5,1),rectangle(1,5),
+ [[0,0],[0,1],[0,2],[1,2],[2,2]],[[0,0],[1,0],[2,0],[2,1],[2,2]],
+ [[0,0],[1,0],[2,0],[0,1],[0,2]],[[2,0],[2,1],[0,2],[1,2],[2,2]],
+ [[0,0],[1,0],[0,1]],[[1,0],[0,1],[1,1]]
  ];
  const fits=(b,cells,x,y,above=false)=>cells.every(([dx,dy])=>{
   const xx=x+dx,yy=y+dy;return xx>=0&&xx<b[0].length&&yy<b.length&&(yy>=0?!b[yy][xx]:above);
@@ -55,9 +60,66 @@
   const s={board:empty(8),tray:[],score:0,combo:0,comboMisses:0,ended:false};
   refillGarden(s,random);return s;
  }
- function refillGarden(s,random){
-  s.tray=Array.from({length:3},()=>({cells:pick(SHAPES,random).map(c=>c.slice()),color:color(random)}));
+ // Evaluate all legal placements once per refill, not while the player drags.
+ // A line clear outranks proximity to a line; adjacency rewards compact layouts.
+ function gardenCandidates(board){
+  const n=board.length,row=board.map(r=>r.filter(Boolean).length),col=board[0].map((_,x)=>board.filter(r=>r[x]).length),out=[];
+  for(const cells of SHAPES){
+   const w=Math.max(...cells.map(c=>c[0]))+1,h=Math.max(...cells.map(c=>c[1]))+1;
+   const rowAdded=Array(h).fill(0),colAdded=Array(w).fill(0);
+   for(const [dx,dy] of cells){rowAdded[dy]++;colAdded[dx]++}
+   let best=null;
+   for(let y=0;y<=n-h;y++)for(let x=0;x<=n-w;x++){
+    if(!fits(board,cells,x,y))continue;
+    let touches=0,lines=0,gain=0;
+    for(const [dx,dy] of cells){
+     const xx=x+dx,yy=y+dy;
+     touches+=Number(!!board[yy][xx-1])+Number(!!board[yy][xx+1])+Number(!!board[yy-1]?.[xx])+Number(!!board[yy+1]?.[xx]);
+    }
+    for(let i=0;i<h;i++){
+     if(!rowAdded[i])continue;
+     const before=row[y+i],after=before+rowAdded[i];if(after===n)lines++;
+     gain+=Math.max(0,after-3)**2-Math.max(0,before-3)**2;
+    }
+    for(let i=0;i<w;i++){
+     if(!colAdded[i])continue;
+     const before=col[x+i],after=before+colAdded[i];if(after===n)lines++;
+     gain+=Math.max(0,after-3)**2-Math.max(0,before-3)**2;
+    }
+    const score=lines*1000+gain*3+touches*.4+cells.length*.2;
+    if(!best||score>best.score)best={cells,x,y,lines,score};
+   }
+   if(best)out.push(best);
+  }
+  return out;
  }
+ function gardenTray(board,random=Math.random){
+  const randomPiece=cells=>({cells:cells.map(c=>c.slice()),color:color(random)});
+  const occupied=board.flat().filter(Boolean).length;
+  // Empty boards begin with a normal random assortment.
+  if(!occupied)return Array.from({length:3},()=>randomPiece(pick(SHAPES,random)));
+  let planned=copy(board);const tray=[],used=new Set();
+  for(let i=0;i<3;i++){
+   const choices=gardenCandidates(planned);
+   if(!choices.length){tray.push(randomPiece(SHAPES[0]));continue}
+   // One supportive shape each batch, two if more than half the grid is full.
+   // The other pieces remain random among shapes that fit the simulated board.
+   const helpful=i===0||(i===1&&occupied>=32);
+   let pool=choices.filter(c=>!used.has(c.cells));if(!pool.length)pool=choices;
+   if(helpful){
+    const maxLines=Math.max(...choices.map(c=>c.lines));
+    if(maxLines>0){const clears=pool.filter(c=>c.lines===maxLines);pool=clears.length?clears:choices.filter(c=>c.lines===maxLines)}
+    pool=pool.slice().sort((a,b)=>b.score-a.score).slice(0,3);
+   }
+   const choice=pick(pool,random);used.add(choice.cells);tray.push(randomPiece(choice.cells));
+   for(const [dx,dy] of choice.cells)planned[choice.y+dy][choice.x+dx]=1;
+   planned=clearLines(planned,true).board;
+  }
+  // Hide the internal suggested ordering: all slots remain freely selectable.
+  for(let i=tray.length-1;i>0;i--){const j=Math.min(i,Math.floor(random()*(i+1)));[tray[i],tray[j]]=[tray[j],tray[i]]}
+  return tray;
+ }
+ function refillGarden(s,random){s.tray=gardenTray(s.board,random)}
  function gardenMove(s,index,x,y,random=Math.random){
   s.lastMove=null;const p=s.tray[index];if(s.ended||!p||!Number.isInteger(x)||!Number.isInteger(y)||!fits(s.board,p.cells,x,y))return false;
   const placed=p.cells.map(([dx,dy])=>({x:x+dx,y:y+dy,color:p.color}));
@@ -172,5 +234,5 @@
  function rainDrop(s,random=Math.random){s.lastLock=null;if(s.ended)return false;const y=rainGhost(s);s.score+=(y-s.active.y)*2;s.active.y=y;lockRain(s,random);return true}
  const validScore=(id,value)=>Number.isSafeInteger(value)&&value>=1&&value<=(id==='riflessi'?60000:1000000000);
  const better=(id,a,b)=>validScore(id,a)&&(!validScore(id,b)||(id==='riflessi'?a<b:a>b));
- return {empty,copy,fits,rotate,available,grabCell,dragPosition,clearLines,newGarden,gardenMove,restoreGarden,serializeGarden,compress,scale,newNumbers,numberPlan,numberMove,numberCanMove,newRain,rainShift,rainRotate,rainGhost,rainStep,rainDrop,rainInterval,validScore,better};
+ return {empty,copy,fits,rotate,available,grabCell,dragPosition,clearLines,newGarden,gardenTray,gardenMove,restoreGarden,serializeGarden,compress,scale,newNumbers,numberPlan,numberMove,numberCanMove,newRain,rainShift,rainRotate,rainGhost,rainStep,rainDrop,rainInterval,validScore,better};
 });
