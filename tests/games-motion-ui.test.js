@@ -13,7 +13,7 @@ class Target{
 }
 class Element extends Target{
  constructor(tag){super();this.tagName=tag;this.children=[];this.parentElement=null;this.className='';this.dataset={};this.attributes={};this.style={setProperty(k,v){this[k]=v}};this.disabled=false;this.textContent='';this.capture=new Set();
-  this.classList={contains:c=>this.className.split(/\s+/).includes(c),toggle:(c,force)=>{const a=new Set(this.className.split(/\s+/).filter(Boolean));const yes=force??!a.has(c);yes?a.add(c):a.delete(c);this.className=[...a].join(' ');return yes},add:c=>this.classList.toggle(c,true),remove:c=>this.classList.toggle(c,false)};
+  this.classList={contains:c=>this.className.split(/\s+/).includes(c),toggle:(c,force)=>{const a=new Set(this.className.split(/\s+/).filter(Boolean));const yes=force??!a.has(c);yes?a.add(c):a.delete(c);this.className=[...a].join(' ');return yes},add:(...cs)=>cs.forEach(c=>this.classList.toggle(c,true)),remove:(...cs)=>cs.forEach(c=>this.classList.toggle(c,false))};
  }
  append(...children){for(const c of children){if(c.parentElement)c.remove();c.parentElement=this;this.children.push(c)}}
  replaceChildren(...children){this.children.forEach(c=>c.parentElement=null);this.children=[];this.append(...children)}
@@ -54,7 +54,7 @@ test('Interazione simulata: il terzo pezzo segue il dito esattamente, nessuno sl
  const pointer=(x,y,id=1)=>({pointerId:id,clientX:x,clientY:y,isPrimary:true,button:0,pointerType:'touch',cancelable:true,preventDefault(){}});
  buttons[2].emit('pointerdown',pointer(248.5,453.5));assert.equal(buttons[2].attributes['aria-pressed'],'true');assert.equal(buttons[0].attributes['aria-pressed'],'false');
  let proxy=dialog.querySelector('.arc-drag-piece');assert.ok(proxy);
- window.emit('pointermove',pointer(130,210));assert.equal(proxy.lastRect.x,110);assert.equal(proxy.lastRect.y,190);
+ window.emit('pointermove',pointer(130,210));assert.equal(proxy.style.transform,'translate3d(110px,190px,0)');assert.equal(proxy.children.length,1);assert.equal(proxy.children[0].style.width,'40px');
  window.emit('pointerup',pointer(130,210));assert.equal(buttons[2].disabled,true);assert.equal(buttons[0].disabled,false);assert.equal(buttons[1].disabled,false);assert.equal(board.children[2*8+2].dataset.value,'1');assert.equal(record,1);
  assert.equal(dialog.querySelector('.arc-drag-piece'),null);
  // Invalid drop is cancelled, and the same piece can be picked up immediately.
@@ -72,5 +72,13 @@ test('Interazione simulata: il terzo pezzo segue il dito esattamente, nessuno sl
  assert.equal(reopened.querySelector('.arc-tray').children[1].disabled,true);
  assert.equal(reopened.querySelector('.arc-tray').children[2].disabled,true);
  assert.equal(reopened.querySelector('.arc-footer'),null);
- assert.equal(record,2);next.destroy();
+ assert.equal(record,2);
+ const select=reopened.querySelector('.arc-skin-select'),wrap=reopened.querySelector('.arc-play');
+ assert.deepEqual(select.children.map(o=>o.disabled),[false,true,true,true,true]);
+ record=3000;next.refreshRecord();assert.deepEqual(select.children.map(o=>o.disabled),[false,false,false,true,true]);
+ select.value='jewel';select.emit('change');assert.equal(wrap.dataset.blockSkin,'jewel');
+ next.destroy();
+ const third=new Element('div');dialog.append(third);
+ const last=window.EmmaArcadePlay.mount(third,{id:'blocchi-mici',art:'cat-4-still',description:'test'},value=>{record=Math.max(record,value)},()=>record||null);
+ assert.equal(third.querySelector('.arc-play').dataset.blockSkin,'jewel');last.destroy();
 });

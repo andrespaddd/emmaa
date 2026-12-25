@@ -23,7 +23,7 @@ test('Giochi: sezioni accessibili, record autentici, cache sincronizzata',()=>{
  assert.match(js,/\['Emma','Andrea'\]/);
  assert.match(css,/\.games-panel\[hidden\]\{display:none\}/);
  assert.match(css,/prefers-reduced-motion:reduce/);
- for(const resource of ['css/giochiapp.css?v=2','css/emma-arcade.css?v=5','js/emma-arcade-engine.js?v=3','js/emma-arcade-records.js?v=2','js/emma-arcade-play.js?v=5','js/emma-games.js?v=5']){assert.ok(html.includes(resource));assert.ok(sw.includes(resource));}
+ for(const resource of ['css/giochiapp.css?v=2','css/emma-arcade.css?v=6','js/emma-arcade-engine.js?v=4','js/emma-arcade-records.js?v=2','js/emma-arcade-play.js?v=6','js/emma-games.js?v=5']){assert.ok(html.includes(resource));assert.ok(sw.includes(resource));}
 });
 test('Blocchi: posizionamento valido, riga e colonna insieme, combo e pezzi utilizzati',()=>{
  const s=E.newGarden(()=>0);s.board[0].fill(1);s.board[0][0]=0;for(let y=1;y<8;y++)s.board[y][0]=2;
@@ -150,9 +150,9 @@ test('Caduta: informazioni su righe eliminate e celle che scendono',()=>{
 test('UI: pointer capture, proxy senza ritardo, risultati animati e luce immediata',()=>{
  const js=read('js/emma-arcade-play.js'),css=read('css/emma-arcade.css');
  assert.match(js,/setPointerCapture\(ev.pointerId\)/);assert.match(js,/releasePointerCapture\(d.id\)/);
- assert.match(js,/drawProxy\(drag.proxy,drag.piece,geo,pos\)/);
+ assert.match(js,/drag\.proxy\.node\.style\.transform='translate3d/);
  assert.match(js,/listen\(window,'pointercancel'/);assert.match(js,/lostpointercapture/);
- assert.match(css,/\.arc-block-drag-canvas\{[^}]*transition:none!important/);
+ assert.match(css,/\.arc-block-drag-sprite\{[^}]*transition:none!important/);
  assert.match(js,/move\.motions\.forEach/);assert.match(css,/\.arc-rain-active-cell\{[^}]*transition:transform/);
  assert.match(js,/greenAt=performance.now\(\);setState\('go'/);
 });
@@ -178,4 +178,20 @@ test('Blocchi: salvataggio ripristina celle, punti, vassoio e verifica la versio
  assert.equal(restored.ended,false);assert.equal(E.restoreGarden({...serialized,version:1}),null);
  assert.equal(E.restoreGarden({...serialized,board:E.empty(7)}),null);
  assert.equal(E.restoreGarden({...serialized,tray:[null,null,null]}),null);
+});
+
+test('Blocchi: combo consecutive, bonus aggiuntivo, reset e ripristino',()=>{
+ const s=E.newGarden(()=>0);
+ for(let i=0;i<2;i++){s.board[i].fill(1);s.board[i][i]=0;assert.ok(E.gardenMove(s,i,i,i,()=>0));assert.equal(s.combo,i+1)}
+ assert.equal(s.score,32);assert.equal(s.lastMove.comboBonus,10);assert.equal(s.lastMove.earned,21);
+ const restored=E.restoreGarden(E.serializeGarden(s));assert.equal(restored.combo,2);
+ assert.ok(E.gardenMove(restored,2,7,7,()=>0));assert.equal(restored.combo,0);assert.equal(restored.score,33);
+});
+test('Blocchi: vignetta, stili con geometrie differenti e proxy senza ridisegno',()=>{
+ const js=read('js/emma-arcade-play.js'),css=read('css/emma-arcade.css'),app=read('app.html');
+ assert.match(css,/#gamesDetail\[data-arc-game="blocchi-mici"\]\.arc-game-dialog\{\s*width:min\(440px,calc\(100% - 24px\)\);height:auto/);
+ for(const id of ['sorbet','jewel','night','mono'])assert.ok(css.includes('data-block-skin="'+id+'"'));
+ for(const at of [1000,3000,7500,15000])assert.ok(js.includes('at:'+at+','));
+ assert.match(js,/arc-line-flash/);assert.match(js,/COMBO/);assert.match(js,/pointerrawupdate/);
+ assert.match(app,/changes\.every\(change=>change\.target\.closest/);
 });

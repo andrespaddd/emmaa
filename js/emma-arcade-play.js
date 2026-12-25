@@ -74,10 +74,10 @@ function gameUI(container,game,save,getRecord){
  function garden(){
   const palettes=[
    {id:'classic',name:'Classico',at:0,colors:['#E66F87','#E7AD49','#58B3DC','#64B89B','#927DCE','#E88C67']},
-   {id:'sorbet',name:'Sorbetto',at:100,colors:['#F4A8CD','#FFD391','#91D9E7','#ABD9B4','#C4AFE9','#F3AD9A']},
-   {id:'jewel',name:'Cristallo',at:300,colors:['#BE4B75','#D49E39','#367BB9','#2F9A83','#7652BE','#D17149']},
-   {id:'night',name:'Aurora',at:750,colors:['#E45C9E','#F6C755','#559DFF','#4DD6C3','#A580FF','#FB966E']},
-   {id:'mono',name:'Minimal',at:1500,colors:['#D9B7C7','#BDB1CB','#9FBAC5','#A4BDAF','#C6B9A5','#C8A8A2']}
+   {id:'sorbet',name:'Sorbetto',at:1000,colors:['#F4A8CD','#FFD391','#91D9E7','#ABD9B4','#C4AFE9','#F3AD9A']},
+   {id:'jewel',name:'Cristallo',at:3000,colors:['#BE4B75','#D49E39','#367BB9','#2F9A83','#7652BE','#D17149']},
+   {id:'night',name:'Aurora',at:7500,colors:['#E45C9E','#F6C755','#559DFF','#4DD6C3','#A580FF','#FB966E']},
+   {id:'mono',name:'Minimal',at:15000,colors:['#D9B7C7','#BDB1CB','#9FBAC5','#A4BDAF','#C6B9A5','#C8A8A2']}
   ];
   const role=window.LoveAuth?.role||'anteprima',key='emmaBlocksRound_v2_'+role;
   let stored=null;try{stored=JSON.parse(localStorage.getItem(key)||'null')}catch(_){}
@@ -96,32 +96,49 @@ function gameUI(container,game,save,getRecord){
    stored={round:E.serializeGarden(s),skin:skin.id,best:highest()};
    try{localStorage.setItem(key,JSON.stringify(stored))}catch(_){}
   }
-  function applySkin(){skin.colors.forEach((value,i)=>wrap.style.setProperty('--blocks-color-'+(i+1),value))}
+  function applySkin(){wrap.dataset.blockSkin=skin.id;skin.colors.forEach((value,i)=>wrap.style.setProperty('--blocks-color-'+(i+1),value))}
   function refreshStyles(){
    const high=highest(),signature=palettes.map(p=>high>=p.at?'1':'0').join('');
    if(selector.dataset.unlocks!==signature){
     selector.dataset.unlocks=signature;selector.replaceChildren();
-    palettes.forEach(p=>{const option=el('option','',p.name+(high<p.at?' · '+p.at+' pt':''));
+    palettes.forEach(p=>{const option=el('option','',p.name+(high<p.at?' · '+pretty(p.at)+' pt':''));
      option.value=p.id;option.disabled=high<p.at;selector.append(option)});
    }
    selector.value=skin.id;
   }
   selector.addEventListener('change',()=>{const p=palettes.find(p=>p.id===selector.value);if(p&&highest()>=p.at){skin=p;applySkin();persist()}else selector.value=skin.id});
   recordChanged=()=>{refreshStyles();best.value.textContent=highest()?pretty(highest()):"—"};applySkin();refreshStyles();
-  function paint(x,y,index=selected){
-   const p=s.tray[index],ghost=[];
-   if(p&&Number.isInteger(x)&&Number.isInteger(y)&&E.fits(s.board,p.cells,x,y))p.cells.forEach(([dx,dy])=>ghost.push([x+dx,y+dy,p.color]));
-   draw(g,s.board,ghost);
+  let ghostCells=new Map();
+  function paint(x,y,index=selected,ghostOnly=false){
+   const p=s.tray[index],next=new Map();
+   if(p&&Number.isInteger(x)&&Number.isInteger(y)&&E.fits(s.board,p.cells,x,y))p.cells.forEach(([dx,dy])=>next.set((y+dy)*8+x+dx,p.color));
+   if(!ghostOnly){draw(g,s.board,[...next].map(([i,c])=>[i%8,Math.floor(i/8),c]))}
+   else{
+    // Only the cells entering/leaving the preview are changed while dragging.
+    for(const [i,c] of ghostCells)if(next.get(i)!==c){g.cells[i].classList.remove('arc-ghost','arc-color-'+c);g.cells[i].dataset.preview='0'}
+    for(const [i,c] of next)if(ghostCells.get(i)!==c){g.cells[i].classList.add('arc-ghost','arc-color-'+c);g.cells[i].dataset.preview=String(c)}
+   }
+   ghostCells=next;
   }
   function animateClear(move){
    if(!move?.vanished?.length||reduced())return;
-   const layer=effectLayer(g);effects.add(layer);
-   const a=move.vanished.map(({x,y,color})=>{
+   const layer=effectLayer(g);effects.add(layer);const animations=[];
+   function animate(node,frames,options){if(node.animate)animations.push(node.animate(frames,options))}
+   for(const {x,y,color} of move.vanished){
     const t=floatingTile(g,x,y,'arc-tile arc-colored arc-color-'+color);layer.append(t);
-    return t.animate?t.animate([{opacity:1,transform:'scale(1)'},{opacity:1,transform:'scale(1.08)',offset:.28},{opacity:0,transform:'scale(.35)'}],{duration:260,easing:'ease-out',fill:'forwards'}):null;
-   }).filter(Boolean);
-   if(!a.length){layer.remove();effects.delete(layer);return}
-   Promise.allSettled(a.map(a=>a.finished)).then(()=>{layer.remove();effects.delete(layer)});
+    const delay=(x+y)*8;
+    animate(t,[{opacity:1,transform:'scale(1)'},{opacity:1,transform:'scale(1.09)',offset:.25},{opacity:0,transform:'scale(.16) rotate(12deg)'}],{duration:280,delay,easing:'ease-out',fill:'both'});
+   }
+   for(const [vertical,indices] of [[false,move.rows],[true,move.cols]])for(const index of indices){
+    const first=cellBox(g,vertical?index:0,vertical?0:index),last=cellBox(g,vertical?index:7,vertical?7:index);
+    const streak=el('span','arc-line-flash'+(vertical?' arc-line-vertical':''));
+    Object.assign(streak.style,{left:first.left+'px',top:first.top+'px',width:(last.left+last.width-first.left)+'px',height:(last.top+last.height-first.top)+'px'});
+    layer.append(streak);animate(streak,[{opacity:0,transform:vertical?'scaleY(.04)':'scaleX(.04)'},{opacity:1,transform:'scale(1)',offset:.32},{opacity:0,transform:'scale(1.06)'}],{duration:340,easing:'ease-out',fill:'both'});
+   }
+   const label=el('span','arc-clear-pop',(move.combo>1?'COMBO ×'+move.combo+'  ·  ':'')+'+'+pretty(move.earned));
+   layer.append(label);animate(label,[{opacity:0,transform:'translate(-50%,8px) scale(.8)'},{opacity:1,transform:'translate(-50%,-6px) scale(1.08)',offset:.2},{opacity:1,transform:'translate(-50%,-20px)',offset:.65},{opacity:0,transform:'translate(-50%,-44px)'}],{duration:650,easing:'ease-out',fill:'both'});
+   if(!animations.length){layer.remove();effects.delete(layer);return}
+   Promise.allSettled(animations.map(a=>a.finished)).then(()=>{layer.remove();effects.delete(layer)});
   }
   function place(index,x,y){
    if(s.ended||index<0||!s.tray[index])return false;
@@ -146,7 +163,7 @@ function gameUI(container,game,save,getRecord){
   }
   function render(){
    paint();update(s.score);refreshSlots();refreshStyles();
-   setMessage(s.ended?'Partita terminata':s.lastMove?.lines?'+'+(10*s.lastMove.lines*s.lastMove.lines)+' punti · '+s.lastMove.lines+' linee':'Partita salvata automaticamente');
+   const m=s.lastMove;setMessage(s.ended?'Partita terminata':m?.lines?'+'+pretty(m.earned)+' punti · '+m.lines+(m.lines===1?' linea':' linee')+(m.combo>1?' · Combo ×'+m.combo+' (+'+m.comboBonus+')':''):s.combo>0?'Combo ×'+s.combo:'Partita salvata automaticamente');
   }
   function grabbed(p,b,event){
    const mini=b.querySelector('.arc-mini'),nodes=[...mini.children],w=Math.max(...p.cells.map(c=>c[0]))+1;
@@ -159,44 +176,35 @@ function gameUI(container,game,save,getRecord){
    }
    return nearest;
   }
-  // Canvas overlay avoids continuous style mutations watched by the SPA's dock
-  // observer; the pointer event draws directly, with no transition or timer.
+  // One small pre-rendered piece, moved by the compositor only. No drawing,
+  // layout queries or animation duration in the pointer-move path.
   function buildProxy(p,geo){
-   const node=el('canvas','arc-drag-piece arc-block-drag-canvas');node.setAttribute('aria-hidden','true');
-   const dpr=Math.min(2,window.devicePixelRatio||1),w=window.innerWidth,h=window.innerHeight;
-   node.width=Math.round(w*dpr);node.height=Math.round(h*dpr);node.style.width=w+'px';node.style.height=h+'px';
-   dialog.append(node);const ctx=node.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);return {node,ctx,w,h};
-  }
-  function drawProxy(proxy,p,geo,pos){
-   const {ctx}=proxy;if(proxy.bounds)ctx.clearRect(...proxy.bounds);
-   proxy.bounds=[pos.x-2,pos.y-2,Math.max(...p.cells.map(c=>c[0]))*geo.pitchX+geo.cellW+4,Math.max(...p.cells.map(c=>c[1]))*geo.pitchY+geo.cellH+4];
-   ctx.fillStyle=skin.colors[p.color-1];
-   for(const [dx,dy] of p.cells){
-    const x=pos.x+dx*geo.pitchX,y=pos.y+dy*geo.pitchY;
-    if(ctx.roundRect){ctx.beginPath();ctx.roundRect(x,y,geo.cellW,geo.cellH,Math.max(2,geo.cellW*.13));ctx.fill()}else ctx.fillRect(x,y,geo.cellW,geo.cellH);
-    ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(x+3,y+3,Math.max(0,geo.cellW-6),2);
-    ctx.fillStyle=skin.colors[p.color-1];
-   }
+   const node=el('div','arc-drag-piece arc-block-drag-sprite arc-blocchi-mici');node.setAttribute('aria-hidden','true');
+   node.dataset.blockSkin=skin.id;skin.colors.forEach((value,i)=>node.style.setProperty('--blocks-color-'+(i+1),value));
+   const width=Math.max(...p.cells.map(c=>c[0]))*geo.pitchX+geo.cellW,height=Math.max(...p.cells.map(c=>c[1]))*geo.pitchY+geo.cellH;
+   Object.assign(node.style,{width:width+'px',height:height+'px'});
+   for(const [x,y] of p.cells){const tile=el('span','arc-tile arc-colored arc-color-'+p.color);Object.assign(tile.style,{left:x*geo.pitchX+'px',top:y*geo.pitchY+'px',width:geo.cellW+'px',height:geo.cellH+'px'});node.append(tile)}
+   dialog.append(node);return {node};
   }
   function moveDrag(ev){
    if(!drag||ev.pointerId!==drag.id)return;
    if(ev.cancelable)ev.preventDefault();
-   const geo=drag.geo||geometry(g),pos=E.dragPosition({x:ev.clientX,y:ev.clientY},geo,drag.grab);
-   drag.pos=pos;drag.geo=geo;
-   if(Math.hypot(ev.clientX-drag.startX,ev.clientY-drag.startY)>4)drag.moved=true;
-   // Direct write, not a transition: proxy always stays exactly on the finger.
-   drawProxy(drag.proxy,drag.piece,geo,pos);
+   const geo=drag.geo,pos=E.dragPosition({x:ev.clientX,y:ev.clientY},geo,drag.grab);
+   if(drag.pos?.x===pos.x&&drag.pos?.y===pos.y)return;
+   drag.pos=pos;
+   if(Math.abs(ev.clientX-drag.startX)>4||Math.abs(ev.clientY-drag.startY)>4)drag.moved=true;
+   drag.proxy.node.style.transform='translate3d('+pos.x+'px,'+pos.y+'px,0)';
    const valid=pos.inBoard&&E.fits(s.board,drag.piece.cells,pos.col,pos.row);
-
    const key=valid?pos.col+':'+pos.row:'';
-   if(key!==drag.previewKey){drag.previewKey=key;valid?paint(pos.col,pos.row,drag.index):paint()}
+   if(key!==drag.previewKey){drag.previewKey=key;valid?paint(pos.col,pos.row,drag.index,true):paint(undefined,undefined,drag.index,true)}
   }
   function beginDrag(ev,index){
    const p=s.tray[index],b=slots[index].button;
    if(!p||s.ended||drag||!ev.isPrimary||ev.button!==0)return;
    if(ev.cancelable)ev.preventDefault();
-   select(index);
+   b.firstElementChild?.getAnimations?.().forEach(a=>a.finish());
    const geo=geometry(g),grab=grabbed(p,b,ev);
+   select(index);
    if(!grab||!geo.cellW)return;
    const proxy=buildProxy(p,geo);
    drag={id:ev.pointerId,index,piece:p,button:b,grab,proxy,geo,startX:ev.clientX,startY:ev.clientY,moved:false,previewKey:null};
@@ -226,6 +234,7 @@ function gameUI(container,game,save,getRecord){
    tray.append(b);
   }
   listen(window,'pointermove',moveDrag,{passive:false});
+  if('onpointerrawupdate' in window)listen(window,'pointerrawupdate',moveDrag,{passive:true});
   listen(window,'pointerup',ev=>endDrag(ev));
   listen(window,'pointercancel',ev=>endDrag(ev,true));
   listen(window,'blur',()=>endDrag(null,true));

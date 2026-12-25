@@ -135,6 +135,7 @@ body.has-open-overlay #emmaDock{display:none!important;visibility:hidden!importa
          '[role="dialog"], [aria-modal="true"], .review-modal-backdrop, .modal-backdrop, .popover.is-open, [data-overlay-open="true"], [data-state="open"], .profile-drawer-backdrop.is-open, .profile-drawer-panel.is-open'
        );
        open=[...overlays].some(el=>{
+         if(el.tagName==='DIALOG' && el.open && el.getAttribute('aria-hidden')!=='true') return true;
          const style=doc.defaultView.getComputedStyle(el);
          const rect=el.getBoundingClientRect();
          return !el.hidden && el.getAttribute('aria-hidden')!=='true' &&
@@ -152,8 +153,14 @@ body.has-open-overlay #emmaDock{display:none!important;visibility:hidden!importa
    try{
      const doc=frame.contentDocument;
      if(!doc || !doc.documentElement) return;
-     const observer=new MutationObserver(syncDockOverlay);
-     observer.observe(doc.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['class','style','hidden','aria-hidden']});
+     // Arcade pieces move every frame but never change the dialog's visibility.
+     // Ignore those visual-only mutations instead of forcing synchronous layout.
+     const observer=new MutationObserver(changes=>{
+       if(frame!==frames.get(active)) return;
+       if(changes.every(change=>change.target.closest?.('.arc-play, .arc-drag-piece'))) return;
+       syncDockOverlay();
+     });
+     observer.observe(doc.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['class','style','hidden','aria-hidden','open','data-overlay-open','data-state']});
      overlayObservers.set(frame,observer);
      syncDockOverlay();
    }catch(error){console.warn('Monitor vignette Emma:',error);}
