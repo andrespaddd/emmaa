@@ -222,3 +222,22 @@ test('Riflessi: falso avvio escluso, tempo e storico salvati, senza stili',()=>{
  assert.equal(content.querySelector('.arc-skin-menu'),null);assert.equal(content.querySelector('.arc-skin-test'),null);assert.equal(JSON.parse(storage.get(key)).skin,undefined);
  game.destroy();const r=new Element('div');dialog.append(r);const g2=window.EmmaArcadePlay.mount(r,{id:'riflessi',description:'test',art:'cat-3-still'},()=>{},()=>record);assert.equal(r.querySelector('.arc-reflex-result').textContent,'245 ms');assert.equal(r.querySelector('.arc-skin-card'),null);g2.destroy();
 });
+
+test('Contatore punti: rotelle, riporto, aggiornamento rapido e reset immediato',()=>{
+ const window={matchMedia:()=>({matches:false})},document={body:new Element('body'),createElement:tag=>new Element(tag)};
+ const animations=[];
+ class ReelElement extends Element{
+  animate(frames,options){const a={frames,options,playState:'running',effect:{getComputedTiming:()=>({progress:.5})},cancel(){this.playState='idle'}};animations.push(a);return a}
+  removeAttribute(k){delete this.attributes[k]}
+ }
+ document.createElement=tag=>new ReelElement(tag);
+ vm.runInNewContext(source.replace('window.EmmaArcadePlay={mount:gameUI};','window.testCounter=scoreCounter;'),{window,document});
+ const value=new ReelElement('strong'),counter=window.testCounter(value,false);
+ counter.set(99);assert.equal(value.textContent,'99');
+ counter.set(100);assert.equal(value.attributes['aria-label'],'100');assert.equal(value.querySelectorAll('.arc-score-reel').length,3);assert.equal(animations.length,3);
+ assert.deepEqual(value.querySelectorAll('.arc-score-strip').map(x=>x.children.at(-1).textContent),['1','0','0']);
+ counter.set(107);assert.equal(value.attributes['aria-label'],'107');assert.ok(animations.slice(0,3).every(x=>x.playState==='idle'));
+ assert.deepEqual(value.querySelectorAll('.arc-score-strip').map(x=>x.children.at(-1).textContent),['1','0','7']);
+ counter.set(0);assert.equal(value.textContent,'0');assert.equal(value.attributes['aria-label'],undefined);
+ window.matchMedia=()=>({matches:true});counter.set(250);assert.equal(value.textContent,'250');
+});
