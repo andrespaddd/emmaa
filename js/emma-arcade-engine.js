@@ -1,0 +1,160 @@
+/* Emma Arcade: original puzzle and reflex mechanics, independent of the UI. */
+(function(root,factory){
+ const api=factory();
+ if(typeof module==='object'&&module.exports)module.exports=api;else root.EmmaArcadeEngine=api;
+})(typeof globalThis==='object'?globalThis:this,()=>{
+ 'use strict';
+ const empty=(w,h=w)=>Array.from({length:h},()=>Array(w).fill(0));
+ const copy=b=>b.map(r=>r.slice());
+ const pick=(a,random=Math.random)=>a[Math.min(a.length-1,Math.floor(random()*a.length))];
+ const color=random=>1+Math.min(5,Math.floor(random()*6));
+ const SHAPES=[
+ [[0,0]],[[0,0],[1,0]],[[0,0],[0,1]],[[0,0],[1,0],[2,0]],[[0,0],[0,1],[0,2]],
+ [[0,0],[1,0],[1,1]],[[0,0],[0,1],[1,1]],[[0,0],[1,0],[0,1],[1,1]],
+ [[0,0],[1,0],[2,0],[1,1]],[[0,0],[0,1],[0,2],[1,2]],
+ [[0,0],[1,0],[1,1],[2,1]],[[1,0],[0,1],[1,1],[2,1],[1,2]],
+ [[0,0],[1,0],[2,0],[0,1],[2,1]],[[0,0],[1,0],[2,0],[3,0]]
+ ];
+ const fits=(b,cells,x,y,above=false)=>cells.every(([dx,dy])=>{
+  const xx=x+dx,yy=y+dy;return xx>=0&&xx<b[0].length&&yy<b.length&&(yy>=0?!b[yy][xx]:above);
+ });
+ const available=(b,cells)=>b.some((r,y)=>r.some((_,x)=>fits(b,cells,x,y)));
+ const rotate=cells=>{
+  const h=Math.max(...cells.map(c=>c[1]));return cells.map(([x,y])=>[h-y,x]);
+ };
+ // The finger stays on the cell (and fractional point) originally grabbed.
+ // A tap in a gap selects the closest occupied cell instead of a blank corner.
+ function grabCell(cells,x,y){
+  let nearest=null,best=Infinity;
+  for(const [cx,cy] of cells){
+   const fx=Math.max(0,Math.min(1,x-cx)),fy=Math.max(0,Math.min(1,y-cy));
+   const distance=(x-cx-fx)**2+(y-cy-fy)**2;
+   if(distance<best){best=distance;nearest={cx,cy,fx:distance?0.5:fx,fy:distance?0.5:fy}}
+  }
+  return nearest;
+ }
+ function dragPosition(point,geometry,grab){
+  const {left,top,pitchX,pitchY,cellW,cellH,w,h}=geometry;
+  const x=point.x-grab.cx*pitchX-grab.fx*cellW,y=point.y-grab.cy*pitchY-grab.fy*cellH;
+  return {x,y,col:Math.round((x-left)/pitchX),row:Math.round((y-top)/pitchY),
+   inBoard:point.x>=left&&point.y>=top&&point.x<=left+(w-1)*pitchX+cellW&&point.y<=top+(h-1)*pitchY+cellH};
+ }
+ function clearLines(b,columns=false){
+  const rows=[],cols=[];
+  b.forEach((r,y)=>{if(r.every(Boolean))rows.push(y)});
+  if(columns)b[0].forEach((_,x)=>{if(b.every(r=>r[x]))cols.push(x)});
+  if(columns){
+   let count=0;const next=b.map((r,y)=>r.map((v,x)=>{if(rows.includes(y)||cols.includes(x)){count+=!!v;return 0}return v}));
+   return {board:next,lines:rows.length+cols.length,count,rows,cols};
+  }
+  const next=b.filter((_,y)=>!rows.includes(y)).map(r=>r.slice());
+  while(next.length<b.length)next.unshift(Array(b[0].length).fill(0));
+  return {board:next,lines:rows.length,count:rows.length*b[0].length,rows,cols};
+ }
+ function newGarden(random=Math.random){
+  const s={board:empty(7),tray:[],score:0,combo:0,ended:false};
+  refillGarden(s,random);return s;
+ }
+ function refillGarden(s,random){
+  s.tray=Array.from({length:3},()=>({cells:pick(SHAPES,random).map(c=>c.slice()),color:color(random)}));
+ }
+ function gardenMove(s,index,x,y,random=Math.random){
+  s.lastMove=null;const p=s.tray[index];if(s.ended||!p||!Number.isInteger(x)||!Number.isInteger(y)||!fits(s.board,p.cells,x,y))return false;
+  const placed=p.cells.map(([dx,dy])=>({x:x+dx,y:y+dy,color:p.color}));
+  placed.forEach(c=>s.board[c.y][c.x]=c.color);s.tray[index]=null;
+  const cleared=clearLines(s.board,true),vanished=[];
+  s.board.forEach((r,yy)=>r.forEach((v,xx)=>{if(v&&(cleared.rows.includes(yy)||cleared.cols.includes(xx)))vanished.push({x:xx,y:yy,color:v})}));
+  s.lastMove={placed,vanished,lines:cleared.lines};s.board=cleared.board;
+  s.combo=cleared.lines?s.combo+1:0;
+  s.score+=p.cells.length*5+cleared.count*10+cleared.lines*25+Math.max(0,s.combo-1)*35;
+  if(s.tray.every(p=>!p))refillGarden(s,random);
+  s.ended=!s.tray.some(p=>p&&[p.cells,rotate(p.cells),rotate(rotate(p.cells)),rotate(rotate(rotate(p.cells)))].some(c=>available(s.board,c)));
+  return true;
+ }
+ function compress(values){
+  const v=values.filter(Boolean),out=[];
+  for(let i=0;i<v.length;i++){
+   if(v[i]===v[i+1]){out.push(v[i]*2);i++}else out.push(v[i]);
+  }
+  while(out.length<values.length)out.push(0);return out;
+ }
+ const scale=turn=>Math.min(1024,2**(1+Math.floor(turn/20)));
+ function spawnNumber(s,random=Math.random){
+  const free=[];s.board.forEach((r,y)=>r.forEach((v,x)=>{if(!v)free.push([x,y])}));
+  if(!free.length)return null;
+  const [x,y]=pick(free,random),value=scale(s.turns);s.board[y][x]=value;return {x,y,value};
+ }
+ function numberCanMove(b){return b.some((r,y)=>r.some((v,x)=>!v||v===r[x+1]||v===b[y+1]?.[x]))}
+ function newNumbers(random=Math.random){
+  const s={board:empty(5),turns:0,highest:2,ended:false};spawnNumber(s,random);spawnNumber(s,random);return s;
+ }
+ // Produce a deterministic movement map, including both tiles in each merge.
+ function numberPlan(b,dir){
+  if(!['left','right','up','down'].includes(dir))return null;
+  const n=b.length,vertical=dir==='up'||dir==='down',rev=dir==='right'||dir==='down',next=empty(n),motions=[],merges=[];
+  const point=(line,step)=>vertical?[line,rev?n-1-step:step]:[rev?n-1-step:step,line];
+  for(let i=0;i<n;i++){
+   const filled=[];
+   for(let j=0;j<n;j++){const [x,y]=point(i,j);if(b[y][x])filled.push({x,y,value:b[y][x]})}
+   let out=0;
+   for(let j=0;j<filled.length;j++){
+    const [x,y]=point(i,out++),first=filled[j],second=filled[j+1];
+    motions.push({fromX:first.x,fromY:first.y,toX:x,toY:y,value:first.value});
+    let value=first.value;
+    if(second&&first.value===second.value){
+     motions.push({fromX:second.x,fromY:second.y,toX:x,toY:y,value:second.value});
+     value*=2;merges.push({x,y,value});j++;
+    }
+    next[y][x]=value;
+   }
+  }
+  return {board:next,motions,merges,changed:next.some((r,y)=>r.some((v,x)=>v!==b[y][x]))};
+ }
+ function numberMove(s,dir,random=Math.random){
+  s.lastMove=null;if(s.ended)return false;const plan=numberPlan(s.board,dir);
+  if(!plan||!plan.changed)return false;
+  s.board=plan.board;s.turns++;const spawn=spawnNumber(s,random);
+  s.lastMove={motions:plan.motions,merges:plan.merges,spawn};
+  s.highest=Math.max(s.highest,...s.board.flat());s.ended=!numberCanMove(s.board);return true;
+ }
+ // Smaller and irregular original pieces, not the seven-piece classic set.
+ const RAIN_SHAPES=[
+ [[0,0],[1,0]],[[0,0],[0,1],[1,1]],[[0,0],[1,0],[2,0]],
+ [[0,0],[1,0],[2,0],[2,1],[2,2]],[[0,0],[1,0],[2,0],[1,1],[1,2]],
+ [[0,0],[0,1],[1,1],[1,2],[2,2]],[[0,0],[1,0],[0,1],[1,1],[2,1]],
+ [[0,0],[1,0],[0,1],[0,2]],[[0,0],[1,0],[2,0],[3,0],[4,0]]
+ ];
+ const rainPiece=random=>({cells:pick(RAIN_SHAPES,random).map(c=>c.slice()),color:color(random)});
+ function spawnRain(s,random){
+  const p=s.next;s.next=rainPiece(random);s.active={...p,x:Math.floor((s.board[0].length-1-Math.max(...p.cells.map(c=>c[0])))/2),y:0};
+  if(!fits(s.board,p.cells,s.active.x,s.active.y))s.ended=true;
+ }
+ function newRain(random=Math.random){
+  const s={board:empty(8,14),score:0,lines:0,ended:false,next:rainPiece(random),active:null};spawnRain(s,random);return s;
+ }
+ const rainInterval=s=>Math.max(135,780-Math.floor(s.lines/4)*75);
+ function rainShift(s,dx,dy){
+  const p=s.active;if(s.ended||!fits(s.board,p.cells,p.x+dx,p.y+dy))return false;p.x+=dx;p.y+=dy;return true;
+ }
+ function rainRotate(s){
+  if(s.ended)return false;const p=s.active,cells=rotate(p.cells);
+  for(const [dx,dy] of [[0,0],[-1,0],[1,0],[-2,0],[2,0],[0,-1]])if(fits(s.board,cells,p.x+dx,p.y+dy)){p.cells=cells;p.x+=dx;p.y+=dy;return true}
+  return false;
+ }
+ function rainGhost(s){let y=s.active.y;while(fits(s.board,s.active.cells,s.active.x,y+1))y++;return y}
+ function lockRain(s,random){
+  const p=s.active;p.cells.forEach(([x,y])=>s.board[p.y+y][p.x+x]=p.color);
+  const c=clearLines(s.board),vanished=[],shifted=[];
+  if(c.lines)s.board.forEach((row,y)=>row.forEach((v,x)=>{
+   if(!v)return;if(c.rows.includes(y))vanished.push({x,y,color:v});
+   else{const delta=c.rows.filter(r=>r>y).length;if(delta)shifted.push({x,y,toY:y+delta,color:v})}
+  }));
+  s.lastLock={vanished,shifted,lines:c.lines};s.board=c.board;s.lines+=c.lines;s.score+=p.cells.length*3+c.lines*c.lines*100;
+  spawnRain(s,random);
+ }
+ function rainStep(s,random=Math.random){s.lastLock=null;if(s.ended)return false;if(!rainShift(s,0,1))lockRain(s,random);return true}
+ function rainDrop(s,random=Math.random){s.lastLock=null;if(s.ended)return false;const y=rainGhost(s);s.score+=(y-s.active.y)*2;s.active.y=y;lockRain(s,random);return true}
+ const validScore=(id,value)=>Number.isSafeInteger(value)&&value>=1&&value<=(id==='riflessi'?60000:1000000000);
+ const better=(id,a,b)=>validScore(id,a)&&(!validScore(id,b)||(id==='riflessi'?a<b:a>b));
+ return {empty,copy,fits,rotate,available,grabCell,dragPosition,clearLines,newGarden,gardenMove,compress,scale,newNumbers,numberPlan,numberMove,numberCanMove,newRain,rainShift,rainRotate,rainGhost,rainStep,rainDrop,rainInterval,validScore,better};
+});
