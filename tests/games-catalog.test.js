@@ -24,7 +24,7 @@ test('Giochi: sezioni accessibili, record autentici, cache sincronizzata',()=>{
  assert.match(js,/\['Emma','Andrea'\]/);
  assert.match(css,/\.games-panel\[hidden\]\{display:none\}/);
  assert.match(css,/prefers-reduced-motion:reduce/);
- for(const resource of ['css/giochiapp.css?v=2','css/emma-arcade.css?v=15','js/emma-arcade-engine.js?v=9','js/emma-arcade-records.js?v=2','js/emma-arcade-play.js?v=14','js/emma-games.js?v=10']){assert.ok(html.includes(resource));assert.ok(sw.includes(resource));}
+ for(const resource of ['css/giochiapp.css?v=2','css/emma-arcade.css?v=16','js/emma-arcade-engine.js?v=10','js/emma-arcade-records.js?v=2','js/emma-arcade-play.js?v=15','js/emma-games.js?v=11']){assert.ok(html.includes(resource));assert.ok(sw.includes(resource));}
 });
 test('Blocchi: posizionamento valido, riga e colonna insieme, combo e pezzi utilizzati',()=>{
  const s=unitGarden();s.board[0].fill(1);s.board[0][0]=0;for(let y=1;y<8;y++)s.board[y][0]=2;
@@ -155,7 +155,7 @@ test('UI: pointer capture, proxy senza ritardo, risultati animati e luce immedia
  assert.match(js,/listen\(window,'pointercancel'/);assert.match(js,/lostpointercapture/);
  assert.match(css,/\.arc-block-drag-sprite\{[^}]*transition:none!important/);
  assert.match(js,/move\.motions\.forEach/);assert.match(css,/\.arc-rain-active-cell\{[^}]*transition:transform/);
- assert.match(js,/greenAt=performance.now\(\);setState\('go'/);
+ assert.match(js,/setState\('go','TOCCA!','Ora!'\);greenAt=performance.now\(\)/);
 });
 
 test('Blocchi 8×8: un punto per cella, bonus simultaneo 10/40/90/160/250/360',()=>{
@@ -285,4 +285,16 @@ test('Caduta: salva posizione e rotazione, combo con una tolleranza',()=>{
  assert.ok(E.rainRotate(s));assert.ok(E.rainStep(s,()=>0));
  const copy=E.restoreRain(E.serializeRain(s));assert.deepEqual(E.serializeRain(copy),E.serializeRain(s));
  const invalid=E.serializeRain(s);invalid.active.cells=[[0,0],[0,0]];assert.equal(E.restoreRain(invalid),null);
+});
+
+test('Fusioni: tutte le potenze sbloccate possono uscire e la prossima tessera non cambia al ripristino',()=>{
+ assert.deepEqual(E.numberOptions(19),[2]);assert.deepEqual(E.numberOptions(20),[2,4]);assert.deepEqual(E.numberOptions(40),[2,4,8]);
+ for(const [turn,values] of [[20,[2,4]],[40,[2,4,8]]]){
+  for(let i=0;i<values.length;i++){
+   const s=E.newNumbers(()=>0);s.turns=turn-1;s.board=E.empty(5);s.board[1][1]=2;
+   const predicted=E.nextNumber(s,()=> (i+.5)/values.length);assert.equal(predicted,values[i]);
+   const restored=E.restoreNumbers(E.serializeNumbers(s));assert.equal(E.nextNumber(restored,()=>.99),predicted);
+   assert.ok(E.numberMove(restored,'left',()=>.99));assert.equal(restored.lastMove.spawn.value,predicted);
+  }
+ }
 });

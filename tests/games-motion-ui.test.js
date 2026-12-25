@@ -171,7 +171,7 @@ test('Blocchi: Titanio migrato e combo animata senza modificare il punteggio',as
 
 test('Fusioni: swipe immediato, salvataggio, stili e anteprima senza alterare record',()=>{
  const window=new Target(),document=new Target();document.body=new Element('body');document.createElement=tag=>new Element(tag);window.matchMedia=()=>({matches:true});document.hidden=false;window.EmmaArcadeEngine=E;
- const s=E.newNumbers(()=>0);s.board=E.empty(5);s.board[0]=[0,2,2,0,0];s.turns=20;s.highest=2;
+ const s=E.newNumbers(()=>0);s.board=E.empty(5);s.board[0]=[0,2,2,0,0];s.turns=20;s.highest=2;s.nextTurn=21;s.nextNumber=4;
  const key='emmaNumbersRound_v1_anteprima',storage=new Map([[key,JSON.stringify({round:E.serializeNumbers(s),skin:'classic',best:2})]]);
  const localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)};
  vm.runInNewContext(source,{window,document,performance,setTimeout,clearTimeout,localStorage});
@@ -206,4 +206,19 @@ test('Caduta: salvataggio del pezzo attivo e prova stili senza sblocco',()=>{
  menu.querySelectorAll('.arc-skin-choice')[4].emit('click');assert.equal(content.querySelector('.arc-play').dataset.blockSkin,'titanium');assert.equal(JSON.parse(storage.get(key)).skin,'classic');assert.equal(record,100);
  game.destroy();const reopened=new Element('div');dialog.append(reopened);const g2=window.EmmaArcadePlay.mount(reopened,{id:'pioggia-mici',art:'cat-5-still',description:'test'},v=>{record=Math.max(record,v)},()=>record);
  assert.equal(reopened.querySelector('.arc-play').dataset.blockSkin,'classic');assert.equal(JSON.parse(storage.get(key)).round.active.x,2);assert.equal(reopened.querySelector('.arc-primary').textContent,'Riprendi');g2.destroy();
+});
+
+test('Riflessi: falso avvio escluso, tempo e storico salvati, stili indipendenti',()=>{
+ const window=new Target(),document=new Target();document.body=new Element('body');document.createElement=tag=>new Element(tag);window.matchMedia=()=>({matches:true});document.hidden=false;window.EmmaArcadeEngine=E;
+ let now=1000,record=null,id=0;const timers=new Map(),frames=new Map(),storage=new Map(),localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)};
+ const context={window,document,performance:{now:()=>now},localStorage,setTimeout:fn=>{timers.set(++id,fn);return id},clearTimeout:i=>timers.delete(i),requestAnimationFrame:fn=>{frames.set(++id,fn);return id},cancelAnimationFrame:i=>frames.delete(i)};
+ vm.runInNewContext(source,context);const dialog=new Element('dialog'),content=new Element('div');dialog.append(content);
+ const game=window.EmmaArcadePlay.mount(content,{id:'riflessi',description:'test',art:'cat-3-still'},v=>{record=record==null?v:Math.min(v,record)},()=>record);
+ const light=content.querySelector('.arc-reflex-light'),press=()=>light.emit('pointerdown',{isPrimary:true,button:0,preventDefault(){}});
+ const run=map=>{const [key,fn]=[...map][0];map.delete(key);fn()};
+ press();assert.equal(light.dataset.light,'wait');press();assert.equal(light.dataset.light,'early');assert.equal(record,null);assert.equal(timers.size,0);
+ press();run(timers);run(frames);assert.equal(light.dataset.light,'go');now+=245;press();assert.equal(record,245);assert.equal(light.dataset.light,'done');assert.equal(content.querySelector('.arc-reflex-medal').hidden,false);
+ const key='emmaReflex_v1_anteprima';assert.deepEqual(JSON.parse(storage.get(key)).history,[245]);
+ const menu=content.querySelector('.arc-skin-menu');content.querySelector('.arc-skin-test').emit('click');menu.querySelectorAll('.arc-skin-choice')[4].emit('click');assert.equal(content.querySelector('.arc-play').dataset.blockSkin,'titanium');assert.equal(JSON.parse(storage.get(key)).skin,'classic');
+ game.destroy();const r=new Element('div');dialog.append(r);const g2=window.EmmaArcadePlay.mount(r,{id:'riflessi',description:'test',art:'cat-3-still'},()=>{},()=>record);assert.equal(r.querySelector('.arc-reflex-result').textContent,'245 ms');assert.equal(r.querySelector('.arc-play').dataset.blockSkin,'classic');g2.destroy();
 });

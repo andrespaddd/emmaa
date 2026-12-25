@@ -175,14 +175,20 @@
   while(out.length<values.length)out.push(0);return out;
  }
  const scale=turn=>Math.min(1024,2**(1+Math.floor(turn/20)));
- function spawnNumber(s,random=Math.random){
+ const numberOptions=turn=>Array.from({length:Math.log2(scale(turn))},(_,i)=>2**(i+1));
+ const chooseNumber=(turn,random=Math.random)=>pick(numberOptions(turn),random);
+ function nextNumber(s,random=Math.random){
+  if(s.nextTurn!==s.turns+1||!numberOptions(s.turns+1).includes(s.nextNumber)){s.nextTurn=s.turns+1;s.nextNumber=chooseNumber(s.nextTurn,random)}
+  return s.nextNumber;
+ }
+ function spawnNumber(s,random=Math.random,chosen=null){
   const free=[];s.board.forEach((r,y)=>r.forEach((v,x)=>{if(!v)free.push([x,y])}));
   if(!free.length)return null;
-  const [x,y]=pick(free,random),value=scale(s.turns);s.board[y][x]=value;return {x,y,value};
+  const [x,y]=pick(free,random),value=numberOptions(s.turns).includes(chosen)?chosen:chooseNumber(s.turns,random);s.board[y][x]=value;return {x,y,value};
  }
  function numberCanMove(b){return b.some((r,y)=>r.some((v,x)=>!v||v===r[x+1]||v===b[y+1]?.[x]))}
  function newNumbers(random=Math.random){
-  const s={board:empty(5),turns:0,highest:2,combo:0,comboMisses:0,ended:false};spawnNumber(s,random);spawnNumber(s,random);return s;
+  const s={board:empty(5),turns:0,highest:2,combo:0,comboMisses:0,ended:false};spawnNumber(s,random,2);spawnNumber(s,random,2);nextNumber(s,random);return s;
  }
  // Produce a deterministic movement map, including both tiles in each merge.
  function numberPlan(b,dir){
@@ -209,7 +215,8 @@
  function numberMove(s,dir,random=Math.random){
   s.lastMove=null;if(s.ended)return false;const plan=numberPlan(s.board,dir);
   if(!plan||!plan.changed)return false;
-  s.board=plan.board;s.turns++;const spawn=spawnNumber(s,random);
+  const chosen=s.nextTurn===s.turns+1?s.nextNumber:null;
+  s.board=plan.board;s.turns++;const spawn=spawnNumber(s,random,chosen);nextNumber(s,random);
   if(plan.merges.length){s.combo=(s.combo||0)+1;s.comboMisses=0}
   else if(s.combo>0){s.comboMisses=(s.comboMisses||0)+1;if(s.comboMisses>=2){s.combo=0;s.comboMisses=0}}
   s.lastMove={motions:plan.motions,merges:plan.merges,spawn,combo:s.combo||0};
@@ -220,9 +227,9 @@
   const power=v=>Number.isSafeInteger(v)&&v>=2&&v<=2**52&&Number.isInteger(Math.log2(v));
   if(!data||data.version!==1||!Array.isArray(data.board)||data.board.length!==5||data.board.some(r=>!Array.isArray(r)||r.length!==5||r.some(v=>v!==0&&!power(v)))||!data.board.flat().some(Boolean)||!Number.isSafeInteger(data.turns)||data.turns<0||!power(data.highest)||data.highest<Math.max(...data.board.flat()))return null;
   const combo=Number.isSafeInteger(data.combo)&&data.combo>=0&&data.combo<=data.turns?data.combo:0;
-  return {board:copy(data.board),turns:data.turns,highest:data.highest,combo,comboMisses:combo>0&&data.comboMisses===1?1:0,ended:!numberCanMove(data.board)};
+  const s={board:copy(data.board),turns:data.turns,highest:data.highest,combo,comboMisses:combo>0&&data.comboMisses===1?1:0,ended:!numberCanMove(data.board),nextTurn:data.nextTurn,nextNumber:data.nextNumber};nextNumber(s);return s;
  }
- function serializeNumbers(s){return {version:1,board:copy(s.board),turns:s.turns,highest:s.highest,combo:s.combo||0,comboMisses:s.comboMisses||0}}
+ function serializeNumbers(s){nextNumber(s);return {version:1,board:copy(s.board),turns:s.turns,highest:s.highest,combo:s.combo||0,comboMisses:s.comboMisses||0,nextTurn:s.nextTurn,nextNumber:s.nextNumber}}
  // Smaller and irregular original pieces, not the seven-piece classic set.
  const RAIN_SHAPES=[
  [[0,0],[1,0]],[[0,0],[0,1],[1,1]],[[0,0],[1,0],[2,0]],
@@ -274,5 +281,5 @@
  function serializeRain(s){return {version:1,board:copy(s.board),score:s.score,lines:s.lines,combo:s.combo||0,comboMisses:s.comboMisses||0,active:{...s.active,cells:s.active.cells.map(c=>c.slice())},next:{...s.next,cells:s.next.cells.map(c=>c.slice())}}}
  const validScore=(id,value)=>Number.isSafeInteger(value)&&value>=1&&value<=(id==='riflessi'?60000:1000000000);
  const better=(id,a,b)=>validScore(id,a)&&(!validScore(id,b)||(id==='riflessi'?a<b:a>b));
- return {empty,copy,fits,rotate,available,grabCell,dragPosition,clearLines,newGarden,gardenPlan,gardenTray,gardenMove,restoreGarden,serializeGarden,compress,scale,newNumbers,numberPlan,numberMove,numberCanMove,restoreNumbers,serializeNumbers,newRain,rainShift,rainRotate,rainGhost,rainStep,rainDrop,rainInterval,restoreRain,serializeRain,validScore,better};
+ return {empty,copy,fits,rotate,available,grabCell,dragPosition,clearLines,newGarden,gardenPlan,gardenTray,gardenMove,restoreGarden,serializeGarden,compress,scale,numberOptions,nextNumber,newNumbers,numberPlan,numberMove,numberCanMove,restoreNumbers,serializeNumbers,newRain,rainShift,rainRotate,rainGhost,rainStep,rainDrop,rainInterval,restoreRain,serializeRain,validScore,better};
 });
