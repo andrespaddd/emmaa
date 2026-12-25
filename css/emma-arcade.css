@@ -244,3 +244,17 @@ body.games-reduce-motion :is(.arc-number-merge,.arc-number-spawn){animation:none
 /* Keep the board AND tray in the available viewport on smaller phones. */
 .arc-garden-board{width:min(100%,350px,max(180px,calc(100dvh - 300px)))}
 @media(max-height:680px){.arc-blocchi-mici .arc-piece{height:clamp(50px,15vw,64px)}.arc-blocchi-mici .arc-controls>.arc-secondary{min-height:36px}.arc-blocchi-mici .arc-message{font-size:.72rem}.arc-blocchi-mici .arc-controls{gap:6px}}
+
+/* Blocks 8×8 — larger playing surface, clean geometric pieces, earned palettes. */
+#gamesDetail[data-arc-game="blocchi-mici"].arc-game-dialog{padding-left:9px;padding-right:9px}
+#gamesDetail[data-arc-game="blocchi-mici"] .games-dialog-content{max-width:460px}
+.arc-blocchi-mici .arc-stats{grid-template-columns:repeat(2,minmax(0,1fr));min-height:60px}
+.arc-blocchi-mici .arc-garden-board{width:min(100%,440px,max(240px,calc(100dvh - 245px)));gap:3px;padding:5px;border-radius:16px}
+.arc-blocchi-mici .arc-tile{border-radius:13%}
+.arc-blocchi-mici .arc-colored{background:var(--tile);box-shadow:inset 0 2px 0 #fff5,inset 0 -3px 0 #0002}
+.arc-blocchi-mici .arc-colored::before,.arc-blocchi-mici .arc-colored::after,.arc-blocchi-mici .arc-ghost::before{content:none!important}
+.arc-blocchi-mici .arc-color-1{--tile:var(--blocks-color-1,#E66F87)}.arc-blocchi-mici .arc-color-2{--tile:var(--blocks-color-2,#E7AD49)}.arc-blocchi-mici .arc-color-3{--tile:var(--blocks-color-3,#58B3DC)}.arc-blocchi-mici .arc-color-4{--tile:var(--blocks-color-4,#64B89B)}.arc-blocchi-mici .arc-color-5{--tile:var(--blocks-color-5,#927DCE)}.arc-blocchi-mici .arc-color-6{--tile:var(--blocks-color-6,#E88C67)}
+.arc-block-drag-canvas{position:fixed;inset:0;pointer-events:none;z-index:45;filter:none;transform:none!important;transition:none!important}
+.arc-skin-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:5px 8px;font-size:.78rem;color:var(--emma-muted);font-weight:650}
+.arc-skin-select{min-width:120px;max-width:73%;border:1px solid var(--emma-outline);border-radius:10px;background:var(--emma-layer-solid);color:var(--emma-text);padding:7px 8px;font:inherit}
+.arc-blocchi-mici .arc-primary[hidden]{display:none}

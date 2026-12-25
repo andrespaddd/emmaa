@@ -1,7 +1,7 @@
 /* Emma: numeric game records only, using the existing shared app collection. */
 (()=>{
 'use strict';
-const E=window.EmmaArcadeEngine,ids=['blocchi-mici','numeri-mici','pioggia-mici','riflessi'],roles=['Emma','Andrea'];
+const E=window.EmmaArcadeEngine,ids=['blocchi-mici','blocchi-mici-v2','numeri-mici','pioggia-mici','riflessi'],roles=['Emma','Andrea'];
 const prefix='emmaArcadeRecords_v1_';
 function clean(data){const result={};for(const id of ids)if(E.validScore(id,data?.[id]))result[id]=data[id];return result}
 function merge(a,b){const out=clean(a);for(const id of ids)if(E.better(id,b?.[id],out[id]))out[id]=b[id];return out}
@@ -29,7 +29,9 @@ async function flush(){
  }catch(error){status='Record salvato sul dispositivo. Sincronizzazione in attesa.'}
  finally{writing=false;notify();if(status==='Classifica sincronizzata'&&pending())schedule()}
 }
+const scoreKey=id=>id==='blocchi-mici'?'blocchi-mici-v2':id;
 function save(id,value){
+ id=scoreKey(id);
  if(!ids.includes(id)||!active()||!E.better(id,value,records[role][id]))return false;
  records[role][id]=value;store(role);status='Record salvato sul dispositivo';notify();schedule();return true;
 }
@@ -50,7 +52,7 @@ async function connect(){
 window.addEventListener('online',()=>{if(ready)schedule()});
 window.addEventListener('storage',e=>{if(role&&e.key===prefix+role){records[role]=merge(records[role],read(role));schedule();notify()}});
 window.EmmaArcadeRecords={
- get:(id,r)=>records[r]?.[id]??null,mine:id=>role?records[role]?.[id]??null:null,save,
+ get:(id,r)=>records[r]?.[scoreKey(id)]??null,mine:id=>role?records[role]?.[scoreKey(id)]??null:null,save,
  getStatus:()=>status,subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn)},flush,
  connect
 };

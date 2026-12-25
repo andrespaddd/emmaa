@@ -23,23 +23,23 @@ test('Giochi: sezioni accessibili, record autentici, cache sincronizzata',()=>{
  assert.match(js,/\['Emma','Andrea'\]/);
  assert.match(css,/\.games-panel\[hidden\]\{display:none\}/);
  assert.match(css,/prefers-reduced-motion:reduce/);
- for(const resource of ['css/giochiapp.css?v=2','css/emma-arcade.css?v=4','js/emma-arcade-engine.js?v=2','js/emma-arcade-records.js?v=1','js/emma-arcade-play.js?v=4','js/emma-games.js?v=4']){assert.ok(html.includes(resource));assert.ok(sw.includes(resource));}
+ for(const resource of ['css/giochiapp.css?v=2','css/emma-arcade.css?v=5','js/emma-arcade-engine.js?v=3','js/emma-arcade-records.js?v=2','js/emma-arcade-play.js?v=5','js/emma-games.js?v=5']){assert.ok(html.includes(resource));assert.ok(sw.includes(resource));}
 });
 test('Blocchi: posizionamento valido, riga e colonna insieme, combo e pezzi utilizzati',()=>{
- const s=E.newGarden(()=>0);s.board[0].fill(1);s.board[0][0]=0;for(let y=1;y<7;y++)s.board[y][0]=2;
+ const s=E.newGarden(()=>0);s.board[0].fill(1);s.board[0][0]=0;for(let y=1;y<8;y++)s.board[y][0]=2;
  assert.equal(E.gardenMove(s,0,-1,0),false);assert.equal(E.gardenMove(s,0,0,0,()=>0),true);
- assert.equal(s.board.flat().filter(Boolean).length,0);assert.equal(s.combo,1);assert.equal(s.score,185);assert.equal(s.tray[0],null);
+ assert.equal(s.board.flat().filter(Boolean).length,0);assert.equal(s.combo,1);assert.equal(s.score,41);assert.equal(s.tray[0],null);
  assert.equal(E.gardenMove(s,0,1,1),false);
 });
 test('Blocchi: riempimento del vassoio e rotazione',()=>{
  const s=E.newGarden(()=>0);for(let i=0;i<3;i++)assert.ok(E.gardenMove(s,i,i,0,()=>0));
  assert.ok(s.tray.every(Boolean));assert.deepEqual(E.rotate([[0,0],[1,0],[2,0]]),[[0,0],[0,1],[0,2]]);
 });
-test('Blocchi: termina solo quando nessuna forma entra neppure ruotata',()=>{
+test('Blocchi: termina solo quando nessuna forma entra nell’orientamento originale',()=>{
  const s=E.newGarden(()=>0);s.board=s.board.map(r=>r.map(()=>1));s.board[0][0]=0;s.board[1][1]=0;
  s.tray=[{cells:[[0,0]],color:2},{cells:[[0,0],[1,0]],color:3},null];
  // Full rows/columns would clear; verify actual fit helper on a checkerboard.
- const b=E.empty(7).map((r,y)=>r.map((v,x)=>(x+y)%2));
+ const b=E.empty(8).map((r,y)=>r.map((v,x)=>(x+y)%2));
  assert.equal(E.available(b,[[0,0],[1,0]]),false);assert.equal(E.available(b,[[0,0],[0,1]]),false);assert.equal(E.available(b,[[0,0]]),true);
 });
 test('Numeri: fusioni singole, quattro direzioni, spawn solo su mossa valida',()=>{
@@ -68,8 +68,8 @@ test('Record: il tempo inferiore vince, i punteggi maggiori vincono, input malfo
 });
 test('Record: accesso storico, cache locale, sincronizzazione atomica senza sovrascrivere record migliori',async()=>{
  const vm=require('node:vm'),data=new Map(),storage=new Map(),callbacks=new Map();
- data.set('emmaArcadeRecords_v1_Emma',{scores:{'blocchi-mici':200,riflessi:200}});
- data.set('emmaArcadeRecords_v1_Andrea',{scores:{'blocchi-mici':300,riflessi:250}});
+ data.set('emmaArcadeRecords_v1_Emma',{scores:{'blocchi-mici':9999,'blocchi-mici-v2':200,riflessi:200}});
+ data.set('emmaArcadeRecords_v1_Andrea',{scores:{'blocchi-mici-v2':300,riflessi:250}});
  const doc=id=>({id,onSnapshot(fn){callbacks.set(id,fn);fn({exists:data.has(id),data:()=>data.get(id),metadata:{fromCache:false}});return ()=>callbacks.delete(id)}});
  const db={collection:name=>{assert.equal(name,'loveAppShared');return {doc}},runTransaction:async fn=>fn({get:async r=>({data:()=>data.get(r.id)}),set:(r,d)=>data.set(r.id,d)})};
  const window={EmmaArcadeEngine:E,addEventListener(){},LoveAuth:{role:'Emma',uidByRole:{Emma:'emma-test',Andrea:'andrea-test'},auth:{currentUser:{uid:'emma-test',isAnonymous:false},onAuthStateChanged(){}},db,ensurePageAccess:async()=>true}};
@@ -80,9 +80,9 @@ test('Record: accesso storico, cache locale, sincronizzazione atomica senza sovr
  assert.equal(R.mine('blocchi-mici'),200);assert.equal(R.get('blocchi-mici','Andrea'),300);
  assert.equal(R.save('blocchi-mici',100),false);assert.equal(R.save('blocchi-mici',400),true);assert.equal(R.save('riflessi',220),false);assert.equal(R.save('riflessi',160),true);
  // Better remote score from another device appears before the transaction.
- data.set('emmaArcadeRecords_v1_Emma',{scores:{'blocchi-mici':500,riflessi:200}});
+ data.set('emmaArcadeRecords_v1_Emma',{scores:{'blocchi-mici':9999,'blocchi-mici-v2':500,riflessi:200}});
  await R.flush();
- assert.equal(data.get('emmaArcadeRecords_v1_Emma').scores['blocchi-mici'],500);assert.equal(data.get('emmaArcadeRecords_v1_Emma').scores.riflessi,160);
+ assert.equal(data.get('emmaArcadeRecords_v1_Emma').scores['blocchi-mici-v2'],500);assert.equal(data.get('emmaArcadeRecords_v1_Emma').scores.riflessi,160);
  assert.equal(data.get('emmaArcadeRecords_v1_Andrea').scores.riflessi,250);
  assert.equal(JSON.parse(storage.get('emmaArcadeRecords_v1_Emma')).riflessi,160);
  window.LoveAuth.auth.currentUser={uid:'andrea-test',isAnonymous:false};
@@ -119,7 +119,7 @@ test('Blocchi: qualsiasi slot in qualsiasi ordine, invalidi non consumati, refil
 });
 test('Blocchi: il piano visivo conserva anche i blocchi appena collocati che scompaiono',()=>{
  const s=E.newGarden(()=>0);s.board[0].fill(1);s.board[0][3]=0;assert.ok(E.gardenMove(s,2,3,0,()=>0));
- assert.equal(s.lastMove.placed.length,1);assert.equal(s.lastMove.vanished.length,7);
+ assert.equal(s.lastMove.placed.length,1);assert.equal(s.lastMove.vanished.length,8);
  assert.ok(s.lastMove.vanished.some(c=>c.x===3&&c.y===0));assert.equal(s.lastMove.lines,1);
 });
 test('Fusioni: animazione esatta delle due tessere che confluiscono e della nuova tessera',()=>{
@@ -150,9 +150,32 @@ test('Caduta: informazioni su righe eliminate e celle che scendono',()=>{
 test('UI: pointer capture, proxy senza ritardo, risultati animati e luce immediata',()=>{
  const js=read('js/emma-arcade-play.js'),css=read('css/emma-arcade.css');
  assert.match(js,/setPointerCapture\(ev.pointerId\)/);assert.match(js,/releasePointerCapture\(d.id\)/);
- assert.match(js,/drag\.proxy\.style\.transform='translate3d/);
+ assert.match(js,/drawProxy\(drag.proxy,drag.piece,geo,pos\)/);
  assert.match(js,/listen\(window,'pointercancel'/);assert.match(js,/lostpointercapture/);
- assert.match(css,/\.arc-drag-piece\{[^}]*transition:none!important/);
+ assert.match(css,/\.arc-block-drag-canvas\{[^}]*transition:none!important/);
  assert.match(js,/move\.motions\.forEach/);assert.match(css,/\.arc-rain-active-cell\{[^}]*transition:transform/);
  assert.match(js,/greenAt=performance.now\(\);setState\('go'/);
+});
+
+test('Blocchi 8×8: un punto per cella, bonus simultaneo 10/40/90/160/250/360',()=>{
+ for(let n=0;n<=6;n++){
+  const s=E.newGarden(()=>0);
+  assert.equal(s.board.length,8);assert.ok(s.board.every(r=>r.length===8));
+  const rows=Math.min(3,n),cols=n-rows;
+  // Three diagonal cells complete up to three rows and three columns at the same time.
+  for(let y=0;y<rows;y++)s.board[y].fill(1);
+  for(let x=0;x<cols;x++)for(let y=0;y<8;y++)s.board[y][x]=1;
+  for(let i=0;i<3;i++)s.board[i][i]=0;
+  s.tray[0]={cells:[[0,0],[1,1],[2,2]],color:2};
+  assert.ok(E.gardenMove(s,0,0,0));
+  assert.equal(s.lastMove.lines,n);assert.equal(s.score,3+10*n*n);
+ }
+});
+test('Blocchi: salvataggio ripristina celle, punti, vassoio e verifica la versione',()=>{
+ const s=E.newGarden(()=>0);assert.ok(E.gardenMove(s,2,4,4));
+ const serialized=E.serializeGarden(s),restored=E.restoreGarden(JSON.parse(JSON.stringify(serialized)));
+ assert.deepEqual(E.serializeGarden(restored),serialized);
+ assert.equal(restored.ended,false);assert.equal(E.restoreGarden({...serialized,version:1}),null);
+ assert.equal(E.restoreGarden({...serialized,board:E.empty(7)}),null);
+ assert.equal(E.restoreGarden({...serialized,tray:[null,null,null]}),null);
 });
