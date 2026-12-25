@@ -108,6 +108,9 @@ test('Impostazioni notifiche: due gruppi chiusi, categorie uniche e stato scelto
   assert.equal(/\bchecked\b/.test(html.match(pattern)[0]),prefs[id],id);
  }
  assert.equal((html.match(/role="switch"/g)||[]).length,15);
+ assert.equal((html.match(/class="profile-notification-icon" aria-hidden="true"/g)||[]).length,15);
+ assert.equal((html.match(/class="profile-notification-group-icon" aria-hidden="true"/g)||[]).length,2);
+ assert.equal((html.match(/class="profile-notification-copy"/g)||[]).length,15);
 });
 test('Impostazioni notifiche: conteggio dopo una selezione o ripristino e interruttori animati accessibili',()=>{
  const s=read('js/app-part-1.js'),ctx=vm.createContext({});

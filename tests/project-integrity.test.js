@@ -142,7 +142,7 @@ test('Album fase 3: orientamento, uscita e cache', () => {
   assert.match(bridge, /send\('closing'\)/);
   assert.match(pages, /emma-album-phase3-frame/);
   assert.match(cover, /body\.album-reading-mode \.liquid-dock-container/);
-  assert.match(sw, /love-app-v323/);
+  assert.match(sw, /love-app-v324/);
   assert.match(sw, /album-fase-3\.html\?v=16/);
   const inline = editor.match(/<script>([\s\S]*?)<\/script>/);
   assert.ok(inline);
@@ -301,13 +301,13 @@ test('Album Auto: rispetta movimento ridotto e non forza la rotazione nativa', (
   assert.doesNotThrow(()=>new vm.Script(script));
 });
 
-test('Emma 1.00.323: versione visibile e cache coerenti', () => {
+test('Emma 1.00.324: versione visibile e cache coerenti', () => {
   for(const name of ['index.html','home.html','js/app-part-1.js']){
-    assert.match(read(name),/1\.00\.323/);
+    assert.match(read(name),/1\.00\.324/);
     assert.doesNotMatch(read(name),/1\.00\.243/);
   }
-  assert.match(read('home.html'),/app-part-1\.js\?v=172/);
-  assert.match(read('sw.js'),/app-part-1\.js\?v=172/);
+  assert.match(read('home.html'),/app-part-1\.js\?v=173/);
+  assert.match(read('sw.js'),/app-part-1\.js\?v=173/);
   assert.match(read('js/album-pages.js'),/album-fase-3\.html\?v=16/);
 });
 
@@ -526,7 +526,7 @@ test('HEX: modifica live, errore persistente, correzione, conferma e selezione g
   assert.match(script,/saveWidgetDoodleBtn.addEventListener\('click', async \(\) => \{\s*if \(!doodleHexEditor.requireValid\(\)\) return;/);
   assert.match(script,/if \(!doodleMemoryModal \|\| activeDoodleMemoryEditId\) return;\s*if \(!doodleHexEditor.requireValid\(\)\) return;/);
   for(const id of ['pickerHexCode','doodlePickerHex']) assert.match(read('home.html'),new RegExp('<input id="'+id+'"[^>]*type="text"[^>]*aria-describedby="'+id+'Error"'));
-  for(const file of ['home.html','sw.js']) assert.match(read(file),/css\/app\.css\?v=44/);
+  for(const file of ['home.html','sw.js']) assert.match(read(file),/css\/app\.css\?v=45/);
 });
 
 test('Photo Drop e Voice Love: scadono 24 ore esatte dopo l’invio, anche per dati già salvati', () => {
