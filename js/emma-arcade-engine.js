@@ -64,9 +64,11 @@
   placed.forEach(c=>s.board[c.y][c.x]=c.color);s.tray[index]=null;
   const cleared=clearLines(s.board,true),vanished=[];
   s.board.forEach((r,yy)=>r.forEach((v,xx)=>{if(v&&(cleared.rows.includes(yy)||cleared.cols.includes(xx)))vanished.push({x:xx,y:yy,color:v})}));
-  s.lastMove={placed,vanished,lines:cleared.lines};s.board=cleared.board;
+  s.board=cleared.board;
   s.combo=cleared.lines?s.combo+1:0;
-  s.score+=p.cells.length+10*cleared.lines*cleared.lines;
+  const lineBonus=10*cleared.lines*cleared.lines,comboBonus=10*Math.max(0,s.combo-1),earned=p.cells.length+lineBonus+comboBonus;
+  s.lastMove={placed,vanished,lines:cleared.lines,rows:cleared.rows,cols:cleared.cols,combo:s.combo,comboBonus,lineBonus,earned};
+  s.score+=earned;
   if(s.tray.every(p=>!p))refillGarden(s,random);
   s.ended=!s.tray.some(p=>p&&available(s.board,p.cells));
   return true;
@@ -78,10 +80,10 @@
      !Array.isArray(data.tray)||data.tray.length!==3||!Number.isSafeInteger(data.score)||data.score<0||data.score>1000000000)return null;
   const validPiece=p=>p===null||(p&&Number.isInteger(p.color)&&p.color>=1&&p.color<=6&&Array.isArray(p.cells)&&SHAPES.some(shape=>JSON.stringify(shape)===JSON.stringify(p.cells)));
   if(!data.tray.every(validPiece)||data.tray.every(p=>!p))return null;
-  const s={board:copy(data.board),tray:data.tray.map(p=>p?{color:p.color,cells:p.cells.map(c=>c.slice())}:null),score:data.score,combo:0,ended:false};
+  const s={board:copy(data.board),tray:data.tray.map(p=>p?{color:p.color,cells:p.cells.map(c=>c.slice())}:null),score:data.score,combo:Number.isSafeInteger(data.combo)&&data.combo>=0&&data.combo<=data.score?data.combo:0,ended:false};
   s.ended=!s.tray.some(p=>p&&available(s.board,p.cells));return s;
  }
- function serializeGarden(s){return {version:2,board:copy(s.board),tray:s.tray.map(p=>p?{color:p.color,cells:p.cells.map(c=>c.slice())}:null),score:s.score}}
+ function serializeGarden(s){return {version:2,board:copy(s.board),tray:s.tray.map(p=>p?{color:p.color,cells:p.cells.map(c=>c.slice())}:null),score:s.score,combo:s.combo}}
  function compress(values){
   const v=values.filter(Boolean),out=[];
   for(let i=0;i<v.length;i++){
