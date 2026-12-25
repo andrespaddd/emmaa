@@ -90,10 +90,49 @@ function gameUI(container,game,save,getRecord){
   const dialog=container.closest('dialog')||wrap;
   const effects=new Set(),styleRow=el('label','arc-skin-row','Stile'),selector=el('select','arc-skin-select');
   styleRow.append(selector);controls.append(tray,styleRow);
-  const retry=button('arc-primary','Gioca ancora',()=>{s=E.newGarden();selected=s.tray.findIndex(p=>p&&E.available(s.board,p.cells));persist();render()});
-  controls.append(retry);retry.hidden=true;
+  board.classList.add('arc-block-board-wrap');
+  const endDelay=3000;
+  let restartAt=s.ended&&Number.isFinite(stored?.restartAt)&&stored.restartAt>0?Math.min(stored.restartAt,Date.now()+endDelay):null;
+  let endTimer=null,endPanel=null,endCount=null;
+  function clearEnd(){
+   if(endTimer!==null){clearTimeout(endTimer);endTimer=null}
+   endPanel?.remove();endPanel=null;endCount=null;g.g.classList.remove('arc-round-ended');
+  }
+  function restartRound(){
+   if(!alive||!s.ended)return;
+   clearEnd();effects.forEach(n=>{n.getAnimations?.().forEach(a=>a.cancel());n.remove()});effects.clear();
+   s=E.newGarden();selected=s.tray.findIndex(p=>p&&E.available(s.board,p.cells));restartAt=null;
+   persist();render();
+  }
+  function tickEnd(){
+   if(endTimer!==null){clearTimeout(endTimer);endTimer=null}
+   if(!alive||!s.ended)return;
+   const remaining=restartAt-Date.now();
+   if(remaining<=0){restartRound();return}
+   const seconds=Math.ceil(remaining/1000);
+   if(endCount)endCount.textContent='Nuova partita tra '+seconds+' s';
+   endTimer=setTimeout(tickEnd,Math.min(remaining,remaining-(seconds-1)*1000));
+  }
+  function showEnd(){
+   if(!s.ended)return;
+   if(!restartAt){restartAt=Date.now()+endDelay;persist()}
+   if(restartAt<=Date.now()){restartRound();return}
+   if(!endPanel){
+    g.g.classList.add('arc-round-ended');
+    endPanel=el('div','arc-block-end');endPanel.setAttribute('aria-hidden','true');
+    const card=el('div','arc-block-end-card');
+    const points=el('strong','arc-block-end-score',pretty(s.score));
+    const progress=el('div','arc-block-end-track'),bar=el('span','arc-block-end-progress');
+    bar.style.setProperty('--end-time',Math.max(1,restartAt-Date.now())+'ms');progress.append(bar);
+    endCount=el('span','arc-block-end-count');
+    card.append(el('span','arc-block-end-title','Partita terminata'),points,el('span','arc-block-end-label','Punti'),endCount,progress);
+    endPanel.append(card);board.append(endPanel);
+   }
+   tickEnd();
+  }
   function persist(){
-   stored={round:E.serializeGarden(s),skin:skin.id,best:highest()};
+   if(s.ended&&!restartAt)restartAt=Date.now()+endDelay;
+   stored={round:E.serializeGarden(s),skin:skin.id,best:highest(),restartAt:s.ended?restartAt:null};
    try{localStorage.setItem(key,JSON.stringify(stored))}catch(_){}
   }
   function applySkin(){wrap.dataset.blockSkin=skin.id;skin.colors.forEach((value,i)=>wrap.style.setProperty('--blocks-color-'+(i+1),value))}
@@ -143,7 +182,7 @@ function gameUI(container,game,save,getRecord){
   function place(index,x,y){
    if(s.ended||index<0||!s.tray[index])return false;
    if(!E.gardenMove(s,index,x,y)){paint();setMessage('Qui non entra. Prova un altro spazio.');return false}
-   selected=s.tray.findIndex(p=>p&&E.available(s.board,p.cells));persist();render();animateClear(s.lastMove);return true;
+   selected=s.tray.findIndex(p=>p&&E.available(s.board,p.cells));persist();render();if(!s.ended)animateClear(s.lastMove);return true;
   }
   function select(index){
    if(s.ended||!s.tray[index]||slots[index]?.blocked)return;selected=index;refreshSlots();paint();
@@ -161,11 +200,12 @@ function gameUI(container,game,save,getRecord){
      if(p&&!reduced()&&b.firstElementChild.animate)b.firstElementChild.animate([{transform:rotated&&i===selected?'rotate(-90deg) scale(.8)':'scale(.84)',opacity:.65},{transform:'none',opacity:1}],{duration:180,easing:'cubic-bezier(.2,.8,.2,1)'});
     }
    });
-   retry.hidden=!s.ended;selector.disabled=!!drag;
+   selector.disabled=!!drag||s.ended;
   }
   function render(){
    paint();update(s.score);refreshSlots();refreshStyles();
    const m=s.lastMove;setMessage(s.ended?'Partita terminata':m?.lines?'+'+pretty(m.earned)+' punti · '+m.lines+(m.lines===1?' linea':' linee')+(m.combo>1?' · Combo ×'+m.combo:''):s.combo>0?'Combo ×'+s.combo+(s.comboMisses?' · 1 mossa per salvarla':''):m?.comboLost?'Combo terminata':'Partita salvata automaticamente');
+   if(s.ended)showEnd();
   }
   function grabbed(p,b,event){
    const mini=b.querySelector('.arc-mini'),nodes=[...mini.children],w=Math.max(...p.cells.map(c=>c[0]))+1;
@@ -242,10 +282,10 @@ function gameUI(container,game,save,getRecord){
   listen(window,'blur',()=>endDrag(null,true));
   listen(window,'resize',()=>endDrag(null,true));
   listen(dialog,'scroll',()=>{if(drag)endDrag(null,true)});
-  listen(document,'visibilitychange',()=>{if(document.hidden)endDrag(null,true)});
+  listen(document,'visibilitychange',()=>{if(document.hidden)endDrag(null,true);else if(s.ended)tickEnd()});
   g.cells.forEach((c,i)=>c.addEventListener('pointerenter',ev=>{if(ev.pointerType==='mouse'&&!drag)paint(i%8,Math.floor(i/8))}));
   g.g.addEventListener('pointerleave',()=>{if(!drag)paint()});
-  const prev=cleanup;cleanup=()=>{endDrag(null,true);effects.forEach(n=>{n.getAnimations?.().forEach(a=>a.cancel());n.remove()});effects.clear();prev()};
+  const prev=cleanup;cleanup=()=>{clearEnd();endDrag(null,true);effects.forEach(n=>{n.getAnimations?.().forEach(a=>a.cancel());n.remove()});effects.clear();prev()};
   persist();render();
  }
  function swipeTarget(target,fn){
