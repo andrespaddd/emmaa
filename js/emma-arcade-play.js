@@ -81,7 +81,7 @@ function gameUI(container,game,save,getRecord){
   ];
   const role=window.LoveAuth?.role||'anteprima',key='emmaBlocksRound_v2_'+role;
   let stored=null;try{stored=JSON.parse(localStorage.getItem(key)||'null')}catch(_){}
-  let s=E.restoreGarden(stored?.round)||E.newGarden(),selected=s.tray.findIndex(Boolean),drag=null,suppressUntil=0,suppressButton=null;
+  let s=E.restoreGarden(stored?.round)||E.newGarden(),selected=s.tray.findIndex(p=>p&&E.available(s.board,p.cells)),drag=null,suppressUntil=0,suppressButton=null;
   let skin=palettes.find(p=>p.id===stored?.skin)||palettes[0];
   const highest=()=>Math.max(getRecord()||0,s.score,E.validScore("blocchi-mici",stored?.best)?stored.best:0);
   if(skin.at>highest())skin=palettes[0];
@@ -90,7 +90,7 @@ function gameUI(container,game,save,getRecord){
   const dialog=container.closest('dialog')||wrap;
   const effects=new Set(),styleRow=el('label','arc-skin-row','Stile'),selector=el('select','arc-skin-select');
   styleRow.append(selector);controls.append(tray,styleRow);
-  const retry=button('arc-primary','Gioca ancora',()=>{s=E.newGarden();selected=s.tray.findIndex(Boolean);persist();render()});
+  const retry=button('arc-primary','Gioca ancora',()=>{s=E.newGarden();selected=s.tray.findIndex(p=>p&&E.available(s.board,p.cells));persist();render()});
   controls.append(retry);retry.hidden=true;
   function persist(){
    stored={round:E.serializeGarden(s),skin:skin.id,best:highest()};
@@ -143,17 +143,19 @@ function gameUI(container,game,save,getRecord){
   function place(index,x,y){
    if(s.ended||index<0||!s.tray[index])return false;
    if(!E.gardenMove(s,index,x,y)){paint();setMessage('Qui non entra. Prova un altro spazio.');return false}
-   selected=s.tray.findIndex(Boolean);persist();render();animateClear(s.lastMove);return true;
+   selected=s.tray.findIndex(p=>p&&E.available(s.board,p.cells));persist();render();animateClear(s.lastMove);return true;
   }
   function select(index){
-   if(s.ended||!s.tray[index])return;selected=index;refreshSlots();paint();
+   if(s.ended||!s.tray[index]||slots[index]?.blocked)return;selected=index;refreshSlots();paint();
   }
   function refreshSlots(rotated=false){
    slots.forEach((slot,i)=>{
     const p=s.tray[i],b=slot.button,changed=slot.piece!==p;
     const shape=p?JSON.stringify(p.cells):'';
-    b.disabled=!p||s.ended;b.classList.toggle('selected',i===selected);
-    b.setAttribute('aria-pressed',String(i===selected));b.setAttribute('aria-label','Pezzo '+(i+1)+(p?'':' utilizzato'));
+    slot.blocked=!!p&&!E.available(s.board,p.cells);
+    b.disabled=!p||s.ended||slot.blocked;b.classList.toggle('selected',i===selected&&!slot.blocked);
+    b.classList.toggle('arc-piece-blocked',slot.blocked);
+    b.setAttribute('aria-pressed',String(i===selected&&!slot.blocked));b.setAttribute('aria-label','Pezzo '+(i+1)+(p?(slot.blocked?' non posizionabile':' disponibile'):' utilizzato'));
     if(changed||slot.shape!==shape){
      slot.piece=p;slot.shape=shape;b.replaceChildren(p?miniature(p):el('span','arc-used','✓'));
      if(p&&!reduced()&&b.firstElementChild.animate)b.firstElementChild.animate([{transform:rotated&&i===selected?'rotate(-90deg) scale(.8)':'scale(.84)',opacity:.65},{transform:'none',opacity:1}],{duration:180,easing:'cubic-bezier(.2,.8,.2,1)'});
@@ -163,7 +165,7 @@ function gameUI(container,game,save,getRecord){
   }
   function render(){
    paint();update(s.score);refreshSlots();refreshStyles();
-   const m=s.lastMove;setMessage(s.ended?'Partita terminata':m?.lines?'+'+pretty(m.earned)+' punti · '+m.lines+(m.lines===1?' linea':' linee')+(m.combo>1?' · Combo ×'+m.combo+' (+'+m.comboBonus+')':''):s.combo>0?'Combo ×'+s.combo:'Partita salvata automaticamente');
+   const m=s.lastMove;setMessage(s.ended?'Partita terminata':m?.lines?'+'+pretty(m.earned)+' punti · '+m.lines+(m.lines===1?' linea':' linee')+(m.combo>1?' · Combo ×'+m.combo:''):s.combo>0?'Combo ×'+s.combo+(s.comboMisses?' · 1 mossa per salvarla':''):m?.comboLost?'Combo terminata':'Partita salvata automaticamente');
   }
   function grabbed(p,b,event){
    const mini=b.querySelector('.arc-mini'),nodes=[...mini.children],w=Math.max(...p.cells.map(c=>c[0]))+1;
@@ -179,7 +181,7 @@ function gameUI(container,game,save,getRecord){
   // One small pre-rendered piece, moved by the compositor only. No drawing,
   // layout queries or animation duration in the pointer-move path.
   function buildProxy(p,geo){
-   const node=el('div','arc-drag-piece arc-block-drag-sprite arc-blocchi-mici');node.setAttribute('aria-hidden','true');
+   const node=el('div','arc-drag-piece arc-block-drag-sprite arc-blocchi-mici');node.setAttribute('aria-hidden','true');node.style.background='transparent';
    node.dataset.blockSkin=skin.id;skin.colors.forEach((value,i)=>node.style.setProperty('--blocks-color-'+(i+1),value));
    const width=Math.max(...p.cells.map(c=>c[0]))*geo.pitchX+geo.cellW,height=Math.max(...p.cells.map(c=>c[1]))*geo.pitchY+geo.cellH;
    Object.assign(node.style,{width:width+'px',height:height+'px'});
@@ -200,7 +202,7 @@ function gameUI(container,game,save,getRecord){
   }
   function beginDrag(ev,index){
    const p=s.tray[index],b=slots[index].button;
-   if(!p||s.ended||drag||!ev.isPrimary||ev.button!==0)return;
+   if(!p||s.ended||slots[index].blocked||drag||!ev.isPrimary||ev.button!==0)return;
    if(ev.cancelable)ev.preventDefault();
    b.firstElementChild?.getAnimations?.().forEach(a=>a.finish());
    const geo=geometry(g),grab=grabbed(p,b,ev);

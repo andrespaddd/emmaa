@@ -53,7 +53,7 @@ test('Interazione simulata: il terzo pezzo segue il dito esattamente, nessuno sl
  const tray=content.querySelector('.arc-tray'),buttons=tray.children,board=content.querySelector('.arc-garden-board');
  const pointer=(x,y,id=1)=>({pointerId:id,clientX:x,clientY:y,isPrimary:true,button:0,pointerType:'touch',cancelable:true,preventDefault(){}});
  buttons[2].emit('pointerdown',pointer(248.5,453.5));assert.equal(buttons[2].attributes['aria-pressed'],'true');assert.equal(buttons[0].attributes['aria-pressed'],'false');
- let proxy=dialog.querySelector('.arc-drag-piece');assert.ok(proxy);
+ let proxy=dialog.querySelector('.arc-drag-piece');assert.ok(proxy);assert.equal(proxy.style.background,'transparent');
  window.emit('pointermove',pointer(130,210));assert.equal(proxy.style.transform,'translate3d(110px,190px,0)');assert.equal(proxy.children.length,1);assert.equal(proxy.children[0].style.width,'40px');
  window.emit('pointerup',pointer(130,210));assert.equal(buttons[2].disabled,true);assert.equal(buttons[0].disabled,false);assert.equal(buttons[1].disabled,false);assert.equal(board.children[2*8+2].dataset.value,'1');assert.equal(record,1);
  assert.equal(dialog.querySelector('.arc-drag-piece'),null);
@@ -81,4 +81,22 @@ test('Interazione simulata: il terzo pezzo segue il dito esattamente, nessuno sl
  const third=new Element('div');dialog.append(third);
  const last=window.EmmaArcadePlay.mount(third,{id:'blocchi-mici',art:'cat-4-still',description:'test'},value=>{record=Math.max(record,value)},()=>record||null);
  assert.equal(third.querySelector('.arc-play').dataset.blockSkin,'jewel');last.destroy();
+});
+
+test('Blocchi: pezzo impossibile attenuato e nuovamente attivo quando si libera spazio',()=>{
+ const window=new Target(),document=new Target();document.body=new Element('body');document.createElement=tag=>new Element(tag);window.matchMedia=()=>({matches:true});document.hidden=false;
+ window.EmmaArcadeEngine=E;
+ const s=E.newGarden(()=>0);s.board=E.empty(8).map((r,y)=>r.map((_,x)=>(x+y)%2));s.board[0].fill(1);s.board[0][0]=0;
+ s.tray=[{cells:[[0,0],[1,0]],color:2},{cells:[[0,0]],color:1},null];
+ const storage=new Map([['emmaBlocksRound_v2_anteprima',JSON.stringify({round:E.serializeGarden(s),skin:'classic',best:0})]]);
+ const localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)};
+ vm.runInNewContext(source,{window,document,performance,setTimeout,clearTimeout,localStorage});
+ const dialog=new Element('dialog'),content=new Element('div');dialog.append(content);
+ const game=window.EmmaArcadePlay.mount(content,{id:'blocchi-mici',art:'cat-4-still',description:'test'},()=>{},()=>null);
+ const buttons=content.querySelector('.arc-tray').children,board=content.querySelector('.arc-garden-board');
+ assert.equal(buttons[0].disabled,true);assert.ok(buttons[0].classList.contains('arc-piece-blocked'));
+ assert.equal(buttons[1].disabled,false);assert.equal(buttons[1].attributes['aria-pressed'],'true');
+ buttons[0].emit('pointerdown',{pointerId:1,isPrimary:true,button:0});assert.equal(dialog.querySelector('.arc-drag-piece'),null);
+ board.children[0].emit('click');assert.equal(buttons[0].disabled,false);assert.equal(buttons[0].classList.contains('arc-piece-blocked'),false);
+ assert.equal(buttons[0].attributes['aria-pressed'],'true');game.destroy();
 });

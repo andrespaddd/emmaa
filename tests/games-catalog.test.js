@@ -23,7 +23,7 @@ test('Giochi: sezioni accessibili, record autentici, cache sincronizzata',()=>{
  assert.match(js,/\['Emma','Andrea'\]/);
  assert.match(css,/\.games-panel\[hidden\]\{display:none\}/);
  assert.match(css,/prefers-reduced-motion:reduce/);
- for(const resource of ['css/giochiapp.css?v=2','css/emma-arcade.css?v=6','js/emma-arcade-engine.js?v=4','js/emma-arcade-records.js?v=2','js/emma-arcade-play.js?v=6','js/emma-games.js?v=5']){assert.ok(html.includes(resource));assert.ok(sw.includes(resource));}
+ for(const resource of ['css/giochiapp.css?v=2','css/emma-arcade.css?v=7','js/emma-arcade-engine.js?v=5','js/emma-arcade-records.js?v=2','js/emma-arcade-play.js?v=7','js/emma-games.js?v=6']){assert.ok(html.includes(resource));assert.ok(sw.includes(resource));}
 });
 test('Blocchi: posizionamento valido, riga e colonna insieme, combo e pezzi utilizzati',()=>{
  const s=E.newGarden(()=>0);s.board[0].fill(1);s.board[0][0]=0;for(let y=1;y<8;y++)s.board[y][0]=2;
@@ -180,12 +180,22 @@ test('Blocchi: salvataggio ripristina celle, punti, vassoio e verifica la versio
  assert.equal(E.restoreGarden({...serialized,tray:[null,null,null]}),null);
 });
 
-test('Blocchi: combo consecutive, bonus aggiuntivo, reset e ripristino',()=>{
+test('Blocchi: moltiplicatore linee, una mossa di tolleranza, reset e ripristino',()=>{
  const s=E.newGarden(()=>0);
- for(let i=0;i<2;i++){s.board[i].fill(1);s.board[i][i]=0;assert.ok(E.gardenMove(s,i,i,i,()=>0));assert.equal(s.combo,i+1)}
- assert.equal(s.score,32);assert.equal(s.lastMove.comboBonus,10);assert.equal(s.lastMove.earned,21);
- const restored=E.restoreGarden(E.serializeGarden(s));assert.equal(restored.combo,2);
- assert.ok(E.gardenMove(restored,2,7,7,()=>0));assert.equal(restored.combo,0);assert.equal(restored.score,33);
+ const move=(x,y)=>{const i=s.tray.findIndex(Boolean);assert.ok(E.gardenMove(s,i,x,y,()=>0));return s.lastMove};
+ s.board[0].fill(1);s.board[0][0]=0;assert.equal(move(0,0).earned,11);assert.equal(s.combo,1);
+ assert.equal(move(7,7).earned,1);assert.equal(s.combo,1);assert.equal(s.comboMisses,1);
+ const restored=E.restoreGarden(E.serializeGarden(s));assert.equal(restored.combo,1);assert.equal(restored.comboMisses,1);
+ // Clear one row and one column together at combo x2: 40*2 + one cell.
+ s.board[1].fill(1);for(let y=0;y<8;y++)s.board[y][1]=1;s.board[1][1]=0;
+ const m=move(1,1);assert.equal(m.lines,2);assert.equal(m.baseLineBonus,40);assert.equal(m.lineBonus,80);assert.equal(m.earned,81);assert.equal(s.combo,2);assert.equal(s.comboMisses,0);
+ s.board[2].fill(1);s.board[2][2]=0;assert.equal(move(2,2).earned,31);assert.equal(s.combo,3);
+ move(0,4);assert.equal(s.combo,3);assert.equal(s.comboMisses,1);
+ // An invalid drop never consumes the allowed miss.
+ assert.equal(E.gardenMove(s,s.tray.findIndex(Boolean),-1,0),false);assert.equal(s.comboMisses,1);
+ move(0,5);assert.equal(s.combo,0);assert.equal(s.comboMisses,0);assert.equal(s.lastMove.comboLost,true);
+ s.board[3].fill(1);s.board[3][3]=0;assert.equal(move(3,3).earned,11);assert.equal(s.combo,1);
+ const old=E.serializeGarden(s);delete old.comboMisses;assert.equal(E.restoreGarden(old).comboMisses,0);
 });
 test('Blocchi: vignetta, stili con geometrie differenti e proxy senza ridisegno',()=>{
  const js=read('js/emma-arcade-play.js'),css=read('css/emma-arcade.css'),app=read('app.html');
