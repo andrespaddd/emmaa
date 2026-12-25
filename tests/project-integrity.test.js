@@ -526,7 +526,7 @@ test('HEX: modifica live, errore persistente, correzione, conferma e selezione g
   assert.match(script,/saveWidgetDoodleBtn.addEventListener\('click', async \(\) => \{\s*if \(!doodleHexEditor.requireValid\(\)\) return;/);
   assert.match(script,/if \(!doodleMemoryModal \|\| activeDoodleMemoryEditId\) return;\s*if \(!doodleHexEditor.requireValid\(\)\) return;/);
   for(const id of ['pickerHexCode','doodlePickerHex']) assert.match(read('home.html'),new RegExp('<input id="'+id+'"[^>]*type="text"[^>]*aria-describedby="'+id+'Error"'));
-  for(const file of ['home.html','sw.js']) assert.match(read(file),/css\/app\.css\?v=43/);
+  for(const file of ['home.html','sw.js']) assert.match(read(file),/css\/app\.css\?v=44/);
 });
 
 test('Photo Drop e Voice Love: scadono 24 ore esatte dopo l’invio, anche per dati già salvati', () => {
