@@ -105,17 +105,39 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-
 .emma-theme-picker { color:var(--emma-text); width:100%; min-width:0; }
 .emma-theme-picker-label { display:block; font-size:.75rem; font-weight:750; text-align:left; color:var(--emma-muted); margin:0 0 8px; }
 .emma-theme-options {
-  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px;
+  position:relative; isolation:isolate; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px;
   padding:4px; background:var(--emma-layer-soft); border:1px solid var(--emma-outline);
   border-radius:18px; box-shadow:var(--emma-inset);
+  --theme-pill-offset:calc(200% + 8px);
+}
+:root[data-emma-theme-mode="light"] .emma-theme-options { --theme-pill-offset:0px; }
+:root[data-emma-theme-mode="dark"] .emma-theme-options { --theme-pill-offset:calc(100% + 4px); }
+:root[data-emma-theme-mode="system"] .emma-theme-options { --theme-pill-offset:calc(200% + 8px); }
+.emma-theme-options::before {
+  content:""; position:absolute; z-index:0; top:4px; bottom:4px; left:4px;
+  width:calc((100% - 16px)/3); box-sizing:border-box;
+  background:var(--emma-layer-solid); border:1px solid var(--emma-outline); border-radius:13px;
+  box-shadow:var(--emma-inset),0 2px 8px rgba(50,20,40,.08);
+  transform:translate3d(var(--theme-pill-offset),0,0);
+  transition:transform 300ms cubic-bezier(.22,.75,.25,1),background-color 180ms ease,border-color 180ms ease;
+  pointer-events:none;
 }
 .emma-theme-options button {
+  position:relative; z-index:1; min-width:0;
   appearance:none; border:1px solid transparent; background:transparent; color:var(--emma-muted);
   line-height:1.2; font-size:.75rem; font-weight:700; font-family:inherit;
   min-height:44px; padding:6px 3px; border-radius:13px; cursor:pointer;
-  transition:background var(--emma-motion),color var(--emma-motion);
+  transition:color 180ms ease, transform 180ms ease;
+  -webkit-tap-highlight-color:transparent;
 }
-.emma-theme-options button[aria-pressed="true"] { color:var(--emma-accent); background:var(--emma-layer-solid); border-color:var(--emma-outline); box-shadow:var(--emma-inset),0 2px 8px rgba(50,20,40,.08); }
+.emma-theme-options button[aria-pressed="true"] { color:var(--emma-accent); background:transparent; border-color:transparent; box-shadow:none; }
+.emma-theme-options button:active { transform:scale(.97); }
+:root[data-emma-theme-transition]::view-transition { pointer-events:none; }
+:root[data-emma-theme-transition]::view-transition-group(root),
+:root[data-emma-theme-transition]::view-transition-old(root),
+:root[data-emma-theme-transition]::view-transition-new(root) {
+  animation-duration:220ms; animation-timing-function:cubic-bezier(.22,.75,.25,1);
+}
 .welcome-card .emma-theme-picker { margin:18px auto 0; max-width:295px; }
 .profile-settings-list .emma-theme-picker { padding:2px 0 8px; }
 /* App chrome: material only, original dock geometry/overlay behavior intact. */
@@ -204,7 +226,8 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-
 :root[data-emma-theme="light"] .memory-preview-row :is(strong,small) { color:var(--emma-muted); }
 :root[data-emma-theme="light"] .memory-add-button { color:#fff; background:linear-gradient(145deg,#b65c82,#98436c); box-shadow:0 10px 24px #a24d7650,var(--emma-inset); }
 @media(prefers-reduced-motion:reduce) {
-  .emma-theme-options button,.welcome-card,.who-choice-btn { transition:none !important; animation:none !important; }
+  .emma-theme-options::before,.emma-theme-options button,.welcome-card,.who-choice-btn { transition:none !important; animation:none !important; }
+  :root[data-emma-theme-transition]::view-transition-group(root),:root[data-emma-theme-transition]::view-transition-old(root),:root[data-emma-theme-transition]::view-transition-new(root) {animation:none!important;}
 }
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
   .liquid-glass-surface,.welcome-card,#emmaDock .liquid-dock-bar,.liquid-dock-bar { background:var(--emma-layer-solid); }
@@ -249,3 +272,5 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-
   background:linear-gradient(145deg,#f1acca,#ce87b0) !important; color:#321b2b !important;
 }
 :root[data-emma-theme="dark"] .memory-detail-delete { color:#ffc0d3; border-color:#a75c77; }
+
+body.profile-reduce-motion .emma-theme-options::before,body.profile-reduce-motion .emma-theme-options button{transition:none!important}
