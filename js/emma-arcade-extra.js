@@ -405,7 +405,7 @@ function snakeTrace(s,travel,fraction){
 }
 // Fruit fusion: fixed-step rigid circles with angular momentum and friction.
 const fruitKinds=['cherry','blueberry','strawberry','peach','lemon','orange','apple','pear','pineapple','coconut','watermelon'];
-const fruitNames=['Ciliegie','Mirtilli','Fragola','Pesca','Limone','Arancia','Mela','Pera','Ananas','Cocco','Anguria'];
+const fruitNames=['Ciliegia','Mirtillo','Fragola','Pesca','Limone','Arancia','Mela','Pera','Ananas','Cocco','Anguria'];
 const radii=[13,17,21,26,32,39,47,56,66,77,91];
 const fruitColors=['#ed2861','#7770d0','#f73957','#ff9965','#ffdc28','#ff991d','#ee3549','#8dd63a','#ffc02d','#c58045','#25ca80'];
 function newFruit(random=Math.random){return {score:0,balls:[],next:rand(4,random),queued:rand(4,random),cool:0,overflow:0,ended:false}}
@@ -438,8 +438,8 @@ function fruitStep(s,dt=1,onMerge){
    }
   }
   for(const p of b)boundary(p);
-  for(let iter=0;iter<6;iter++){
-   let fused=false;
+  for(let iter=0;iter<(b.length>20?10:8);iter++){
+   let fused=false,worst=0;
    outer:for(let i=0;i<b.length;i++)for(let j=i+1;j<b.length;j++){
     const a=b[i],c=b[j],ra=radii[a.kind],rb=radii[c.kind],dx=c.x-a.x,dy=c.y-a.y,rr=ra+rb,d2=dx*dx+dy*dy;
     if(d2>rr*rr)continue;
@@ -451,11 +451,11 @@ function fruitStep(s,dt=1,onMerge){
      onMerge?.({kind,x,y,points,from:[{kind:a.kind,x:a.x,y:a.y,angle:a.angle},{kind:c.kind,x:c.x,y:c.y,angle:c.angle}],ball:merged});
      fused=true;break outer;
     }
-    const ia=1/(ra*ra),ib=1/(rb*rb),total=ia+ib,correct=Math.max(0,overlap-.025)*.77/total;
+    worst=Math.max(worst,overlap);const ia=1/(ra*ra),ib=1/(rb*rb),total=ia+ib,correct=Math.max(0,overlap-.012)*.84/total;
     a.x-=nx*correct*ia;a.y-=ny*correct*ia;c.x+=nx*correct*ib;c.y+=ny*correct*ib;
     const dvx=c.vx-a.vx,dvy=c.vy-a.vy,vn=dvx*nx+dvy*ny;
     if(vn<0){
-     const restitution=vn<-1.65?.21:0,jolt=-(1+restitution)*vn/total;
+     const restitution=vn<-1.65?.19:0,jolt=-(1+restitution)*vn/total;
      a.vx-=nx*jolt*ia;a.vy-=ny*jolt*ia;c.vx+=nx*jolt*ib;c.vy+=ny*jolt*ib;
      const tx=-ny,ty=nx,vt=dvx*tx+dvy*ty-a.spin*ra-c.spin*rb,friction=clamp(-vt/(3*total),-.32*jolt,.32*jolt);
      a.vx-=tx*friction*ia;a.vy-=ty*friction*ia;c.vx+=tx*friction*ib;c.vy+=ty*friction*ib;
@@ -465,15 +465,101 @@ function fruitStep(s,dt=1,onMerge){
    }
    for(const p of b)boundary(p);
    if(fused)continue;
+   if(iter>=3&&worst<.035)break;
   }
   const full=b.some(p=>p.age>95&&p.y-radii[p.kind]<65);s.overflow=full?s.overflow+h:Math.max(0,s.overflow-3*h);
   if(s.overflow>100||b.length>=75)s.ended=true;
  }
 }
-function fruitDrawSprite(ctx,kind,x,y,r,angle=0,scale=1,squash=0,alpha=1){
- const img=realFruitSprite(fruitKinds[kind]);ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(scale*(1+.07*squash),scale*(1-.09*squash));ctx.globalAlpha*=alpha;
- // Original fruit silhouettes fit the actual circular contact sizes.
- const size=r*2.35;ctx.drawImage(img,-size/2,-size/2,size,size);ctx.restore();
+// Fusion uses sphere artwork with an exact circular surface. Snake still uses
+// the natural silhouettes; irregular fruit clusters cannot be physical discs.
+const fusionSphereArt=new Map(),fusionSphereDiameter=192,fusionSphereRadius=95.5;
+const spherePalettes=[
+ ['#ffb9a2','#f34c53','#ac1337','#650b29'],
+ ['#c7ddff','#7d9bd6','#405c9e','#29305f'],
+ ['#ffac80','#f54f4e','#bd1e39','#78162b'],
+ ['#fff0b0','#ffb67e','#ee7869','#af3d50'],
+ ['#fff9b0','#ffde42','#dba21b','#a96b15'],
+ ['#ffe2a0','#ffac38','#e76e17','#aa3c13'],
+ ['#ffcc92','#f85c43','#c32138','#790f29'],
+ ['#f5f2a4','#b9ce53','#79a441','#426d35'],
+ ['#ffee9d','#e9b847','#bd7e24','#855123'],
+ ['#dcb27c','#a5794d','#745034','#462d24'],
+ ['#c8ee8c','#78bd52','#3a8945','#176040']
+];
+function fusionSphere(kind){
+ if(fusionSphereArt.has(kind))return fusionSphereArt.get(kind);
+ const cv=document.createElement('canvas');cv.width=cv.height=fusionSphereDiameter;const q=cv.getContext('2d');const colors=spherePalettes[kind];
+ q.beginPath();q.arc(96,96,fusionSphereRadius,0,Math.PI*2);q.clip();
+ const bg=q.createRadialGradient(58,45,2,99,100,110);
+ bg.addColorStop(0,colors[0]);bg.addColorStop(.33,colors[1]);bg.addColorStop(.78,colors[2]);bg.addColorStop(1,colors[3]);q.fillStyle=bg;q.fillRect(0,0,192,192);
+ let seed=217+kind*7919;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+ const oval=(x,y,rx,ry,fill,rot=0)=>{q.beginPath();q.ellipse(x,y,rx,ry,rot,0,Math.PI*2);q.fillStyle=fill;q.fill()};
+ const line=(path,color,width)=>{q.beginPath();path(q);q.strokeStyle=color;q.lineWidth=width;q.lineCap='round';q.lineJoin='round';q.stroke()};
+ const leaf=(x,y,angle,size=1)=>{q.save();q.translate(x,y);q.rotate(angle);q.scale(size,size);q.beginPath();q.moveTo(0,0);q.bezierCurveTo(13,-22,35,-20,42,-10);q.bezierCurveTo(33,8,13,9,0,0);q.closePath();const leafColor=q.createLinearGradient(0,-19,36,6);leafColor.addColorStop(0,'#c1e771');leafColor.addColorStop(.45,'#4eaf51');leafColor.addColorStop(1,'#145e37');q.fillStyle=leafColor;q.fill();line(c=>{c.moveTo(3,0);c.quadraticCurveTo(16,-9,36,-10)},'#e0f6ab82',1.25);q.restore()};
+ const stalk=(x=96,y=30)=>{oval(x,y+5,16,6,'#67352b69');line(c=>{c.moveTo(x,y+6);c.quadraticCurveTo(x-3,y-9,x+13,y-25)},'#633923',6);line(c=>{c.moveTo(x+1,y+3);c.quadraticCurveTo(x,y-10,x+12,y-23)},'#cda063',2);leaf(x+5,y-7,.1,.76)};
+ const flecks=(count,light,dark,sz)=>{for(let i=0;i<count;i++){const x=random()*192,y=random()*192,r=sz*(.4+random()*.8);oval(x,y,r,r*.75,i%3===0?dark:light,random()*2)}};
+ if(kind===0){stalk(95,36);oval(65,67,13,20,'#fff0d265',.48)}
+ else if(kind===1){
+  flecks(280,'#d7e5ff34','#2b467f27',1);
+  q.save();q.translate(97,36);q.scale(1,.7);oval(0,0,25,20,'#293b6b85');q.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5,r=i%2?7:22;const x=Math.cos(a)*r,y=Math.sin(a)*r;i?q.lineTo(x,y):q.moveTo(x,y)}q.closePath();q.fillStyle='#374d88';q.fill();q.strokeStyle='#c2d4f271';q.lineWidth=2;q.stroke();q.restore()
+ }else if(kind===2){
+  for(let y=21;y<=181;y+=16)for(let x=14;x<=184;x+=15){const px=x+(Math.floor(y/16)%2)*7;oval(px,y+1,3.2,3.7,'#a527304b',.2);oval(px,y,1.8,2.7,'#ffe28f',.25)}
+  for(let i=0;i<6;i++)leaf(96,32,i*Math.PI/3-1.6,.64)
+ }else if(kind===3){
+  const blush=q.createRadialGradient(138,109,3,138,109,85);blush.addColorStop(0,'#df4f6b9c');blush.addColorStop(1,'#e55b7800');q.fillStyle=blush;q.fillRect(0,0,192,192);
+  flecks(450,'#fff1c434','#b9584525',.8);line(c=>{c.moveTo(95,34);c.bezierCurveTo(125,68,124,145,98,188)},'#ad40545e',3);stalk(96,32)
+ }else if(kind===4||kind===5){
+  flecks(380,'#fff1b94c','#87531a38',kind===4?1.2:1.55);
+  oval(96,19,10,5,'#bb7b274c');if(kind===5)stalk(96,27);else leaf(106,25,-.25,.78)
+ }else if(kind===6){
+  const red=q.createRadialGradient(139,95,5,139,95,70);red.addColorStop(0,'#a80e3249');red.addColorStop(1,'#a80e3200');q.fillStyle=red;q.fillRect(0,0,192,192);
+  for(let i=0;i<17;i++){const x=18+i*11;line(c=>{c.moveTo(96+(x-96)*.35,29);c.quadraticCurveTo(x,105,96+(x-96)*.45,179)},'#ffd4a12c',.8)}flecks(180,'#ffe6b94c','#8d24302c',.8);stalk(96,29)
+ }else if(kind===7){
+  const yellow=q.createRadialGradient(58,132,5,58,132,104);yellow.addColorStop(0,'#e9d77c7d');yellow.addColorStop(1,'#e9d77c00');q.fillStyle=yellow;q.fillRect(0,0,192,192);
+  flecks(420,'#fff4bd29','#8b693868',1.15);stalk(96,28)
+ }else if(kind===8){
+  // Raised diamond-shaped pineapple eyes and crown, all within the circle.
+  for(let y=-10;y<215;y+=24)for(let x=-15;x<210;x+=27){const px=x+(Math.floor(y/24)%2)*13.5;
+   q.beginPath();q.moveTo(px,y-12);q.lineTo(px+13,y);q.lineTo(px,y+12);q.lineTo(px-13,y);q.closePath();q.fillStyle=(Math.floor(x/27)+Math.floor(y/24))%2?'#f7d15a35':'#8c5c2832';q.fill();q.strokeStyle='#83512485';q.lineWidth=1.5;q.stroke();oval(px,y,2.1,2.8,'#895822a8')
+  }
+  for(let i=0;i<7;i++)leaf(96,32,-1.7+(i-3)*.35,.8)
+ }else if(kind===9){
+  for(let i=0;i<100;i++){const x=random()*220-14,off=random()*35;line(c=>{c.moveTo(x-22,-10);c.bezierCurveTo(x-50,60+off,x+28,110-off,x-6,205)},i%3===0?'#52352785':'#e0b27a55',.7+random()*1.7)}
+  for(const [x,y] of [[121,48],[139,70],[114,78]]){oval(x,y,10,9,'#58392d');oval(x,y,6,6,'#352623');oval(x-2,y-2,2,2,'#b68b6055')}
+ }else if(kind===10){
+  for(let i=-4;i<=4;i++){const x=96+i*24;line(c=>{c.moveTo(96+i*7,-2);c.bezierCurveTo(x-22,53,x+14,130,96+i*8,194)},i%2?'#1e6441bb':'#17613cbc',9)}
+  oval(96,12,8,4,'#254a35');line(c=>{c.moveTo(96,12);c.quadraticCurveTo(103,4,112,7)},'#6c7f35',5)
+ }
+ q.beginPath();q.arc(96,96,94.6,0,Math.PI*2);q.strokeStyle=colors[3]+'a8';q.lineWidth=1.65;q.stroke();
+ fusionSphereArt.set(kind,cv);return cv;
+}
+let fusionLight=null;
+function sphereLight(){
+ if(fusionLight)return fusionLight;
+ const c=document.createElement('canvas');c.width=c.height=fusionSphereDiameter;const q=c.getContext('2d');q.beginPath();q.arc(96,96,fusionSphereRadius,0,Math.PI*2);q.clip();
+ const light=q.createRadialGradient(56,44,2,98,100,108);light.addColorStop(0,'#fffdf538');light.addColorStop(.37,'#ffffff14');light.addColorStop(.65,'#ffffff00');light.addColorStop(.85,'#2c163222');light.addColorStop(1,'#25151e69');q.fillStyle=light;q.fillRect(0,0,192,192);
+ q.save();q.translate(58,45);q.rotate(.65);q.scale(1,.6);const gloss=q.createRadialGradient(0,0,0,0,0,22);gloss.addColorStop(0,'#fffef385');gloss.addColorStop(1,'#ffffff00');q.fillStyle=gloss;q.fillRect(-22,-22,44,44);q.restore();fusionLight=c;return c;
+}
+function fruitDrawSprite(ctx,kind,x,y,r,angle=0,scale=1,pulse=0,alpha=1){
+ const img=fusionSphere(kind),size=2*r*fusionSphereDiameter/(2*fusionSphereRadius)*scale;ctx.save();ctx.translate(x,y);ctx.globalAlpha*=alpha;
+ ctx.save();ctx.rotate(angle);ctx.drawImage(img,-size/2,-size/2,size,size);ctx.restore();
+ ctx.drawImage(sphereLight(),-size/2,-size/2,size,size);
+ if(pulse>0){ctx.beginPath();ctx.arc(0,0,r*scale,0,Math.PI*2);ctx.fillStyle='rgba(255,244,215,'+Math.min(.18,pulse*.18)+')';ctx.fill()}
+ ctx.restore();
+}
+function fruitContactShadows(ctx,balls){
+ // Only shade real contacts. Bodies keep their exact simulation radius.
+ for(let i=0;i<balls.length;i++){
+  const a=balls[i],ar=a.r;
+  for(let j=i+1;j<balls.length;j++){
+   const b=balls[j],br=b.r,dx=b.x-a.x,dy=b.y-a.y,rr=ar+br,d2=dx*dx+dy*dy;
+   if(d2>(rr+1.15)**2||d2<.001)continue;
+   const d=Math.sqrt(d2),nx=dx/d,ny=dy/d,px=a.x+nx*ar,py=a.y+ny*ar,r=Math.max(2,Math.min(ar,br)*.23);
+   ctx.save();ctx.beginPath();ctx.moveTo(a.x+ar,a.y);ctx.arc(a.x,a.y,ar,0,Math.PI*2);ctx.moveTo(b.x+br,b.y);ctx.arc(b.x,b.y,br,0,Math.PI*2);ctx.clip();
+   const shade=ctx.createRadialGradient(px,py,0,px,py,r);shade.addColorStop(0,'#361c3593');shade.addColorStop(.55,'#361c3539');shade.addColorStop(1,'#361c3500');ctx.fillStyle=shade;ctx.fillRect(px-r,py-r,r*2,r*2);ctx.restore();
+  }
+ }
 }
 function fruitWidgetPreview(canvas){
  canvas.width=288;canvas.height=176;const ctx=canvas.getContext('2d');ctx.scale(2,2);
@@ -1048,10 +1134,6 @@ function mount(c){
    const t=e.age/(e.fresh?780:540),r=radii[e.kind];
    if(t>=1)return;
    g.save();
-   if(!reduced&&e.age<190){
-    const p=Math.min(1,e.age/190),ease=p*p*(3-2*p);
-    for(const f of e.from)fruitDrawSprite(g,f.kind,f.x+(e.x-f.x)*ease,f.y+(e.y-f.y)*ease,radii[f.kind],f.angle,1-.38*ease,.58*(1-ease));
-   }
    const ring=Math.min(1,e.age/390);
    if(ring<1){
     g.globalAlpha=(1-ring)*.8;g.strokeStyle=e.fresh?'#fff08c':'#fff9e8';g.lineWidth=e.fresh?3.5:2.1;g.beginPath();g.arc(e.x,e.y,r*(.66+.85*ring)+7,0,Math.PI*2);g.stroke();
@@ -1075,12 +1157,17 @@ function mount(c){
     const r=radii[state.next],x=clamp(aim,r+2,320-r-2);
     g.strokeStyle='#d54f7c42';g.lineWidth=1.15;g.setLineDash([3,5]);g.beginPath();g.moveTo(x,Math.max(32,r*2+3));g.lineTo(x,380);g.stroke();g.setLineDash([]);
    }
-   const t=state.ended?1:Math.min(1,acc/fixed);
+   const t=state.ended?1:Math.min(1,acc/fixed),rendered=[];
    for(const p of state.balls){
-    const old=previous.get(p)||p,x=old.x+(p.x-old.x)*t,y=old.y+(p.y-old.y)*t,angle=(old.angle||0)+shortAngle(old.angle||0,p.angle||0)*t,birth=births.get(p);
-    let scale=1;if(birth&&!reduced){const u=Math.min(1,birth.age/260);scale=.62+.38*(1-(1-u)**3)+.13*Math.sin(Math.PI*u)}
-    fruitDrawSprite(g,p.kind,x,y,radii[p.kind],angle,scale,reduced?0:p.impact||0)
+    const old=previous.get(p)||p,x=old.x+(p.x-old.x)*t,y=old.y+(p.y-old.y)*t,angle=(old.angle||0)+shortAngle(old.angle||0,p.angle||0)*t,birth=births.get(p),r=radii[p.kind];
+    const glow=birth?Math.max(0,1-birth.age/260):0;
+    rendered.push({kind:p.kind,x,y,r,angle,pulse:reduced?0:Math.max(glow,p.impact||0)});
+    // The floor shadow stays beneath the actual tangent point, not the sprite center.
+    const gap=h-(y+r);
+    if(gap<r*.8){g.save();g.globalAlpha=Math.max(0,1-gap/(r*.8));g.fillStyle='#5e38594d';g.beginPath();g.ellipse(x,h-1,Math.max(3,r*.63),Math.max(1,r*.07),0,0,Math.PI*2);g.fill();g.restore()}
    }
+   for(const p of rendered)fruitDrawSprite(g,p.kind,p.x,p.y,p.r,p.angle,1,p.pulse);
+   fruitContactShadows(g,rendered);
    for(const e of effects)drawEffect(e);
    if(!state.ended){const r=radii[state.next],x=clamp(aim,r+2,320-r-2);fruitDrawSprite(g,state.next,x,r+3,r,0,1,0,state.cool>0?.36:1)}
   }
