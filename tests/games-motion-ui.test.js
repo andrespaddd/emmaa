@@ -433,4 +433,11 @@ test('Colori: travaso animato, mosse illegali, undo persistente e nuovo livello'
  set([[0,0,0],[0],[1,1,1,1],[2,2,2,2],[]],4);a=open();a.tubes()[1].emit('click');a.tubes()[0].emit('click');assert.equal(data().best,4);assert.ok(reports.some(r=>r.value===4&&r.record));
  tick();tick(810);assert.equal(a.board.querySelector('.arc-colors-win').hidden,false);timer();timer();assert.equal(data().state.level,5);assert.equal(data().state.score,4);assert.equal(a.board.querySelector('.arc-colors-win').hidden,true);clean();
  reduced=true;set(initial);a=open();a.tubes()[0].emit('click');a.tubes()[3].emit('click');assert.equal(raf,null);assert.equal(a.board.querySelector('.arc-colors-pour').hidden,true);assert.equal(data().state.moves,1);clean();
+ // Last campaign puzzle: 12 tubes, preserved record and seamless expert continuation.
+ const expert=[[0,0,0],[0],...Array.from({length:9},(_,i)=>Array(4).fill(i+1)),[]];
+ set(expert,300);a=open();assert.equal(a.tubes().length,12);a.tubes()[1].emit('click');a.tubes()[0].emit('click');
+ assert.equal(data().best,300);assert.equal(a.board.querySelector('.arc-colors-win-title').textContent,'300 livelli completati!');
+ timer();timer();assert.equal(data().state.level,301);assert.equal(data().state.score,300);assert.equal(data().best,300);
+ assert.equal(a.tubes().length,12);assert.ok(X.colorsDifficulty(data().state.tubes).minimumMoves>=24);
+ clean();a=open();assert.equal(data().state.level,301);assert.equal(a.tubes().length,12);clean();
 });

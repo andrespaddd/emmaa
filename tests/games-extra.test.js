@@ -233,3 +233,33 @@ test('Colori: travasi di più strati, capienza e conservazione dei liquidi',()=>
  const before=JSON.stringify(s);assert.equal(X.colorsMove(s,0,2),false);assert.equal(X.colorsMove(s,0,1),false);assert.equal(X.colorsMove(s,0,0),false);assert.equal(JSON.stringify(s),before);
  assert.equal(X.colorPourAmount(s,1,3),3);assert.ok(X.colorsMove(s,1,3));assert.deepEqual(s.tubes[3],[1,1,1]);assert.equal(s.moves,2);
 });
+
+test('Colori: 300 puzzle distinti, sempre risolvibili, difficoltà progressiva e livelli extra',()=>{
+ const stages=[[20,3],[50,4],[85,5],[125,6],[170,7],[220,8],[260,9],[300,10]],seen=new Set();
+ let previous=0;
+ for(let level=1;level<=300;level++){
+  const c=X.newColors(level),difficulty=X.colorsDifficulty(c.tubes);
+  const expected=stages.find(([end])=>level<=end)[1];
+  assert.equal(difficulty.colors,expected);assert.equal(c.tubes.length,expected+2);
+  assert.equal(c.score,level-1);assert.equal(c.moves,0);assert.equal(X.colorsSolved(c),false);
+  assert.deepEqual(c.initial,c.tubes);assert.deepEqual(X.newColors(level).tubes,c.tubes);
+  const signature=c.tubes.map(t=>t.join('')).sort().join('/');
+  assert.equal(seen.has(signature),false,'duplicate puzzle '+level);seen.add(signature);
+  assert.ok(difficulty.minimumMoves>=previous,'difficulty decreased at '+level);previous=difficulty.minimumMoves;
+  const counts=Array(expected).fill(0);for(const t of c.tubes){assert.ok(t.length<=4);for(const v of t)counts[v]++}
+  assert.ok(counts.every(n=>n===4));
+  for(const move of c.solution)assert.ok(X.colorsMove(c,...move),'invalid level '+level);
+  assert.ok(X.colorsSolved(c),'unsolved level '+level);assert.ok(c.moves>=difficulty.minimumMoves);
+ }
+ assert.equal(seen.size,300);assert.equal(previous,24);assert.equal(X.colorsDifficulty(X.newColors(1).tubes).minimumMoves,4);
+ let seed=341;const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
+ const extraLayouts=new Set();
+ for(let level=301;level<=310;level++){
+  const c=X.newColors(level,random),difficulty=X.colorsDifficulty(c.tubes);
+  assert.equal(difficulty.colors,10);assert.ok(difficulty.minimumMoves>=24);assert.equal(c.score,level-1);
+  extraLayouts.add(JSON.stringify(c.tubes));
+  for(const move of c.solution)assert.ok(X.colorsMove(c,...move),'invalid expert level '+level);
+  assert.ok(X.colorsSolved(c));
+ }
+ assert.ok(extraLayouts.size>1);
+});
