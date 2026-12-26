@@ -90,6 +90,7 @@ function gameCard(game){
  }
  if(ready){
   const head=make('span','arc-widget-head'),icon=make('span','arc-widget-icon arc-icon-'+game.id);icon.setAttribute('aria-hidden','true');
+  if(window.EmmaSoloIcons){const picture=make('canvas','arc-solo-icon-canvas');if(window.EmmaSoloIcons.draw(picture,game.id)){icon.classList.add('arc-icon-art');icon.append(picture)}}
   head.append(icon,make('strong','games-card-name',game.title));
   const value=make('span','games-card-record',recordText(game));value.dataset.arcRecord=game.id;
   btn.append(head,value,widgetPreview(game));

@@ -76,3 +76,11 @@
 .coop-controls .coop-btn{flex:1;max-width:130px}
 @media(max-height:680px){.coop-field-square{width:min(100%,245px)}.coop-play{gap:7px}.coop-stat{min-height:42px}}
 @media(max-width:350px){#gamesCoopGrid .arc-catalog-card{padding:9px}.coop-player{font-size:.69rem}}
+
+/* Original game pictograms, not generic glyphs; retain card layout and trophies. */
+#gamesSoloGrid .arc-widget-icon.arc-icon-art{width:32px;height:32px;padding:0;border:0;border-radius:8px;overflow:hidden;background:transparent;box-shadow:0 2px 6px #24152d30;flex:none}
+#gamesSoloGrid .arc-icon-art::before,#gamesSoloGrid .arc-icon-art::after{content:none;display:none}
+.arc-solo-icon-canvas{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+#gamesSoloGrid .arc-widget-head{min-height:32px;gap:6px}
+#gamesSoloGrid .arc-widget-head .games-card-name{min-width:0;overflow-wrap:anywhere;line-height:1.13}
+@media(max-width:350px){#gamesSoloGrid .arc-widget-icon.arc-icon-art{width:27px;height:27px}.arc-catalog-widget .arc-widget-head{min-height:28px;gap:4px}}
