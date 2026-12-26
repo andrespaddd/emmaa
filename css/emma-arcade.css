@@ -563,7 +563,14 @@ body.games-reduce-motion .arc-reflex-medal{animation:none}
 .arc-preview-memory-mici .arc-preview-cell{border-radius:5px}.arc-preview-frutti-mici .arc-preview-cell{border-radius:50%;font-size:clamp(.65rem,3vw,1.05rem)}
 .arc-preview-colori-mici .arc-preview-board{gap:2px 6px;padding:6px}.arc-preview-colori-mici .arc-preview-cell{border-radius:3px;box-shadow:inset 0 1px 0 #fff8}
 .arc-preview-torre-mici .arc-preview-cell:not(.filled),.arc-preview-frutti-mici .arc-preview-cell:not(.filled){opacity:0}
-#gamesDetail:is([data-arc-game="memory-mici"],[data-arc-game="torre-mici"],[data-arc-game="serpente-mici"],[data-arc-game="frutti-mici"],[data-arc-game="colori-mici"]).arc-game-dialog{width:min(440px,calc(100% - 24px));height:auto;max-height:calc(100dvh - 28px);padding:13px 12px;border-radius:25px;border:1px solid var(--emma-highlight);background:var(--emma-layer-solid);overflow:auto}
+#gamesDetail:is([data-arc-game="memory-mici"],[data-arc-game="torre-mici"],[data-arc-game="serpente-mici"],[data-arc-game="frutti-mici"],[data-arc-game="colori-mici"]).arc-game-dialog{width:min(440px,calc(100% - 24px));height:fit-content;min-height:0;max-height:calc(100dvh - 28px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));padding:12px 12px 10px;border-radius:25px;border:1px solid var(--emma-highlight);background:var(--emma-layer-solid);box-shadow:0 20px 65px #32192845,var(--emma-inset);overflow:auto}
+#gamesDetail:is([data-arc-game="memory-mici"],[data-arc-game="torre-mici"],[data-arc-game="serpente-mici"],[data-arc-game="frutti-mici"],[data-arc-game="colori-mici"]) .games-dialog-heading{position:static;padding:0 1px 9px;margin:0;background:none;backdrop-filter:none;border-bottom:1px solid var(--emma-outline)}
+#gamesDetail:is([data-arc-game="memory-mici"],[data-arc-game="torre-mici"],[data-arc-game="serpente-mici"],[data-arc-game="frutti-mici"],[data-arc-game="colori-mici"]) .games-dialog-content{padding-top:7px;gap:6px;max-width:100%;margin:0}
+#gamesDetail:is([data-arc-game="memory-mici"],[data-arc-game="torre-mici"],[data-arc-game="serpente-mici"],[data-arc-game="frutti-mici"],[data-arc-game="colori-mici"]) .arc-play{gap:7px}
+#gamesDetail:is([data-arc-game="memory-mici"],[data-arc-game="torre-mici"],[data-arc-game="serpente-mici"],[data-arc-game="frutti-mici"],[data-arc-game="colori-mici"]) .arc-controls{gap:6px}
+#gamesDetail:is([data-arc-game="memory-mici"],[data-arc-game="torre-mici"],[data-arc-game="serpente-mici"],[data-arc-game="frutti-mici"],[data-arc-game="colori-mici"]) .arc-message{font-size:.73rem}
+#gamesDetail:is([data-arc-game="torre-mici"],[data-arc-game="serpente-mici"],[data-arc-game="frutti-mici"],[data-arc-game="colori-mici"]) .arc-stats{grid-template-columns:repeat(2,minmax(0,1fr));min-height:48px;padding:4px 8px;border-radius:16px}
+#gamesDetail:is([data-arc-game="torre-mici"],[data-arc-game="serpente-mici"],[data-arc-game="frutti-mici"],[data-arc-game="colori-mici"]) .arc-stat{min-height:40px;padding:2px}
 .arc-extra-stage{position:relative;width:min(100%,360px);padding:7px;background:var(--emma-layer);border:1px solid var(--emma-outline);border-radius:20px;box-shadow:inset 0 1px 4px #3c234013;overflow:hidden}
 .arc-extra-canvas{display:block;width:100%;height:auto;max-height:calc(100dvh - 230px);object-fit:contain;touch-action:none;user-select:none;border:0;border-radius:13px;background:color-mix(in srgb,var(--emma-tint) 48%,var(--emma-layer-solid))}
 .arc-extra-hint{padding:9px 10px;text-align:center;border-radius:13px;color:var(--emma-muted);background:var(--emma-layer);font-size:.77rem;font-weight:650;font-variant-numeric:tabular-nums}
@@ -611,7 +618,7 @@ body.games-reduce-motion .arc-reflex-medal{animation:none}
 
 /* Memory: classic paper cards and two independently saved modes. */
 .arc-memory-pages{overflow:hidden;min-width:0;width:100%}
-.arc-memory-panel{display:flex;flex-direction:column;gap:inherit;min-width:0;gap:10px}
+.arc-memory-panel{display:flex;flex-direction:column;min-width:0;gap:7px}
 .arc-memory-panel[data-slide="exit-left"]{animation:arc-memory-exit-left .24s cubic-bezier(.4,0,.7,1) both}
 .arc-memory-panel[data-slide="exit-right"]{animation:arc-memory-exit-right .24s cubic-bezier(.4,0,.7,1) both}
 .arc-memory-panel[data-slide="enter-right"]{animation:arc-memory-enter-right .26s cubic-bezier(.18,.75,.22,1) both}

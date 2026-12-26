@@ -333,29 +333,34 @@ test('Memory: anteprima temporizzata, animazioni coppie, ripresa e progressione 
  advance(400);assert.ok(grid.children[first[0]].classList.contains('is-match-flash'));assert.ok(grid.children[second[0]].classList.contains('is-match-flash'));
  advance(1050);assert.equal(grid.children[wrongA[0]].disabled,false);assert.equal(grid.children[wrongA[0]].classList.contains('is-open'),false);
  a.game.destroy();const b=open(),grid2=b.content.querySelector('.arc-memory-grid');
- assert.equal(grid2.children.filter(c=>c.classList.contains('is-open')).length,4);assert.equal(b.content.querySelector('.arc-memory-stage').dataset.phase,'play');
+ assert.equal(grid2.children.filter(c=>c.classList.contains('is-open')).length,4);assert.equal(b.content.querySelector('.arc-memory-stage').dataset.phase,'waiting');
+ advance(180);assert.ok(grid2.children.every(c=>c.classList.contains('is-open')&&c.disabled));assert.equal(b.content.querySelector('.arc-memory-preview-text').textContent,'Tempo per ripassare');
+ advance(6000+400);assert.equal(grid2.children.filter(c=>c.classList.contains('is-open')).length,4);assert.equal(b.content.querySelector('.arc-memory-stage').dataset.phase,'play');assert.equal(JSON.parse(storage.get(key)).state.mistakes,1);
  const modes=b.content.querySelector('.arc-memory-mode-switch').children,panel=b.content.querySelector('.arc-memory-panel'),timeKey=key+'_time';
  modes[1].emit('click');assert.equal(panel.dataset.slide,'exit-left');advance(240);assert.equal(panel.dataset.slide,'enter-right');advance(260+180+6000+400);
  assert.equal(JSON.parse(storage.get(timeKey)).state.mode,'time');assert.equal(JSON.parse(storage.get(timeKey)).state.remainingMs,45000);const timed=b.content.querySelector('.arc-memory-remaining');assert.equal(timed.children[0].textContent,'Tempo rimasto');assert.equal(timed.children[1].textContent,'0:45');assert.equal(timed.dataset.urgent,'false');
- advance(1200);modes[0].emit('click');assert.equal(panel.dataset.slide,'exit-right');advance(240);assert.equal(panel.dataset.slide,'enter-left');advance(260);
+ advance(1200);
+ document.hidden=true;document.emit('visibilitychange');assert.equal(JSON.parse(storage.get(timeKey)).state.remainingMs,43800);advance(15000);
+ document.hidden=false;document.emit('visibilitychange');advance(180);assert.ok(grid2.children.every(c=>c.classList.contains('is-open')&&c.disabled));
+ advance(6000+400);assert.equal(JSON.parse(storage.get(timeKey)).state.remainingMs,43800);assert.equal(timed.children[1].textContent,'0:44');modes[0].emit('click');assert.equal(panel.dataset.slide,'exit-right');advance(240);assert.equal(panel.dataset.slide,'enter-left');advance(260);
  assert.equal(JSON.parse(storage.get(key)).state.matched.length,4);assert.equal(JSON.parse(storage.get(timeKey)).state.remainingMs,43800);
- modes[1].emit('click');advance(500);assert.equal(JSON.parse(storage.get(timeKey)).state.remainingMs,43800);advance(33800);assert.equal(timed.children[1].textContent,'0:10');assert.equal(timed.dataset.urgent,'true');assert.equal(timed.dataset.ticking,'true');advance(10000);assert.equal(timed.children[1].textContent,'0:00');assert.equal(timed.dataset.ticking,'false');assert.equal(JSON.parse(storage.get(timeKey)).state.ended,true);advance(3000);assert.equal(JSON.parse(storage.get(timeKey)).state.level,1);
+ modes[1].emit('click');advance(500+180+6000+400);assert.equal(JSON.parse(storage.get(timeKey)).state.remainingMs,43800);advance(33800);assert.equal(timed.children[1].textContent,'0:10');assert.equal(timed.dataset.urgent,'true');assert.equal(timed.dataset.ticking,'true');advance(10000);assert.equal(timed.children[1].textContent,'0:00');assert.equal(timed.dataset.ticking,'false');assert.equal(JSON.parse(storage.get(timeKey)).state.ended,true);advance(3000);assert.equal(JSON.parse(storage.get(timeKey)).state.level,1);
  b.game.destroy();storage.set(key+'_mode','errors');
  const end=X.newMemory(3,()=>.4);const last=end.cards.findIndex((v,i)=>i>0&&v===end.cards[0]);end.previewed=true;end.matched=Array.from({length:12},(_,i)=>i).filter(i=>i!==0&&i!==last);
  storage.set(key,JSON.stringify({state:end,best:2}));
- const c=open(),grid3=c.content.querySelector('.arc-memory-grid'),win=c.content.querySelector('.arc-memory-win');grid3.children[0].emit('click');grid3.children[last].emit('click');
+ const c=open(),grid3=c.content.querySelector('.arc-memory-grid'),win=c.content.querySelector('.arc-memory-win');advance(180+X.memoryDifficulty(3).previewMs+400);grid3.children[0].emit('click');grid3.children[last].emit('click');
  assert.equal(record,3);assert.equal(win.hidden,true);advance(400);assert.equal(win.hidden,false);assert.equal(c.content.querySelector('.arc-memory-win-title').textContent,'Livello 3 completato!');assert.equal(grid3.children.length,12);
  advance(1100);assert.equal(win.dataset.motion,'out');assert.equal(grid3.dataset.levelTransition,'exit');advance(260);assert.equal(win.hidden,true);assert.equal(grid3.children.length,16);assert.equal(grid3.dataset.levelTransition,'enter');advance(260+180);
  assert.ok(grid3.children.every(card=>card.classList.contains('is-open')&&card.disabled));assert.equal(JSON.parse(storage.get(key)).state.limit,10);c.game.destroy();
  // A timed level's clock stays frozen while its success animation runs,
  // then the new deck receives the freshly calculated time.
  const timedEnd=X.newMemory(4,()=>.4,'time'),lastTimed=timedEnd.cards.findIndex((v,i)=>i>0&&v===timedEnd.cards[0]);timedEnd.previewed=true;timedEnd.remainingMs=12345;timedEnd.matched=Array.from({length:16},(_,i)=>i).filter(i=>i!==0&&i!==lastTimed);
- storage.set(key+'_mode','time');storage.set(timeKey,JSON.stringify({state:timedEnd,best:3}));const d=open(),grid4=d.content.querySelector('.arc-memory-grid');
+ storage.set(key+'_mode','time');storage.set(timeKey,JSON.stringify({state:timedEnd,best:3}));const d=open(),grid4=d.content.querySelector('.arc-memory-grid');advance(180+X.memoryDifficulty(4).previewMs+400);
  grid4.children[0].emit('click');grid4.children[lastTimed].emit('click');advance(1000);
  assert.equal(JSON.parse(storage.get(timeKey)).state.remainingMs,12345);assert.equal(d.content.querySelector('.arc-memory-win').hidden,false);advance(760);
  assert.equal(JSON.parse(storage.get(timeKey)).state.level,5);assert.equal(JSON.parse(storage.get(timeKey)).state.remainingMs,57000);d.game.destroy();
  // The final planned difficulty is not a hard end: level 301 is playable.
  const final=X.newMemory(300,()=>.4,'time'),lastFinal=final.cards.findIndex((v,i)=>i>0&&v===final.cards[0]);final.previewed=true;final.matched=Array.from({length:42},(_,i)=>i).filter(i=>i!==0&&i!==lastFinal);
- storage.set(timeKey,JSON.stringify({state:final,best:299}));const e=open(),grid5=e.content.querySelector('.arc-memory-grid');grid5.children[0].emit('click');grid5.children[lastFinal].emit('click');advance(400);
+ storage.set(timeKey,JSON.stringify({state:final,best:299}));const e=open(),grid5=e.content.querySelector('.arc-memory-grid');advance(180+X.memoryDifficulty(300).previewMs+400);grid5.children[0].emit('click');grid5.children[lastFinal].emit('click');advance(400);
  assert.equal(e.content.querySelector('.arc-memory-win-title').textContent,'300 livelli completati!');advance(1100+260);assert.equal(JSON.parse(storage.get(timeKey)).state.level,301);assert.equal(grid5.children.length,42);e.game.destroy();assert.equal(timers.size,0);
 });

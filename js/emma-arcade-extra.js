@@ -158,12 +158,13 @@ function mount(c){
    timeout=setTimeout(tickPreview,Math.min(remaining,180));
   }
   function startPreview(){
+   const review=state.previewed;
    stopClock();clearTimeout(timeout);clearPairs();resetCelebration();phase='waiting';showPreview(false);paint();
-   setMessage('Memorizza le carte');
+   setMessage(review?'Ripassa le carte':'Memorizza le carte');
    timeout=setTimeout(()=>{
     if(disposed||document.hidden)return;
     const duration=memoryDifficulty(state.level,state.cards.length/2).previewMs;
-    phase='preview';paint();showPreview(true);previewText.textContent='Tempo per memorizzare';deadline=Date.now()+duration;
+    phase='preview';paint();showPreview(true);previewText.textContent=review?'Tempo per ripassare':'Tempo per memorizzare';deadline=Date.now()+duration;
     fill.style.setProperty('--peek-duration',duration+'ms');fill.classList.remove('is-running');void fill.offsetWidth;fill.classList.add('is-running');
     tickPreview();
    },reduced?0:180);
@@ -213,8 +214,14 @@ function mount(c){
    }
   }
   resetGame=()=>{stopClock();clearPairs();resetCelebration();state=newMemory(1,Math.random,mode);phase='waiting';report(0,false);render();startPreview()};
-  function prepare(){clearPairs();resetCelebration();if(state.matched.length===state.cards.length)state=newMemory(state.level+1,Math.random,mode,state.cards.length/2);phase=state.ended?'ended':state.previewed?'play':'waiting';render();report()}
-  function resume(){if(state.ended)finish(mode==='time'?'Tempo scaduto':'Tentativi finiti');else if(state.previewed){setMessage('Trova tutte le coppie!');paint();startClock()}else startPreview()}
+  function prepare(){clearPairs();resetCelebration();if(state.matched.length===state.cards.length)state=newMemory(state.level+1,Math.random,mode,state.cards.length/2);phase=state.ended?'ended':'waiting';render();report()}
+  function resume(){
+   if(state.ended){finish(mode==='time'?'Tempo scaduto':'Tentativi finiti');return}
+   if(mode==='time'&&state.remainingMs<=0){expire();return}
+   // Re-entering always gives a new peek at the same deck. Matched cards,
+   // mistakes, progress and the running time budget are never reset.
+   startPreview();
+  }
   function switchMode(target){
    if(target===mode||switchBusy||phase==='covering')return;
    switchBusy=true;stopClock();clearTimeout(timeout);clearPairs();persist();paintMode();
@@ -226,20 +233,23 @@ function mount(c){
     try{localStorage.setItem(modeKey,mode)}catch(_){}
     saved=loadSaved();state=restore(saved);best=Number.isSafeInteger(saved?.best)?saved.best:0;
     showPreview(false);end.hidden=true;prepare();if(best>0)c.saveBest?.(best,recordKey());
-    setMessage(state.previewed?'Trova tutte le coppie!':'Memorizza le carte');
+    setMessage(state.previewed?'Ripassa le carte':'Memorizza le carte');
     if(panel)panel.dataset.slide=forward?'enter-right':'enter-left';
     switchTimer=setTimeout(()=>{if(disposed)return;if(panel)delete panel.dataset.slide;if(viewport)viewport.style.minHeight='';switchBusy=false;paint();resume()},reduced?0:260);
    },reduced?0:240);
   }
   prepare();resume();
+  function pauseForReturn(){
+   stopClock();persist();
+   if(switchBusy||state.ended||phase==='complete')return;
+   clearTimeout(timeout);clearPairs();resetCelebration();phase='waiting';showPreview(false);paint();
+  }
   listen(document,'visibilitychange',()=>{
-   if(document.hidden){stopClock();persist()}
-   if(switchBusy)return;
-   if(!state.previewed&&!state.ended&&(phase==='preview'||phase==='waiting')){
-    if(document.hidden){clearTimeout(timeout);phase='waiting';showPreview(false);paint()}
-    else startPreview();
-   }else if(!document.hidden)startClock();
+   if(document.hidden)pauseForReturn();
+   else if(!switchBusy&&!state.ended&&phase!=='complete')resume();
   });
+  listen(window,'pagehide',pauseForReturn);
+  listen(window,'pageshow',event=>{if(event.persisted&&!document.hidden&&!switchBusy&&!state.ended&&phase==='waiting')resume()});
   onCleanup(()=>{stopClock();clearTimeout(switchTimer);clearPairs();persist();modeSwitch.remove()});
  }else if(id==='torre-mici'){
   const {canvas,g,h}=canvasStage('arc-tower-stage',350);let started=false;
