@@ -626,12 +626,23 @@ function fruitContactGeometry(ag,bg,dx,dy){
 }
 function fruitContact(a,b){return fruitContactGeometry(fruitGeometry(a),fruitGeometry(b),b.x-a.x,b.y-a.y)}
 const fruitBounds=fruitPolygons.map((_,kind)=>fruitGeometry({kind,angle:0}).bounds);
-function fruitAim(kind,x){const [left,top,right]=fruitArtBounds[kind];return {x:clamp(x,2-left,318-right),y:3-top}}
-function newFruit(random=Math.random,mode="fruit"){const theme=fusionMode(mode);return {theme:theme.id,score:0,balls:[],next:theme.offset+rand(4,random),queued:theme.offset+rand(4,random),cool:0,overflow:0,ended:false,won:false}}
+const wallInset=24,dangerTime=54;
+const fieldScale=320/(320-2*wallInset),fieldTop=380-380/fieldScale,limitY=fieldTop+65;
+// Weight small pieces more heavily. Reduce back-to-back duplicates while
+// keeping the preview fixed and independent of touch timing and position.
+function fusionPick(offset,previous,random){
+ const weights=[32,29,23,16],last=previous-offset;
+ if(last>=0&&last<4)weights[last]*=.22;
+ let n=random()*weights.reduce((a,b)=>a+b,0);
+ for(let i=0;i<4;i++)if((n-=weights[i])<0)return offset+i;
+ return offset+3;
+}
+function fruitAim(kind,x){const [left,top,right]=fruitArtBounds[kind];return {x:clamp(x,wallInset+2-left,318-wallInset-right),y:fieldTop+3-top}}
+function newFruit(random=Math.random,mode="fruit"){const theme=fusionMode(mode),next=fusionPick(theme.offset,-1,random);return {theme:theme.id,score:0,balls:[],next,queued:fusionPick(theme.offset,next,random),cool:0,overflow:0,ended:false,won:false}}
 function fruitDrop(s,x,random=Math.random){
  if(s.ended||s.cool>0||s.balls.length>=75)return false;
  const kind=s.next,aim=fruitAim(kind,x);s.balls.push({kind,...aim,vx:0,vy:0,age:0,angle:0,spin:0,impact:0,mergeLock:0});
- s.next=s.queued;s.queued=fusionMode(s.theme).offset+rand(4,random);s.cool=19;return true;
+ s.next=s.queued;s.queued=fusionPick(fusionMode(s.theme).offset,s.next,random);s.cool=32;return true;
 }
 // Sleep is transient. A drop, external impulse or restored round wakes the pile.
 const quietPiles=new WeakMap();
@@ -662,8 +673,8 @@ function fruitStep(s,dt=1,onMerge){
   const geometries=b.map(fruitGeometry);
   function boundary(p,geometry,impulse=true){
    const [left,top,right,bottom]=geometry.bounds;
-   if(p.x<-left){p.x=-left;if(impulse&&p.vx<0){p.impact=Math.max(p.impact,Math.min(1,-p.vx*.12));p.vx=Math.abs(p.vx)>1?-p.vx*.16:0}}
-   if(p.x>320-right){p.x=320-right;if(impulse&&p.vx>0){p.impact=Math.max(p.impact,Math.min(1,p.vx*.12));p.vx=Math.abs(p.vx)>1?-p.vx*.16:0}}
+   if(p.x<wallInset-left){p.x=wallInset-left;if(impulse&&p.vx<0){p.impact=Math.max(p.impact,Math.min(1,-p.vx*.12));p.vx=Math.abs(p.vx)>1?-p.vx*.16:0}}
+   if(p.x>320-wallInset-right){p.x=320-wallInset-right;if(impulse&&p.vx>0){p.impact=Math.max(p.impact,Math.min(1,p.vx*.12));p.vx=Math.abs(p.vx)>1?-p.vx*.16:0}}
    if(p.y>380-bottom){
     p.y=380-bottom;if(impulse&&p.vy>0){const v=p.vy;p.impact=Math.max(p.impact,Math.min(1,v*.11));p.vy=v>2?-v*.13:0;
      const radius=Math.max(6,bottom-fruitCenters[p.kind][1]);
@@ -683,7 +694,7 @@ function fruitStep(s,dt=1,onMerge){
     if(!contact)continue;
     const {overlap,nx,ny}=contact,ra=radii[a.kind],rb=radii[c.kind];
     if(a.kind===c.kind&&fusionLevel(a.kind)<finalLevel&&!a.mergeLock&&!c.mergeLock){
-     const kind=a.kind+1,[left,top,right,bottom]=fruitBounds[kind],x=clamp((a.x+c.x)/2,-left,320-right),y=Math.min(380-bottom,(a.y+c.y)/2),points=10*(fusionLevel(kind)+1);
+     const kind=a.kind+1,[left,top,right,bottom]=fruitBounds[kind],x=clamp((a.x+c.x)/2,wallInset-left,320-wallInset-right),y=Math.min(380-bottom,(a.y+c.y)/2),points=10*(fusionLevel(kind)+1);
      const merged={kind,x,y,vx:(a.vx+c.vx)*.43,vy:Math.max(-2.2,(a.vy+c.vy)*.38-.6),angle:0,spin:0,age:Math.max(a.age,c.age)*.35,impact:.45,mergeLock:5};
      b.splice(j,1);b[i]=merged;geometries.splice(j,1);geometries[i]=fruitGeometry(merged);s.score+=points;
      if(fusionLevel(kind)===finalLevel){s.won=true;s.ended=true}
@@ -713,9 +724,9 @@ function fruitStep(s,dt=1,onMerge){
    if(fused)continue;
    if(iter>=2&&worst<.026)break;
   }
-  const full=b.some((p,i)=>p.age>95&&p.y+geometries[i].bounds[1]<65);s.overflow=full?s.overflow+h:Math.max(0,s.overflow-3*h);
-  if(s.overflow>100||b.length>=75)s.ended=true;
-  const quiet=!s.ended&&!s.overflow&&b.length&&b.every((p,i)=>!p.mergeLock&&p.y+geometries[i].bounds[1]>=65&&Math.abs(p.vx)<.065&&Math.abs(p.vy)<.12&&Math.abs(p.spin)*radii[p.kind]<.09);
+  const full=b.some((p,i)=>p.age>24&&p.y+geometries[i].bounds[1]<limitY);s.overflow=full?s.overflow+h:Math.max(0,s.overflow-3*h);
+  if(s.overflow>=dangerTime||b.length>=75)s.ended=true;
+  const quiet=!s.ended&&!s.overflow&&b.length&&b.every((p,i)=>!p.mergeLock&&p.y+geometries[i].bounds[1]>=limitY&&Math.abs(p.vx)<.065&&Math.abs(p.vy)<.12&&Math.abs(p.spin)*radii[p.kind]<.09);
   rest.time=quiet?rest.time+h:0;
   if(rest.time>=18){
    for(const p of b)p.spin=p.vx=p.vy=0;
@@ -1276,6 +1287,8 @@ function mount(c){
   report(state.body.length,state.score>0);refreshCollection();draw();setMessage(state.begun?'Scorri per riprendere.':'Scorri per iniziare.');setHint('Lunghezza: '+state.body.length);if(state.ended)finish('Partita terminata');
  }else if(id==='frutti-mici'){
   const {wrap,canvas,g,h}=canvasStage('arc-fruit-stage',380),fixed=1000/120;
+  g.scale(fieldScale,fieldScale);g.translate(-wallInset,-fieldTop);
+  const targetX=e=>wallInset+xAt(e,canvas)/fieldScale;
   canvas.setAttribute('aria-label','Fusione dei frutti: trascina per mirare e rilascia per far cadere il frutto');
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches||document.body?.classList.contains('games-reduce-motion');
   let atlasRevision=fusionAtlasRevision,aim=160,acc=0,lastSave=0,previous=new WeakMap(),lastPaint=null,effects=[],discoverQueue=[],bannerAge=0,showing=false,endShown=false;
@@ -1336,12 +1349,12 @@ function mount(c){
     g.fill();g.restore();
    }
    g.restore();
-   g.save();g.globalAlpha=Math.min(1,t*8)*(1-t);g.font='800 '+(e.fresh?17:14)+'px system-ui';g.textAlign='center';g.textBaseline='middle';g.lineWidth=3.5;g.strokeStyle=theme.id==='space'?'#252b61':'#fff9f3';g.fillStyle=theme.id==='space'?'#f7e0a1':theme.colors[2];const y=Math.max(77,e.y-r*.45-35*t);g.strokeText('+'+e.points,e.x,y);g.fillText('+'+e.points,e.x,y);g.restore();
+   g.save();g.globalAlpha=Math.min(1,t*8)*(1-t);g.font='800 '+(e.fresh?17:14)+'px system-ui';g.textAlign='center';g.textBaseline='middle';g.lineWidth=3.5;g.strokeStyle=theme.id==='space'?'#252b61':'#fff9f3';g.fillStyle=theme.id==='space'?'#f7e0a1':theme.colors[2];const y=Math.max(limitY+12,e.y-r*.45-35*t);g.strokeText('+'+e.points,e.x,y);g.fillText('+'+e.points,e.x,y);g.restore();
   }
   // Paint at most once per display frame and skip unchanged frames entirely.
   // Interpolation remains tied to the fixed 120 Hz physics clock.
   function draw(force=true){
-   const full=Math.min(1,state.overflow/100),t=state.ended?1:Math.min(1,acc/fixed),rendered=[];
+   const full=Math.min(1,state.overflow/dangerTime),t=state.ended?1:Math.min(1,acc/fixed),rendered=[];
    let changed=force||!lastPaint||effects.length>0||lastPaint?.effects||lastPaint.aim!==aim||lastPaint.full!==full||lastPaint.next!==state.next||lastPaint.cool!==(state.cool>0)||lastPaint.ended!==state.ended||lastPaint.fruits.length!==state.balls.length;
    for(let i=0;i<state.balls.length;i++){
     const p=state.balls[i],old=previous.get(p)||p,x=old.x+(p.x-old.x)*t,y=old.y+(p.y-old.y)*t,r=radii[p.kind];
@@ -1355,8 +1368,8 @@ function mount(c){
    if(!changed)return false;
    lastPaint={aim,full,next:state.next,cool:state.cool>0,ended:state.ended,fruits:rendered,effects:effects.length>0};
    g.clearRect(0,0,320,h);
-   g.fillStyle=full>0?'rgba(246,80,104,'+(.03+full*.14)+')':theme.colors[0]+'20';g.fillRect(0,0,320,65);
-   g.setLineDash([6,5]);g.strokeStyle=full>0?'#ee365b':theme.colors[1]+'aa';g.lineWidth=1.5+full;g.beginPath();g.moveTo(0,65);g.lineTo(320,65);g.stroke();g.setLineDash([]);
+   g.fillStyle=full>0?'rgba(246,80,104,'+(.03+full*.14)+')':theme.colors[0]+'20';g.fillRect(0,fieldTop,320,65);
+   g.setLineDash([6,5]);g.strokeStyle=full>0?'#ee365b':theme.colors[1]+'aa';g.lineWidth=1.5+full;g.beginPath();g.moveTo(0,limitY);g.lineTo(320,limitY);g.stroke();g.setLineDash([]);
    if(!state.ended){
     const {x,y}=fruitAim(state.next,aim);
     g.strokeStyle=theme.colors[1]+'55';g.lineWidth=1.15;g.setLineDash([3,5]);g.beginPath();g.moveTo(x,Math.max(32,y+fruitBounds[state.next][3]));g.lineTo(x,380);g.stroke();g.setLineDash([]);
@@ -1372,7 +1385,7 @@ function mount(c){
   }
   // Coalesce high-rate touch input into the next animation frame. A drag
   // no longer redraws the entire pile several times within a phone refresh.
-  pointer(canvas,e=>{if(fusionSlide)return;aim=xAt(e,canvas);if(fruitDrop(state,aim)){guide();persist()}},e=>{if(!fusionSlide)aim=xAt(e,canvas)});
+  pointer(canvas,e=>{if(fusionSlide)return;aim=targetX(e);if(fruitDrop(state,aim)){guide();persist()}},e=>{if(!fusionSlide)aim=targetX(e)});
   function clearFusionVisuals(){acc=0;previous=new WeakMap();lastPaint=null;effects=[];discoverQueue=[];showing=false;banner.hidden=true;endShown=false;end.hidden=true}
   function fusionMessage(){setMessage(theme.id==='fruit'?'Tocca o trascina e rilascia per far cadere il frutto.':'Tocca o trascina per far cadere gli oggetti uguali.')}
   function finishFusion(){if(endShown)return;endShown=true;report(state.score,state.score>0);finish(state.won?'Hai raggiunto '+theme.names[finalLevel]+'! '+state.score.toLocaleString('it-IT')+' punti':'Contenitore pieno')}

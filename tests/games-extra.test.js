@@ -169,7 +169,7 @@ test('Frutti: contatti in una partita affollata, punteggi e fusioni coerenti',()
   for(let n=0;n<140;n++)X.fruitStep(s,.5,scoreMerge);
  }
  for(let i=0;i<360;i++)X.fruitStep(s,.5,scoreMerge);
- assert.equal(s.score,total);assert.equal(s.balls.length+events,42);assert.equal(s.score,1180);assert.equal(s.balls.length,12);assert.equal(events,30);assert.equal(s.ended,false);
+ assert.equal(s.score,total);assert.equal(s.balls.length+events,42);assert.equal(s.score,930);assert.equal(s.balls.length,16);assert.equal(events,26);assert.equal(s.ended,false);
  assert.ok(s.balls.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p.angle)));
 });
 
@@ -199,4 +199,29 @@ test('Fusioni: pile ferme in tutti i mondi e risveglio al lancio',()=>{
   for(const [i,p] of s.balls.entries())for(const q of s.balls.slice(i+1))assert.ok((X.fruitContact(p,q)?.overlap||0)<.1);
   assert.ok(X.fruitDrop(s,160,rand));const p=s.balls.at(-1),y=p.y;X.fruitStep(s,1);assert.ok(p.y>y);
  }
+});
+
+test('Fusioni: tocchi durante la caduta ignorati, anteprima stabile e meno doppioni',()=>{
+ for(const mode of X.fusionModes){
+  let seed=1;const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
+  let repeats=0;
+  for(let i=0;i<1000;i++){
+   const s=X.newFruit(rand,mode.id),next=s.queued;
+   if(s.next===next)repeats++;
+   assert.ok(X.fruitDrop(s,160,rand));assert.equal(s.next,next);
+   const preview=s.queued;
+   for(let j=0;j<20;j++)assert.equal(X.fruitDrop(s,160,rand),false);
+   assert.equal(s.queued,preview);assert.equal(s.score,0);
+  }
+  assert.ok(repeats<125&&repeats>0);
+ }
+});
+test('Fusioni: ripetere il lancio centrale può riempire il campo prima della vittoria',()=>{
+ let seed=1;const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
+ const s=X.newFruit(rand);let drops=0;
+ for(let i=0;i<320*32&&!s.ended;i++){
+  if(X.fruitDrop(s,160,rand))drops++;
+  X.fruitStep(s,1);
+ }
+ assert.ok(drops>10);assert.ok(s.ended&&!s.won);assert.ok(s.overflow>=54);
 });
