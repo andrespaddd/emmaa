@@ -1,4 +1,4 @@
-const CACHE_NAME = 'love-app-v360-frutti-contatti';
+const CACHE_NAME = 'love-app-v361-giardino-3d';
 // Cache degli asset immutabili riutilizzata tra gli aggiornamenti; niente risposte delle API.
 const RUNTIME_CACHE = 'emma-offline-resources-v1';
 const DATA_CACHE = 'emma-offline-data-v1';
@@ -41,7 +41,7 @@ const APP_SHELL = [
   './css/emma-film.css?v=4',
   './js/emma-kitchen.js?v=3',
   './css/emma-kitchen.css?v=2',
-  './js/emma-garden-3d.js?v=5',
+  './js/emma-garden-3d.js?v=6',
   './js/emma-extra-widgets.js?v=25',
   './assets/emma-garden.webp',
   './assets/emma-plant-growth.webp',

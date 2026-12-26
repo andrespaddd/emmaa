@@ -63,14 +63,14 @@ function distanceField(alpha,n){
   if(y<n-1&&x)d[i]=Math.min(d[i],d[i+n-1]+1.414);
  }return d;
 }
-function buildRelief(type,alpha,n,mobile=false){
+function buildRelief(type,alpha,n,mobile=false,flat=false){
  if(alpha.length!==n*n||n<4||n>96)throw Error('Invalid garden relief mask');
  const distances=distanceField(alpha,n),rows=[];
  for(let y=0;y<n;y++){
   let left=n,right=-1;for(let x=0;x<n;x++)if(alpha[y*n+x]>20){left=Math.min(left,x);right=Math.max(right,x);}
   rows.push(right>=left?[(left+.5)/n,(right+.5)/n]:[.5,.5]);
  }
- const surfaceOnly=mobile&&['path','pond','cloud'].includes(type),softContour=mobile&&['plant','tree','arch','flower','bouquet','butterfly','cloud'].includes(type);
+ const surfaceOnly=flat||(mobile&&['path','pond','cloud'].includes(type)),softContour=flat||mobile&&['plant','tree','arch','flower','bouquet','butterfly','cloud'].includes(type);
  const width=n+1,vCount=width*width,front=new Float32Array(vCount),back=new Float32Array(vCount),verts=[],indices=[];
  const sample=(x,y)=>distances[clamp(y,0,n-1)*n+clamp(x,0,n-1)]/n;
  const inside=(x,y)=>x>=0&&y>=0&&x<n&&y<n&&alpha[y*n+x]>3;
@@ -152,11 +152,38 @@ function buildRelief(type,alpha,n,mobile=false){
  // Indexed faces share the two grids; the boundary faces close the volume.
  return {vertices:new Float32Array(verts),indices:new Uint16Array(indices),front,back,n};
 }
+// The blossom layer: the same sculpted surface, lifted forward, with every
+// flower gently domed.
+function buildFront(base,alpha,n,lift){
+ const width=n+1,vertices=new Float32Array(width*width*9),front=new Float32Array(width*width),indices=[],field=distanceField(alpha,n);
+ const at=(x,y)=>clamp(y,0,n)*width+clamp(x,0,n);
+ for(let y=0;y<=n;y++)for(let x=0;x<=n;x++){
+  const d=field[clamp(y,0,n-1)*n+clamp(x,0,n-1)]/n;
+  front[at(x,y)]=base.front[at(x,y)]+lift+.045*Math.sqrt(clamp(d/.05,0,1));
+ }
+ for(let y=0;y<=n;y++)for(let x=0;x<=n;x++){
+  const i=at(x,y),dx=(front[at(x+1,y)]-front[at(x-1,y)])*n/2,dy=(front[at(x,y+1)]-front[at(x,y-1)])*n/2;
+  vertices.set([x/n,y/n,front[i],...norm(-dx,dy,1),0,x/n,y/n],i*9);
+ }
+ const inside=(x,y)=>x>=0&&y>=0&&x<n&&y<n&&alpha[y*n+x]>3;
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  let seen=false;for(let j=-1;j<=1;j++)for(let k=-1;k<=1;k++)seen=seen||inside(x+k,y+j);
+  if(!seen)continue;
+  const a=y*width+x,b=a+1,c=a+width+1,d=a+width;indices.push(a,d,b,b,d,c);
+ }
+ return {vertices,indices:new Uint16Array(indices),front,back:front,n};
+}
 // A single Euclidean scene: the lawn is a plane with a visible horizon.
 const HORIZON=.38,GROUND=.91,FOCAL=2.35;
 function groundDepth(y,view){
  const h=view.height,D=h*FOCAL,v=y/h;
  return clamp(D*(v-GROUND)/Math.max(.012,v-HORIZON),-D*3.4,D*.78);
+}
+// Far supports are drawn nearer than a strict ground plane would put them, so
+// fence and trees stay in the picture while the camera turns.
+function depthAt(y,view){
+ const z=groundDepth(y,view),D=view.height*FOCAL,near=.3*D,far=.68*D;
+ return z>=-near?z:-(near+(far-near)*(1-Math.exp((z+near)/(far-near))));
 }
 function unproject(p,z,view){
  const {width:w,height:h}=view,D=h*FOCAL;
@@ -201,10 +228,10 @@ function buildTerrain(nx=72,ny=52){
 }
 function terrainDepth(u,v,view){
  const tile=terrainTile(view),tv=tile[1]+v*tile[3],tx=tile[0]+u*tile[2],D=view.height*FOCAL;
- const ground=groundDepth(v*view.height,view);
+ const ground=depthAt(v*view.height,view);
  const hedge=.565-.028*Math.cos(tx*2*Math.PI);
- const far=-D*(3.05+.22*Math.cos(tx*3.7));
- const hill=mix(far,-D*1.48,smooth(.29,hedge,tv));
+ const far=-D*(1.7+.16*Math.cos(tx*3.7));
+ const hill=mix(far,-D*.8,smooth(.29,hedge,tv));
  return mix(hill,ground,smooth(hedge-.025,hedge+.024,tv));
 }
 function smoothView(current,target,dt,returning=false,mobile=false){
@@ -275,11 +302,11 @@ function cameraMatrix(yaw,pitch){
 }
 // Cap physical pixels, not texture resolution. Reduce only the drawing buffer
 // on slower devices, retaining the source art and the same model geometry.
-const PIXEL_TIERS=[{dpr:1.75,pixels:310000},{dpr:1.4,pixels:220000},{dpr:1.13,pixels:155000}];
-const MOBILE_PIXEL_TIERS=[{dpr:1.04,pixels:115000},{dpr:.88,pixels:79000},{dpr:.73,pixels:56000},{dpr:.62,pixels:42000}];
+const PIXEL_TIERS=[{dpr:2,pixels:700000},{dpr:1.6,pixels:430000},{dpr:1.25,pixels:250000}];
+const MOBILE_PIXEL_TIERS=[{dpr:2.2,pixels:480000},{dpr:1.7,pixels:290000},{dpr:1.3,pixels:170000},{dpr:.95,pixels:95000}];
 function renderRatio(w,h,dpr=1,tier=0,mobile=false){
  const tiers=mobile?MOBILE_PIXEL_TIERS:PIXEL_TIERS,q=tiers[clamp(tier,0,tiers.length-1)];
- return Math.max(mobile?.60:.80,Math.min(dpr,q.dpr,Math.sqrt(q.pixels/Math.max(1,w*h))));
+ return Math.max(mobile?.8:1,Math.min(dpr,q.dpr,Math.sqrt(q.pixels/Math.max(1,w*h))));
 }
 function performanceTier(state,ms,mobile=false){
  if(ms<1||ms>(mobile?400:100))return state;
@@ -331,8 +358,47 @@ function placement(el,root){
 function loadImage(path){return new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(Error('Garden texture not available'));image.src=path;});}
 function extractAlpha(image,columns,rows,x,y,n){
  const c=document.createElement('canvas');c.width=n;c.height=n;const ctx=c.getContext('2d',{willReadFrequently:true});
- const w=image.naturalWidth/columns,h=image.naturalHeight/rows;ctx.drawImage(image,x*w,y*h,w,h,0,0,n,n);
+ const w=(image.naturalWidth||image.width)/columns,h=(image.naturalHeight||image.height)/rows;ctx.drawImage(image,x*w,y*h,w,h,0,0,n,n);
  const data=ctx.getImageData(0,0,n,n).data,alpha=new Uint8Array(n*n);for(let i=0;i<alpha.length;i++)alpha[i]=data[i*4+3];return alpha;
+}
+// Split the pink blossoms from the leaves: they get their own layer in front,
+// and the hole they leave is filled with the surrounding foliage.
+function separateBlossoms(image,regions){
+ const W=image.naturalWidth||image.width,H=image.naturalHeight||image.height;
+ const base=document.createElement('canvas'),front=document.createElement('canvas');
+ base.width=front.width=W;base.height=front.height=H;
+ const b=base.getContext('2d',{willReadFrequently:true}),f=front.getContext('2d');
+ b.drawImage(image,0,0);
+ for(const [x,y,w,h] of regions){
+  const photo=b.getImageData(x,y,w,h),p=photo.data,flowers=f.createImageData(w,h),q=flowers.data;
+  let mask=new Uint8Array(w*h),holes=[];
+  for(let i=0;i<mask.length;i++){const j=i*4;mask[i]=p[j+3]>60&&p[j]>150&&p[j]-p[j+1]>32&&p[j+2]>p[j+1]-22?1:0;}
+  // Grow the mask so petal edges and golden centres travel with the flower.
+  for(let pass=0;pass<2;pass++){const grown=mask.slice();for(let i=w;i<mask.length-w;i++)if(!mask[i]&&p[i*4+3]>60&&(mask[i-1]||mask[i+1]||mask[i-w]||mask[i+w]))grown[i]=1;mask=grown;}
+  // Anything enclosed by petals (the golden centre) belongs to the flower too.
+  const open=new Uint8Array(w*h),queue=[];
+  const visit=i=>{if(!open[i]&&!mask[i]){open[i]=1;queue.push(i);}};
+  for(let x=0;x<w;x++){visit(x);visit((h-1)*w+x);}for(let y=0;y<h;y++){visit(y*w);visit(y*w+w-1);}
+  while(queue.length){const i=queue.pop(),x=i%w;if(x)visit(i-1);if(x<w-1)visit(i+1);if(i>=w)visit(i-w);if(i<w*(h-1))visit(i+w);}
+  for(let i=0;i<mask.length;i++)if(!mask[i]&&!open[i]&&p[i*4+3]>60)mask[i]=1;
+  // Flowers on the outline leave nothing behind, so the sky shows through.
+  const outline=i=>{for(let d=1;d<=7;d+=2)for(const k of [i-d,i+d,i-d*w,i+d*w])if(k<0||k>=w*h||p[k*4+3]<60)return true;return false;};
+  const rim=[];
+  for(let i=0;i<mask.length;i++)if(mask[i]){for(let c=0;c<4;c++)q[i*4+c]=p[i*4+c];if(outline(i))rim.push(i);else holes.push(i);}
+  for(const i of rim){p[i*4+3]=0;mask[i]=0;}
+  for(let pass=0;pass<24&&holes.length;pass++){
+   const left=[],filled=[];
+   for(const i of holes){
+    let r=0,g=0,l=0,n=0;
+    for(const k of [i-1,i+1,i-w,i+w,i-w-1,i+w+1]){if(k<0||k>=mask.length||mask[k]||p[k*4+3]<140)continue;r+=p[k*4];g+=p[k*4+1];l+=p[k*4+2];n++;}
+    if(n){p[i*4]=r/n*.985;p[i*4+1]=g/n*.99;p[i*4+2]=l/n*.985;filled.push(i);}else left.push(i);
+   }
+   for(const i of filled)mask[i]=0;holes=left;
+  }
+  for(const i of holes){p[i*4]=70;p[i*4+1]=96;p[i*4+2]=46;}
+  b.putImageData(photo,x,y);f.putImageData(flowers,x,y);
+ }
+ return {base,front};
 }
 // Keep CPU geometry in memory for quick repeated previews. GPU resources
 // belong only to the currently open level-12 scene and are released on exit.
@@ -341,65 +407,74 @@ function prepareArtwork(mobile=mobileRenderer()){
  if(!artworkPromises.has(mobile)){
   const promise=Promise.all([loadImage('./assets/emma-garden-props.webp'),loadImage('./assets/emma-plant-growth.webp'),...LAND_PATHS.map(loadImage),loadImage('./assets/emma-garden-moon.webp')]).then(([props,plant,...landscapes])=>{
    const models=[],sizes=mobile?MOBILE_MESH_SIZE:MESH_SIZE;
+   const tw=props.naturalWidth/3,th=props.naturalHeight/4,half=plant.naturalWidth/2,tall=plant.naturalHeight/2;
+   // arch, bouquet and flower bed have blossoms worth a layer of their own
+   const garden=separateBlossoms(props,[[tw,th,tw,th],[tw,th*2,tw,th],[tw*2,th,tw,th]]);
+   const crown=separateBlossoms(plant,[[half,tall,half,tall]]);
    for(let y=0;y<ATLAS.length;y++)for(let x=0;x<ATLAS[y].length;x++){
-    const type=ATLAS[y][x];if(type==='pot')continue;const n=sizes[type];
-    models.push({type,geometry:buildRelief(type,extractAlpha(props,3,4,x,y,n),n,mobile),texture:0,tile:[x/3,y/4,1/3,1/4]});
+    const type=ATLAS[y][x];if(type==='pot')continue;const n=sizes[type],tile=[x/3,y/4,1/3,1/4];
+    const geometry=buildRelief(type,extractAlpha(garden.base,3,4,x,y,n),n,mobile,true);
+    models.push({type,geometry,texture:0,tile});
+    if(['arch','bouquet','flower'].includes(type))models.push({type:type+'-front',geometry:buildFront(geometry,extractAlpha(garden.front,3,4,x,y,n),n,.02),texture:3,tile});
    }
-   const n=sizes.plant;
-   models.push({type:'plant',geometry:buildRelief('plant',extractAlpha(plant,2,2,1,1,n),n,mobile),texture:1,tile:[.5,.5,.5,.5]});
-   return {images:[props,plant,...landscapes],models};
+   const n=sizes.plant,leaves=buildRelief('plant',extractAlpha(crown.base,2,2,1,1,n),n,mobile,true);
+   models.push({type:'plant',geometry:leaves,texture:1,tile:[.5,.5,.5,.5]});
+   models.push({type:'plant-front',geometry:buildFront(leaves,extractAlpha(crown.front,2,2,1,1,n),n,.025),texture:4,tile:[.5,.5,.5,.5]});
+   return {images:[garden.base,crown.base,...landscapes,garden.front,crown.front],models};
   }).catch(error=>{artworkPromises.delete(mobile);throw error;});
   artworkPromises.set(mobile,promise);
  }return artworkPromises.get(mobile);
 }
-// Bake the reference projection, supports, height fields, and material
-// colors ONCE. At every camera frame only the camera matrix changes.
-// One batch per atlas/transparent material instead of a draw per decoration.
-const BATCH_STRIDE=16;
+// One baked world position per vertex; only the camera and a few uniforms move.
+const BATCH_STRIDE=20;
+function vertexDepth(item,view,u,vv,depth,px,py){
+ const D=view.height*FOCAL,k=(.5-HORIZON)/FOCAL;
+ if(item.mode===1)return depthAt(py,view)+item.layer+depth*item.size/Math.max(.075,k-(view.height*.5-py)/D);
+ if(item.mode===2)return terrainDepth(u,vv,view)-.6;
+ // "bend" curves fence and trees towards the viewer at the sides, around the garden.
+ const side=(px-view.width*.5)/(view.width*.5);
+ return item.layer+depth*item.size+(item.bend||0)*D*side*side;
+}
 function batchWorld(item,model,vertex,view){
- const v=model.vertices,i=vertex*9,u=v[i],vv=v[i+1],depth=v[i+2];
- const p=point(item,u,vv),D=view.height*FOCAL,k=(.5-HORIZON)/FOCAL;
- let z=item.layer+depth*item.size;
- if(item.mode===1)z=groundDepth(p[1],view)+item.layer+depth*item.size/Math.max(.075,k-(view.height*.5-p[1])/D);
- else if(item.mode===2)z=terrainDepth(u,vv,view)-.6;
- return unproject(p,z,view);
+ const v=model.vertices,i=vertex*9,p=point(item,v[i],v[i+1]);
+ return unproject(p,vertexDepth(item,view,v[i],v[i+1],v[i+2],p[0],p[1]),view);
+}
+const KIND_ORDER={terrain:0,cloud:1,shadow:2,props:3,propsFront:4,plant:5,plantFront:6};
+function batchKind(item){
+ if(item.type==='terrain'||item.type==='cloud'||item.type==='shadow')return item.type;
+ return ['props','plant','','propsFront','plantFront'][item.mesh.texture];
 }
 function batchScene(items,view){
  const out=[],open=new Map();
  for(const item of items){
   const m=item.mesh;if(!m?.model?.indices.length)continue;
-  const type=item.type,kind=type==='terrain'?'terrain':type==='cloud'?'cloud':type==='shadow'?'shadow':m.texture===1?'plant':'props';
-  let b=open.get(kind);
-  const count=m.model.vertices.length/9;
-  if(!b||b.vertexCount+count>65000){
-   b={kind,texture:m.texture,entries:[],vertexCount:0,indexCount:0};out.push(b);open.set(kind,b);
-  }
+  const kind=batchKind(item),count=m.model.vertices.length/9;let b=open.get(kind);
+  if(!b||b.vertexCount+count>65000){b={kind,texture:m.texture,entries:[],vertexCount:0,indexCount:0};out.push(b);open.set(kind,b);}
   b.entries.push(item);b.vertexCount+=count;b.indexCount+=m.model.indices.length;
  }
- const order={terrain:0,cloud:1,shadow:2,props:3,plant:4};
- // Allocate typed buffers directly. No huge temporary JS number arrays or
- // per-vertex objects remain for the phone's garbage collector.
- return out.sort((a,b)=>order[a.kind]-order[b.kind]).map(b=>{
+ const D=view.height*FOCAL;
+ return out.sort((a,b)=>KIND_ORDER[a.kind]-KIND_ORDER[b.kind]).map(b=>{
   const vertices=new Float32Array(b.vertexCount*BATCH_STRIDE),indices=new Uint16Array(b.indexCount);
-  let base=0,offset=0;
-  const D=view.height*FOCAL,k=(.5-HORIZON)/FOCAL;
+  const ground=b.kind==='terrain'||b.kind==='shadow';let base=0,offset=0;
   for(const item of b.entries){
-   const model=item.mesh.model,tile=item.mesh.tile,v=model.vertices,type=item.type,kind=b.kind;
-   const shadeStrength=type==='pond'?.85:type==='pot'?.35:.48,c=item.color||ID;
+   const model=item.mesh.model,tile=item.mesh.tile,v=model.vertices,type=item.type,c=item.color||ID;
+   const shadeStrength=type==='pond'?.85:type==='pot'?.35:.48;
+   const sway=item.sway||0,flag=type==='butterfly'?2:type==='cloud'?1:0;
+   const centerX=item.origin[0]+item.axisX[0]*.5+item.axisY[0]*.5;
    for(let j=0;j<v.length;j+=9){
-    const u=v[j],vv=v[j+1],depth=v[j+2];
+    const u=v[j],vv=v[j+1];
     const px=item.origin[0]+item.axisX[0]*u+item.axisY[0]*vv,py=item.origin[1]+item.axisX[1]*u+item.axisY[1]*vv;
-    let z=item.layer+depth*item.size;
-    if(item.mode===1)z=groundDepth(py,view)+item.layer+depth*item.size/Math.max(.075,k-(view.height*.5-py)/D);
-    else if(item.mode===2)z=terrainDepth(u,vv,view)-.6;
-    const i=(base+j/9)*BATCH_STRIDE,f=(D-z)/D;
+    const z=vertexDepth(item,view,u,vv,v[j+2],px,py),i=(base+j/9)*BATCH_STRIDE,f=(D-z)/D;
     vertices[i]=(px-view.width*.5)*f;vertices[i+1]=(view.height*.5-py)*f;vertices[i+2]=z;
-    vertices[i+3]=kind==='terrain'||kind==='shadow'?v[j+7]:tile[0]+clamp(v[j+7],.001,.999)*tile[2];
-    vertices[i+4]=kind==='terrain'||kind==='shadow'?v[j+8]:tile[1]+clamp(v[j+8],.001,.999)*tile[3];
+    vertices[i+3]=ground?v[j+7]:tile[0]+clamp(v[j+7],.001,.999)*tile[2];
+    vertices[i+4]=ground?v[j+8]:tile[1]+clamp(v[j+8],.001,.999)*tile[3];
     const nx=v[j+3]*(item.axisX[0]<0?-1:1);
     vertices[i+5]=(.085*(nx*-.436+v[j+4]*.698+v[j+5]*.567)-.015*smooth(.15,1,v[j+6]))*shadeStrength;
     vertices[i+6]=item.opacity;
     for(let n=0;n<9;n++)vertices[i+7+n]=c[n];
+    const rise=sway?clamp((item.swayFoot-py)/item.swayHeight,0,1):0;
+    vertices[i+16]=sway*rise*rise;vertices[i+17]=item.id||0;
+    vertices[i+18]=flag===2?(px-centerX)*f:0;vertices[i+19]=flag;
    }
    for(const i of model.indices)indices[offset++]=base+i;
    base+=v.length/9;
@@ -409,11 +484,26 @@ function batchScene(items,view){
 }
 const VERTEX_SHADER=`
  attribute vec3 aPosition;attribute vec2 aTex;attribute vec2 aMeta;
- attribute vec3 aColor0,aColor1,aColor2;
- uniform vec3 uPivot;uniform mat3 uRotation;uniform vec4 uProjection;
- varying vec2 vUV,vMeta;varying vec3 vColor0,vColor1,vColor2;
+ attribute vec3 aColor0,aColor1,aColor2;attribute vec4 aAnim;
+ uniform vec3 uPivot,uHit;uniform mat3 uRotation;uniform vec4 uProjection,uLamp;
+ uniform float uTime,uWind,uLampRadius;uniform vec2 uHazeRange;
+ varying vec2 vUV,vMeta;varying vec3 vColor0,vColor1,vColor2;varying float vHaze,vGlow;
  void main(){
-   vec3 view=uRotation*(aPosition-uPivot)+uPivot;
+   vec3 p=aPosition;float id=aAnim.y;
+   if(aAnim.x>0.){
+     float t=uTime*1.45+id*2.1+p.y*.021;
+     p.x+=(sin(t)*.72+sin(t*2.3+1.3)*.28)*aAnim.x*uWind;
+     if(abs(id-uHit.x)<.5)p.x+=sin(uHit.y*19.)*aAnim.x*3.4*uHit.z;
+   }
+   if(aAnim.w>1.5){
+     float flap=abs(sin(uTime*7.5+id*3.));
+     p.x+=sin(uTime*.55+id)*17.-aAnim.z*flap*.62;
+     p.y+=sin(uTime*1.3+id*2.)*9.+flap*abs(aAnim.z)*.16;
+     p.z+=cos(uTime*.55+id)*24.;
+   }else if(aAnim.w>.5){p.x+=sin(uTime*.04+id*2.)*24.;}
+   vHaze=clamp((-p.z-uHazeRange.x)/(uHazeRange.y-uHazeRange.x),0.,1.);
+   vec3 l=(p-uLamp.xyz)/uLampRadius;vGlow=uLamp.w/(1.+dot(l,l)*dot(l,l)*3.);
+   vec3 view=uRotation*(p-uPivot)+uPivot;
    float w=uProjection.z-view.z;
    gl_Position=vec4(view.x*uProjection.x,view.y*uProjection.y,uProjection.w*w-uProjection.z*.120724346,w);
    vUV=aTex;vMeta=aMeta;vColor0=aColor0;vColor1=aColor1;vColor2=aColor2;
@@ -421,12 +511,13 @@ const VERTEX_SHADER=`
 const FRAGMENT_SHADER=`
  precision mediump float;
  uniform sampler2D uAtlas,uMoonArt;uniform vec4 uTile,uSky,uSun,uMoon;
- uniform mat3 uColor;uniform vec2 uViewport;
- uniform float uShade,uMode;
- varying vec2 vUV,vMeta;varying vec3 vColor0,vColor1,vColor2;
+ uniform mat3 uColor;uniform vec2 uViewport,uRim;
+ uniform float uShade,uMode,uRimAmount;uniform vec3 uHazeColor,uRimColor;
+ varying vec2 vUV,vMeta;varying vec3 vColor0,vColor1,vColor2;varying float vHaze,vGlow;
  float mirrorUV(float v){return 1.-abs(mod(v,2.)-1.);}
+ vec3 lamp(vec3 c){return c+c*vGlow*vec3(.95,.6,.24)+vec3(.085,.052,.015)*vGlow;}
  void main(){
-  if(uMode>.5&&uMode<1.5){vec2 q=(vUV-.5)*2.;float r=max(0.,1.-dot(q,q));gl_FragColor=vec4(.10,.18,.10,r*r*.26*vMeta.y);return;}
+  if(uMode>.5&&uMode<1.5){vec2 q=(vUV-.5)*2.;float r=max(0.,1.-dot(q,q));float a=r*r*.34*vMeta.y;gl_FragColor=vec4(vec3(.07,.11,.09)*a,a);return;}
   if(uMode>1.5){
    vec2 t=uTile.xy+vUV*uTile.zw;
    float ty=t.y;
@@ -447,7 +538,7 @@ const FRAGMENT_SHADER=`
    if(sky>.005&&night>.005){
     vec2 moon=(vUV-uMoon.xy)*vec2(uViewport.x/uViewport.y,1.)/.165+.5;
     if(moon.x>0.&&moon.y>0.&&moon.x<1.&&moon.y<1.){
-     vec4 m=texture2D(uMoonArt,moon);color=mix(color,m.rgb,m.a*night*sky*(1.-cover*.85));
+     vec4 m=texture2D(uMoonArt,moon);color=mix(color,m.rgb/max(m.a,.004),m.a*night*sky*(1.-cover*.85));
     }
     vec2 st=(t+vec2(.073,.021))*vec2(65.,36.);
     vec2 cell=floor(st),delta=fract(st)-.5;
@@ -456,35 +547,88 @@ const FRAGMENT_SHADER=`
     color=mix(color,vec3(.89,.95,1.),star*.86);
    }
    color=mix(color,mix(vec3(.58,.63,.69),vec3(.21,.27,.39),night),cover*sky*.77);
-   gl_FragColor=vec4(color,1.);return;
+   gl_FragColor=vec4(mix(lamp(color),color,sky),1.);return;
   }
-  vec4 art=texture2D(uAtlas,vUV);
-  if(art.a<.025)discard;
-  vec3 color=clamp((vColor0*art.r+vColor1*art.g+vColor2*art.b)*(1.+vMeta.x*uShade),0.,1.);
-  gl_FragColor=vec4(color,art.a*vMeta.y);
+  vec4 art=texture2D(uAtlas,vUV,vHaze*.5-.7);
+  if(art.a<.03)discard;
+  vec3 rgb=art.rgb/art.a;
+  vec3 color=clamp((vColor0*rgb.r+vColor1*rgb.g+vColor2*rgb.b)*(1.+vMeta.x*uShade),0.,1.);
+  // Rim light: the edges facing the sun (or the moon) catch a little light.
+  float edge=max(art.a-texture2D(uAtlas,vUV+uRim).a,0.);
+  color+=uRimColor*edge*uRimAmount;
+  color=mix(color,uHazeColor,vHaze*.13);
+  float a=art.a*vMeta.y;
+  gl_FragColor=vec4(clamp(lamp(color),0.,1.)*a,a);
  }`;
+// Fireflies and pond ripples: a handful of points, all moved on the GPU.
+const SPARK_VERTEX=`
+ attribute vec4 aSeed;
+ uniform vec3 uPivot;uniform mat3 uRotation;uniform vec4 uProjection,uRipple;uniform vec2 uViewport;
+ uniform float uTime,uPixel;uniform mediump float uMode;
+ varying float vLight;
+ void main(){
+  float D=uProjection.z,size;vec3 p;
+  if(uMode>.5){p=uRipple.xyz;size=(20.+74.*uRipple.w)*uPixel;vLight=1.-uRipple.w;}
+  else{
+   float t=uTime*(.22+aSeed.w*.3);
+   p=vec3((aSeed.x-.5)*uViewport.x*1.1+sin(t+aSeed.z*31.)*24.,uViewport.y*(-.33+aSeed.y*.55)+sin(t*1.7+aSeed.x*17.)*13.,D*(aSeed.z*.62-.4));
+   p.xy*=(D-p.z)/D;
+   vLight=smoothstep(.2,1.,.5+.5*sin(uTime*(1.+aSeed.w*1.6)+aSeed.y*40.));
+   size=(9.+aSeed.w*8.)*uPixel;
+  }
+  vec3 view=uRotation*(p-uPivot)+uPivot;float w=D-view.z;
+  gl_Position=vec4(view.x*uProjection.x,view.y*uProjection.y,uProjection.w*w-D*.120724346,w);
+  gl_PointSize=size*D/max(w,1.);
+ }`;
+const SPARK_FRAGMENT=`
+ precision mediump float;uniform float uMode;varying float vLight;
+ void main(){
+  vec2 q=(gl_PointCoord-.5)*2.;
+  if(uMode>.5){q.y*=2.7;float ring=1.-smoothstep(0.,.2,abs(length(q)-.78));float a=ring*vLight*.7;gl_FragColor=vec4(vec3(.88,.96,1.)*a,a);return;}
+  float d=dot(q,q);float glow=max(0.,exp(-d*20.)+exp(-d*4.)*.34-.012)*vLight;
+  gl_FragColor=vec4(vec3(1.,.87,.5)*glow,0.);
+ }`;
+const SWAY={plant:2.5,fruit:2.5,tree:2.1,arch:.8,flower:2,bouquet:1.6};
+const BEND={fence:.1,tree:.06};
+const FRONT_LIFT={plant:.065,arch:.045,bouquet:.055,flower:.035};
+const SHADOWED=['fence','tree','arch','flower','bouquet','lantern'];
+const mix3=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t));
 function create(canvas,motion=()=>true,onLost=()=>{}){
  const mobile=mobileRenderer();
- // Mobile photo textures are already antialiased; MSAA multiplies the
- // framebuffer bandwidth on tile-based phone GPUs and is not required.
- const gl=canvas.getContext('webgl',{alpha:true,antialias:!mobile,premultipliedAlpha:true,depth:true,powerPreference:'high-performance',desynchronized:true});if(!gl)return null;
+ const options={alpha:true,antialias:!mobile,premultipliedAlpha:true,depth:true,powerPreference:'high-performance'};
+ const modern=canvas.getContext('webgl2',options),gl=modern||canvas.getContext('webgl',options);if(!gl)return null;
  const world=canvas.parentElement,root=world?.querySelector('.garden-objects');if(!root)return null;
  const shader=(type,source)=>{const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){const e=gl.getShaderInfoLog(s);gl.deleteShader(s);throw Error(e);}return s;};
- const program=gl.createProgram(),vs=shader(gl.VERTEX_SHADER,VERTEX_SHADER),fs=shader(gl.FRAGMENT_SHADER,FRAGMENT_SHADER);
- gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);gl.deleteShader(vs);gl.deleteShader(fs);
- if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
- gl.useProgram(program);
- const loc={};for(const n of ['uViewport','uRotation','uProjection','uMode','uPivot','uSky','uSun','uMoon','uMoonArt','uAtlas','uTile','uColor','uShade'])loc[n]=gl.getUniformLocation(program,n);
- const attrs=['aPosition','aTex','aMeta','aColor0','aColor1','aColor2'].map(n=>gl.getAttribLocation(program,n));
- const meshes=new Map(),textures=[];let batches=[];
- let dead=false,ready=false,raf=0,yaw=0,pitch=0,goalYaw=0,goalPitch=0,dirty=true,items=[],lastKey='',width=0,height=0,env={},view=null,lastFrame=0,landImages=[],landTexture=null,landIndex=-1,moonTexture=null,propsTexture=null,plantTexture=null,potKey='',perf={tier:0,slow:0},visibleWeight=-1,resizeDirty=false,warmTimer=0,settleTimer=0;
- let skyState=null,layoutObserver=null;
+ const link=(vertex,fragment,uniforms,attributes)=>{
+  const p=gl.createProgram(),vs=shader(gl.VERTEX_SHADER,vertex),fs=shader(gl.FRAGMENT_SHADER,fragment);
+  gl.attachShader(p,vs);gl.attachShader(p,fs);
+  attributes.forEach((name,i)=>gl.bindAttribLocation(p,i,name));
+  gl.linkProgram(p);gl.deleteShader(vs);gl.deleteShader(fs);
+  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
+  const loc={};for(const n of uniforms)loc[n]=gl.getUniformLocation(p,n);
+  return {p,loc};
+ };
+ const scene=link(VERTEX_SHADER,FRAGMENT_SHADER,['uViewport','uRotation','uProjection','uMode','uPivot','uSky','uSun','uMoon','uMoonArt','uAtlas','uTile','uColor','uShade','uTime','uWind','uHit','uLamp','uLampRadius','uHazeRange','uHazeColor','uRim','uRimColor','uRimAmount'],
+  ['aPosition','aTex','aMeta','aColor0','aColor1','aColor2','aAnim']);
+ const spark=link(SPARK_VERTEX,SPARK_FRAGMENT,['uPivot','uRotation','uProjection','uRipple','uViewport','uTime','uPixel','uMode'],['aSeed']);
+ const SPARKS=mobile?18:28,seeds=new Float32Array(SPARKS*4);
+ for(let i=0;i<seeds.length;i++){const v=Math.sin(i*91.7+13.1)*43758.5453;seeds[i]=v-Math.floor(v);}
+ const seedBuffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,seedBuffer);gl.bufferData(gl.ARRAY_BUFFER,seeds,gl.STATIC_DRAW);
+ const aniso=gl.getExtension('EXT_texture_filter_anisotropic');
+ const meshes=new Map(),textures=[],art=[];let batches=[];
+ let dead=false,ready=false,raf=0,idleTimer=0,yaw=0,pitch=0,goalYaw=0,goalPitch=0,dirty=true,items=[],lastKey='',width=0,height=0,env={},baked={},view=null,lastFrame=0,wasBusy=false,breath=0,landImages=[],landTexture=null,landIndex=-1,moonTexture=null,potKey='',perf={tier:0,slow:0},resizeDirty=false,warmTimer=0,settleTimer=0,visible=true,hit=null,flash=0,ripple=null,lamp=null,pondSpot=null;
+ let skyState=null,layoutObserver=null,sightObserver=null;
  const orbiting=()=>Math.hypot(yaw,pitch,goalYaw,goalPitch)>.03;
  function uploadTexture(image){
   const t=gl.createTexture();textures.push(t);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);
-  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return t;
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  // Mipmaps keep the artwork crisp and calm while it turns (WebGL 2).
+  if(modern){gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);}
+  else gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  if(aniso)gl.texParameterf(gl.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,4);
+  return t;
  }
  function landscapeTexture(season){
   if(landIndex===season&&landTexture)return landTexture;
@@ -503,20 +647,27 @@ function create(canvas,motion=()=>true,onLost=()=>{}){
   }
  }
  function cacheSky(){
+  const night=env.night??0,warm=env.warm??0;
   skyState={
    tile:terrainTile(view),season:Math.max(0,LANDSCAPES.indexOf(env.seasonName)),
-   sky:[env.daylight??1,env.night??0,env.warm??0,env.cover??0],
+   sky:[env.daylight??1,night,warm,env.cover??0],
    sun:[(env.sunX??20)/100,(env.sunY??10)/100+.039,env.sunOpacity??1,0],
    moon:[(env.moonX??20)/100,(env.moonY??10)/100+.088,0,0],
-   color:colorMatrix('brightness('+(env.landLight??1)+') saturate('+(.65+(env.daylight??1)*.35)+')')
+   color:colorMatrix('brightness('+(env.landLight??1)+') saturate('+(.65+(env.daylight??1)*.35)+')'),
+   haze:mix3(mix3([.93,.87,.91],[1,.8,.68],warm),[.1,.14,.28],night),
+   rimColor:mix3(mix3([1,.95,.82],[1,.7,.42],warm),[.5,.66,1],night),
+   rim:[((night>.5?env.moonX:env.sunX)??20)<50?-.005:.005,-.005],
+   rimAmount:(.2+.22*warm)*(1-(env.cover??0)*.6),
+   wind:1+clamp((env.wind??0)/22,0,1.6)
   };
  }
  function queueWarm(delay=90){
   if(dead)return;clearTimeout(warmTimer);
-  warmTimer=setTimeout(()=>{warmTimer=0;if(!dead&&ready&&!orbiting()&&canvas.isConnected&&(dirty||!batches.length||resizeDirty)){try{collect();}catch(_){if(!dead)onLost();}}},delay);
+  warmTimer=setTimeout(()=>{warmTimer=0;if(!dead&&ready&&!orbiting()&&canvas.isConnected&&(dirty||!batches.length||resizeDirty)){try{collect();schedule();}catch(_){if(!dead)onLost();}}},delay);
  }
  prepareArtwork(mobile).then(({images,models})=>{
-  if(dead)return;propsTexture=uploadTexture(images[0]);plantTexture=uploadTexture(images[1]);
+  if(dead)return;
+  art[0]=uploadTexture(images[0]);art[1]=uploadTexture(images[1]);art[3]=uploadTexture(images[7]);art[4]=uploadTexture(images[8]);
   for(const m of models)meshes.set(m.type,{model:m.geometry,texture:m.texture,tile:m.tile});
   landImages=images.slice(2,6);moonTexture=uploadTexture(images[6]);
   landscapeTexture(Math.max(0,LANDSCAPES.indexOf(env.seasonName)));
@@ -528,32 +679,42 @@ function create(canvas,motion=()=>true,onLost=()=>{}){
   layoutObserver=new ResizeObserver(()=>{if(!dead&&(canvas.clientWidth!==width||canvas.clientHeight!==height)){resizeDirty=true;dirty=true;if(orbiting())schedule();else queueWarm();}});
   layoutObserver.observe(canvas);
  }
+ if(typeof IntersectionObserver==='function'){
+  // Off screen the garden stops drawing completely.
+  sightObserver=new IntersectionObserver(entries=>{visible=entries[entries.length-1].isIntersecting;if(visible&&ready)schedule();});
+  sightObserver.observe(canvas);
+ }
  const selectors={path:'.garden-path',fence:'.garden-fence',tree:'.garden-tree',pond:'.garden-pond',arch:'.garden-arch',flower:'.garden-bed-flower',butterfly:'.garden-butterfly',bouquet:'.garden-bouquet',lantern:'.garden-lantern',pot:'.garden-pot',fruit:'.garden-fruit',plant:'.foliage-4',shadow:'.garden-shadow',cloud:'.garden-cloud'};
  function collect(){
   width=canvas.clientWidth;height=canvas.clientHeight;if(!width||!height)return false;items=[];
-  view={width,height};
+  view={width,height};lamp=null;pondSpot=null;
+  const D=height*FOCAL;
   for(const [type,sel] of Object.entries(selectors))for(const el of (type==='cloud'?world:root).querySelectorAll(sel)){
    const box=placement(el,type==='cloud'?world:root);if(!box||box.opacity<.025||(type==='butterfly'&&env.badWeather))continue;
-   const spec=TYPES[type],mesh=meshes.get(type),foot=spec.foot||[.5,.90];
-   let layer=spec.ground?0:spec.sky?-height*FOCAL*2:spec.air?groundDepth(height*.79,view):groundDepth(point(box,...foot)[1],view)-depthCenter(mesh?.model,...foot)*box.size;
-   items.push({type,el,...box,foot,layer,mesh,mode:spec.ground?1:0});
+   const spec=TYPES[type],mesh=meshes.get(type),foot=spec.foot||[.5,.90],base=point(box,...foot);
+   let layer=spec.ground?0:spec.sky?-D*2:spec.air?depthAt(height*.79,view):depthAt(base[1],view)-depthCenter(mesh?.model,...foot)*box.size;
+   items.push({type,el,...box,foot,layer,mesh,mode:spec.ground?1:0,id:items.length+1,bend:BEND[type]||0,
+    depth:spec.ground?depthAt(point(box,.5,.5)[1],view):layer,
+    sway:(SWAY[type]||0)*clamp(box.size/110,.55,1.5),swayFoot:base[1],swayHeight:Math.max(8,Math.abs(box.axisY[1])*.9)});
   }
   const pot=items.find(i=>i.type==='pot'),plant=items.find(i=>i.type==='plant');
   if(pot){
    const key=[width,height,...pot.origin,...pot.axisX,...pot.axisY].map(v=>Math.round(v*4)).join(':');
    if(key!==potKey||!meshes.has('pot-live')){
-    meshes.set('pot-live',{model:buildPot(pot,view,mobile?32:48),texture:0,tile:[0,.75,1/3,1/4]});potKey=key;
+    meshes.set('pot-live',{model:buildPot(pot,view,mobile?40:48),texture:0,tile:[0,.75,1/3,1/4]});potKey=key;
    }
-   pot.mesh=meshes.get('pot-live');const model=pot.mesh.model;pot.layer=model.base[2];view.pivot=model.base;
+   pot.mesh=meshes.get('pot-live');const model=pot.mesh.model;pot.layer=pot.depth=model.base[2];view.pivot=model.base;
    if(plant){
     const soil=projectWorld(model.soil,view),stem=point(plant,...plant.foot);
     const dx=soil.x-stem[0],dy=soil.y-stem[1];
     // Plant, fruits and pot are one assembly. The stem ends on the soil.
-    plant.origin=[plant.origin[0]+dx,plant.origin[1]+dy];
-    plant.layer=model.soil[2]-depthCenter(plant.mesh.model,...plant.foot)*plant.size;
+    plant.origin=[plant.origin[0]+dx,plant.origin[1]+dy];plant.swayFoot+=dy;
+    plant.layer=plant.depth=model.soil[2]-depthCenter(plant.mesh.model,...plant.foot)*plant.size;
     for(const fruit of items.filter(i=>i.type==='fruit')){
      fruit.origin=[fruit.origin[0]+dx,fruit.origin[1]+dy];
-     fruit.layer=plant.layer+plant.size*.105;
+     fruit.layer=fruit.depth=plant.layer+plant.size*.2;
+     // Fruit hangs from the canopy, so it moves exactly with it.
+     fruit.id=plant.id;fruit.sway=plant.sway;fruit.swayFoot=plant.swayFoot;fruit.swayHeight=plant.swayHeight;
     }
    }
    const shadow=items.find(i=>i.type==='shadow');
@@ -563,66 +724,99 @@ function create(canvas,motion=()=>true,onLost=()=>{}){
    }
   }
   if(!view.pivot)view.pivot=groundPoint([width*.5,height*GROUND],view);
-  // Contact shadows are on the same lawn as their supports, and never
-  // follow the upper canopy or float in front of other objects.
+  const lantern=items.find(i=>i.type==='lantern'),pond=items.find(i=>i.type==='pond');
+  if(lantern){const flame=point(lantern,.52,.6);lamp={at:unproject(flame,lantern.layer+lantern.size*.12,view),radius:Math.max(lantern.size*1.5,width*.24)};}
+  if(pond){const water=point(pond,.505,.6);pondSpot={item:pond,at:unproject(water,depthAt(water[1],view)+6,view)};}
+  // Soft contact shadows, leaning away from the sun.
+  const lean=((env.sunX??20)<50?1:-1)*(env.night>.5?.03:.09);
   for(const item of [...items]){
-   if(!(mobile?['tree','arch','lantern']:['fence','tree','arch','flower','bouquet','lantern']).includes(item.type))continue;
-   const pos=point(item,...item.foot),w=item.size*.43,h=item.size*.095;
-   items.push({type:'shadow',el:item.el,origin:[pos[0]-w*.5,pos[1]-h*.47],axisX:[w,0],axisY:[0,h],size:w,layer:.4,mode:1,foot:[.5,1],mesh:meshes.get('shadow'),color:ID,opacity:.64});
+   if(!SHADOWED.includes(item.type))continue;
+   const pos=point(item,...item.foot),w=item.size*(item.type==='fence'?.95:.6),h=item.size*.13;
+   items.push({type:'shadow',el:item.el,origin:[pos[0]-w*(.5-lean),pos[1]-h*.46],axisX:[w,0],axisY:[0,h],size:w,layer:.4,depth:0,mode:1,foot:[.5,1],mesh:meshes.get('shadow'),color:ID,opacity:.62*item.opacity});
+  }
+  // Blossoms sit on their own layer in front of the leaves.
+  for(const item of [...items]){
+   const lift=FRONT_LIFT[item.type],front=meshes.get(item.type+'-front');
+   if(lift&&front)items.push({...item,mesh:front,front:true,layer:item.layer+item.size*lift});
   }
   items.sort((a,b)=>(a.type==='cloud'?-1:a.type==='shadow'?0:1)-(b.type==='cloud'?-1:b.type==='shadow'?0:1)||a.layer-b.layer);
   const terrain={type:'terrain',origin:[0,0],axisX:[width,0],axisY:[0,height],layer:0,mode:2,size:1,color:ID,opacity:1,mesh:meshes.get('terrain')};
   uploadBatches(batchScene([terrain,...items],view));cacheSky();landscapeTexture(skyState.season);
-  dirty=false;resizeDirty=false;return batches.length>0;
+  dirty=false;resizeDirty=false;baked={...env};return batches.length>0;
  }
  function show(weight){
-  if(Math.abs(weight-visibleWeight)<.001)return;
-  visibleWeight=weight;
   root.style.opacity=String(1-weight);canvas.style.opacity=String(weight);
-  world.classList.toggle('is-rendering-volume',weight>.01);
   world.classList.toggle('is-volume-exclusive',weight>=.999);
  }
  function draw(now){
   if(dead)return;raf=0;if(!ready)return;
+  const turning=Math.abs(goalYaw-yaw)+Math.abs(goalPitch-pitch)>.015;
+  const busy=turning||orbiting()||!!(hit&&now<hit.until)||!!(ripple&&now<ripple.until);
   const elapsed=lastFrame?now-lastFrame:0;
-  if(elapsed>0)perf=performanceTier(perf,elapsed,mobile);
+  // At rest 30 frames a second are plenty; dragging uses every frame.
+  if(!busy&&elapsed&&elapsed<30){later();return;}
+  if(busy&&wasBusy&&elapsed>0)perf=performanceTier(perf,elapsed,mobile);
+  wasBusy=busy;
   const dt=elapsed>0?Math.min(.1,elapsed/1000):1/60;lastFrame=now;
   const returning=Math.abs(goalYaw)+Math.abs(goalPitch)<.01;
   yaw=smoothView(yaw,goalYaw,dt,returning,mobile);pitch=smoothView(pitch,goalPitch,dt,returning,mobile);
   if(Math.abs(yaw-goalYaw)<.06)yaw=goalYaw;if(Math.abs(pitch-goalPitch)<.06)pitch=goalPitch;
-  const angle=Math.hypot(yaw,pitch);
-  if(angle<.06&&Math.hypot(goalYaw,goalPitch)<.06){
-   yaw=pitch=0;lastFrame=0;show(0);if(dirty||resizeDirty)queueWarm();return;
-  }
   // No DOM measurements, style evaluation or model uploads on normal drag
   // frames. Only a genuinely resized/unprepared scene needs another bake.
-  if(!batches.length||resizeDirty){if(!collect()){show(0);return;}}
+  if(!batches.length||resizeDirty||(dirty&&!busy&&!warmTimer)){if(!collect()){show(0);return;}}
   const ratio=renderRatio(width,height,window.devicePixelRatio||1,perf.tier,mobile),px=Math.max(1,Math.round(width*ratio)),py=Math.max(1,Math.round(height*ratio));
-  if(canvas.width!==px||canvas.height!==py){canvas.width=px;canvas.height=py;gl.viewport(0,0,px,py);}
-  gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-  gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-  const D=height*FOCAL;
-  gl.uniform4f(loc.uProjection,2*D/width,2*D/height,D,1.012072435);
-  gl.uniform2f(loc.uViewport,width,height);gl.uniformMatrix3fv(loc.uRotation,false,cameraMatrix(yaw,pitch));gl.uniform1i(loc.uAtlas,0);gl.uniform3fv(loc.uPivot,view.pivot);
-  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,moonTexture);gl.uniform1i(loc.uMoonArt,1);gl.activeTexture(gl.TEXTURE0);
-  const sky=skyState;
-  gl.uniform4fv(loc.uSky,sky.sky);gl.uniform4fv(loc.uSun,sky.sun);gl.uniform4fv(loc.uMoon,sky.moon);
-  gl.uniform4fv(loc.uTile,sky.tile);gl.uniformMatrix3fv(loc.uColor,false,sky.color);
-  gl.uniform1f(loc.uShade,smooth(0,19,angle));
+  if(canvas.width!==px||canvas.height!==py){canvas.width=px;canvas.height=py;}
+  gl.viewport(0,0,px,py);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  const moving=motion(),time=moving?(now/1000)%3600:0,D=height*FOCAL,sky=skyState;
+  // A very slow breathing of the camera shows the depth even without touching.
+  breath=smoothView(breath,moving&&!orbiting()?1:0,dt*.12);
+  const rotation=cameraMatrix(yaw+Math.sin(time*.38)*1.5*breath,pitch+Math.sin(time*.27)*.35*breath);
+  const projection=[2*D/width,2*D/height,D,1.012072435];
+  const night=sky.sky[1],boost=hit&&hit.lamp&&now<hit.until?(hit.until-now)/900:0;flash=boost;
+  const poked=hit&&now<hit.until?[hit.id,(now-hit.start)/1000,(hit.until-now)/(hit.until-hit.start)]:[-9,0,0];
+  const u=scene.loc;gl.useProgram(scene.p);
+  gl.uniform4fv(u.uProjection,projection);gl.uniform2f(u.uViewport,width,height);
+  gl.uniformMatrix3fv(u.uRotation,false,rotation);gl.uniform1i(u.uAtlas,0);gl.uniform3fv(u.uPivot,view.pivot);
+  gl.uniform1f(u.uTime,time);gl.uniform1f(u.uWind,moving?sky.wind:0);gl.uniform3fv(u.uHit,poked);
+  gl.uniform4f(u.uLamp,...(lamp?lamp.at:[0,0,0]),lamp?night*(.92+.08*Math.sin(time*9)*Math.sin(time*3.7))+flash*.8:0);
+  gl.uniform1f(u.uLampRadius,lamp?lamp.radius:1);
+  gl.uniform2f(u.uHazeRange,.2*D,.95*D);gl.uniform3fv(u.uHazeColor,sky.haze);
+  gl.uniform2fv(u.uRim,sky.rim);gl.uniform3fv(u.uRimColor,sky.rimColor);
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,moonTexture);gl.uniform1i(u.uMoonArt,1);gl.activeTexture(gl.TEXTURE0);
+  gl.uniform4fv(u.uSky,sky.sky);gl.uniform4fv(u.uSun,sky.sun);gl.uniform4fv(u.uMoon,sky.moon);
+  gl.uniform4fv(u.uTile,sky.tile);gl.uniformMatrix3fv(u.uColor,false,sky.color);
+  gl.uniform1f(u.uShade,.6+.4*smooth(0,19,Math.hypot(yaw,pitch)));
   let boundTexture=null;
   for(const b of batches){
    const terrain=b.kind==='terrain',shadow=b.kind==='shadow',cloud=b.kind==='cloud';
-   const texture=terrain?landscapeTexture(sky.season):b.texture===1?plantTexture:propsTexture;
+   const texture=terrain?landscapeTexture(sky.season):art[b.texture];
    if(boundTexture!==texture){gl.bindTexture(gl.TEXTURE_2D,texture);boundTexture=texture;}
    gl.bindBuffer(gl.ARRAY_BUFFER,b.v);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,b.i);
-   attrs.forEach((v,i)=>{gl.enableVertexAttribArray(v);gl.vertexAttribPointer(v,[3,2,2,3,3,3][i],gl.FLOAT,false,BATCH_STRIDE*4,[0,12,20,28,40,52][i]);});
-   gl.uniform1f(loc.uMode,terrain?2:shadow?1:0);
+   for(let i=0;i<7;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,[3,2,2,3,3,3,4][i],gl.FLOAT,false,BATCH_STRIDE*4,[0,12,20,28,40,52,64][i]);}
+   gl.uniform1f(u.uMode,terrain?2:shadow?1:0);gl.uniform1f(u.uRimAmount,cloud?0:sky.rimAmount);
    gl.depthMask(!shadow&&!cloud);gl.drawElements(gl.TRIANGLES,b.count,gl.UNSIGNED_SHORT,0);
   }
-  gl.depthMask(true);show(smooth(.04,mobile?1.4:3.2,angle));
-  if(Math.abs(goalYaw-yaw)+Math.abs(goalPitch-pitch)>.015)schedule();else lastFrame=0;
+  const fireflies=moving&&night>.35&&!env.badWeather,rippling=pondSpot&&ripple&&now<ripple.until;
+  if(fireflies||rippling){
+   const s=spark.loc;gl.useProgram(spark.p);gl.depthMask(false);
+   for(let i=1;i<7;i++)gl.disableVertexAttribArray(i);
+   gl.bindBuffer(gl.ARRAY_BUFFER,seedBuffer);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,4,gl.FLOAT,false,0,0);
+   gl.uniform4fv(s.uProjection,projection);gl.uniform2f(s.uViewport,width,height);gl.uniformMatrix3fv(s.uRotation,false,rotation);
+   gl.uniform3fv(s.uPivot,view.pivot);gl.uniform1f(s.uTime,time);gl.uniform1f(s.uPixel,ratio);
+   if(fireflies){gl.uniform1f(s.uMode,0);gl.drawArrays(gl.POINTS,0,SPARKS);}
+   if(rippling){
+    const age=(now-ripple.start)/(ripple.until-ripple.start);
+    gl.disable(gl.DEPTH_TEST);gl.uniform1f(s.uMode,1);
+    for(const delay of [0,.28]){if(age<delay)continue;gl.uniform4f(s.uRipple,...pondSpot.at,age-delay);gl.drawArrays(gl.POINTS,0,1);}
+   }
+  }
+  gl.depthMask(true);
+  world.classList.toggle('is-rendering-volume',orbiting());show(1);
+  if(busy)schedule();else if(moving&&visible)later();else lastFrame=0;
  }
- function schedule(){if(!dead&&!raf)raf=requestAnimationFrame(draw);}
+ function schedule(){if(dead||raf)return;clearTimeout(idleTimer);idleTimer=0;raf=requestAnimationFrame(draw);}
+ function later(){if(!dead&&!raf&&!idleTimer&&visible)idleTimer=setTimeout(()=>{idleTimer=0;schedule();},24);}
  function update(g){
   const next=[g.level,g.pot,...(g.equipped||[])].join(':');
   if(next!==lastKey){
@@ -641,20 +835,43 @@ function create(canvas,motion=()=>true,onLost=()=>{}){
   const pot=root.querySelector('.garden-pot'),p=pot&&placement(pot,root);
   return p?{x:p.origin[0]+p.axisX[0]*.5+p.axisY[0]*.25,y:p.origin[1]+p.axisX[1]*.5+p.axisY[1]*.25}:{x:NaN,y:NaN};
  }
- function tap(x,y,target){return target?.dataset?.gardenTouch?target:null;}
+ // A touched object answers in the 3D scene itself.
+ function poke(item){
+  if(!item||!motion())return;
+  const now=performance.now();
+  if(item.type==='pond'){ripple={start:now,until:now+1300};}
+  else{
+   const id=item.type==='fruit'?items.find(i=>i.type==='plant')?.id??item.id:item.id;
+   hit={id,start:now,until:now+900,lamp:item.type==='lantern'};
+  }
+  schedule();
+ }
+ function tap(x,y,target){
+  const direct=target?.dataset?.gardenTouch?target:null;
+  if(!ready||!view||direct?.dataset.gardenTouch==='star')return direct;
+  let best=null;
+  for(const item of items){
+   if(item.front||item.type==='shadow'||!item.el?.dataset?.gardenTouch)continue;
+   const q=projectPoint(point(item,.5,.5),item.depth,view,yaw,pitch);
+   if(Math.abs(x-q.x)<Math.abs(item.axisX[0])*.4&&Math.abs(y-q.y)<Math.abs(item.axisY[1])*.42&&(!best||item.depth>best.depth))best=item;
+  }
+  if(!best)return direct;
+  poke(best);return best.el;
+ }
  const lost=e=>{e.preventDefault();onLost();};canvas.addEventListener('webglcontextlost',lost);
- return {update,prepare,setView(y,p){goalYaw=motion()?clamp(y,-28,28):0;goalPitch=motion()?clamp(p,-6.5,6.5):0;if(ready)schedule();},
+ return {update,prepare,setView(y,p){goalYaw=motion()?clamp(y,-24,24):0;goalPitch=motion()?clamp(p,-6.5,6.5):0;if(ready)schedule();},
  setEnvironment(next){
-  const previous=env,old=JSON.stringify(env);env={...env,...next};
-  if(old!==JSON.stringify(env)){
+  env={...env,...next};
+  if(view)cacheSky();
+  const moved=key=>Math.abs((baked[key]??0)-(env[key]??0));
+  // Small changes of light only need new uniforms, not a new scene.
+  if(baked.seasonName!==env.seasonName||baked.badWeather!==env.badWeather||moved('night')>.05||moved('light')>.04||moved('warm')>.08||moved('cover')>.15){
    dirty=true;queueWarm(180);
-   if(previous.seasonName!==env.seasonName||Math.abs((previous.night??0)-(env.night??0))>.15||Math.abs((previous.cover??0)-(env.cover??0))>.15){
-    clearTimeout(settleTimer);settleTimer=setTimeout(()=>{if(!dead){dirty=true;queueWarm();}},1150);
-   }
+   clearTimeout(settleTimer);settleTimer=setTimeout(()=>{if(!dead){dirty=true;queueWarm();}},1150);
   }
  },
- tap,tapPlant(){},projectSoil:soil,
- dispose(){dead=true;cancelAnimationFrame(raf);raf=0;clearTimeout(warmTimer);clearTimeout(settleTimer);layoutObserver?.disconnect();show(0);canvas.removeEventListener('webglcontextlost',lost);releaseBatches();for(const t of textures)gl.deleteTexture(t);gl.deleteProgram(program);}};
+ tap,tapPlant(){poke(items.find(i=>i.type==='plant'&&!i.front));},projectSoil:soil,
+ dispose(){dead=true;cancelAnimationFrame(raf);raf=0;clearTimeout(idleTimer);clearTimeout(warmTimer);clearTimeout(settleTimer);layoutObserver?.disconnect();sightObserver?.disconnect();show(0);world.classList.remove('is-rendering-volume');canvas.removeEventListener('webglcontextlost',lost);releaseBatches();gl.deleteBuffer(seedBuffer);for(const t of textures)gl.deleteTexture(t);gl.deleteProgram(scene.p);gl.deleteProgram(spark.p);}};
 }
-window.EmmaGarden3D={create,preload:()=>{prepareArtwork().catch(()=>{});},buildRelief,buildTerrain,buildPot,pondHeight,meshSizes:MESH_SIZE,mobileMeshSizes:MOBILE_MESH_SIZE,batchScene,batchWorld,batchStride:BATCH_STRIDE,cameraMatrix,renderRatio,performanceTier,groundPoint,groundDepth,terrainDepth,terrainTile,smoothView,orbitPoint,projectPoint,projectWorld,colorMatrix,types:Object.keys(TYPES),vertexShader:VERTEX_SHADER,fragmentShader:FRAGMENT_SHADER};
+window.EmmaGarden3D={create,preload:()=>{prepareArtwork().catch(()=>{});},buildRelief,buildFront,buildTerrain,buildPot,pondHeight,meshSizes:MESH_SIZE,mobileMeshSizes:MOBILE_MESH_SIZE,batchScene,batchWorld,batchStride:BATCH_STRIDE,cameraMatrix,renderRatio,performanceTier,groundPoint,groundDepth,depthAt,terrainDepth,terrainTile,smoothView,orbitPoint,projectPoint,projectWorld,colorMatrix,types:Object.keys(TYPES),vertexShader:VERTEX_SHADER,fragmentShader:FRAGMENT_SHADER};
 })();

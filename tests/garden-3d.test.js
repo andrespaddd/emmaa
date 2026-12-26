@@ -46,9 +46,9 @@ test('3D reuses the two original photographic atlases and respects local availab
  const m=G.colorMatrix('brightness(0.65) saturate(1)');
  assert.ok(Math.abs(m[0]-.65)<1e-8&&Math.abs(m[4]-.65)<1e-8&&Math.abs(m[8]-.65)<1e-8);
  const home=fs.readFileSync(path.join(__dirname,'../home.html'),'utf8'),sw=fs.readFileSync(path.join(__dirname,'../sw.js'),'utf8');
- const gardenScript=home.indexOf('emma-garden-3d.js?v=5'),widgetsScript=home.search(/emma-extra-widgets\.js\?v=\d+/);
+ const gardenScript=home.indexOf('emma-garden-3d.js?v=6'),widgetsScript=home.search(/emma-extra-widgets\.js\?v=\d+/);
  assert.ok(gardenScript>=0&&widgetsScript>gardenScript,'i widget devono essere caricati dopo il renderer del giardino');
- assert.ok(sw.includes('./js/emma-garden-3d.js?v=5')&&sw.includes('./assets/emma-plant-growth.webp'));
+ assert.ok(sw.includes('./js/emma-garden-3d.js?v=6')&&sw.includes('./assets/emma-plant-growth.webp'));
 });
 test('The lawn and all contacts use one ground plane and rotate around the pot foot',()=>{
  const view={width:370,height:260};
@@ -120,7 +120,7 @@ test('Camera matrix equals the grounded orbit and render tiers cap mobile work',
  const view={width:370,height:260,pivot:[0,0,0]},p=[21,-17,48],m=G.cameraMatrix(28,6.5);
  const expected=G.orbitPoint(p,view,28,6.5);
  for(let i=0;i<3;i++)assert.ok(Math.abs(expected[i]-(m[i]*p[0]+m[3+i]*p[1]+m[6+i]*p[2]))<1e-8);
- assert.ok(G.renderRatio(370,260,3,0)<=1.75);
+ assert.ok(G.renderRatio(370,260,3,0)<=2);
  assert.ok(G.renderRatio(370,260,3,2)<G.renderRatio(370,260,3,0));
  let q={tier:0,slow:0};for(let n=0;n<6;n++)q=G.performanceTier(q,34);
  assert.equal(q.tier,0);q=G.performanceTier(q,34);assert.equal(q.tier,1);
@@ -128,15 +128,16 @@ test('Camera matrix equals the grounded orbit and render tiers cap mobile work',
  assert.equal(G.performanceTier(q,500).tier,2);
  assert.ok(G.meshSizes.plant<72&&G.meshSizes.tree<68&&G.meshSizes.fence<60&&G.meshSizes.pond>=48);
 });
-test('Mobile starts at a much smaller pixel budget and degrades quickly only under sustained load',()=>{
+test('Mobile starts sharp within a capped pixel budget and degrades quickly only under sustained load',()=>{
  const w=370,h=260;
- assert.ok(G.renderRatio(w,h,3,0,true)<1.1);
- assert.ok(G.renderRatio(w,h,3,0,true)**2/G.renderRatio(w,h,3,0,false)**2<.40);
+ // Sharp on a capable phone, never more than half a megapixel.
+ assert.ok(G.renderRatio(w,h,3,0,true)>=2&&G.renderRatio(w,h,3,0,true)<=2.2);
+ assert.ok(w*h*G.renderRatio(w,h,3,0,true)**2<=480001);
  let q={tier:0,slow:0};
  for(let i=0;i<2;i++)q=G.performanceTier(q,37,true);assert.equal(q.tier,0);
  q=G.performanceTier(q,37,true);assert.equal(q.tier,1);
  for(let i=0;i<6;i++)q=G.performanceTier(q,37,true);assert.equal(q.tier,3);
- assert.ok(G.renderRatio(w,h,3,3,true)<.67);
+ assert.ok(G.renderRatio(w,h,3,3,true)<1);
  assert.ok(G.mobileMeshSizes.arch<G.meshSizes.arch&&G.mobileMeshSizes.plant<G.meshSizes.plant);
 });
 test('Repeated objects are baked together into GPU batches, with original UVs, colors and depth',()=>{
@@ -162,4 +163,17 @@ test('Pointer frames use static GPU batches and no layout reads or geometry uplo
  assert.match(src,/antialias:!mobile/);
  assert.match(src,/is-volume-exclusive/);
  assert.match(src,/releaseBatches\(\)/);
+});
+test('Far supports stay close enough to remain in view while the camera turns',()=>{
+ const view={width:370,height:260},D=260*2.35;
+ assert.equal(G.depthAt(.91*260,view),G.groundDepth(.91*260,view));
+ assert.equal(G.depthAt(.8*260,view),G.groundDepth(.8*260,view));
+ let last=-Infinity;
+ for(let y=.45;y<=.95;y+=.05){const z=G.depthAt(y*260,view);assert.ok(z>=last&&z>-.69*D);last=z;}
+});
+test('Blossoms get their own domed layer just in front of the leaves',()=>{
+ const n=24,leaves=mask(n,(x,y)=>Math.hypot(x-.5,y-.5)<.45),flowers=mask(n,(x,y)=>Math.hypot(x-.35,y-.35)<.12);
+ const base=G.buildRelief('plant',leaves,n,true,true),front=G.buildFront(base,flowers,n,.02);
+ assert.ok(front.indices.length>0&&front.indices.length<base.indices.length*.4);
+ for(const i of front.indices)assert.ok(front.front[i]>=base.front[i]+.02-1e-6);
 });
