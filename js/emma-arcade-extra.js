@@ -195,6 +195,40 @@ function snakeChooseFood(choice,record,random=Math.random){
 function snakeCanCustomize(s){return !s.ended&&!s.begun&&s.score===0}
 function snakeScenePaint(ctx,scene,size){
  const cell=size/N;
+ if(scene.id==='space'){
+  // A distinct cosmic landscape under the readable 14 × 14 playing grid.
+  ctx.save();ctx.scale(size/320,size/320);
+  const sky=ctx.createLinearGradient(0,0,320,320);sky.addColorStop(0,'#181636');sky.addColorStop(.43,'#432250');sky.addColorStop(1,'#153f63');ctx.fillStyle=sky;ctx.fillRect(0,0,320,320);
+  const cloud=(x,y,rx,ry,angle,core,outer)=>{
+   ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(rx,ry);
+   const fog=ctx.createRadialGradient(0,0,0,0,0,1);fog.addColorStop(0,core);fog.addColorStop(.48,outer);fog.addColorStop(1,'#00000000');ctx.fillStyle=fog;ctx.fillRect(-1,-1,2,2);ctx.restore();
+  };
+  cloud(148,185,223,76,-.62,'#e552b3a5','#954cba7a');
+  cloud(99,223,145,38,-.72,'#e882cf94','#b049af48');
+  cloud(216,112,142,55,-.56,'#5dced9a0','#468fcb60');
+  cloud(252,74,97,46,-.48,'#7896f68a','#544ab349');
+  // Deterministic starlight so the scene stays still as the serpent moves.
+  let seed=8461;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+  for(let i=0;i<96;i++){
+   const x=random()*320,y=random()*320,r=.35+random()*.85;
+   ctx.fillStyle=i%4===0?'#ffe9c9b0':'#e6e8ff90';ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+  }
+  for(const [x,y] of [[43,48],[293,168],[86,276],[204,32]]){
+   ctx.strokeStyle='#e2f5ff95';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(x-3,y);ctx.lineTo(x+3,y);ctx.moveTo(x,y-3);ctx.lineTo(x,y+3);ctx.stroke();ctx.fillStyle='#fff4f3';ctx.beginPath();ctx.arc(x,y,1.3,0,Math.PI*2);ctx.fill();
+  }
+  // Ringed planet with a shaded surface, rather than a second starry night.
+  ctx.save();ctx.translate(246,76);ctx.rotate(-.30);
+  ctx.strokeStyle='#d5b9ef74';ctx.lineWidth=5;ctx.beginPath();ctx.ellipse(0,0,49,13,0,0,Math.PI*2);ctx.stroke();
+  const globe=ctx.createRadialGradient(-12,-16,2,4,5,39);globe.addColorStop(0,'#e9b8d7');globe.addColorStop(.48,'#a97db6');globe.addColorStop(1,'#42315d');ctx.beginPath();ctx.arc(0,0,29,0,Math.PI*2);ctx.fillStyle=globe;ctx.fill();
+  ctx.save();ctx.clip();ctx.strokeStyle='#fee1c931';ctx.lineWidth=4;for(const y of [-12,-2,10]){ctx.beginPath();ctx.moveTo(-33,y);ctx.quadraticCurveTo(0,y+7,33,y);ctx.stroke()}ctx.restore();
+  ctx.strokeStyle='#ebd2f8bd';ctx.lineWidth=4.2;ctx.beginPath();ctx.ellipse(0,0,49,13,0,0,Math.PI);ctx.stroke();ctx.restore();
+  // Subtle tiles and thin separators retain the collision-grid readability.
+  const tile=320/N;
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){ctx.fillStyle=(x+y)%2?'#10102d25':'#ffffff09';ctx.fillRect(x*tile,y*tile,tile+.1,tile+.1)}
+  ctx.strokeStyle='#e8d8ff29';ctx.lineWidth=.55;
+  for(let i=1;i<N;i++){const t=i*tile;ctx.beginPath();ctx.moveTo(t,0);ctx.lineTo(t,320);ctx.moveTo(0,t);ctx.lineTo(320,t);ctx.stroke()}
+  ctx.restore();return;
+ }
  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
   const px=x*cell,py=y*cell;ctx.fillStyle=scene.tiles[(x+y)%2];ctx.fillRect(px,py,cell+.25,cell+.25);
   if(scene.id==='sand'){
@@ -202,8 +236,8 @@ function snakeScenePaint(ctx,scene,size){
    ctx.fillStyle='#aa79352c';ctx.fillRect(px+cell*.28,py+cell*.27,cell*.05,cell*.05);
   }else if(scene.id==='ice'){
    ctx.strokeStyle='#ffffff63';ctx.lineWidth=cell*.04;ctx.beginPath();ctx.moveTo(px+cell*.14,py+cell*.7);ctx.lineTo(px+cell*.65,py+cell*.14);ctx.lineTo(px+cell*.86,py+cell*.14);ctx.stroke();
-  }else if(scene.id==='night'||scene.id==='space'){
-   if((x*13+y*7)%7<2){ctx.fillStyle=scene.id==='space'?'#d9b8ffad':'#d4e4ffb0';ctx.beginPath();ctx.arc(px+cell*(.22+(x%3)*.23),py+cell*(.22+(y%3)*.23),cell*.045,0,Math.PI*2);ctx.fill()}
+  }else if(scene.id==='night'){
+   if((x*13+y*7)%7<2){ctx.fillStyle='#d4e4ffb0';ctx.beginPath();ctx.arc(px+cell*(.22+(x%3)*.23),py+cell*(.22+(y%3)*.23),cell*.045,0,Math.PI*2);ctx.fill()}
   }else if(scene.id==='lava'){
    ctx.strokeStyle='#ef995b73';ctx.lineWidth=cell*.045;ctx.beginPath();ctx.moveTo(px,py+cell*.55);ctx.lineTo(px+cell*.35,py+cell*.38);ctx.lineTo(px+cell*.53,py+cell*.64);ctx.lineTo(px+cell,py+cell*.48);ctx.stroke();
   }
