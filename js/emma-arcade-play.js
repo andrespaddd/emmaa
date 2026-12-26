@@ -783,7 +783,7 @@ function gameUI(container,game,save,getRecord){
   const prev=cleanup;cleanup=()=>{cancel();prev()};renderHistory();update(history[0]??null,false);setState('idle','Tocca per iniziare','Aspetta che diventi verde.');setMessage('Misura il tuo tempo di reazione.');
  }
  const factories={'blocchi-mici':garden,'numeri-mici':numbers,'pioggia-mici':rain,riflessi:reflex};
- const extraFactory=()=>window.EmmaArcadeExtra.mount({game,board,controls,update,setMessage,listen,memoryPanel,memoryViewport,memoryModeHost,memoryStatus,
+ const extraFactory=()=>window.EmmaArcadeExtra.mount({game,board,controls,update,setMessage,listen,getRecord,memoryPanel,memoryViewport,memoryModeHost,memoryStatus,
   onCleanup:fn=>{const prev=cleanup;cleanup=()=>{fn();prev()}},
   localRecord:(fn,recordId=()=>game.id)=>{recordChanged=()=>Math.max(getRecord(recordId())||0,fn()||0)||null},saveBest:(n,id)=>save(n,id)});
  reset=()=>start(extra?extraFactory:factories[game.id]);reset();

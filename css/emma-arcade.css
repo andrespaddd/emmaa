@@ -721,3 +721,17 @@ body.games-reduce-motion :is(.arc-memory-win,.arc-memory-win *, .arc-memory-win-
 .arc-tower-mini-right{clip-path:polygon(50% 68%,100% 34%,100% 66%,50% 100%);background:var(--tone)}
 @media(prefers-reduced-motion:reduce){.arc-tower-feedback.is-active{animation:none}}
 body.games-reduce-motion .arc-tower-feedback.is-active{animation:none}
+
+/* Torre: panoramica finale, senza nascondere la costruzione. */
+.arc-tower-stage{container-type:inline-size}
+.arc-tower-result{position:absolute;z-index:3;top:3%;left:5%;right:5%;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 8px 9px;border:1px solid #fff9;border-radius:16px;background:linear-gradient(145deg,#fff8f4f5,#f8e9f8ee);color:#542d48;box-shadow:0 6px 24px #522d4820;text-align:center;pointer-events:none;animation:arc-tower-result-in .48s cubic-bezier(.16,.85,.25,1) both}
+.arc-tower-result[hidden]{display:none}
+.arc-tower-result-label{font-size:clamp(.65rem,3.8cqw,.85rem);font-weight:750;color:#8b587a}
+.arc-tower-result-score{font-size:clamp(1.6rem,14cqw,3rem);line-height:1;font-weight:900;letter-spacing:-.055em;font-variant-numeric:tabular-nums;color:#743f88;text-shadow:0 2px 0 #fff}
+.arc-tower-result-record{font-size:clamp(.62rem,4cqw,.92rem);font-weight:800;color:#81536e}
+.arc-tower-result[data-record="true"] .arc-tower-result-record{color:#925016;border-radius:999px;background:linear-gradient(105deg,#ffdfa0,#fff2c2);padding:3px 9px;animation:arc-tower-record-glow .8s .2s ease-out both}
+.arc-tower-result-countdown{font-size:clamp(.58rem,3.35cqw,.75rem);font-variant-numeric:tabular-nums;color:#875b79;margin-top:3px}
+@keyframes arc-tower-result-in{from{opacity:0;transform:translateY(-13px) scale(.93)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes arc-tower-record-glow{0%{opacity:0;transform:scale(.8);box-shadow:0 0 0 #ffd06600}55%{opacity:1;transform:scale(1.07);box-shadow:0 0 18px #ffd066a0}100%{opacity:1;transform:scale(1);box-shadow:0 0 0 #ffd06600}}
+@media(prefers-reduced-motion:reduce){.arc-tower-result,.arc-tower-result[data-record="true"] .arc-tower-result-record{animation:none}}
+body.games-reduce-motion .arc-tower-result,body.games-reduce-motion .arc-tower-result[data-record="true"] .arc-tower-result-record{animation:none}

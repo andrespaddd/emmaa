@@ -26,3 +26,25 @@ test('Torre 3D: due assi, tolleranza, taglio, crescita al decimo perfetto e salv
  const moving=X.towerMoving(t),loss=place(500);assert.equal(loss.placed,false);assert.equal(t.ended,true);assert.equal(loss.fragment.w,moving.w);assert.equal(loss.fragment.d,moving.d);assert.equal(t.streak,0);
  const old=X.restoreTower({score:1,stack:[{x:78,w:164},{x:90,w:152}],x:45,dir:1,ended:false});assert.equal(old.score,1);assert.equal(old.stack[0].w,120);assert.ok(old.stack[1].w<120);assert.equal(old.stack[1].d,120);assert.equal(old.format,2);
 });
+
+test('Torre: velocità progressiva e panoramica completa anche con molti piani',()=>{
+ const t=X.newTower(),initial=X.towerSpeed(t);
+ assert.ok(initial<.1);
+ let speed=initial;
+ for(let i=0;i<100;i++){
+  // Alternate small cuts with perfect placements to exercise both axes.
+  t.pos=t.stack.at(-1)[t.axis]+(i%8===0?7:0);
+  assert.ok(X.towerDrop(t).placed);
+  const next=X.towerSpeed(t);assert.ok(next>=speed);assert.ok(next-speed<.004);speed=next;
+ }
+ assert.ok(speed>initial*2);
+ for(const state of [X.newTower(),t]){
+  const c=X.towerOverview(state);assert.ok(c.zoom<1);
+  state.stack.forEach((p,i)=>{
+   for(const x of [p.x,p.x+p.w])for(const z of [p.z,p.z+p.d])for(const y of [i*18,(i+1)*18]){
+    const sx=160+((x-c.x)-(z-c.z))*.82*c.zoom,sy=292+((x-c.x+z-c.z)*.42-(y-c.y)*.95)*c.zoom;
+    assert.ok(sx>=14&&sx<=306);assert.ok(sy>=151&&sy<=383);
+   }
+  });
+ }
+});

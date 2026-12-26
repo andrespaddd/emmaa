@@ -35,9 +35,23 @@ function towerBounds(s){
 function newTower(){const s={format:2,score:0,stack:[{x:-towerSize/2,z:-towerSize/2,w:towerSize,d:towerSize}],axis:'x',pos:0,dir:1,streak:0,ended:false};s.pos=towerBounds(s).min;return s}
 function towerMoving(s){return {...s.stack.at(-1),[s.axis]:s.pos}}
 function towerTolerance(p,axis){const size=axis==='x'?p.w:p.d,scale=Math.max(1,Math.max(p.w,p.d)/towerSize);return Math.min(size*.35,Math.max(2.6,Math.min(5.5*scale,size*.065)))}
-function towerAdvance(s,dt){
+function towerSpeed(s){
+ const p=s.stack.at(-1);
+ return (.085+.22*(1-Math.exp(-s.score/90)))*Math.max(1,Math.max(p.w,p.d)/towerSize);
+}
+function towerOverview(s){
+ let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+ s.stack.forEach((p,i)=>{
+  minX=Math.min(minX,.82*(p.x-p.z-p.d));maxX=Math.max(maxX,.82*(p.x+p.w-p.z));
+  minY=Math.min(minY,.42*(p.x+p.z)-.95*(i+1)*towerHeight);
+  maxY=Math.max(maxY,.42*(p.x+p.w+p.z+p.d)-.95*i*towerHeight);
+ });
+ const top=s.stack.at(-1),zoom=Math.min(.85,.9*towerSize/Math.max(top.w,top.d),290/(maxX-minX),210/(maxY-minY)),x=(minX+maxX)/(4*.82);
+ return {x,z:-x,y:(277-292)/(.95*zoom)-(minY+maxY)/(2*.95),zoom};
+}
+function towerAdvance(s,dt,speed=towerSpeed(s)){
  if(s.ended)return;
- const last=s.stack.at(-1),{min,max}=towerBounds(s),speed=Math.min(.325,.145+s.score*.0028)*Math.max(1,Math.max(last.w,last.d)/towerSize);
+ const {min,max}=towerBounds(s);
  s.pos+=s.dir*speed*Math.max(0,dt);
  if(s.pos>max){s.pos=Math.max(min,2*max-s.pos);s.dir=-1}else if(s.pos<min){s.pos=Math.min(max,2*min-s.pos);s.dir=1}
 }
@@ -106,7 +120,7 @@ function newColors(level=1,random=Math.random){const count=Math.min(8,3+Math.flo
  }
  return {level,score:level-1,tubes,moves:0,initial:tubes.map(t=>t.slice()),solution,ended:false};
 }
-const rules={memoryDifficulty,newMemory,memoryMatch,newTower,towerDrop,towerBounds,towerMoving,towerTolerance,towerAdvance,restoreTower,newSnake,snakeTurn,snakeStep,newFruit,fruitDrop,fruitStep,newColors,colorsMove,colorsSolved};
+const rules={memoryDifficulty,newMemory,memoryMatch,newTower,towerDrop,towerBounds,towerMoving,towerTolerance,towerSpeed,towerOverview,towerAdvance,restoreTower,newSnake,snakeTurn,snakeStep,newFruit,fruitDrop,fruitStep,newColors,colorsMove,colorsSolved};
 function mount(c){
  const {game,board,controls,update,setMessage,listen,onCleanup}=c,id=game.id;
  const factories={'memory-mici':newMemory,'torre-mici':newTower,'serpente-mici':newSnake,'frutti-mici':newFruit,'colori-mici':newColors};
@@ -295,14 +309,29 @@ function mount(c){
   const {wrap,canvas,g,h}=canvasStage('arc-tower-stage',400);
   const feedback=el('div','arc-tower-feedback');feedback.hidden=true;feedback.setAttribute('aria-hidden','true');wrap.append(feedback);
   canvas.setAttribute('aria-label','Torre tridimensionale: tocca per posare il blocco');canvas.tabIndex=0;
-  let started=false,falling=[],pulse=null,growth=null,feedbackTimer=0;
+  const resultCard=el('div','arc-tower-result');resultCard.hidden=true;resultCard.setAttribute('role','status');
+  const resultLabel=el('span','arc-tower-result-label','Punteggio finale'),resultValue=el('strong','arc-tower-result-score'),recordBadge=el('span','arc-tower-result-record'),countdown=el('span','arc-tower-result-countdown');
+  resultCard.append(resultLabel,resultValue,recordBadge,countdown);wrap.append(resultCard);
+  const remoteBest=()=>c.getRecord?.(id)||0;
+  if(!Number.isSafeInteger(state.recordBefore))state.recordBefore=Math.max(best,remoteBest());
+  let started=false,falling=[],pulse=null,growth=null,feedbackTimer=0,ending=null,moveSpeed=towerSpeed(state);
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches||document.body?.classList.contains('games-reduce-motion');
   const tones=['#F4779D','#F3A36C','#F2C85D','#5AC9A6','#59A9E3','#9A88E7','#DD81C5'];
   const mix=(a,b,t)=>'#'+a.slice(1).match(/../g).map((v,i)=>Math.round(parseInt(v,16)*(1-t)+parseInt(b.slice(1).match(/../g)[i],16)*t).toString(16).padStart(2,'0')).join('');
   const colors=Array.from({length:tones.length*5},(_,i)=>mix(tones[Math.floor(i/5)],tones[(Math.floor(i/5)+1)%tones.length],i%5/5));
   const colorAt=layer=>layer===0?'#B7A1CA':colors[(layer-1)%colors.length];
   const cameraTarget=()=>{const p=state.stack.at(-1),zoom=Math.min(1,towerSize/Math.max(p.w,p.d)),top=state.stack.length*towerHeight;return {x:p.x+p.w/2,z:p.z+p.d/2,y:Math.max(0,top-145/(.95*zoom)),zoom}};
-  let camera=cameraTarget();
+  let camera=cameraTarget(),cameraVelocity={x:0,z:0,y:0,zoom:0};
+  const cameraKeys=['x','z','y','zoom'];
+  function followCamera(dt){
+   const target=cameraTarget(),omega=2/320,decay=Math.exp(-omega*dt);let moving=false;
+   for(const k of cameraKeys){
+    const d=camera[k]-target[k],v=cameraVelocity[k],step=(v+omega*d)*dt;
+    if(reduced||(Math.abs(d)<.0005&&Math.abs(v)<.00001)){camera[k]=target[k];cameraVelocity[k]=0}
+    else{camera[k]=target[k]+(d+step)*decay;cameraVelocity[k]=(v-omega*step)*decay;moving=true}
+   }
+   return moving;
+  }
   function project(v){const x=v[0]-camera.x,y=v[1]-camera.y,z=v[2]-camera.z,k=camera.zoom;return [160+(x-z)*.82*k,292+((x+z)*.42-y*.95)*k]}
   // Orthographic 3D camera: transform rotating solid cuboids, cull back faces,
   // then depth-sort visible faces. No external 3D engine is required.
@@ -315,12 +344,14 @@ function mount(c){
    {indices:[3,2,6,7],n:[0,0,1]}
   ];
   const depth=v=>v[0]+v[1]*.884+v[2];
+  const faceColors=new Map();
+  function faceColor(tone,light,rotating){const amount=-.22+light*.43;if(rotating)return shade(tone,amount);const key=tone+':'+light;if(!faceColors.has(key))faceColors.set(key,shade(tone,amount));return faceColors.get(key)}
   function cuboid(faces,p,y,tone,rotation){
    const hw=p.w/2,hd=p.d/2,hh=towerHeight/2,cx=p.x+hw,cz=p.z+hd,cy=y+hh;
    const [rx,ry,rz]=rotation||[0,0,0],sx=Math.sin(rx),cxr=Math.cos(rx),sy=Math.sin(ry),cyr=Math.cos(ry),sz=Math.sin(rz),czr=Math.cos(rz);
-   const rotate=v=>{let [x,y,z]=v;[y,z]=[y*cxr-z*sx,y*sx+z*cxr];[x,z]=[x*cyr+z*sy,-x*sy+z*cyr];[x,y]=[x*czr-y*sz,x*sz+y*czr];return [x,y,z]};
+   const rotate=v=>{if(!rotation)return v;let [x,y,z]=v;[y,z]=[y*cxr-z*sx,y*sx+z*cxr];[x,z]=[x*cyr+z*sy,-x*sy+z*cyr];[x,y]=[x*czr-y*sz,x*sz+y*czr];return [x,y,z]};
    const verts=[[-hw,-hh,-hd],[hw,-hh,-hd],[hw,-hh,hd],[-hw,-hh,hd],[-hw,hh,-hd],[hw,hh,-hd],[hw,hh,hd],[-hw,hh,hd]].map(v=>{const t=rotate(v);return [t[0]+cx,t[1]+cy,t[2]+cz]});
-   for(const face of sides){const n=rotate(face.n);if(depth(n)<=.0001)continue;const world=face.indices.map(i=>verts[i]),points=world.map(project),light=Math.max(0,n[1]*.94+n[2]*.36-n[0]*.15),fill=shade(tone,-.22+light*.43);faces.push({points,fill,depth:world.reduce((sum,v)=>sum+depth(v),0)/4,top:face.n[1]===1})}
+   for(const face of sides){const n=rotate(face.n);if(depth(n)<=.0001)continue;const world=face.indices.map(i=>verts[i]),points=world.map(project),light=Math.max(0,n[1]*.94+n[2]*.36-n[0]*.15),fill=faceColor(tone,light,rotation);faces.push({points,fill,depth:world.reduce((sum,v)=>sum+depth(v),0)/4,top:face.n[1]===1})}
   }
   function polygon(points){g.beginPath();points.forEach((v,i)=>i?g.lineTo(v[0],v[1]):g.moveTo(v[0],v[1]));g.closePath()}
   function draw(){
@@ -331,7 +362,7 @@ function mount(c){
    // Draw the far fragments, the solid tower from bottom to top, then the
    // near fragments. Sorting centroids across touching layers can otherwise
    // draw a lower top face through the next block.
-   const far=[],near=[],first=Math.max(0,state.stack.length-Math.min(240,Math.ceil(460/(towerHeight*.95*camera.zoom))+3));
+   const far=[],near=[],first=ending?0:Math.max(0,state.stack.length-Math.ceil(460/(towerHeight*.95*camera.zoom))-3);
    for(const p of falling)cuboid(p.side<0?far:near,p,p.y,colorAt(p.layer),[p.rx,p.ry,p.rz]);
    drawFaces(far);
    for(let layer=first;layer<state.stack.length;layer++){
@@ -361,30 +392,61 @@ function mount(c){
   function press(){
    if(state.ended)return;
    if(!started){started=true;setMessage('Tocca quando i blocchi sono allineati.');return}
+   const knownBest=remoteBest();if(knownBest>state.score)state.recordBefore=Math.max(state.recordBefore,knownBest);
    const result=towerDrop(state);if(!result)return;
    addFall(result.fragment);guide();
    if(result.placed){
     report();
     if(result.perfect){showPerfect(result);setMessage(result.grew?'Perfetto! Piattaforma più grande.':'Perfetto!')}
     else{clearFeedback();pulse=null;growth=null;setMessage('Serie interrotta. Continua!')}
-   }else{started=false;clearFeedback();pulse=null;growth=null;persist();setMessage('Torre caduta');timeout=setTimeout(()=>finish('Torre caduta'),900)}
+   }else{beginEnding()}
    draw();
   }
   listen(canvas,'pointerdown',e=>{if(!e.isPrimary||e.button!==0)return;e.preventDefault();press()},{passive:false});
   listen(window,'keydown',e=>{if(e.code==='Space'&&!e.repeat){e.preventDefault();press()}});
   listen(document,'visibilitychange',()=>{if(document.hidden&&!state.ended){started=false;persist();setMessage('Tocca per riprendere.')}});
-  resetGame=()=>{clearFeedback();state=newTower();started=false;falling=[];pulse=null;growth=null;camera=cameraTarget();report(0,false);setMessage('Tocca per iniziare.');guide();draw()};
+  function showResult(){
+   if(disposed)return;
+   const record=Math.max(best,remoteBest()),isRecord=state.score>0&&state.score>state.recordBefore&&state.score>=record;
+   resultValue.textContent=state.score.toLocaleString('it-IT');recordBadge.textContent=isRecord?'✦ Nuovo record!':'Record: '+record.toLocaleString('it-IT');
+   resultCard.dataset.record=String(isRecord);resultCard.hidden=false;
+   const deadline=Date.now()+3000;
+   function tick(){
+    if(disposed)return;
+    const remaining=deadline-Date.now();
+    if(remaining<=0){resetGame();return}
+    countdown.textContent='Nuova partita tra '+Math.ceil(remaining/1000)+' s';
+    timeout=setTimeout(tick,Math.min(remaining,remaining%1000||1000));
+   }
+   tick();
+  }
+  function beginEnding(){
+   started=false;clearFeedback();pulse=null;growth=null;persist();setMessage('Partita terminata');
+   ending={from:{...camera},target:towerOverview(state),elapsed:0,done:false};
+   if(reduced){camera={...ending.target};ending.done=true;showResult()}
+  }
+  resetGame=()=>{
+   clearTimeout(timeout);clearFeedback();resultCard.hidden=true;ending=null;state=newTower();state.recordBefore=Math.max(best,remoteBest());started=!document.hidden;falling=[];pulse=null;growth=null;moveSpeed=towerSpeed(state);
+   camera=cameraTarget();cameraVelocity={x:0,z:0,y:0,zoom:0};report(0,false);setMessage(started?'Tocca quando i blocchi sono allineati.':'Tocca per iniziare.');guide();draw()
+  };
   loop(dt=>{
    const hadEffects=falling.length||pulse||growth;
-   if(started&&!state.ended)towerAdvance(state,dt);
+   if(started&&!state.ended){moveSpeed+=(towerSpeed(state)-moveSpeed)*(1-Math.exp(-dt/240));towerAdvance(state,dt,moveSpeed)}
    for(const p of falling){p.age+=dt;p.vy-=.00058*dt/camera.zoom;p.y+=p.vy*dt;p.x+=p.vx*dt;p.z+=p.vz*dt;p.rx+=(p.axis==='z'?p.side*.004:.0014)*dt;p.rz+=(p.axis==='x'?-p.side*.004:.0013)*dt;p.ry+=p.side*.0012*dt}
    falling=falling.filter(p=>p.age<1550&&project([p.x+p.w/2,p.y,p.z+p.d/2])[1]<h+140);
    if(pulse&&(pulse.age+=dt)>=620)pulse=null;if(growth&&(growth.age+=dt)>=190)growth=null;
-   const target=cameraTarget(),amount=reduced?1:1-Math.exp(-dt/145);let movingCamera=false;
-   for(const k of ['x','z','y','zoom']){const d=target[k]-camera[k];if(Math.abs(d)>.0005){camera[k]+=d*amount;movingCamera=true}else camera[k]=target[k]}
+   let movingCamera=false;
+   if(ending){
+    if(!ending.done){
+     ending.elapsed+=dt;const t=Math.min(1,Math.max(0,(ending.elapsed-100)/1150)),ease=t*t*(3-2*t);
+     for(const k of cameraKeys)camera[k]=ending.from[k]+(ending.target[k]-ending.from[k])*ease;
+     movingCamera=true;
+     if(t>=1){ending.done=true;showResult()}
+    }
+   }else movingCamera=followCamera(dt);
    if(started||hadEffects||movingCamera)draw();
   });
-  onCleanup(clearFeedback);draw();report();guide();setMessage(state.score?'Tocca per riprendere.':'Tocca per iniziare.');if(state.ended)finish('Torre caduta');
+  onCleanup(clearFeedback);report();guide();setMessage(state.score?'Tocca per riprendere.':'Tocca per iniziare.');if(state.ended)beginEnding();draw();
  }else if(id==='serpente-mici'){
   const {canvas,g}=canvasStage('arc-snake-stage',320);let started=false,elapsed=0,start=null;const cell=320/N;
   function draw(){g.clearRect(0,0,320,320);for(let y=0;y<N;y++)for(let x=0;x<N;x++){g.fillStyle=(x+y)%2?'#14c98713':'#14c98729';g.fillRect(x*cell,y*cell,cell,cell)}if(state.food){const x=(state.food.x+.5)*cell,y=(state.food.y+.5)*cell;g.fillStyle='#f72f60';g.beginPath();g.arc(x,y,cell*.33,0,Math.PI*2);g.fill();g.fillStyle='#0baa65';g.fillRect(x,y-cell*.42,3,6)}state.body.forEach((p,i)=>{panel(g,p.x*cell+1,p.y*cell+1,cell-2,cell-2,i===0?'#00a46b':'#25d488',5);if(!i){g.fillStyle='#234d49';for(const dx of [-4,4]){g.beginPath();g.arc((p.x+.5)*cell+dx,(p.y+.5)*cell-3,1.8,0,Math.PI*2);g.fill()}}})}
