@@ -759,6 +759,21 @@ function mount(c){
   }
   const collection=el('section','arc-tower-collection arc-snake-collection'),collectionRow=el('div','arc-tower-collection-row'),menu=el('div','arc-tower-collection-menu');menu.hidden=true;
   const tabs={};let openKind=null,lastHigh=-1;
+  const SNAKE_PREVIEW_ENABLED=true; // Temporary visual QA only, not a reward unlock.
+  let testing=false;
+  const previewChoices={skin:null,scene:null,food:null};
+  const chooseRoundFood=(record=high())=>snakeChooseFood(foodMode.id,testing?Infinity:record);
+  function togglePreview(){
+   if(!snakeCanCustomize(state))return;
+   testing=!testing;
+   if(!testing){
+    previewChoices.skin=previewChoices.scene=previewChoices.food=null;
+    skin=snakeUnlocked('skin',high()).find(o=>o.id===appearance.skin)||snakeSkins[0];
+    scene=snakeUnlocked('scene',high()).find(o=>o.id===appearance.scene)||snakeScenes[0];
+    foodMode=snakeUnlocked('food',high()).find(o=>o.id===appearance.food)||snakeFoods[0];paintBoard();
+   }
+   state.foodKind=chooseRoundFood();fruitAge=240;persist();refreshCollection();draw();
+  }
   for(const [kind,label] of [['skin','Serpente'],['scene','Sfondo'],['food','Frutto']]){
    const tab=button('arc-tower-collection-tab','',()=>{if(!snakeCanCustomize(state))return;openKind=openKind===kind?null:kind;refreshCollection()});
    tab.setAttribute('aria-expanded','false');const sample=el('canvas','arc-snake-choice-sample'),info=el('span','arc-tower-tab-info'),title=el('strong','',label),selected=el('span','arc-tower-tab-selected'),next=el('small','arc-tower-tab-next');
@@ -778,20 +793,25 @@ function mount(c){
    if(dialog)dialog.dataset.snakeGesture=openKind?'menu':'play';
    for(const kind of ['skin','scene','food']){
     const option=selectedOption(kind),t=tabs[kind],next=snakeOptions(kind).filter(o=>o.at>record).sort((a,b)=>a.at-b.at)[0];
-    paintSample(t.sample,kind,option);t.selected.textContent=option.name;t.next.textContent=!allowed?'Dopo la partita':next?'A '+next.at:'Completo';t.tab.disabled=!allowed;t.tab.setAttribute('aria-expanded',String(openKind===kind));
+    paintSample(t.sample,kind,option);t.selected.textContent=option.name;t.next.textContent=previewChoices[kind]||(kind==='food'&&testing&&option.id==='mix')?'In prova':!allowed?'Dopo la partita':next?'A '+next.at:'Completo';t.tab.disabled=!allowed;t.tab.setAttribute('aria-expanded',String(openKind===kind));
    }
    menu.hidden=!openKind;if(!openKind)return;
    const kind=openKind,selected=selectedOption(kind),title=el('div','arc-tower-menu-title'),list=el('div','arc-tower-choice-grid');
-   title.append(el('strong','',kind==='skin'?'Stili del serpente':kind==='scene'?'Sfondi':'Frutti'),el('span','','Record: '+record));menu.replaceChildren(title,list);
+   const actions=el('div','arc-tower-menu-actions');actions.append(el('span','','Record: '+record));
+   if(SNAKE_PREVIEW_ENABLED){
+    const tryButton=button('arc-skin-open arc-snake-try',testing?'Fine prova':'Prova',togglePreview);tryButton.setAttribute('aria-pressed',String(testing));actions.append(tryButton);
+   }
+   title.append(el('strong','',kind==='skin'?'Stili del serpente':kind==='scene'?'Sfondi':'Frutti'),actions);menu.replaceChildren(title,list);
    for(const option of snakeOptions(kind)){
     const locked=option.at>record,choice=button('arc-tower-choice','',()=>{
-     if(!snakeCanCustomize(state)||option.at>high())return;
-     if(kind==='skin')skin=option;else if(kind==='scene'){scene=option;paintBoard()}else{foodMode=option;state.foodKind=snakeChooseFood(option.id,high());fruitAge=240;persist()}
-     appearance={skin:skin.id,scene:scene.id,food:foodMode.id};try{localStorage.setItem(styleKey,JSON.stringify(appearance))}catch(_){}
+     if(!snakeCanCustomize(state)||(option.at>high()&&!testing))return;
+     if(kind==='skin')skin=option;else if(kind==='scene'){scene=option;paintBoard()}else{foodMode=option;state.foodKind=chooseRoundFood();fruitAge=240;persist()}
+     if(option.at>high()){previewChoices[kind]=option.id}
+     else{previewChoices[kind]=null;appearance={...appearance,[kind]:option.id};try{localStorage.setItem(styleKey,JSON.stringify(appearance))}catch(_){}}
      openKind=null;refreshCollection();draw();
     });
-    choice.disabled=locked;choice.setAttribute('aria-pressed',String(selected.id===option.id));const sample=el('canvas','arc-snake-choice-sample');paintSample(sample,kind,option);
-    choice.append(sample,el('strong','',option.name),el('small','',locked?'🔒 '+option.at:option.id===selected.id?'✓ Selezionato':'Sbloccato'));list.append(choice);
+    choice.disabled=locked&&!testing;choice.setAttribute('aria-pressed',String(selected.id===option.id));const sample=el('canvas','arc-snake-choice-sample');paintSample(sample,kind,option);
+    choice.append(sample,el('strong','',option.name),el('small','',locked?(option.id===selected.id?'✓ In prova':testing?'Prova · '+option.at:'🔒 '+option.at):option.id===selected.id?'✓ Selezionato':'Sbloccato'));list.append(choice);
    }
   }
   onCleanup(()=>{if(dialog)delete dialog.dataset.snakeGesture});
@@ -838,12 +858,12 @@ function mount(c){
   listen(window,'keydown',e=>{const dir={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'}[e.key];if(dir){e.preventDefault();turn(dir)}});
   function pause(){if(state.ended)return;started=false;elapsed=0;travel=state.dir;queue=[];gesture=null;persist();setMessage('Scorri per riprendere.');draw()}
   listen(document,'visibilitychange',()=>{if(document.hidden)pause()});
-  resetGame=()=>{state=newSnake();state.foodKind=snakeChooseFood(foodMode.id,high());started=false;elapsed=0;travel=state.dir;queue=[];gesture=null;frozen=0;fruitAge=240;eatFlash=null;segmentMs=delay();refreshCollection();draw();report(state.body.length,false);setMessage('Scorri per iniziare.');setHint('Raccogli il cibo ed evita le pareti.')};
+  resetGame=()=>{state=newSnake();state.foodKind=chooseRoundFood();started=false;elapsed=0;travel=state.dir;queue=[];gesture=null;frozen=0;fruitAge=240;eatFlash=null;segmentMs=delay();refreshCollection();draw();report(state.body.length,false);setMessage('Scorri per iniziare.');setHint('Raccogli il cibo ed evita le pareti.')};
   loop(dt=>{
    if(snakeCanCustomize(state)&&lastHigh!==high()){
     const savedSkin=snakeUnlocked('skin',high()).find(o=>o.id===appearance.skin),savedScene=snakeUnlocked('scene',high()).find(o=>o.id===appearance.scene),savedFood=snakeUnlocked('food',high()).find(o=>o.id===appearance.food);
-    if(savedSkin)skin=savedSkin;if(savedScene&&savedScene!==scene){scene=savedScene;paintBoard()}
-    if(savedFood&&savedFood!==foodMode){foodMode=savedFood;state.foodKind=snakeChooseFood(foodMode.id,high());persist()}
+    if(!previewChoices.skin&&savedSkin)skin=savedSkin;if(!previewChoices.scene&&savedScene&&savedScene!==scene){scene=savedScene;paintBoard()}
+    if(!previewChoices.food&&savedFood&&savedFood!==foodMode){foodMode=savedFood;state.foodKind=chooseRoundFood();persist()}
     refreshCollection();draw();
    }
    if(state.ended)return;
@@ -854,7 +874,7 @@ function mount(c){
     elapsed+=dt;
     while(elapsed>=segmentMs&&!state.ended){
      elapsed-=segmentMs;const previous=state.score,food=state.food;state.next=travel;snakeStep(state);
-     if(state.score!==previous){state.foodKind=snakeChooseFood(foodMode.id,Math.max(high(),state.body.length));fruitAge=0;eatFlash=food?{x:(food.x+.5)*cell,y:(food.y+.5)*cell,age:0}:null;lick=245;report(state.body.length);setHint('Lunghezza: '+state.body.length)}else persist();
+     if(state.score!==previous){state.foodKind=chooseRoundFood(Math.max(high(),state.body.length));fruitAge=0;eatFlash=food?{x:(food.x+.5)*cell,y:(food.y+.5)*cell,age:0}:null;lick=245;report(state.body.length);setHint('Lunghezza: '+state.body.length)}else persist();
      if(state.ended){frozen=state.score!==previous?0:.88;started=false;draw();finish('Partita terminata');return}
      travel=queue.shift()||state.dir;segmentMs=delay();
     }

@@ -793,3 +793,5 @@ body.games-reduce-motion .arc-tower-collection-menu{animation:none}
 #gamesDetail[data-arc-game="serpente-mici"][data-snake-gesture="menu"]{touch-action:pan-y}
 .arc-snake-collection .arc-tower-collection-tab:disabled{pointer-events:none}
 #gamesDetail[data-arc-game="serpente-mici"][data-snake-gesture="play"]::backdrop{touch-action:none}
+.arc-snake-try{min-height:26px;padding:3px 8px;font-size:.69rem}
+.arc-snake-try[aria-pressed="true"]{background:var(--emma-accent);color:var(--emma-on-accent)}

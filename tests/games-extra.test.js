@@ -86,4 +86,7 @@ test('Serpente: collezioni per record e miscuglio limitato ai frutti sbloccati',
  assert.equal(X.snakeChooseFood('mix',7,()=>.99),'strawberry');
  assert.equal(X.snakeChooseFood('mix',70,()=>.99),'grapes');
  assert.equal(X.snakeChooseFood('pear',19),'pear');
+ assert.equal(X.snakeChooseFood('grapes',Infinity),'grapes');
+ assert.equal(X.snakeChooseFood('mix',Infinity,()=>.99),'grapes');
+ assert.equal(X.snakeChooseFood('mix',7,()=>.99),'strawberry');
 });
