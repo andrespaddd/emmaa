@@ -402,6 +402,15 @@ function mount(c){
   state.begun=!!state.begun||state.score>0||state.ended||state.pos!==(state.dir>0?towerBounds(state).min:towerBounds(state).max);
   const collection=el('section','arc-tower-collection'),collectionRow=el('div','arc-tower-collection-row'),menu=el('div','arc-tower-collection-menu');menu.hidden=true;
   const tabs={};let openKind=null,lastHigh=-1;
+  const TOWER_PREVIEW_ENABLED=true; // Temporary visual QA, never unlocks a reward.
+  let testing=false;
+  const previewChoices={material:null,background:null};
+  function stopPreview(){
+   testing=false;previewChoices.material=previewChoices.background=null;
+   material=towerUnlocked('material',high()).find(o=>o.id===appearance.material)||towerMaterials[0];
+   background=towerUnlocked('background',high()).find(o=>o.id===appearance.background)||towerBackgrounds[0];
+   refreshColors();applyBackground();draw();
+  }
   for(const [kind,label] of [['material','Blocchi'],['background','Sfondo']]){
    const tab=button('arc-tower-collection-tab','',()=>{if(!towerCanCustomize(state))return;openKind=openKind===kind?null:kind;refreshCollection()});
    tab.setAttribute('aria-expanded','false');const sample=kind==='material'?el('canvas','arc-tower-sample'):el('span','arc-tower-scene-sample'),info=el('span','arc-tower-tab-info'),title=el('strong','',label),selected=el('span','arc-tower-tab-selected'),next=el('small','arc-tower-tab-next');
@@ -414,23 +423,30 @@ function mount(c){
    if(!allowed)openKind=null
    for(const kind of ['material','background']){
     const option=kind==='material'?material:background,tab=tabs[kind],next=towerOptions(kind).find(o=>o.at>record);
-    paintSample(tab.sample,kind,option);tab.selected.textContent=option.name;tab.next.textContent=!allowed?'Dopo la partita':next?'Prossimo a '+next.at:'Tutti sbloccati';tab.tab.disabled=!allowed;tab.tab.setAttribute('aria-expanded',String(openKind===kind));
+    paintSample(tab.sample,kind,option);tab.selected.textContent=option.name;tab.next.textContent=previewChoices[kind]?'In prova':!allowed?'Dopo la partita':next?'Prossimo a '+next.at:'Tutti sbloccati';tab.tab.disabled=!allowed;tab.tab.setAttribute('aria-expanded',String(openKind===kind));
    }
    menu.hidden=!openKind;if(!openKind)return;
    const kind=openKind,selected=kind==='material'?material:background;
    menu.replaceChildren();
-   const title=el('div','arc-tower-menu-title');title.append(el('strong','',kind==='material'?'Materiali dei blocchi':'Sfondi'),el('span','','Record: '+record));menu.append(title);
+   const title=el('div','arc-tower-menu-title'),actions=el('div','arc-tower-menu-actions');
+   actions.append(el('span','','Record: '+record));
+   if(TOWER_PREVIEW_ENABLED){
+    const tryButton=button('arc-skin-open arc-tower-try',testing?'Fine prova':'Prova',()=>{if(!towerCanCustomize(state))return;if(testing)stopPreview();else testing=true;refreshCollection()});
+    tryButton.setAttribute('aria-pressed',String(testing));actions.append(tryButton);
+   }
+   title.append(el('strong','',kind==='material'?'Materiali dei blocchi':'Sfondi'),actions);menu.append(title);
    const list=el('div','arc-tower-choice-grid');
    for(const option of towerOptions(kind)){
     const locked=option.at>record,choice=button('arc-tower-choice','',()=>{
-     if(!towerCanCustomize(state)||option.at>high())return;
+     if(!towerCanCustomize(state)||(option.at>high()&&!testing))return;
      if(kind==='material'){material=option;refreshColors()}else{background=option;applyBackground()}
-     appearance={material:material.id,background:background.id};try{localStorage.setItem(styleKey,JSON.stringify(appearance))}catch(_){}
+     if(option.at>high()){previewChoices[kind]=option.id}
+     else{previewChoices[kind]=null;appearance={...appearance,[kind]:option.id};try{localStorage.setItem(styleKey,JSON.stringify(appearance))}catch(_){}}
      openKind=null;refreshCollection();draw();
     });
-    choice.disabled=locked;choice.setAttribute('aria-pressed',String(selected.id===option.id));choice.dataset.locked=String(locked);
+    choice.disabled=locked&&!testing;choice.setAttribute('aria-pressed',String(selected.id===option.id));choice.dataset.locked=String(locked);
     const sample=kind==='material'?el('canvas','arc-tower-sample'):el('span','arc-tower-scene-sample');paintSample(sample,kind,option);
-    const status=el('small','',locked?'🔒 '+option.at+' punti':selected.id===option.id?'✓ Selezionato':'Sbloccato');
+    const status=el('small','',locked?(selected.id===option.id?'✓ In prova':testing?'Prova · '+option.at:'🔒 '+option.at+' punti'):selected.id===option.id?'✓ Selezionato':'Sbloccato');
     choice.append(sample,el('strong','',option.name),status);list.append(choice);
    }
    menu.append(list);
@@ -554,8 +570,8 @@ function mount(c){
   loop(dt=>{
    if(towerCanCustomize(state)&&lastHigh!==high()){
     const preferredMaterial=towerUnlocked('material',high()).find(o=>o.id===appearance.material),preferredBackground=towerUnlocked('background',high()).find(o=>o.id===appearance.background);
-    if(preferredMaterial&&preferredMaterial!==material){material=preferredMaterial;refreshColors();draw()}
-    if(preferredBackground&&preferredBackground!==background){background=preferredBackground;applyBackground()}
+    if(!previewChoices.material&&preferredMaterial&&preferredMaterial!==material){material=preferredMaterial;refreshColors();draw()}
+    if(!previewChoices.background&&preferredBackground&&preferredBackground!==background){background=preferredBackground;applyBackground()}
     refreshCollection();
    }
    const hadEffects=falling.length||pulse||growth;

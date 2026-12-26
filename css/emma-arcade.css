@@ -773,3 +773,6 @@ body.games-reduce-motion .arc-tower-collection-menu{animation:none}
 .arc-tower-collection-tab:disabled{cursor:default;opacity:.72}
 .arc-tower-collection-tab:disabled .arc-tower-tab-arrow{visibility:hidden}
 .arc-tower-stage{max-width:min(360px,max(180px,calc((100dvh - 268px)*.8)))}
+.arc-tower-menu-actions{display:flex;align-items:center;gap:7px;flex-shrink:0}
+.arc-tower-try{min-height:26px;padding:3px 8px;font-size:.69rem}
+.arc-tower-try[aria-pressed="true"]{background:var(--emma-accent);color:var(--emma-on-accent)}
