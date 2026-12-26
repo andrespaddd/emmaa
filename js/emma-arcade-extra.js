@@ -17,9 +17,9 @@ function memoryDifficulty(level,minimumPairs=0){
  // Existing older games never lose cards when moving onto the longer curve.
  pairs=Math.max(pairs,Math.min(21,Math.floor(minimumPairs)||0));
  const early=Math.min(2,step);
- // More cards get a little more memorization time, but the time per card,
- // permitted mistakes per pair, and seconds per pair decline up to level 300.
- return {pairs,previewMs:Math.round((6000+(pairs-6)*100-early*150-2800*progress)/10)*10,
+ // The peek always lasts three seconds; the deck, mistake budget and
+ // playing time per pair still scale through level 300.
+ return {pairs,previewMs:3000,
   limit:Math.max(4,Math.floor(pairs*(1.5-progress)-early*.5)),
   timeMs:Math.round(pairs*(7.5-early*.15-3.6*progress))*1000,
   missHoldMs:Math.round(650-300*progress)};

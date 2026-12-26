@@ -303,13 +303,13 @@ test('Memory: anteprima temporizzata, animazioni coppie, ripresa e progressione 
  window.EmmaArcadeExtra=context.EmmaArcadeExtra;vm.runInNewContext(source,context);
  const X=window.EmmaArcadeExtra;
  assert.equal(X.newMemory(1).cards.length,12);assert.equal(X.newMemory(3).cards.length,12);assert.equal(X.newMemory(4).cards.length,16);
- assert.ok(X.memoryDifficulty(4).previewMs<X.memoryDifficulty(1).previewMs);
+ assert.equal(X.memoryDifficulty(1).previewMs,3000);assert.equal(X.memoryDifficulty(301).previewMs,3000);
  assert.deepEqual([1,2,3,4,12,25,55,95,135,175,225,250,300,301].map(n=>{const d=X.memoryDifficulty(n);return [d.pairs*2,d.limit,d.timeMs/1000]}),[[12,9,45],[12,8,44],[12,7,43],[16,10,57],[18,12,64],[20,13,69],[24,14,79],[28,15,85],[32,15,89],[36,15,92],[40,14,90],[42,13,88],[42,9,76],[42,9,76]]);
  for(let n=1;n<=300;n++){
   const a=X.memoryDifficulty(n),b=X.memoryDifficulty(n+1),deck=X.newMemory(n);
   assert.equal(deck.cards.length,a.pairs*2);assert.equal(new Set(deck.cards).size,a.pairs);for(const value of new Set(deck.cards))assert.equal(deck.cards.filter(v=>v===value).length,2);
   assert.ok(b.pairs>=a.pairs);assert.ok(b.missHoldMs<=a.missHoldMs);
-  if(a.pairs===b.pairs){assert.ok(b.timeMs<=a.timeMs);assert.ok(b.previewMs<=a.previewMs);assert.ok(b.limit<=a.limit)}
+  if(a.pairs===b.pairs){assert.ok(b.timeMs<=a.timeMs);assert.equal(b.previewMs,3000);assert.ok(b.limit<=a.limit)}
  }
  assert.equal(X.newMemory(6,()=>.4,'time',10).cards.length,20);
  let record=0;function open(){const dialog=new Element('dialog'),content=new Element('div');dialog.append(content);return {content,game:window.EmmaArcadePlay.mount(content,{id:'memory-mici',score:'Livelli',art:'cat-2-still'},n=>record=Math.max(record,n),()=>record||null)}}
@@ -317,7 +317,7 @@ test('Memory: anteprima temporizzata, animazioni coppie, ripresa e progressione 
  assert.equal(grid.children.length,12);assert.equal(a.content.querySelector('.arc-extra-hint'),null);assert.equal(status.children[0].textContent,'Errori rimasti');assert.equal(number.textContent,'9');
  advance(180);assert.ok(grid.children.every(c=>c.classList.contains('is-open')&&c.disabled));
  grid.children[0].emit('click');assert.equal(JSON.parse(storage.get(key)).state.matched.length,0);
- advance(6000);assert.ok(grid.children.every(c=>!c.classList.contains('is-open')&&c.disabled));
+ advance(3000);assert.ok(grid.children.every(c=>!c.classList.contains('is-open')&&c.disabled));
  advance(400);assert.ok(grid.children.every(c=>!c.disabled));
  const cards=JSON.parse(storage.get(key)).state.cards,groups=[...new Set(cards)].map(v=>cards.map((x,i)=>x===v?i:-1).filter(i=>i>=0));
  const [first,wrongA,wrongB,second]=groups;
@@ -335,16 +335,16 @@ test('Memory: anteprima temporizzata, animazioni coppie, ripresa e progressione 
  a.game.destroy();const b=open(),grid2=b.content.querySelector('.arc-memory-grid');
  assert.equal(grid2.children.filter(c=>c.classList.contains('is-open')).length,4);assert.equal(b.content.querySelector('.arc-memory-stage').dataset.phase,'waiting');
  advance(180);assert.ok(grid2.children.every(c=>c.classList.contains('is-open')&&c.disabled));assert.equal(b.content.querySelector('.arc-memory-preview-text').textContent,'Tempo per ripassare');
- advance(6000+400);assert.equal(grid2.children.filter(c=>c.classList.contains('is-open')).length,4);assert.equal(b.content.querySelector('.arc-memory-stage').dataset.phase,'play');assert.equal(JSON.parse(storage.get(key)).state.mistakes,1);
+ advance(3000+400);assert.equal(grid2.children.filter(c=>c.classList.contains('is-open')).length,4);assert.equal(b.content.querySelector('.arc-memory-stage').dataset.phase,'play');assert.equal(JSON.parse(storage.get(key)).state.mistakes,1);
  const modes=b.content.querySelector('.arc-memory-mode-switch').children,panel=b.content.querySelector('.arc-memory-panel'),timeKey=key+'_time';
- modes[1].emit('click');assert.equal(panel.dataset.slide,'exit-left');advance(240);assert.equal(panel.dataset.slide,'enter-right');advance(260+180+6000+400);
+ modes[1].emit('click');assert.equal(panel.dataset.slide,'exit-left');advance(240);assert.equal(panel.dataset.slide,'enter-right');advance(260+180+3000+400);
  assert.equal(JSON.parse(storage.get(timeKey)).state.mode,'time');assert.equal(JSON.parse(storage.get(timeKey)).state.remainingMs,45000);const timed=b.content.querySelector('.arc-memory-remaining');assert.equal(timed.children[0].textContent,'Tempo rimasto');assert.equal(timed.children[1].textContent,'0:45');assert.equal(timed.dataset.urgent,'false');
  advance(1200);
  document.hidden=true;document.emit('visibilitychange');assert.equal(JSON.parse(storage.get(timeKey)).state.remainingMs,43800);advance(15000);
  document.hidden=false;document.emit('visibilitychange');advance(180);assert.ok(grid2.children.every(c=>c.classList.contains('is-open')&&c.disabled));
- advance(6000+400);assert.equal(JSON.parse(storage.get(timeKey)).state.remainingMs,43800);assert.equal(timed.children[1].textContent,'0:44');modes[0].emit('click');assert.equal(panel.dataset.slide,'exit-right');advance(240);assert.equal(panel.dataset.slide,'enter-left');advance(260);
+ advance(3000+400);assert.equal(JSON.parse(storage.get(timeKey)).state.remainingMs,43800);assert.equal(timed.children[1].textContent,'0:44');modes[0].emit('click');assert.equal(panel.dataset.slide,'exit-right');advance(240);assert.equal(panel.dataset.slide,'enter-left');advance(260);
  assert.equal(JSON.parse(storage.get(key)).state.matched.length,4);assert.equal(JSON.parse(storage.get(timeKey)).state.remainingMs,43800);
- modes[1].emit('click');advance(500+180+6000+400);assert.equal(JSON.parse(storage.get(timeKey)).state.remainingMs,43800);advance(33800);assert.equal(timed.children[1].textContent,'0:10');assert.equal(timed.dataset.urgent,'true');assert.equal(timed.dataset.ticking,'true');advance(10000);assert.equal(timed.children[1].textContent,'0:00');assert.equal(timed.dataset.ticking,'false');assert.equal(JSON.parse(storage.get(timeKey)).state.ended,true);advance(3000);assert.equal(JSON.parse(storage.get(timeKey)).state.level,1);
+ modes[1].emit('click');advance(500+180+3000+400);assert.equal(JSON.parse(storage.get(timeKey)).state.remainingMs,43800);advance(33800);assert.equal(timed.children[1].textContent,'0:10');assert.equal(timed.dataset.urgent,'true');assert.equal(timed.dataset.ticking,'true');advance(10000);assert.equal(timed.children[1].textContent,'0:00');assert.equal(timed.dataset.ticking,'false');assert.equal(JSON.parse(storage.get(timeKey)).state.ended,true);advance(3000);assert.equal(JSON.parse(storage.get(timeKey)).state.level,1);
  b.game.destroy();storage.set(key+'_mode','errors');
  const end=X.newMemory(3,()=>.4);const last=end.cards.findIndex((v,i)=>i>0&&v===end.cards[0]);end.previewed=true;end.matched=Array.from({length:12},(_,i)=>i).filter(i=>i!==0&&i!==last);
  storage.set(key,JSON.stringify({state:end,best:2}));

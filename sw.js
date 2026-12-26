@@ -1,4 +1,4 @@
-const CACHE_NAME = 'love-app-v348-memory-ripasso';
+const CACHE_NAME = 'love-app-v349-memory-3secondi';
 // Cache degli asset immutabili riutilizzata tra gli aggiornamenti; niente risposte delle API.
 const RUNTIME_CACHE = 'emma-offline-resources-v1';
 const DATA_CACHE = 'emma-offline-data-v1';
@@ -73,7 +73,7 @@ const APP_SHELL = [
   './js/letter-unfold.js?v=12',
   './assets/gifts/paper-physics.bin',
   './js/emma-notifications.js?v=2',
-  './js/app-part-1.js?v=197',
+  './js/app-part-1.js?v=198',
   './js/carteapp-part-1.js',
   './js/cuoreapp-part-1.js?v=cuore-30',
   './js/album-interaction.js?v=album-23',
@@ -81,7 +81,7 @@ const APP_SHELL = [
   './js/giochiapp-part-1.js',
   './js/emma-arcade-engine.js?v=14',
   './js/emma-arcade-records.js?v=4',
-  './js/emma-arcade-extra.js?v=8',
+  './js/emma-arcade-extra.js?v=9',
   './js/emma-arcade-play.js?v=28',
   './js/emma-games.js?v=16',
   './js/shared-cuore-giochi-part-2.js',
