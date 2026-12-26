@@ -48,3 +48,15 @@ test('Torre: velocità progressiva e panoramica completa anche con molti piani',
   });
  }
 });
+
+test('Torre: collezioni indipendenti, soglie record e blocco modifiche durante una partita',()=>{
+ const t=X.newTower();assert.equal(X.towerCanCustomize(t),true);
+ assert.deepEqual(X.towerUnlocked('material',11).map(o=>o.id),['classic']);
+ assert.deepEqual(X.towerUnlocked('material',12).map(o=>o.id),['classic','wood']);
+ assert.deepEqual(X.towerUnlocked('background',8).map(o=>o.id),['emma','lagoon']);
+ assert.equal(X.towerUnlocked('material',150).length,6);
+ assert.equal(X.towerUnlocked('background',125).length,6);
+ t.begun=true;assert.equal(X.towerCanCustomize(t),false);
+ assert.equal(X.towerCanCustomize(X.restoreTower(JSON.parse(JSON.stringify(t)))),false);
+ t.begun=false;t.ended=true;assert.equal(X.towerCanCustomize(t),false);
+});
