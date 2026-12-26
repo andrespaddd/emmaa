@@ -1178,7 +1178,7 @@ function mount(c){
  const el=(tag,cls,text)=>{const a=document.createElement(tag);a.className=cls||'';if(text!=null)a.textContent=text;return a};
  const button=(cls,label,fn)=>{const a=el('button',cls,label);a.type='button';a.addEventListener('click',fn);return a};
  const leveled=id==='memory-mici'||id==='colori-mici';
- let replaying=leveled&&saved?.replaying===true,parked=leveled&&valid(saved?.parked)?saved.parked:null;
+ let replaying=leveled&&saved?.replaying===true,parked=leveled&&valid(saved?.parked)?saved.parked:null,trial=null;
  const highestLevel=()=>{const remote=c.getRecord?.(recordKey());return Math.max(0,best,Number.isSafeInteger(remote)?remote:0)};
  const freshLevel=(level,minimum=0)=>id==='memory-mici'?newMemory(level,Math.random,mode,minimum):newColors(level);
  function selectLevel(level){
@@ -1190,12 +1190,23 @@ function mount(c){
   else {state=freshLevel(level);if(!replaying)parked=null}
   return true;
  }
+ // Temporary preview sessions never write progress or submit records.
+ const trialLevels=[150,300];
+ function startTrial(level){
+  if(trial||!trialLevels.includes(level))return false;
+  persist();trial={state,replaying,parked};state=freshLevel(level);replaying=false;parked=null;return true;
+ }
+ function endTrial(){
+  if(!trial)return false;({state,replaying,parked}=trial);trial=null;return true;
+ }
+ function levelAction(level,action){return action==='trial'?startTrial(level):action==='exit'?endTrial():!trial&&selectLevel(level)}
  function advanceLevel(){
+  if(trial){endTrial();return}
   if(replaying){selectLevel(highestLevel()+1);return}
   state=freshLevel(state.level+1,id==='memory-mici'?state.cards.length/2:0);
  }
- const persist=()=>{try{localStorage.setItem(key,JSON.stringify(leveled?{state,best,replaying,parked}:{state,best}))}catch(_){}};
- const report=(value=state.score,record=true)=>{if(record)best=Math.max(best,value);update(value,record,recordKey());persist()};
+ const persist=()=>{if(trial)return;try{localStorage.setItem(key,JSON.stringify(leveled?{state,best,replaying,parked}:{state,best}))}catch(_){}};
+ const report=(value=state.score,record=true)=>{if(trial)record=false;if(record)best=Math.max(best,value);update(value,record,recordKey());persist()};
  c.localRecord?.(()=>best||null,recordKey);if(best>0)c.saveBest?.(best,recordKey());
  const hint=el('div','arc-extra-hint');if(id!=='memory-mici')controls.append(hint);
  const end=el('div','arc-extra-end');end.hidden=true;let resetGame=()=>{};
@@ -1212,16 +1223,20 @@ function mount(c){
  function createLevelPicker(box,choose,canOpen,onOpen=()=>{},onClose=()=>{}){
   const bar=el('div','arc-level-bar'),current=el('span','arc-level-current'),open=button('arc-level-open','',show),icon=el('span','arc-level-icon');
   icon.setAttribute('aria-hidden','true');open.append(icon,el('span','','Livelli'));open.setAttribute('aria-expanded','false');
-  bar.append(current,open);board.insertBefore(bar,box);
+  const exit=button('arc-level-exit','Esci dalla prova',()=>{if(trial&&canOpen()){choose(null,'exit');sync()}});exit.hidden=true;
+  bar.append(current,open,exit);board.insertBefore(bar,box);
   const panel=el('section','arc-level-panel'),head=el('div','arc-level-head'),heading=el('div','arc-level-heading'),title=el('strong','','Scegli livello'),summary=el('span','arc-level-summary'),close=button('arc-level-close','×',()=>hide(true));
   close.setAttribute('aria-label','Chiudi selezione livelli');heading.append(title,summary);head.append(heading,close);
   const scroll=el('div','arc-level-scroll'),levels=el('div','arc-level-grid'),extra=button('arc-level-extra','',()=>pick(highestLevel()+1));
-  scroll.append(levels);panel.append(head,scroll,extra);panel.hidden=true;panel.setAttribute('aria-label','Selezione livelli');board.append(panel);
-  function sync(){current.textContent='Livello '+state.level+(state.level<=300?' / 300':' · Extra');open.disabled=!canOpen()}
+  const trialBox=el('div','arc-level-trials'),trialTitle=el('span','arc-level-trials-title','Prove temporanee · senza record'),trialButtons=el('div','arc-level-trials-buttons');
+  for(const level of trialLevels){const b=button('arc-level-trial','Prova '+level,()=>{if(!panel.hidden&&!trial&&canOpen()){hide(false);choose(level,'trial');sync()}});b.dataset.level=String(level);trialButtons.append(b)}
+  trialBox.append(trialTitle,trialButtons);
+  scroll.append(levels);panel.append(head,scroll,extra,trialBox);panel.hidden=true;panel.setAttribute('aria-label','Selezione livelli');board.append(panel);
+  function sync(){current.textContent=trial?'Prova · Livello '+state.level:'Livello '+state.level+(state.level<=300?' / 300':' · Extra');bar.classList.toggle('is-trial',!!trial);open.hidden=!!trial;exit.hidden=!trial;open.disabled=exit.disabled=!canOpen()}
   function hide(resume=false){if(panel.hidden)return;panel.hidden=true;box.hidden=false;open.setAttribute('aria-expanded','false');if(resume)onClose();sync();open.focus?.()}
-  function pick(level){if(panel.hidden||!canOpen()||level>highestLevel()+1||level<1)return;if(level===state.level){hide(true);return}hide(false);choose(level);sync()}
+  function pick(level){if(trial||panel.hidden||!canOpen()||level>highestLevel()+1||level<1)return;if(level===state.level){hide(true);return}hide(false);choose(level);sync()}
   function show(){
-   if(!canOpen()||!panel.hidden)return;
+   if(trial||!canOpen()||!panel.hidden)return;
    onOpen();const high=highestLevel(),active=state.level;summary.textContent=Math.min(high,300)+' / 300 completati';levels.replaceChildren();
    let focusTile=null;
    for(let level=1;level<=300;level++){
@@ -1318,8 +1333,8 @@ function mount(c){
    // The final pair and the score finish first; the next deck only appears after the celebration.
    timeout=setTimeout(()=>{
     if(disposed||phase!=='complete'||switchBusy)return;
-    winTitle.textContent=!replaying&&state.level%50===0?state.level+' livelli completati!':'Livello '+state.level+' completato!';
-    winNext.textContent=replaying?'Torna al livello '+(highestLevel()+1):'Prossimo livello: '+(state.level+1);
+    winTitle.textContent=!trial&&!replaying&&state.level%50===0?state.level+' livelli completati!':'Livello '+state.level+' completato!';
+    winNext.textContent=trial?'Fine della prova · Ritorno alla partita':replaying?'Torna al livello '+(highestLevel()+1):'Prossimo livello: '+(state.level+1);
     win.hidden=false;win.dataset.motion='in';grid.dataset.levelTransition='celebrate';
     timeout=setTimeout(()=>{
      win.dataset.motion='out';grid.dataset.levelTransition='exit';
@@ -1364,7 +1379,7 @@ function mount(c){
   }
   function switchMode(target){
    if(target===mode||switchBusy||phase==='covering')return;
-   levelPicker.hide(false);switchBusy=true;stopClock();clearTimeout(timeout);clearPairs();persist();paintMode();levelPicker.sync();
+   levelPicker.hide(false);switchBusy=true;stopClock();clearTimeout(timeout);clearPairs();endTrial();persist();paintMode();levelPicker.sync();
    const panel=c.memoryPanel,viewport=c.memoryViewport,forward=target==='time';
    if(viewport&&panel)viewport.style.minHeight=panel.offsetHeight+'px';
    if(panel)panel.dataset.slide=forward?'exit-left':'exit-right';
@@ -1378,9 +1393,9 @@ function mount(c){
     switchTimer=setTimeout(()=>{if(disposed)return;if(panel)delete panel.dataset.slide;if(viewport)viewport.style.minHeight='';switchBusy=false;paint();resume()},reduced?0:260);
    },reduced?0:240);
   }
-  const levelPicker=createLevelPicker(box,level=>{
+  const levelPicker=createLevelPicker(box,(level,action)=>{
    stopClock();clearTimeout(timeout);clearPairs();resetCelebration();end.hidden=true;
-   if(selectLevel(level)){phase='waiting';render();report(state.score,false);resume()}
+   if(levelAction(level,action)){phase='waiting';render();report(state.score,false);resume()}
   },()=>!switchBusy&&phase!=='complete'&&phase!=='ended',()=>{
    stopClock();persist();
    if(phase!=='play')pauseForReturn();
@@ -1976,7 +1991,7 @@ function mount(c){
    colorFrame=requestAnimationFrame(step);
   }
   function showWin(){
-   locked=true;status();win.hidden=false;win.replaceChildren(el('span','arc-colors-win-check','✓'),el('strong','arc-colors-win-title',!replaying&&state.level===300?'300 livelli completati!':'Livello '+state.level+' completato!'),el('span','arc-colors-win-moves',state.moves+' mosse'));
+   locked=true;status();win.hidden=false;win.replaceChildren(el('span','arc-colors-win-check','✓'),el('strong','arc-colors-win-title',!trial&&!replaying&&state.level===300?'300 livelli completati!':'Livello '+state.level+' completato!'),el('span','arc-colors-win-moves',state.moves+' mosse'));
    setMessage('Tutti i colori sono al loro posto.');win.dataset.motion='in';
    timeout=setTimeout(()=>{if(disposed)return;win.dataset.motion='out';grid.dataset.transition='out';timeout=setTimeout(next,reduce()?0:230)},reduce()?500:850);
   }
@@ -1986,7 +2001,7 @@ function mount(c){
   function undoMove(){if(locked||levelPicker.isOpen()||!history.length)return;state.tubes=history.pop();state.moves=Math.max(0,state.moves-1);selected=-1;draw();persist();setMessage('Mossa annullata.')}
   function retryLevel(){if(locked||levelPicker.isOpen())return;state.tubes=state.initial.map(t=>t.slice());state.moves=0;history.length=0;selected=-1;draw();persist();setMessage('Livello ricominciato.')}
   cleanupFusion=()=>{cancelAnimationFrame(colorFrame);overlay.hidden=true};
-  const levelPicker=createLevelPicker(box,level=>{controls.hidden=false;if(selectLevel(level))showLevel()},()=>!locked,()=>{controls.hidden=true},()=>{controls.hidden=false});
+  const levelPicker=createLevelPicker(box,(level,action)=>{controls.hidden=false;if(levelAction(level,action))showLevel()},()=>!locked,()=>{controls.hidden=true},()=>{controls.hidden=false});
   if(colorsSolved(state)){best=Math.max(best,state.level);advanceLevel();loadHistory();c.saveBest?.(best,recordKey())}
   draw();report();setMessage('Tocca una provetta e poi dove vuoi versare.');
  }

@@ -909,3 +909,15 @@ body.games-reduce-motion .arc-colors-stage *,body.games-reduce-motion .arc-color
 @media(max-width:350px){.arc-level-grid{gap:5px}.arc-level-tile{min-height:44px}.arc-level-panel{padding:9px}}
 @media(prefers-reduced-motion:reduce){.arc-level-panel,.arc-level-tile,.arc-level-open{animation:none;transition:none}}
 body.games-reduce-motion :is(.arc-level-panel,.arc-level-tile,.arc-level-open){animation:none;transition:none}
+
+/* Temporary high-level demos, deliberately separate from campaign unlocks. */
+.arc-level-trials{display:grid;gap:6px;border-top:1px solid var(--emma-outline);padding-top:9px}
+.arc-level-trials-title{font-size:.72rem;font-weight:720;color:var(--emma-muted);text-align:left}
+.arc-level-trials-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.arc-level-trial,.arc-level-exit{appearance:none;display:inline-flex;align-items:center;justify-content:center;min-height:37px;padding:7px 10px;border:1px solid color-mix(in srgb,var(--arc-accent) 48%,var(--emma-outline));border-radius:11px;background:color-mix(in srgb,var(--arc-accent) 10%,var(--emma-layer-solid));color:var(--arc-accent);font:inherit;font-size:.8rem;font-weight:760;cursor:pointer;touch-action:manipulation;transition:transform .16s}
+.arc-level-trial:active,.arc-level-exit:active{transform:scale(.96)}
+.arc-level-open[hidden],.arc-level-exit[hidden]{display:none}
+.arc-level-bar.is-trial .arc-level-current{color:var(--arc-accent);font-weight:820}
+.arc-level-exit:disabled{opacity:.5;cursor:default}
+@media(prefers-reduced-motion:reduce){.arc-level-trial,.arc-level-exit{transition:none}}
+body.games-reduce-motion :is(.arc-level-trial,.arc-level-exit){transition:none}

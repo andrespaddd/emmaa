@@ -381,7 +381,19 @@ test('Memory: anteprima temporizzata, animazioni coppie, ripresa e progressione 
  // The real record API is per mode; this test's legacy mock has one shared value.
  record=0;g.content.querySelector('.arc-memory-mode-switch').children[1].emit('click');advance(500);record=0;
  g.content.querySelector('.arc-level-open').emit('click');const timeTiles=g.content.querySelectorAll('.arc-level-tile');assert.equal(timeTiles[2].dataset.status,'available');assert.equal(timeTiles[3].disabled,true);assert.equal(timeTiles[49].disabled,true);
- g.game.destroy();assert.equal(timers.size,0);
+ // Both QA buttons intentionally bypass locks only in a disposable session.
+ const trials=g.content.querySelectorAll('.arc-level-trial');assert.deepEqual(trials.map(b=>b.dataset.level),['150','300']);
+ const oldTime=JSON.parse(storage.get(timeKey));trials[0].emit('click');assert.equal(g.content.querySelector('.arc-level-current').textContent,'Prova · Livello 150');
+ assert.equal(g.content.querySelector('.arc-memory-grid').children.length,X.memoryDifficulty(150).pairs*2);assert.deepEqual(JSON.parse(storage.get(timeKey)),oldTime);
+ g.content.querySelector('.arc-level-exit').emit('click');assert.equal(g.content.querySelector('.arc-memory-grid').children.length,oldTime.state.cards.length);
+ g.content.querySelector('.arc-level-open').emit('click');g.content.querySelectorAll('.arc-level-trial')[1].emit('click');
+ advance(180);const trialGrid=g.content.querySelector('.arc-memory-grid'),trialNames=trialGrid.children.map(b=>b.attributes['aria-label']);
+ assert.equal(trialNames.length,42);advance(3000+400);
+ for(const name of new Set(trialNames))trialNames.forEach((v,i)=>{if(v===name)trialGrid.children[i].emit('click')});
+ advance(400);assert.equal(g.content.querySelector('.arc-memory-win-next').textContent,'Fine della prova · Ritorno alla partita');assert.equal(JSON.parse(storage.get(timeKey)).best,2);
+ advance(1100+260);assert.equal(JSON.parse(storage.get(timeKey)).state.level,3);assert.ok(record<=2);
+ g.content.querySelector('.arc-level-open').emit('click');assert.equal(g.content.querySelectorAll('.arc-level-tile')[299].disabled,true);
+ g.content.querySelectorAll('.arc-level-trial')[1].emit('click');g.game.destroy();assert.equal(JSON.parse(storage.get(timeKey)).state.level,3);assert.equal(timers.size,0);
 });
 
 test('Frutti mobile: i movimenti touch vengono accorpati e i fotogrammi fermi non ridisegnati',()=>{
@@ -470,4 +482,15 @@ test('Colori: travaso animato, mosse illegali, undo persistente e nuovo livello'
  a.board.querySelector('.arc-level-open').emit('click');a.board.querySelectorAll('.arc-level-tile')[0].emit('click');
  const solution=data().state.solution;for(const [from,to] of solution){a.tubes()[from].emit('click');a.tubes()[to].emit('click')}
  assert.equal(data().best,49);timer();timer();assert.equal(data().state.level,50);assert.equal(data().state.moves,1);assert.equal(data().best,49);clean();
+ a=open();const original=JSON.stringify(data()),beforeReports=reports.length;
+ a.board.querySelector('.arc-level-open').emit('click');const demo=a.board.querySelectorAll('.arc-level-trial');assert.equal(demo.length,2);
+ demo[0].emit('click');assert.equal(a.board.querySelector('.arc-level-current').textContent,'Prova · Livello 150');assert.equal(a.tubes().length,X.newColors(150).tubes.length);
+ a.board.querySelector('.arc-level-exit').emit('click');assert.equal(JSON.stringify(data()),original);
+ a.board.querySelector('.arc-level-open').emit('click');a.board.querySelectorAll('.arc-level-trial')[1].emit('click');
+ assert.equal(a.tubes().length,12);assert.equal(JSON.stringify(data()),original);
+ for(const [from,to] of X.newColors(300).solution){a.tubes()[from].emit('click');a.tubes()[to].emit('click')}
+ assert.equal(JSON.stringify(data()),original);assert.ok(reports.slice(beforeReports).every(r=>!r.record||r.value<=49));
+ timer();timer();assert.equal(data().state.level,50);assert.equal(data().best,49);assert.equal(data().state.moves,1);
+ a.board.querySelector('.arc-level-open').emit('click');assert.equal(a.board.querySelectorAll('.arc-level-tile')[299].disabled,true);
+ a.board.querySelectorAll('.arc-level-trial')[1].emit('click');clean();a=open();assert.equal(data().state.level,50);assert.equal(data().state.moves,1);clean();
 });
