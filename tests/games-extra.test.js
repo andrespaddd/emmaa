@@ -74,3 +74,16 @@ test('Serpente: continuità del corpo e coda, svolte rapide in coda, inversione 
  s.food={x:7,y:6};const tail=s.body.at(-1),beforeEat=X.snakeTrace(s,'up',1);
  assert.deepEqual(beforeEat.at(-1),tail);s.next='up';assert.ok(X.snakeStep(s));assert.deepEqual(beforeEat,X.snakeTrace(s,queue.shift(),0));assert.equal(s.score,1);
 });
+
+test('Serpente: collezioni per record e miscuglio limitato ai frutti sbloccati',()=>{
+ const s=X.newSnake();assert.equal(X.snakeCanCustomize(s),true);s.begun=true;assert.equal(X.snakeCanCustomize(s),false);
+ assert.deepEqual(X.snakeUnlocked('skin',9).map(o=>o.id),['classic']);
+ assert.deepEqual(X.snakeUnlocked('skin',10).map(o=>o.id),['classic','python']);
+ assert.deepEqual(X.snakeUnlocked('scene',8).map(o=>o.id),['grass','sand']);
+ assert.equal(X.snakeChooseFood('grapes',7), 'apple');
+ assert.equal(X.snakeChooseFood('mix',6,()=>.99),'apple');
+ assert.equal(X.snakeChooseFood('mix',7,()=>0),'apple');
+ assert.equal(X.snakeChooseFood('mix',7,()=>.99),'strawberry');
+ assert.equal(X.snakeChooseFood('mix',70,()=>.99),'grapes');
+ assert.equal(X.snakeChooseFood('pear',19),'pear');
+});
