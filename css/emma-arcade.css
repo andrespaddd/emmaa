@@ -655,3 +655,16 @@ body.games-reduce-motion .arc-reflex-medal{animation:none}
 @media(prefers-reduced-motion:reduce){.arc-memory-inner{transition:none!important}.arc-memory-panel[data-slide],.arc-memory-card.is-match-flash .arc-memory-front::after{animation:none!important}}
 body.games-reduce-motion .arc-memory-inner{transition:none!important}
 body.games-reduce-motion .arc-memory-panel[data-slide],body.games-reduce-motion .arc-memory-card.is-match-flash .arc-memory-front::after{animation:none!important}
+
+/* Memory: three balanced scores, with a large, accessible countdown. */
+.arc-memory-panel .arc-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:0;min-height:62px;padding:5px 7px}
+.arc-memory-panel .arc-stat{min-height:49px;gap:4px;padding:3px 4px}
+.arc-memory-panel .arc-stat span{font-size:clamp(.6rem,2.4vw,.7rem);line-height:1.15;white-space:nowrap}
+.arc-memory-panel .arc-stats .arc-memory-remaining-value{font-size:clamp(1.65rem,7.6vw,2.45rem);font-weight:850;font-variant-numeric:tabular-nums;letter-spacing:-.03em;color:var(--arc-ink);transition:color .18s ease}
+.arc-memory-remaining[data-urgent="true"] .arc-memory-remaining-label,.arc-memory-panel .arc-stats .arc-memory-remaining[data-urgent="true"] .arc-memory-remaining-value{color:#d82f52}
+:root[data-emma-theme="dark"] .arc-memory-panel .arc-stats .arc-memory-remaining[data-urgent="true"] :is(.arc-memory-remaining-value,.arc-memory-remaining-label){color:#ff718b}
+.arc-memory-remaining[data-ticking="true"] .arc-memory-remaining-value{animation:arc-memory-clock-pulse 1s ease-in-out infinite}
+@keyframes arc-memory-clock-pulse{0%,100%{transform:scale(1)}22%{transform:scale(1.1)}50%{transform:scale(1)}}
+.arc-memory-panel .arc-controls[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){.arc-memory-remaining[data-ticking="true"] .arc-memory-remaining-value{animation:none}}
+body.games-reduce-motion .arc-memory-remaining[data-ticking="true"] .arc-memory-remaining-value{animation:none}

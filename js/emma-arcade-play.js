@@ -74,7 +74,8 @@ function gameUI(container,game,save,getRecord){
  const help=el('details','arc-help');help.append(el('summary','','Come si gioca'),el('p','',game.description));
  const mascot=el('img','arc-score-mascot');mascot.src='./assets/love-meter/'+game.art+'.webp';mascot.alt='';mascot.draggable=false;
  const memoryPanel=game.id==='memory-mici'?el('div','arc-memory-panel'):null,memoryViewport=memoryPanel?el('div','arc-memory-pages'):null,memoryModeHost=memoryPanel?el('div','arc-memory-mode-host'):null;
- if(memoryPanel){top.append(score.a,best.a);memoryPanel.append(top,msg,board,controls);memoryViewport.append(memoryPanel);wrap.append(memoryViewport,memoryModeHost)}
+ const memoryStatus=memoryPanel?stat('Errori rimasti'):null;
+ if(memoryPanel){memoryStatus.a.classList.add('arc-memory-remaining');memoryStatus.a.firstElementChild.classList.add('arc-memory-remaining-label');memoryStatus.value.classList.add('arc-memory-remaining-value');top.append(score.a,best.a,memoryStatus.a);memoryPanel.append(top,msg,board,controls);memoryViewport.append(memoryPanel);wrap.append(memoryViewport,memoryModeHost)}
  else if(extra||['blocchi-mici','numeri-mici','pioggia-mici','riflessi'].includes(game.id)){top.append(score.a,best.a);wrap.append(top,msg,board,controls)}else{top.append(mascot,score.a,best.a);bottom.append(restart,help);wrap.append(top,msg,board,controls,bottom)}container.append(wrap);
  const scoreDisplay=scoreCounter(score.value,game.id==='riflessi'),bestDisplay=scoreCounter(best.value,game.id==='riflessi');
  const updateBest=()=>bestDisplay.set(recordChanged());
@@ -782,7 +783,7 @@ function gameUI(container,game,save,getRecord){
   const prev=cleanup;cleanup=()=>{cancel();prev()};renderHistory();update(history[0]??null,false);setState('idle','Tocca per iniziare','Aspetta che diventi verde.');setMessage('Misura il tuo tempo di reazione.');
  }
  const factories={'blocchi-mici':garden,'numeri-mici':numbers,'pioggia-mici':rain,riflessi:reflex};
- const extraFactory=()=>window.EmmaArcadeExtra.mount({game,board,controls,update,setMessage,listen,memoryPanel,memoryViewport,memoryModeHost,
+ const extraFactory=()=>window.EmmaArcadeExtra.mount({game,board,controls,update,setMessage,listen,memoryPanel,memoryViewport,memoryModeHost,memoryStatus,
   onCleanup:fn=>{const prev=cleanup;cleanup=()=>{fn();prev()}},
   localRecord:(fn,recordId=()=>game.id)=>{recordChanged=()=>Math.max(getRecord(recordId())||0,fn()||0)||null},saveBest:(n,id)=>save(n,id)});
  reset=()=>start(extra?extraFactory:factories[game.id]);reset();

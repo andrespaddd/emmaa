@@ -305,23 +305,33 @@ test('Memory: anteprima temporizzata, animazioni coppie, ripresa e progressione 
  assert.equal(X.newMemory(1).cards.length,12);assert.equal(X.newMemory(3).cards.length,12);assert.equal(X.newMemory(4).cards.length,16);
  assert.ok(X.memoryDifficulty(4).previewMs<X.memoryDifficulty(1).previewMs);
  let record=0;function open(){const dialog=new Element('dialog'),content=new Element('div');dialog.append(content);return {content,game:window.EmmaArcadePlay.mount(content,{id:'memory-mici',score:'Livelli',art:'cat-2-still'},n=>record=Math.max(record,n),()=>record||null)}}
- const a=open(),grid=a.content.querySelector('.arc-memory-grid');assert.equal(grid.children.length,12);
+ const a=open(),grid=a.content.querySelector('.arc-memory-grid'),status=a.content.querySelector('.arc-memory-remaining'),number=status.children[1];
+ assert.equal(grid.children.length,12);assert.equal(a.content.querySelector('.arc-extra-hint'),null);assert.equal(status.children[0].textContent,'Errori rimasti');assert.equal(number.textContent,'9');
  advance(180);assert.ok(grid.children.every(c=>c.classList.contains('is-open')&&c.disabled));
  grid.children[0].emit('click');assert.equal(JSON.parse(storage.get(key)).state.matched.length,0);
  advance(6000);assert.ok(grid.children.every(c=>!c.classList.contains('is-open')&&c.disabled));
  advance(400);assert.ok(grid.children.every(c=>!c.disabled));
- const cards=JSON.parse(storage.get(key)).state.cards,pair=cards.findIndex((v,i)=>i>0&&v===cards[0]);
- grid.children[0].emit('click');grid.children[pair].emit('click');advance(400);
- assert.ok(grid.children[0].classList.contains('is-matched'));assert.ok(grid.children[pair].classList.contains('is-match-flash'));
+ const cards=JSON.parse(storage.get(key)).state.cards,groups=[...new Set(cards)].map(v=>cards.map((x,i)=>x===v?i:-1).filter(i=>i>=0));
+ const [first,wrongA,wrongB,second]=groups;
+ function tap(i){assert.equal(grid.children[i].disabled,false);grid.children[i].emit('click')}
+ // Complete a correct pair, a wrong pair, and another correct pair without
+ // advancing the animation clock at all.
+ first.forEach(tap);
  assert.equal(JSON.parse(storage.get(key)).state.matched.length,2);
+ tap(wrongA[0]);tap(wrongB[0]);assert.equal(number.textContent,'8');
+ assert.equal(grid.children[wrongA[0]].disabled,true);assert.equal(grid.children[wrongB[0]].disabled,true);
+ second.forEach(tap);assert.equal(JSON.parse(storage.get(key)).state.matched.length,4);
+ assert.ok(grid.children[wrongA[0]].classList.contains('is-open'));
+ advance(400);assert.ok(grid.children[first[0]].classList.contains('is-match-flash'));assert.ok(grid.children[second[0]].classList.contains('is-match-flash'));
+ advance(1050);assert.equal(grid.children[wrongA[0]].disabled,false);assert.equal(grid.children[wrongA[0]].classList.contains('is-open'),false);
  a.game.destroy();const b=open(),grid2=b.content.querySelector('.arc-memory-grid');
- assert.equal(grid2.children.filter(c=>c.classList.contains('is-open')).length,2);assert.equal(b.content.querySelector('.arc-memory-stage').dataset.phase,'play');
+ assert.equal(grid2.children.filter(c=>c.classList.contains('is-open')).length,4);assert.equal(b.content.querySelector('.arc-memory-stage').dataset.phase,'play');
  const modes=b.content.querySelector('.arc-memory-mode-switch').children,panel=b.content.querySelector('.arc-memory-panel'),timeKey=key+'_time';
  modes[1].emit('click');assert.equal(panel.dataset.slide,'exit-left');advance(240);assert.equal(panel.dataset.slide,'enter-right');advance(260+180+6000+400);
- assert.equal(JSON.parse(storage.get(timeKey)).state.mode,'time');assert.equal(JSON.parse(storage.get(timeKey)).state.remainingMs,45000);
+ assert.equal(JSON.parse(storage.get(timeKey)).state.mode,'time');assert.equal(JSON.parse(storage.get(timeKey)).state.remainingMs,45000);const timed=b.content.querySelector('.arc-memory-remaining');assert.equal(timed.children[0].textContent,'Tempo rimasto');assert.equal(timed.children[1].textContent,'0:45');assert.equal(timed.dataset.urgent,'false');
  advance(1200);modes[0].emit('click');assert.equal(panel.dataset.slide,'exit-right');advance(240);assert.equal(panel.dataset.slide,'enter-left');advance(260);
- assert.equal(JSON.parse(storage.get(key)).state.matched.length,2);assert.equal(JSON.parse(storage.get(timeKey)).state.remainingMs,43800);
- modes[1].emit('click');advance(500);assert.equal(JSON.parse(storage.get(timeKey)).state.remainingMs,43800);advance(43800);assert.equal(JSON.parse(storage.get(timeKey)).state.ended,true);advance(3000);assert.equal(JSON.parse(storage.get(timeKey)).state.level,1);
+ assert.equal(JSON.parse(storage.get(key)).state.matched.length,4);assert.equal(JSON.parse(storage.get(timeKey)).state.remainingMs,43800);
+ modes[1].emit('click');advance(500);assert.equal(JSON.parse(storage.get(timeKey)).state.remainingMs,43800);advance(33800);assert.equal(timed.children[1].textContent,'0:10');assert.equal(timed.dataset.urgent,'true');assert.equal(timed.dataset.ticking,'true');advance(10000);assert.equal(timed.children[1].textContent,'0:00');assert.equal(timed.dataset.ticking,'false');assert.equal(JSON.parse(storage.get(timeKey)).state.ended,true);advance(3000);assert.equal(JSON.parse(storage.get(timeKey)).state.level,1);
  b.game.destroy();storage.set(key+'_mode','errors');
  const end=X.newMemory(3,()=>.4);const last=end.cards.findIndex((v,i)=>i>0&&v===end.cards[0]);end.previewed=true;end.matched=Array.from({length:12},(_,i)=>i).filter(i=>i!==0&&i!==last);
  storage.set(key,JSON.stringify({state:end,best:2}));

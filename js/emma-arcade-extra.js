@@ -70,7 +70,7 @@ function mount(c){
  const persist=()=>{try{localStorage.setItem(key,JSON.stringify({state,best}))}catch(_){}};
  const report=(value=state.score,record=true)=>{if(record)best=Math.max(best,value);update(value,record,recordKey());persist()};
  c.localRecord?.(()=>best||null,recordKey);if(best>0)c.saveBest?.(best,recordKey());
- const hint=el('div','arc-extra-hint');controls.append(hint);
+ const hint=el('div','arc-extra-hint');if(id!=='memory-mici')controls.append(hint);
  const end=el('div','arc-extra-end');end.hidden=true;let resetGame=()=>{};
  function finish(message){if(disposed)return;end.hidden=false;end.textContent=message+' · Nuova partita tra 3 s';persist();clearTimeout(timeout);timeout=setTimeout(()=>{if(!disposed){end.hidden=true;resetGame()}},3000)}
  function stage(cls){const a=el('div','arc-extra-stage '+cls);board.append(a);a.append(end);return a}
@@ -84,12 +84,16 @@ function mount(c){
  if(id==='memory-mici'){
   const box=stage('arc-memory-stage'),grid=el('div','arc-memory-grid');box.insertBefore(grid,end);
   const preview=el('div','arc-memory-preview-status'),previewText=el('span','arc-memory-preview-text'),count=el('strong','arc-memory-preview-count'),track=el('span','arc-memory-preview-track'),fill=el('span','arc-memory-preview-fill');
-  track.append(fill);preview.append(previewText,count,track);preview.hidden=true;controls.append(preview);
+  track.append(fill);preview.append(previewText,count,track);preview.hidden=true;controls.hidden=true;controls.append(preview);
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches||document.body?.classList.contains('games-reduce-motion'),flipMs=reduced?0:400;
-  let chosen=[],phase='waiting',missed=[],deadline=0,switchBusy=false,switchTimer=0,clockTimer=0,clockAnchor=null,lastClockSave=0;
+  let chosen=[],phase='waiting',deadline=0,switchBusy=false,switchTimer=0,clockTimer=0,clockAnchor=null,lastClockSave=0;
+  const missed=new Set(),locked=new Set(),pairTimers=new Set();
+  function pairLater(fn,ms){const timer=setTimeout(()=>{pairTimers.delete(timer);if(!disposed)fn()},ms);pairTimers.add(timer)}
+  function clearPairs(){for(const timer of pairTimers)clearTimeout(timer);pairTimers.clear();missed.clear();locked.clear();chosen=[]}
+  function showPreview(show){preview.hidden=!show;controls.hidden=!show}
   const modeSwitch=el('div','arc-memory-mode-switch'),errorsBtn=button('arc-memory-mode-button','Errori',()=>switchMode('errors')),timeBtn=button('arc-memory-mode-button','Tempo',()=>switchMode('time'));
   modeSwitch.setAttribute('aria-label','Modalità Memory');modeSwitch.append(errorsBtn,timeBtn);(c.memoryModeHost||controls).append(modeSwitch);
-  function paintMode(){for(const [btn,value] of [[errorsBtn,'errors'],[timeBtn,'time']]){btn.setAttribute('aria-pressed',String(mode===value));btn.disabled=switchBusy||phase==='resolve'||phase==='covering'}}
+  function paintMode(){for(const [btn,value] of [[errorsBtn,'errors'],[timeBtn,'time']]){btn.setAttribute('aria-pressed',String(mode===value));btn.disabled=switchBusy||phase==='covering'}}
   function art(index){const second=index>=15,i=second?index-15:index,a=el('span','arc-memory-art'+(second?' arc-memory-art-2':''));a.style.setProperty('--art-x',((i%4)*100/3)+'%');a.style.setProperty('--art-y',(Math.floor(i/4)*100/3)+'%');a.setAttribute('aria-hidden','true');return a}
   function render(){
    grid.replaceChildren();
@@ -101,73 +105,82 @@ function mount(c){
     front.append(art(v));inner.append(back,front);b.append(inner);grid.append(b);
    });paint();
   }
-  function updateHint(){
-   const seconds=Math.max(0,Math.ceil(state.remainingMs/1000)),remaining=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
-   setHint('Livello '+state.level+' · Coppie '+state.matched.length/2+'/'+state.cards.length/2+' · '+(mode==='time'?'Tempo rimasto: '+remaining:'Errori rimasti: '+Math.max(0,state.limit-state.mistakes)));
+  function updateStatus(){
+   const status=c.memoryStatus;if(!status)return;
+   const seconds=Math.max(0,Math.ceil(state.remainingMs/1000)),remaining=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'),isTime=mode==='time';
+   const label=isTime?'Tempo rimasto':'Errori rimasti',value=isTime?remaining:String(Math.max(0,state.limit-state.mistakes));
+   if(status.a.firstElementChild.textContent!==label)status.a.firstElementChild.textContent=label;
+   if(status.value.textContent!==value)status.value.textContent=value;
+   const urgent=isTime&&seconds<=10;
+   status.a.dataset.urgent=String(urgent);status.a.dataset.ticking=String(urgent&&seconds>0&&clockAnchor!==null&&!switchBusy&&phase==='play');
   }
   function paint(){
    box.dataset.phase=phase;
    [...grid.children].forEach((b,i)=>{
-    const matched=state.matched.includes(i),open=phase==='preview'||matched||chosen.includes(i);
-    b.classList.toggle('is-open',open);b.classList.toggle('is-matched',matched);b.classList.toggle('is-miss',missed.includes(i));
-    b.disabled=matched||phase!=='play'||state.ended||chosen.includes(i)||switchBusy;
+    const matched=state.matched.includes(i),open=phase==='preview'||matched||chosen.includes(i)||missed.has(i);
+    b.classList.toggle('is-open',open);b.classList.toggle('is-matched',matched);b.classList.toggle('is-miss',missed.has(i));
+    b.disabled=matched||phase!=='play'||state.ended||chosen.includes(i)||locked.has(i)||switchBusy;
     b.setAttribute('aria-label',matched?'Coppia trovata: '+memoryNames[state.cards[i]]:open?memoryNames[state.cards[i]]:'Carta coperta '+(i+1));
-   });updateHint();paintMode();
+   });updateStatus();paintMode();
   }
   function consumeTime(){if(clockAnchor!==null){const now=Date.now();state.remainingMs=Math.max(0,state.remainingMs-(now-clockAnchor));clockAnchor=now}}
-  function stopClock(){consumeTime();clearTimeout(clockTimer);clockAnchor=null}
-  function expire(){stopClock();clearTimeout(timeout);state.ended=true;phase='ended';chosen=[];missed=[];paint();finish('Tempo scaduto')}
-  function clockTick(){if(disposed||clockAnchor===null)return;consumeTime();if(state.remainingMs<=0){expire();return}updateHint();if(Date.now()-lastClockSave>=1000){persist();lastClockSave=Date.now()}clockTimer=setTimeout(clockTick,Math.min(200,state.remainingMs))}
-  function startClock(){if(mode!=='time'||state.ended||!state.previewed||switchBusy||document.hidden||clockAnchor!==null||!['play','resolve','covering'].includes(phase))return;clockAnchor=Date.now();lastClockSave=clockAnchor;clockTick()}
+  function stopClock(){consumeTime();clearTimeout(clockTimer);clockAnchor=null;updateStatus()}
+  function expire(){stopClock();clearTimeout(timeout);state.ended=true;phase='ended';clearPairs();paint();finish('Tempo scaduto')}
+  function clockTick(){if(disposed||clockAnchor===null)return;consumeTime();if(state.remainingMs<=0){expire();return}updateStatus();if(Date.now()-lastClockSave>=1000){persist();lastClockSave=Date.now()}clockTimer=setTimeout(clockTick,Math.min(200,state.remainingMs))}
+  function startClock(){if(mode!=='time'||state.ended||!state.previewed||switchBusy||document.hidden||clockAnchor!==null||phase!=='play')return;clockAnchor=Date.now();lastClockSave=clockAnchor;clockTick()}
   function tickPreview(){
    if(disposed||phase!=='preview')return;
    const remaining=Math.max(0,deadline-Date.now());count.textContent=Math.ceil(remaining/1000)+' s';
    if(!remaining){
-    phase='covering';state.previewed=true;preview.hidden=true;chosen=[];paint();persist();setMessage('Preparati…');
+    phase='covering';state.previewed=true;showPreview(false);chosen=[];paint();persist();setMessage('Preparati…');
     timeout=setTimeout(()=>{phase='play';paint();setMessage('Trova tutte le coppie!');startClock()},flipMs);return;
    }
    timeout=setTimeout(tickPreview,Math.min(remaining,180));
   }
   function startPreview(){
-   stopClock();clearTimeout(timeout);chosen=[];missed=[];phase='waiting';preview.hidden=true;paint();
+   stopClock();clearTimeout(timeout);clearPairs();phase='waiting';showPreview(false);paint();
    setMessage('Memorizza le carte');
    timeout=setTimeout(()=>{
     if(disposed||document.hidden)return;
     const duration=memoryDifficulty(state.level).previewMs;
-    phase='preview';paint();preview.hidden=false;previewText.textContent='Tempo per memorizzare';deadline=Date.now()+duration;
+    phase='preview';paint();showPreview(true);previewText.textContent='Tempo per memorizzare';deadline=Date.now()+duration;
     fill.style.setProperty('--peek-duration',duration+'ms');fill.classList.remove('is-running');void fill.offsetWidth;fill.classList.add('is-running');
     tickPreview();
    },reduced?0:180);
   }
   function sparkle(b){if(!reduced){b.classList.add('is-match-flash');animate(b,[{transform:'scale(1)'},{transform:'scale(.96)',offset:.4},{transform:'scale(1)'}],{duration:420,easing:'ease-out'})}}
-  function next(){stopClock();state=newMemory(state.level+1,Math.random,mode);phase='waiting';chosen=[];missed=[];report();render();startPreview()}
+  function next(){stopClock();clearPairs();state=newMemory(state.level+1,Math.random,mode);phase='waiting';report();render();startPreview()}
   function flip(i){
-   if(switchBusy||phase!=='play'||state.ended||chosen.includes(i)||state.matched.includes(i))return;
+   if(switchBusy||phase!=='play'||state.ended||chosen.includes(i)||state.matched.includes(i)||locked.has(i))return;
    consumeTime();if(mode==='time'&&state.remainingMs<=0){expire();return}
-   chosen.push(i);if(chosen.length===1){paint();return}
-   phase='resolve';paint();
-   timeout=setTimeout(()=>{
-    consumeTime();if(mode==='time'&&state.remainingMs<=0){expire();return}
-    const pair=chosen.slice(),result=memoryMatch(state,...pair);persist();
-    if(result==='match'||result==='complete'){
-     if(result==='complete')stopClock();
-     phase=result==='complete'?'complete':'play';chosen=[];paint();pair.forEach(i=>sparkle(grid.children[i]));
-     setMessage(result==='complete'?'Livello completato!':'Coppia trovata!');
-     if(result==='complete'){report();timeout=setTimeout(next,1050)}
-    }else{
-     missed=pair;paint();setMessage('Non sono uguali');if(!reduced)pair.forEach(i=>animate(grid.children[i],[{transform:'translateX(0)'},{transform:'translateX(-2px)'},{transform:'translateX(2px)'},{transform:'translateX(0)'}],{duration:270}));
-     timeout=setTimeout(()=>{missed=[];chosen=[];phase='covering';paint();
-      timeout=setTimeout(()=>{phase=state.ended?'ended':'play';paint();if(state.ended)finish('Tentativi finiti');else {setMessage('Trova tutte le coppie!');startClock()}},flipMs);
-     },650);
-    }
-   },flipMs);
+   chosen.push(i);
+   if(chosen.length===1){paint();return}
+   // Evaluate on the second tap, not on animation completion. Only the two
+   // cards being resolved are unavailable; other pairs remain interactive.
+   const pair=chosen.slice(),result=memoryMatch(state,...pair);chosen=[];
+   if(result==='match'||result==='complete'){
+    if(result==='complete'){stopClock();phase='complete'}
+    paint();pairLater(()=>pair.forEach(i=>sparkle(grid.children[i])),flipMs);
+    setMessage(result==='complete'?'Livello completato!':'Coppia trovata!');
+    if(result==='complete'){report();timeout=setTimeout(next,flipMs+1050)}else persist();
+   }else if(result==='miss'){
+    pair.forEach(i=>{missed.add(i);locked.add(i)});
+    if(state.ended){stopClock();phase='ended'}
+    paint();persist();setMessage('Non sono uguali');
+    if(!reduced)pairLater(()=>pair.forEach(i=>animate(grid.children[i],[{transform:'translateX(0)'},{transform:'translateX(-2px)'},{transform:'translateX(2px)'},{transform:'translateX(0)'}],{duration:270})),flipMs);
+    pairLater(()=>{
+     pair.forEach(i=>missed.delete(i));paint();
+     pairLater(()=>{pair.forEach(i=>locked.delete(i));paint()},flipMs);
+    },flipMs+650);
+    if(state.ended)timeout=setTimeout(()=>{clearPairs();paint();finish('Tentativi finiti')},flipMs*2+650);
+   }
   }
-  resetGame=()=>{stopClock();state=newMemory(1,Math.random,mode);phase='waiting';chosen=[];missed=[];report(0,false);render();startPreview()};
-  function prepare(){if(state.matched.length===state.cards.length)state=newMemory(state.level+1,Math.random,mode);phase=state.ended?'ended':state.previewed?'play':'waiting';chosen=[];missed=[];render();report()}
+  resetGame=()=>{stopClock();clearPairs();state=newMemory(1,Math.random,mode);phase='waiting';report(0,false);render();startPreview()};
+  function prepare(){clearPairs();if(state.matched.length===state.cards.length)state=newMemory(state.level+1,Math.random,mode);phase=state.ended?'ended':state.previewed?'play':'waiting';render();report()}
   function resume(){if(state.ended)finish(mode==='time'?'Tempo scaduto':'Tentativi finiti');else if(state.previewed){setMessage('Trova tutte le coppie!');paint();startClock()}else startPreview()}
   function switchMode(target){
-   if(target===mode||switchBusy||phase==='resolve'||phase==='covering')return;
-   switchBusy=true;stopClock();clearTimeout(timeout);persist();paintMode();
+   if(target===mode||switchBusy||phase==='covering')return;
+   switchBusy=true;stopClock();clearTimeout(timeout);clearPairs();persist();paintMode();
    const panel=c.memoryPanel,viewport=c.memoryViewport,forward=target==='time';
    if(viewport&&panel)viewport.style.minHeight=panel.offsetHeight+'px';
    if(panel)panel.dataset.slide=forward?'exit-left':'exit-right';
@@ -175,7 +188,7 @@ function mount(c){
     if(disposed)return;mode=target;key=mode==='time'?baseKey+'_time':baseKey;
     try{localStorage.setItem(modeKey,mode)}catch(_){}
     saved=loadSaved();state=restore(saved);best=Number.isSafeInteger(saved?.best)?saved.best:0;
-    preview.hidden=true;end.hidden=true;prepare();if(best>0)c.saveBest?.(best,recordKey());
+    showPreview(false);end.hidden=true;prepare();if(best>0)c.saveBest?.(best,recordKey());
     setMessage(state.previewed?'Trova tutte le coppie!':'Memorizza le carte');
     if(panel)panel.dataset.slide=forward?'enter-right':'enter-left';
     switchTimer=setTimeout(()=>{if(disposed)return;if(panel)delete panel.dataset.slide;if(viewport)viewport.style.minHeight='';switchBusy=false;paint();resume()},reduced?0:260);
@@ -186,11 +199,11 @@ function mount(c){
    if(document.hidden){stopClock();persist()}
    if(switchBusy)return;
    if(!state.previewed&&!state.ended&&(phase==='preview'||phase==='waiting')){
-    if(document.hidden){clearTimeout(timeout);phase='waiting';preview.hidden=true;paint()}
+    if(document.hidden){clearTimeout(timeout);phase='waiting';showPreview(false);paint()}
     else startPreview();
    }else if(!document.hidden)startClock();
   });
-  onCleanup(()=>{stopClock();clearTimeout(switchTimer);persist();modeSwitch.remove()});
+  onCleanup(()=>{stopClock();clearTimeout(switchTimer);clearPairs();persist();modeSwitch.remove()});
  }else if(id==='torre-mici'){
   const {canvas,g,h}=canvasStage('arc-tower-stage',350);let started=false;
   function draw(){g.clearRect(0,0,320,h);const last=state.stack.at(-1),first=Math.max(0,state.stack.length-9),base=320;for(let i=first;i<state.stack.length;i++){const p=state.stack[i];panel(g,p.x,base-(i-first)*30,p.w,26,palette[i%palette.length],6)}if(!state.ended)panel(g,state.x,base-(state.stack.length-first)*30,last.w,26,palette[state.stack.length%palette.length],6)}
