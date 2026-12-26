@@ -160,3 +160,15 @@ test('Frutti: un urto laterale produce un rotolamento che si arresta',()=>{
  assert.deepEqual(s.balls.map(p=>p.angle),angles);
  assert.ok(s.balls.every(p=>p.spin===0));
 });
+
+test('Frutti: contatti in una partita affollata, punteggi e fusioni coerenti',()=>{
+ const s=X.newFruit(()=>.2);let seed=1,events=0;
+ const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
+ for(let i=0;i<42&&!s.ended;i++){
+  assert.ok(X.fruitDrop(s,25+rand()*270,rand));
+  for(let n=0;n<140;n++)X.fruitStep(s,.5,()=>events++);
+ }
+ for(let i=0;i<360;i++)X.fruitStep(s,.5,()=>events++);
+ assert.equal(s.score,920);assert.equal(s.balls.length,17);assert.equal(events,25);assert.equal(s.ended,false);
+ assert.ok(s.balls.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p.angle)));
+});

@@ -426,50 +426,78 @@ const fruitPolygons=[
 const fruitArtBounds=[[-11.5,-15.17,12.17,10.83],[-14.5,-14.83,14.83,16.5],[-16.83,-21.83,16.83,20.17],[-23.83,-30.17,23.83,24.83],[-28.17,-28.83,32.5,24.5],[-32.83,-45.5,32.83,35.83],[-42.5,-47.17,40.17,39.83],[-46.17,-65.17,43.83,52.5],[-43.83,-69.17,43.83,65.83],[-66.17,-57.17,66.17,72.17],[-87.17,-88.83,87.17,83.5]];
 // Fixed convex pieces are rotated about the illustrated body's center of mass.
 // The same pivot and angle are used by rendering, walls and collisions.
-const fruitGeometryCache=new WeakMap();
+// The local edge normals/projections never change. Rotate them once per changed
+// angle rather than rebuilding the projections for every collision iteration.
+const fruitGeometryCache=new WeakMap(),fruitUprightGeometry=[];
+const fruitLocalGeometry=fruitPolygons.map((pieces,kind)=>{
+ const [cx,cy]=fruitCenters[kind];
+ return pieces.map(source=>{
+  const vertices=new Float64Array(source.length*2);
+  for(let i=0;i<source.length;i++){vertices[i*2]=source[i][0]-cx;vertices[i*2+1]=source[i][1]-cy}
+  const axes=new Float64Array(source.length*4);
+  for(let i=0;i<source.length;i++){
+   const j=i*2,k=(j+2)%vertices.length,dx=vertices[k]-vertices[j],dy=vertices[k+1]-vertices[j+1],len=Math.hypot(dx,dy),nx=-dy/len,ny=dx/len;
+   let min=Infinity,max=-Infinity;
+   for(let v=0;v<vertices.length;v+=2){const d=vertices[v]*nx+vertices[v+1]*ny;if(d<min)min=d;if(d>max)max=d}
+   axes.set([nx,ny,min,max],i*4);
+  }
+  return {vertices,axes};
+ });
+});
 function fruitGeometry(p){
  const angle=Number.isFinite(p.angle)?p.angle:0,cached=fruitGeometryCache.get(p);
  if(cached&&cached.kind===p.kind&&cached.angle===angle)return cached;
+ if(angle===0&&fruitUprightGeometry[p.kind])return fruitUprightGeometry[p.kind];
  const [cx,cy]=fruitCenters[p.kind],cos=Math.cos(angle),sin=Math.sin(angle);
  let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity;
- const pieces=fruitPolygons[p.kind].map(source=>{
-  const vertices=source.map(([x,y])=>[cx+(x-cx)*cos-(y-cy)*sin,cy+(x-cx)*sin+(y-cy)*cos]);
+ const pieces=fruitLocalGeometry[p.kind].map(source=>{
+  const vertices=new Float64Array(source.vertices.length),axes=new Float64Array(source.axes.length);
   let l=Infinity,t=Infinity,r=-Infinity,b=-Infinity;
-  for(const [x,y] of vertices){l=Math.min(l,x);t=Math.min(t,y);r=Math.max(r,x);b=Math.max(b,y)}
+  for(let i=0;i<vertices.length;i+=2){
+   const x=source.vertices[i],y=source.vertices[i+1],px=cx+x*cos-y*sin,py=cy+x*sin+y*cos;
+   vertices[i]=px;vertices[i+1]=py;
+   if(px<l)l=px;if(px>r)r=px;if(py<t)t=py;if(py>b)b=py;
+  }
+  for(let i=0;i<axes.length;i+=4){
+   const x=source.axes[i],y=source.axes[i+1],nx=x*cos-y*sin,ny=x*sin+y*cos,shift=cx*nx+cy*ny;
+   axes[i]=nx;axes[i+1]=ny;axes[i+2]=source.axes[i+2]+shift;axes[i+3]=source.axes[i+3]+shift;
+  }
   left=Math.min(left,l);top=Math.min(top,t);right=Math.max(right,r);bottom=Math.max(bottom,b);
-  const axes=vertices.map(([x,y],i)=>{
-   const [u,v]=vertices[(i+1)%vertices.length],dx=u-x,dy=v-y,len=Math.hypot(dx,dy),nx=-dy/len,ny=dx/len;
-   let min=Infinity,max=-Infinity;
-   for(const [px,py] of vertices){const d=px*nx+py*ny;min=Math.min(min,d);max=Math.max(max,d)}
-   return {nx,ny,min,max}
-  });
-  return {vertices,axes,bounds:[l,t,r,b]};
+  return {vertices,axes,bounds:[l,t,r,b],pairs:new WeakMap()};
  });
- const value={kind:p.kind,angle,pieces,bounds:[left,top,right,bottom]};fruitGeometryCache.set(p,value);return value;
+ const value={kind:p.kind,angle,pieces,bounds:[left,top,right,bottom]};
+ if(angle===0)fruitUprightGeometry[p.kind]=value;else fruitGeometryCache.set(p,value);
+ return value;
 }
 function fruitAabbOverlap(a,b,dx,dy){return dx+b[2]>a[0]&&dx+b[0]<a[2]&&dy+b[3]>a[1]&&dy+b[1]<a[3]}
+// Cache the expensive SAT projection intervals while both orientations are the same.
+// A collision iteration now only needs the relative translation and four scalars per axis.
+function fruitPairAxes(a,b){
+ const previous=a.pairs.get(b);if(previous)return previous;
+ const axes=new Float64Array(a.axes.length+b.axes.length);
+ function fill(p,q,offset,sign){
+  const pa=p.axes,qv=q.vertices;
+  for(let i=0;i<pa.length;i+=4){
+   const nx=pa[i],ny=pa[i+1];let lo=Infinity,hi=-Infinity;
+   for(let j=0;j<qv.length;j+=2){const d=qv[j]*nx+qv[j+1]*ny;if(d<lo)lo=d;if(d>hi)hi=d}
+   axes[offset+i]=nx*sign;axes[offset+i+1]=ny*sign;
+   axes[offset+i+2]=pa[i+3]-lo;axes[offset+i+3]=hi-pa[i+2];
+  }
+ }
+ fill(a,b,0,1);fill(b,a,a.axes.length,-1);a.pairs.set(b,axes);return axes;
+}
 function fruitConvexContact(a,b,dx,dy){
  if(!fruitAabbOverlap(a.bounds,b.bounds,dx,dy))return null;
- let overlap=Infinity,nx=0,ny=0;
- function check(p,q,x,y,sign){
-  for(const axis of p.axes){
-   const {nx:ax,ny:ay,min,max}=axis,offset=x*ax+y*ay;
-   let lo=Infinity,hi=-Infinity;
-   for(const [vx,vy] of q.vertices){const w=vx*ax+vy*ay;lo=Math.min(lo,w);hi=Math.max(hi,w)}
-   lo+=offset;hi+=offset;
-   const forward=max-lo,backward=hi-min;
-   if(forward<=0||backward<=0)return false;
-   if(Math.min(forward,backward)<overlap){
-    overlap=Math.min(forward,backward);const side=forward<=backward?1:-1;nx=ax*side*sign;ny=ay*side*sign;
-   }
-  }
-  return true;
+ const axes=fruitPairAxes(a,b);let overlap=Infinity,nx=0,ny=0;
+ for(let i=0;i<axes.length;i+=4){
+  const ax=axes[i],ay=axes[i+1],offset=dx*ax+dy*ay,forward=axes[i+2]-offset,backward=axes[i+3]+offset;
+  if(forward<=0||backward<=0)return null;
+  const depth=forward<=backward?forward:backward;
+  if(depth<overlap){overlap=depth;const side=forward<=backward?1:-1;nx=ax*side;ny=ay*side}
  }
- if(!check(a,b,dx,dy,1)||!check(b,a,-dx,-dy,-1))return null;
  return {overlap,nx,ny};
 }
-function fruitContact(a,b){
- const ag=fruitGeometry(a),bg=fruitGeometry(b),dx=b.x-a.x,dy=b.y-a.y;
+function fruitContactGeometry(ag,bg,dx,dy){
  if(!fruitAabbOverlap(ag.bounds,bg.bounds,dx,dy))return null;
  let best=null;
  for(const pa of ag.pieces)for(const pb of bg.pieces){
@@ -477,6 +505,7 @@ function fruitContact(a,b){
  }
  return best;
 }
+function fruitContact(a,b){return fruitContactGeometry(fruitGeometry(a),fruitGeometry(b),b.x-a.x,b.y-a.y)}
 const fruitBounds=fruitPolygons.map((_,kind)=>fruitGeometry({kind,angle:0}).bounds);
 function fruitAim(kind,x){const [left,top,right]=fruitArtBounds[kind];return {x:clamp(x,2-left,318-right),y:3-top}}
 function newFruit(random=Math.random){return {score:0,balls:[],next:rand(4,random),queued:rand(4,random),cool:0,overflow:0,ended:false}}
@@ -488,21 +517,22 @@ function fruitDrop(s,x,random=Math.random){
 function fruitStep(s,dt=1,onMerge){
  if(s.ended)return;
  // Substeps also keep the legacy 60 Hz rules API stable for saved games/tests.
- const steps=Math.max(1,Math.ceil(dt*2)),h=dt/steps,b=s.balls;
+ const steps=Math.max(1,Math.ceil(dt*2)),h=dt/steps,b=s.balls,airDrag=Math.pow(.998,h),impactDecay=Math.pow(.82,h),rollBlend=1-Math.pow(.18,h);
  for(let step=0;step<steps&&!s.ended;step++){
   s.cool=Math.max(0,s.cool-h);
   for(const p of b){
-   p.age=(p.age||0)+h;p.mergeLock=Math.max(0,(p.mergeLock||0)-h);p.impact=(p.impact||0)*Math.pow(.82,h);
+   p.age=(p.age||0)+h;p.mergeLock=Math.max(0,(p.mergeLock||0)-h);p.impact=(p.impact||0)*impactDecay;
    p.angle=Number.isFinite(p.angle)?p.angle:0;p.spin=Number.isFinite(p.spin)?p.spin:0;
-   p.vx=(Number.isFinite(p.vx)?p.vx:0)*Math.pow(.998,h);p.vy=Math.min(14,(Number.isFinite(p.vy)?p.vy:0)+.34*h);
+   p.vx=(Number.isFinite(p.vx)?p.vx:0)*airDrag;p.vy=Math.min(14,(Number.isFinite(p.vy)?p.vy:0)+.34*h);
    // Rolling follows actual lateral motion; position corrections cannot create endless spin.
    const speed=Math.abs(p.vx),target=clamp(p.vx/Math.max(9,radii[p.kind]*.83),-.18,.18);
-   if(speed<.14)p.spin=0;else p.spin+=(target-p.spin)*(1-Math.pow(.18,h));
+   if(speed<.14)p.spin=0;else p.spin+=(target-p.spin)*rollBlend;
    p.angle=(p.angle+p.spin*h)%(Math.PI*2);
    p.x+=p.vx*h;p.y+=p.vy*h
   }
-  function boundary(p,impulse=true){
-   const [left,top,right,bottom]=fruitGeometry(p).bounds;
+  const geometries=b.map(fruitGeometry);
+  function boundary(p,geometry,impulse=true){
+   const [left,top,right,bottom]=geometry.bounds;
    if(p.x<-left){p.x=-left;if(impulse&&p.vx<0){p.impact=Math.max(p.impact,Math.min(1,-p.vx*.12));p.vx=-p.vx*.24}}
    if(p.x>320-right){p.x=320-right;if(impulse&&p.vx>0){p.impact=Math.max(p.impact,Math.min(1,p.vx*.12));p.vx=-p.vx*.24}}
    if(p.y>380-bottom){
@@ -511,17 +541,17 @@ function fruitStep(s,dt=1,onMerge){
     }
    }
   }
-  for(const p of b)boundary(p);
+  for(let i=0;i<b.length;i++)boundary(b[i],geometries[i]);
   for(let iter=0;iter<(b.length>20?10:8);iter++){
    let fused=false,worst=0;
    outer:for(let i=0;i<b.length;i++)for(let j=i+1;j<b.length;j++){
-    const a=b[i],c=b[j],ra=radii[a.kind],rb=radii[c.kind],contact=fruitContact(a,c);
+    const a=b[i],c=b[j],contact=fruitContactGeometry(geometries[i],geometries[j],c.x-a.x,c.y-a.y);
     if(!contact)continue;
-    const {overlap,nx,ny}=contact;
+    const {overlap,nx,ny}=contact,ra=radii[a.kind],rb=radii[c.kind];
     if(a.kind===c.kind&&a.kind<radii.length-1&&!a.mergeLock&&!c.mergeLock){
      const kind=a.kind+1,[left,top,right,bottom]=fruitBounds[kind],x=clamp((a.x+c.x)/2,-left,320-right),y=Math.min(380-bottom,(a.y+c.y)/2),points=10*(kind+1);
      const merged={kind,x,y,vx:(a.vx+c.vx)*.43,vy:Math.max(-2.2,(a.vy+c.vy)*.38-.6),angle:0,spin:0,age:Math.max(a.age,c.age)*.35,impact:.45,mergeLock:5};
-     b.splice(j,1);b[i]=merged;s.score+=points;
+     b.splice(j,1);b[i]=merged;geometries.splice(j,1);geometries[i]=fruitGeometry(merged);s.score+=points;
      onMerge?.({kind,x,y,points,from:[{kind:a.kind,x:a.x,y:a.y,angle:a.angle},{kind:c.kind,x:c.x,y:c.y,angle:c.angle}],ball:merged});
      fused=true;break outer;
     }
@@ -536,11 +566,11 @@ function fruitStep(s,dt=1,onMerge){
      const bump=Math.min(1,-vn*.10);a.impact=Math.max(a.impact,bump);c.impact=Math.max(c.impact,bump)
     }
    }
-   for(const p of b)boundary(p);
+   for(let i=0;i<b.length;i++)boundary(b[i],geometries[i]);
    if(fused)continue;
    if(iter>=3&&worst<.035)break;
   }
-  const full=b.some(p=>p.age>95&&p.y+fruitGeometry(p).bounds[1]<65);s.overflow=full?s.overflow+h:Math.max(0,s.overflow-3*h);
+  const full=b.some((p,i)=>p.age>95&&p.y+geometries[i].bounds[1]<65);s.overflow=full?s.overflow+h:Math.max(0,s.overflow-3*h);
   if(s.overflow>100||b.length>=75)s.ended=true;
  }
 }
@@ -1094,7 +1124,7 @@ function mount(c){
   const {wrap,canvas,g,h}=canvasStage('arc-fruit-stage',380),fixed=1000/120;
   canvas.setAttribute('aria-label','Fusione dei frutti: trascina per mirare e rilascia per far cadere il frutto');
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches||document.body?.classList.contains('games-reduce-motion');
-  let aim=160,acc=0,lastSave=0,previous=new WeakMap(),effects=[],discoverQueue=[],bannerAge=0,showing=false,endShown=false;
+  let aim=160,acc=0,lastSave=0,previous=new WeakMap(),lastPaint=null,effects=[],discoverQueue=[],bannerAge=0,showing=false,endShown=false;
   state.cool=Number.isFinite(state.cool)?Math.max(0,state.cool):0;state.overflow=Number.isFinite(state.overflow)?Math.max(0,state.overflow):0;
   const foundKey=baseKey+'_discovered';let found=new Set();
   try{const values=JSON.parse(localStorage.getItem(foundKey)||'[]');if(Array.isArray(values))found=new Set(values.filter(n=>Number.isInteger(n)&&n>0&&n<fruitKinds.length))}catch(_){}
@@ -1137,36 +1167,47 @@ function mount(c){
    g.restore();
    g.save();g.globalAlpha=Math.min(1,t*8)*(1-t);g.font='800 '+(e.fresh?17:14)+'px system-ui';g.textAlign='center';g.textBaseline='middle';g.lineWidth=3.5;g.strokeStyle='#fff9f3';g.fillStyle='#be456f';const y=Math.max(77,e.y-r*.45-35*t);g.strokeText('+'+e.points,e.x,y);g.fillText('+'+e.points,e.x,y);g.restore();
   }
-  function draw(){
+  // Paint at most once per display frame and skip unchanged frames entirely.
+  // Interpolation remains tied to the fixed 120 Hz physics clock.
+  function draw(force=true){
+   const full=Math.min(1,state.overflow/100),t=state.ended?1:Math.min(1,acc/fixed),rendered=[];
+   let changed=force||!lastPaint||effects.length>0||lastPaint?.effects||lastPaint.aim!==aim||lastPaint.full!==full||lastPaint.next!==state.next||lastPaint.cool!==(state.cool>0)||lastPaint.ended!==state.ended||lastPaint.fruits.length!==state.balls.length;
+   for(let i=0;i<state.balls.length;i++){
+    const p=state.balls[i],old=previous.get(p)||p,x=old.x+(p.x-old.x)*t,y=old.y+(p.y-old.y)*t,r=radii[p.kind];
+    const before=old.angle||0,delta=(p.angle||0)-before,angle=before+(Math.abs(delta)>Math.PI?Math.atan2(Math.sin(delta),Math.cos(delta)):delta)*t;
+    rendered.push({p,kind:p.kind,x,y,r,angle});
+    if(!changed){
+     const last=lastPaint.fruits[i];
+     changed=last.p!==p||Math.abs(last.x-x)>.06||Math.abs(last.y-y)>.06||Math.abs(last.angle-angle)>.0008;
+    }
+   }
+   if(!changed)return false;
+   lastPaint={aim,full,next:state.next,cool:state.cool>0,ended:state.ended,fruits:rendered,effects:effects.length>0};
    g.clearRect(0,0,320,h);
-   const full=Math.min(1,state.overflow/100);
    g.fillStyle=full>0?'rgba(246,80,104,'+(.03+full*.14)+')':'#fff7ed38';g.fillRect(0,0,320,65);
    g.setLineDash([6,5]);g.strokeStyle=full>0?'#ee365b':'#e17e9f9e';g.lineWidth=1.5+full;g.beginPath();g.moveTo(0,65);g.lineTo(320,65);g.stroke();g.setLineDash([]);
    if(!state.ended){
     const {x,y}=fruitAim(state.next,aim);
     g.strokeStyle='#d54f7c42';g.lineWidth=1.15;g.setLineDash([3,5]);g.beginPath();g.moveTo(x,Math.max(32,y+fruitBounds[state.next][3]));g.lineTo(x,380);g.stroke();g.setLineDash([]);
    }
-   const t=state.ended?1:Math.min(1,acc/fixed),rendered=[];
-   for(const p of state.balls){
-    const old=previous.get(p)||p,x=old.x+(p.x-old.x)*t,y=old.y+(p.y-old.y)*t,r=radii[p.kind],angle=(old.angle||0)+Math.atan2(Math.sin((p.angle||0)-(old.angle||0)),Math.cos((p.angle||0)-(old.angle||0)))*t;
-    rendered.push({kind:p.kind,x,y,r,angle});
-    // The floor shadow stays beneath the actual tangent point, not the sprite center.
+   for(const {p,x,y,r} of rendered){
     const gap=h-(y+fruitGeometry(p).bounds[3]);
     if(gap<r*.8){g.save();g.globalAlpha=Math.max(0,1-gap/(r*.8));g.fillStyle='#5e38594d';g.beginPath();g.ellipse(x,h-1,Math.max(3,r*.63),Math.max(1,r*.07),0,0,Math.PI*2);g.fill();g.restore()}
    }
    for(const p of rendered)fruitDrawSprite(g,p.kind,p.x,p.y,p.r,1,0,1,p.angle);
    for(const e of effects)drawEffect(e);
    if(!state.ended){const r=radii[state.next],{x,y}=fruitAim(state.next,aim);fruitDrawSprite(g,state.next,x,y,r,1,0,state.cool>0?.36:1)}
+   return true;
   }
-  // Pointer movement is rendered immediately; the fixed-step simulation is
-  // independent of touch events and screen refresh rate.
-  pointer(canvas,e=>{aim=xAt(e,canvas);if(fruitDrop(state,aim)){guide();persist()}draw()},e=>{aim=xAt(e,canvas);draw()});
+  // Coalesce high-rate touch input into the next animation frame. A drag
+  // no longer redraws the entire pile several times within a phone refresh.
+  pointer(canvas,e=>{aim=xAt(e,canvas);if(fruitDrop(state,aim)){guide();persist()}},e=>{aim=xAt(e,canvas)});
   resetGame=()=>{state=newFruit();acc=0;previous=new WeakMap();effects=[];discoverQueue=[];showing=false;banner.hidden=true;endShown=false;report(0,false);guide();draw();setMessage('Trascina per mirare e rilascia per far cadere il frutto.')};
   loop((dt,now)=>{
-   if(!state.ended){
-    acc+=dt;const previousScore=state.score;
+   if(!state.ended&&(state.balls.length||state.cool>0)){
+    acc=Math.min(acc+dt,fixed*6);const previousScore=state.score;
     while(acc>=fixed&&!state.ended){
-     for(const p of state.balls)previous.set(p,{x:p.x,y:p.y,angle:p.angle||0});
+     for(const p of state.balls){let snapshot=previous.get(p);if(!snapshot){snapshot={};previous.set(p,snapshot)}snapshot.x=p.x;snapshot.y=p.y;snapshot.angle=p.angle||0}
      fruitStep(state,.5,merged);acc-=fixed;
     }
     if(state.score!==previousScore)report();
@@ -1174,7 +1215,7 @@ function mount(c){
    }
    for(const e of effects)e.age+=dt;effects=effects.filter(e=>e.age<(e.fresh?780:540));
    if(showing&&(bannerAge+=dt)>1700)showNextDiscovery();
-   draw();
+   draw(false);
    if(state.ended&&!endShown){endShown=true;finish('Contenitore pieno')}
   });
   draw();report();guide();setMessage('Tocca o trascina e rilascia per far cadere il frutto.');if(state.ended){endShown=true;finish('Contenitore pieno')}

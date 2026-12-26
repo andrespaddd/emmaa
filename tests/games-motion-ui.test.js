@@ -364,3 +364,26 @@ test('Memory: anteprima temporizzata, animazioni coppie, ripresa e progressione 
  storage.set(timeKey,JSON.stringify({state:final,best:299}));const e=open(),grid5=e.content.querySelector('.arc-memory-grid');advance(180+X.memoryDifficulty(300).previewMs+400);grid5.children[0].emit('click');grid5.children[lastFinal].emit('click');advance(400);
  assert.equal(e.content.querySelector('.arc-memory-win-title').textContent,'300 livelli completati!');advance(1100+260);assert.equal(JSON.parse(storage.get(timeKey)).state.level,301);assert.equal(grid5.children.length,42);e.game.destroy();assert.equal(timers.size,0);
 });
+
+test('Frutti mobile: i movimenti touch vengono accorpati e i fotogrammi fermi non ridisegnati',()=>{
+ const window=new Target(),document=new Target(),storage=new Map();document.body=new Element('body');document.hidden=false;window.matchMedia=()=>({matches:false});
+ class Canvas extends Element{
+  constructor(){super('canvas');this.clears=0;const grad=()=>({addColorStop(){}});this.context=new Proxy({globalAlpha:1,clearRect:()=>this.clears++,createRadialGradient:grad,createLinearGradient:grad},{get:(target,key)=>key in target?target[key]:()=>{}})}
+  getContext(){return this.context}
+ }
+ document.createElement=tag=>tag==='canvas'?new Canvas():new Element(tag);
+ let raf=null,clean=null,now=100;
+ const context={window,document,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},requestAnimationFrame:fn=>{raf=fn;return 1},cancelAnimationFrame(){raf=null},setTimeout,clearTimeout,performance};
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../js/emma-arcade-extra.js'),'utf8'),context);
+ const board=new Element('div'),controls=new Element('div');
+ context.EmmaArcadeExtra.mount({game:{id:'frutti-mici',title:'Frutti'},board,controls,update(){},setMessage(){},listen:(target,name,fn)=>target.addEventListener(name,fn),onCleanup:fn=>clean=fn});
+ const canvas=board.querySelector('.arc-extra-canvas');
+ const tick=()=>{now+=16.7;const fn=raf;raf=null;fn(now)};
+ const initial=canvas.clears;for(let i=0;i<5;i++)tick();assert.equal(canvas.clears,initial);
+ const event=x=>({pointerId:1,clientX:x,isPrimary:true,button:0,preventDefault(){}});
+ canvas.emit('pointerdown',event(100));for(let i=0;i<15;i++)canvas.emit('pointermove',event(100+i*3));
+ assert.equal(canvas.clears,initial);tick();assert.equal(canvas.clears,initial+1);
+ canvas.emit('pointerup',event(155));tick();assert.equal(canvas.clears,initial+2);
+ assert.equal(JSON.parse(storage.get('emmaExtraRound_v1_frutti-mici_anteprima')).state.balls.length,1);
+ clean();
+});
