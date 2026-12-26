@@ -9,19 +9,19 @@
   "theme_color": "#FDF0F2",
   "icons": [
     {
-      "src": "./icon-launch-192.png",
+      "src": "./icon-launch-clean-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./icon-launch-512.png",
+      "src": "./icon-launch-clean-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./icon-maskable-512.png",
+      "src": "./icon-maskable-clean-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

@@ -142,7 +142,7 @@ test('Album fase 3: orientamento, uscita e cache', () => {
   assert.match(bridge, /send\('closing'\)/);
   assert.match(pages, /emma-album-phase3-frame/);
   assert.match(cover, /body\.album-reading-mode \.liquid-dock-container/);
-  assert.match(sw, /love-app-v380/);
+  assert.match(sw, /love-app-v381/);
   assert.match(sw, /album-fase-3\.html\?v=16/);
   const inline = editor.match(/<script>([\s\S]*?)<\/script>/);
   assert.ok(inline);
@@ -301,13 +301,13 @@ test('Album Auto: rispetta movimento ridotto e non forza la rotazione nativa', (
   assert.doesNotThrow(()=>new vm.Script(script));
 });
 
-test('Emma 1.00.380: versione visibile e cache coerenti', () => {
+test('Emma 1.00.381: versione visibile e cache coerenti', () => {
   for(const name of ['index.html','home.html','js/app-part-1.js']){
-    assert.match(read(name),/1\.00\.380/);
-    assert.doesNotMatch(read(name),/1\.00\.379/);
+    assert.match(read(name),/1\.00\.381/);
+    assert.doesNotMatch(read(name),/1\.00\.380/);
   }
-  assert.match(read('home.html'),/app-part-1\.js\?v=228/);
-  assert.match(read('sw.js'),/app-part-1\.js\?v=228/);
+  assert.match(read('home.html'),/app-part-1\.js\?v=229/);
+  assert.match(read('sw.js'),/app-part-1\.js\?v=229/);
   assert.match(read('js/album-pages.js'),/album-fase-3\.html\?v=16/);
 });
 
@@ -805,4 +805,17 @@ test('Lettera condivisa: testo e font disponibili prima di IndexedDB e della ret
     assert.equal(select.value,'font-caveat');
     assert.equal(idbReads,0);assert.equal(saves,1);
     await loading;
+});
+
+
+test('Icona di avvio: nuove risorse PWA, dimensioni corrette e cache offline', () => {
+  const manifest = JSON.parse(read('manifest.json'));
+  const expected = [['icon-launch-clean-192.png',192,'any'],['icon-launch-clean-512.png',512,'any'],['icon-maskable-clean-512.png',512,'maskable']];
+  for (const [file,size,purpose] of expected) {
+    assert.ok(manifest.icons.some(icon => icon.src === './'+file && icon.sizes === size+'x'+size && icon.purpose === purpose));
+    const png = fs.readFileSync(path.join(root,file));
+    assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+    assert.equal(png.readUInt32BE(16),size);assert.equal(png.readUInt32BE(20),size);
+    assert.ok(read('sw.js').includes("'./"+file+"'"));
+  }
 });

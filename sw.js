@@ -1,4 +1,4 @@
-const CACHE_NAME = 'love-app-v380-frecce-colori';
+const CACHE_NAME = 'love-app-v381-icona-pulita';
 // Cache degli asset immutabili riutilizzata tra gli aggiornamenti; niente risposte delle API.
 const RUNTIME_CACHE = 'emma-offline-resources-v1';
 const DATA_CACHE = 'emma-offline-data-v1';
@@ -75,7 +75,7 @@ const APP_SHELL = [
   './js/letter-unfold.js?v=12',
   './assets/gifts/paper-physics.bin',
   './js/emma-notifications.js?v=2',
-  './js/app-part-1.js?v=228',
+  './js/app-part-1.js?v=229',
   './js/carteapp-part-1.js',
   './js/cuoreapp-part-1.js?v=cuore-30',
   './js/album-interaction.js?v=album-23',
@@ -94,9 +94,9 @@ const APP_SHELL = [
   './css/romantic-glass.css?v=romantic-2',
   './icon-192.png',
   './icon-512.png',
-  './icon-launch-192.png',
-  './icon-launch-512.png',
-  './icon-maskable-512.png',
+  './icon-launch-clean-192.png',
+  './icon-launch-clean-512.png',
+  './icon-maskable-clean-512.png',
   './auth.js?v=40',
   './js/carteapp-part-1.js?v=6',
   './album-fase-3.html',
