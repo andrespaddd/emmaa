@@ -5,6 +5,28 @@ const ID='frecce-mici',MAX=1000,STROKE=.24,HEAD_HALF=.28,HEAD_TIP=.38,DIR=[[1,0]
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const randomFor=seed=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
 const int=(r,n)=>Math.floor(r()*n);
+// Cosmetics are rewards for completed levels, independent of temporary trials.
+const arrowColors=[
+ {id:'black',name:'Nero',at:0,color:'#101216'},
+ {id:'blue',name:'Blu oceano',at:10,color:'#225bb0'},
+ {id:'red',name:'Rosso rubino',at:25,color:'#ad324b'},
+ {id:'green',name:'Verde bosco',at:45,color:'#267851'},
+ {id:'purple',name:'Viola ametista',at:75,color:'#7543a6'},
+ {id:'orange',name:'Arancio rame',at:110,color:'#b35a20'},
+ {id:'pink',name:'Rosa',at:160,color:'#bd4079'},
+ {id:'teal',name:'Petrolio',at:220,color:'#167c85'},
+ {id:'gold',name:'Oro',at:300,color:'#98701f'},
+ {id:'indigo',name:'Indaco',at:400,color:'#4b4ba8'},
+ {id:'wine',name:'Bordeaux',at:550,color:'#842d58'},
+ {id:'plum',name:'Prugna',at:700,color:'#693580'},
+ {id:'bronze',name:'Bronzo',at:850,color:'#80513b'}
+];
+const arrowMix={id:'mix',name:'Colori misti',at:10};
+const arrowStyles=[...arrowColors,arrowMix].sort((a,b)=>a.at-b.at);
+function arrowUnlocked(record){return arrowStyles.filter(o=>o.at<=record)}
+function arrowStyle(id,record){return arrowUnlocked(record).find(o=>o.id===id)||arrowColors[0]}
+function arrowPalette(id,record){const option=arrowStyle(id,record);return option.id==='mix'?arrowColors.filter(o=>o.at<=record).map(o=>o.color):[option.color]}
+function arrowColor(id,level,palette){return palette[(id+level)%palette.length]}
 // Peel contiguous paths from a fully occupied square. Every new head has a clear
 // ray through previously peeled cells, so the removal order is a valid solution.
 function difficulty(level){level=clamp(Math.floor(level)||1,1,MAX);const p=(level-1)/999;return {level,size:9+Math.floor(p*43),length:9+Math.floor(p*13),tier:level<=100?'Facile':level<=300?'Medio':level<=600?'Difficile':level<=850?'Esperto':'Maestro'}}
@@ -135,16 +157,18 @@ function widgetPreview(canvas){
  canvas.width=480;canvas.height=300;const q=canvas.getContext('2d');q.scale(2,2);
  const bg=q.createLinearGradient(0,0,240,150);bg.addColorStop(0,'#e1eef0');bg.addColorStop(1,'#e8e4f2');q.fillStyle=bg;q.fillRect(0,0,240,150);
  const s=newRound(1),v=view(s.size,1,0,0,240,150);
- s.paths.forEach(p=>drawPath(q,p,v,0,p.id%3===0?'#69799a':'#315f66'));
+ s.paths.forEach(p=>drawPath(q,p,v,0,arrowColors[0].color));
 }
 function mount(c){
  const {board,controls,update,setMessage,listen,onCleanup}=c;
  const key='emmaArrowsRound_v1_'+(window.LoveAuth?.role||'anteprima');
  let raw;try{raw=JSON.parse(localStorage.getItem(key)||'null')}catch(_){}
  let best=clamp(Number.isInteger(raw?.best)?raw.best:0,0,MAX),s=restore(raw?.state)||newRound(1),parked=restore(raw?.parked),replay=!!raw?.replay,trial=null;
- let disposed=false,frame=0,zoom=1,ox=0,oy=0,selected=-1,page=0,dirty=false,bounds=[],lifeTimer=0;
+ let disposed=false,frame=0,zoom=1,ox=0,oy=0,selected=-1,page=0,dirty=false,bounds=[],lifeTimer=0,lossCount=0,reward=[];
  const animations=new Map();
  const remote=()=>clamp(Number(c.getRecord?.(ID))||0,0,MAX),high=()=>Math.max(best,remote()),frontier=()=>Math.min(MAX,high()+1);
+ const styleKey=key+'_appearance';let preferred='black';try{preferred=JSON.parse(localStorage.getItem(styleKey)||'{}')?.color||'black'}catch(_){}
+ let chosenStyle=arrowStyle(preferred,high()),palette=arrowPalette(chosenStyle.id,high()),lastStyleHigh=-1;
  const el=(tag,cls,label)=>{const a=document.createElement(tag);a.className=cls||'';if(label!=null)a.textContent=label;return a};
  const btn=(cls,label,fn)=>{const b=el('button',cls,label);b.type='button';b.addEventListener('click',fn);return b};
  const bar=el('div','arc-level-bar'),label=el('span','arc-level-current'),levelBtn=btn('arc-level-open','Livelli',showPicker),exitBtn=btn('arc-level-exit','Esci dalla prova',exitTrial);
@@ -160,6 +184,14 @@ function mount(c){
  const overlay=el('div','arc-arrows-overlay');overlay.hidden=true;overlay.setAttribute('role','status');viewport.append(overlay);stage.append(viewport);board.append(stage);
  const q=canvas.getContext('2d'),mq=motionCanvas.getContext('2d');q.scale(2,2);mq.scale(2,2);
  const retry=btn('arc-secondary','↻ Riprova livello',()=>load(newRound(s.level)));controls.append(retry);
+ // Same collection pattern as Emma's Tower and Snake games.
+ const collection=el('section','arc-tower-collection arc-arrows-collection'),collectionRow=el('div','arc-tower-collection-row'),styleMenu=el('div','arc-tower-collection-menu'),styleTab=btn('arc-tower-collection-tab arc-arrows-style-open','',()=>{
+  if(animations.size||!panel.hidden)return;styleMenu.hidden=!styleMenu.hidden;refreshCollection(true)
+ });
+ const sample=el('canvas','arc-arrows-style-sample'),info=el('span','arc-tower-tab-info'),styleName=el('span','arc-tower-tab-selected'),styleNext=el('small','arc-tower-tab-next');
+ info.append(el('strong','','Colori frecce'),styleName,styleNext);styleTab.append(sample,info,el('span','arc-tower-tab-arrow','›'));styleTab.setAttribute('aria-expanded','false');
+ styleMenu.hidden=true;collectionRow.append(styleTab);collection.append(collectionRow,styleMenu);controls.append(collection);
+
  const panel=el('section','arc-level-panel arc-arrows-level-panel'),ph=el('div','arc-level-head'),heading=el('div','arc-level-heading'),summary=el('span','arc-level-summary'),close=btn('arc-level-close','×',hidePicker);close.setAttribute('aria-label','Chiudi livelli');heading.append(el('strong','','Scegli livello'),summary);ph.append(heading,close);
  const paging=el('div','arc-arrows-pages'),prev=btn('arc-secondary','‹',()=>showPage(page-1)),range=el('strong','arc-arrows-range'),next=btn('arc-secondary','›',()=>showPage(page+1));paging.append(prev,range,next);
  const scroll=el('div','arc-level-scroll'),grid=el('div','arc-level-grid');scroll.append(grid);
@@ -168,12 +200,39 @@ function mount(c){
  const reduce=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||document.body?.classList.contains('games-reduce-motion');
  const dark=()=>document.documentElement?.dataset.emmaTheme==='dark';
  function persist(){if(trial)return;try{localStorage.setItem(key,JSON.stringify({best,state:serialize(s),parked:parked?serialize(parked):null,replay}))}catch(_){}}
- function report(record=false){if(record&&!trial&&!replay&&s.level>best){best=s.level;c.saveBest?.(best,ID)}update(trial?s.level-1:Math.max(0,s.remaining.length?s.level-1:s.level),false,ID);persist()}
- c.localRecord?.(()=>best||null,()=>ID);if(best)c.saveBest?.(best,ID);
+ function report(record=false){if(record&&!trial&&!replay&&s.level>best){const previous=high();best=s.level;reward=arrowStyles.filter(o=>o.at>previous&&o.at<=best);c.saveBest?.(best,ID)}update(trial?s.level-1:Math.max(0,s.remaining.length?s.level-1:s.level),false,ID);persist()}
+
  // The static layer is rebuilt only when a tap changes the board, the camera
  // moves or selection changes. All active arrows share a single RAF loop.
- const tone=()=>dark()?'#bbdcd9':'#365c65',subtone=()=>dark()?'#aab4df':'#607595';
- const pathColor=id=>id%4===0?subtone():tone();
+ function paintSample(cv,option,record){
+  cv.width=112;cv.height=70;const q=cv.getContext('2d'),colors=option.id==='mix'?arrowPalette('mix',Math.max(record,option.at)):[option.color];
+  const paths=[{points:[[0,1],[0,0],[1,0],[2,0]],dir:0},{points:[[3,0],[3,1],[2,1],[1,1]],dir:2},{points:[[0,2],[1,2],[2,2],[3,2]],dir:0}],v={scale:24,x:19,y:11};
+  paths.forEach((p,i)=>drawPath(q,p,v,0,colors[i%colors.length]));
+ }
+ function refreshCollection(force=false){
+  const record=high(),nextStyle=arrowStyle(preferred,record),nextPalette=arrowPalette(nextStyle.id,record),changed=nextStyle.id!==chosenStyle.id||nextPalette.join()!==palette.join(),progressChanged=lastStyleHigh!==record;
+  chosenStyle=nextStyle;palette=nextPalette;lastStyleHigh=record;
+  if(changed)draw();
+  const next=arrowStyles.find(o=>o.at>record);styleTab.disabled=animations.size>0;
+  styleTab.setAttribute('aria-expanded',String(!styleMenu.hidden));
+  if(!force&&!changed&&!progressChanged)return;
+  paintSample(sample,chosenStyle,record);styleName.textContent=chosenStyle.name;styleNext.textContent=next?'Prossimo a livello '+next.at:'Tutti sbloccati';
+  if(styleMenu.hidden)return;
+  const title=el('div','arc-tower-menu-title'),titleText=el('strong','','Colori e stili'),actions=el('div','arc-tower-menu-actions');actions.append(el('span','','Livelli: '+record));title.append(titleText,actions);
+  const list=el('div','arc-tower-choice-grid arc-arrows-style-grid');
+  for(const option of arrowStyles){
+   const locked=option.at>record,choice=btn('arc-tower-choice arc-arrows-style-choice','',()=>{
+    if(animations.size||option.at>high()||styleMenu.hidden)return;
+    preferred=option.id;try{localStorage.setItem(styleKey,JSON.stringify({color:preferred}))}catch(_){}
+    styleMenu.hidden=true;refreshCollection(true);
+   });
+   choice.dataset.style=option.id;choice.dataset.locked=String(locked);choice.disabled=locked;choice.setAttribute('aria-pressed',String(chosenStyle.id===option.id));
+   const preview=el('canvas','arc-arrows-style-sample');paintSample(preview,option,record);
+   choice.append(preview,el('strong','',option.name),el('small','',locked?'🔒 Livello '+option.at:chosenStyle.id===option.id?'✓ Selezionato':'Sbloccato'));list.append(choice);
+  }
+  styleMenu.replaceChildren(title,list);
+ }
+ const pathColor=id=>arrowColor(id,s.level,palette);
  function drawStatic(){
   dirty=false;q.clearRect(0,0,W,H);const v=view(s.size,zoom,ox,oy),scale=v.scale;
   if(scale>=20){
@@ -201,10 +260,13 @@ function mount(c){
   for(let i=0;i<count;i++){const dot=el('i','arc-arrows-particle'),angle=i*Math.PI*2/count,r=32+(i%3)*10;dot.style.setProperty('--dx',Math.round(Math.cos(angle)*r)+'px');dot.style.setProperty('--dy',Math.round(Math.sin(angle)*r)+'px');dot.style.setProperty('--rot',(i%2?-1:1)*(50+i*29)+'deg');dot.style.setProperty('--delay',(i%4)*18+'ms');ring.append(dot)}
   return ring;
  }
- function clearLifeFx(){clearTimeout(lifeTimer);lifeTimer=0;lifeFx.hidden=true;lifeFx.replaceChildren()}
+ function clearLifeFx(){clearTimeout(lifeTimer);lifeTimer=0;lossCount=0;lifeFx.hidden=true;lifeFx.replaceChildren()}
  function showLifeLoss(amount){
-  if(reduce())return;clearLifeFx();const toast=el('div','arc-arrows-life-toast'),icon=el('span','arc-arrows-life-icon','♥');toast.append(icon,el('strong','',amount===1?'−1 vita':'−'+amount+' vite'),burst('arc-arrows-life-burst',8));lifeFx.append(toast);lifeFx.hidden=false;
-  lifeTimer=setTimeout(clearLifeFx,800);
+  if(reduce())return;const total=lossCount+amount;clearLifeFx();lossCount=total;
+  const toast=el('div','arc-arrows-life-toast'),heart=el('div','arc-arrows-life-heart'),orbit=el('i','arc-arrows-life-orbit');
+  heart.append(orbit,el('span','arc-arrows-life-half arc-arrows-life-half-left','♥'),el('span','arc-arrows-life-half arc-arrows-life-half-right','♥'),burst('arc-arrows-life-burst',12));
+  toast.append(heart,el('strong','arc-arrows-life-copy',total===1?'−1 vita':'−'+total+' vite'));lifeFx.append(toast);lifeFx.hidden=false;
+  lifeTimer=setTimeout(clearLifeFx,1020);
  }
  function renderLives(){
   let pending=0;for(const anim of animations.values())if(anim.blocked&&!anim.red)pending++;
@@ -216,7 +278,7 @@ function mount(c){
   label.textContent=trial?'Prova · Livello '+s.level:'Livello '+s.level+' / 1000';bar.classList.toggle('is-trial',!!trial);levelBtn.hidden=!!trial;exitBtn.hidden=!trial;
   tier.textContent=difficulty(s.level).tier;left.textContent=s.remaining.length+' / '+s.paths.length;renderLives();
   plus.disabled=zoom>=8;reset.hidden=zoom===1;retry.disabled=animations.size>0;levelBtn.disabled=animations.size>0;exitBtn.disabled=animations.size>0;
-  if(redraw)drawNow();
+  refreshCollection();if(redraw)drawNow();
  }
  function tick(now){
   frame=0;if(disposed)return;let ended=false,blocked=false;
@@ -235,7 +297,7 @@ function mount(c){
  function setZoom(z,x=W/2,y=H/2){({zoom,ox,oy}=zoomAt(s.size,zoom,ox,oy,z,x,y));plus.disabled=zoom>=8;reset.hidden=zoom===1;draw()}
  function cancel(){if(frame)cancelAnimationFrame(frame);frame=0;animations.clear();dirty=false;clearLifeFx()}
  function load(nextRound){
-  cancel();pointers.clear();origin=null;gesture=false;s=nextRound;selected=-1;shownLives=-1;overlay.hidden=true;delete overlay.dataset.result;zoom=1;ox=oy=0;
+  cancel();pointers.clear();origin=null;gesture=false;s=nextRound;selected=-1;shownLives=-1;reward=[];styleMenu.hidden=true;overlay.hidden=true;delete overlay.dataset.result;zoom=1;ox=oy=0;
   bounds=s.paths.map(p=>{const xs=p.points.map(pt=>pt[0]),ys=p.points.map(pt=>pt[1]);return {minX:Math.min(...xs),maxX:Math.max(...xs),minY:Math.min(...ys),maxY:Math.max(...ys)}});
   sync();report();setMessage('Libera le frecce senza urtare le altre.');if(!s.lives||!s.remaining.length)finish(!s.lives?'lost':'complete')
  }
@@ -243,7 +305,7 @@ function mount(c){
  function showPage(p){page=clamp(p,0,19);const start=page*50+1;summary.textContent=high()+' / 1000 completati';range.textContent=start+'–'+(start+49);prev.disabled=page===0;next.disabled=page===19;grid.replaceChildren();
   for(let n=start;n<start+50;n++){const done=n<=high(),available=n<=frontier(),b=btn('arc-level-tile',String(n),()=>select(n));b.disabled=!available;b.dataset.status=done?'done':available?'available':'locked';b.setAttribute('aria-label','Livello '+n+(done?', completato':available?', disponibile':', bloccato'));if(n===s.level){b.classList.add('is-current');b.setAttribute('aria-current','true')}b.append(el('span','arc-level-mark',done?'✓':available?'›':''));grid.append(b)}scroll.scrollTop=0;
  }
- function showPicker(){if(animations.size||trial)return;showPage(Math.floor((s.level-1)/50));panel.hidden=false;stage.hidden=true;controls.hidden=true;levelBtn.setAttribute('aria-expanded','true')}
+ function showPicker(){if(animations.size||trial)return;styleMenu.hidden=true;refreshCollection();showPage(Math.floor((s.level-1)/50));panel.hidden=false;stage.hidden=true;controls.hidden=true;levelBtn.setAttribute('aria-expanded','true')}
  function hidePicker(){panel.hidden=true;stage.hidden=false;controls.hidden=false;levelBtn.setAttribute('aria-expanded','false')}
  function startTrial(n){if(trial||panel.hidden||![500,1000].includes(n))return;persist();trial={s,parked,replay};hidePicker();load(newRound(n))}
  function exitTrial(){if(!trial)return;const t=trial;trial=null;parked=t.parked;replay=t.replay;load(t.s)}
@@ -252,6 +314,7 @@ function mount(c){
   const badge=el('div','arc-arrows-result-medal'),symbol=el('span','arc-arrows-result-symbol',lost?'♥':'✓');badge.append(symbol,burst('arc-arrows-result-burst',12));
   overlay.replaceChildren(badge,el('strong','arc-arrows-result',lost?'Vite esaurite':trial?'Prova completata':s.level===MAX?'1.000 livelli completati!':'Livello '+s.level+' completato!'));
   if(lost)overlay.append(el('span','arc-arrows-result-sub','Riprova il livello '+s.level+'.'));
+  else if(reward.length)overlay.append(el('span','arc-arrows-unlock-reward','Sbloccato: '+reward.map(o=>o.name).join(' · ')));
   if(kind==='lost'){overlay.append(btn('arc-level-open','Riprova',()=>load(newRound(s.level))));if(trial)overlay.append(btn('arc-level-exit','Esci dalla prova',exitTrial));return}
   if(trial){overlay.append(btn('arc-level-open','Torna alla partita',exitTrial));return}
   if(s.level===MAX&&!replay){overlay.append(btn('arc-level-open','Rigioca',()=>load(newRound(MAX))));return}
@@ -261,7 +324,7 @@ function mount(c){
   // Commit a valid move at tap time, not when its visual animation completes.
   // Already-departing arrows no longer block a subsequent valid tap; an arrow
   // returning from an error stays in the puzzle and cannot charge a second life.
-  if(animations.has(id)||!panel.hidden||!overlay.hidden||id<0)return;
+  if(animations.has(id)||!panel.hidden||!overlay.hidden||id<0)return;if(!styleMenu.hidden){styleMenu.hidden=true;refreshCollection()}
   const result=move(s,id);if(result.type==='ignored')return;selected=-1;const blocked=result.type==='blocked';
   if(result.type==='complete')report(true);else persist();
   if(reduce()){sync();if(blocked)setMessage('Freccia bloccata. Hai perso una vita.');if(!animations.size&&(result.lost||result.type==='complete'))finish(result.lost?'lost':'complete');return}
@@ -283,7 +346,8 @@ function mount(c){
  listen(canvas,'keydown',e=>{if(e.key==='+'||e.key==='='){e.preventDefault();setZoom(zoom*1.5)}else if(e.key==='-'){e.preventDefault();setZoom(zoom/1.5)}else if(e.key==='0'){e.preventDefault();resetZoom()}else if(e.key.startsWith('Arrow')){e.preventDefault();const i=s.remaining.indexOf(selected);selected=s.remaining[(i+(e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:1)+s.remaining.length)%s.remaining.length]??-1;draw()}else if(e.key==='Enter'||e.key===' '){e.preventDefault();activate(selected)}});
  onCleanup(()=>{disposed=true;cancel();persist()});
  if(s.remaining.length===0&&s.level<MAX&&!replay){best=Math.max(best,s.level);s=newRound(s.level+1)}
+ c.localRecord?.(()=>{refreshCollection();return best||null},()=>ID);if(best)c.saveBest?.(best,ID);
  load(s);
 }
-return {ID,MAX,difficulty,generate,newRound,blockers,traceEscape,move,collisionMotion,collisionPose,restore,serialize,view,zoomAt,clampPan,hit,widgetPreview,mount};
+return {ID,MAX,arrowColors,arrowStyles,arrowUnlocked,arrowStyle,arrowPalette,arrowColor,difficulty,generate,newRound,blockers,traceEscape,move,collisionMotion,collisionPose,restore,serialize,view,zoomAt,clampPan,hit,widgetPreview,mount};
 });

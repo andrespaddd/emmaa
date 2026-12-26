@@ -57,3 +57,16 @@ test('Frecce: l’ultimo quadrato è più fitto e ha dipendenze profonde',()=>{
  assert.ok(A.view(first.size).scale*(first.size-1)<280);
  const old=A.restore({layoutVersion:2,level:100,lives:1,remaining:[1,2]});assert.equal(old.level,100);assert.equal(old.lives,3);assert.equal(old.remaining.length,old.paths.length);
 });
+
+test('Frecce: colori sbloccati solo dai livelli completati, mix e assegnazione stabile',()=>{
+ assert.deepEqual(A.arrowUnlocked(0).map(o=>o.id),['black']);
+ assert.equal(A.arrowStyle('blue',9).id,'black');
+ assert.deepEqual(A.arrowPalette('black',1000),['#101216']);
+ assert.deepEqual(A.arrowPalette('mix',9),['#101216']);
+ assert.deepEqual(A.arrowPalette('mix',10),['#101216','#225bb0']);
+ assert.deepEqual(A.arrowPalette('mix',25),['#101216','#225bb0','#ad324b']);
+ assert.equal(A.arrowStyle('bronze',849).id,'black');
+ assert.equal(A.arrowStyle('bronze',850).id,'bronze');
+ const palette=A.arrowPalette('mix',1000),colors=Array.from({length:26},(_,id)=>A.arrowColor(id,1000,palette));
+ assert.equal(palette.length,13);assert.deepEqual(new Set(colors),new Set(palette));assert.equal(A.arrowColor(2,1000,palette),colors[2]);
+});

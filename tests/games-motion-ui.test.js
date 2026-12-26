@@ -537,7 +537,7 @@ test('Frecce: l’animazione percorre la distanza reale, perde la vita al contat
  const tick=t=>{const f=raf;raf=null;f(t)};
  canvas.emit('pointerdown',ev);canvas.emit('pointerup',ev);assert.equal(hearts.attributes['aria-label'],'3 vite rimaste');
  tick(0);const initial=motionCanvas.strokes.at(-1);tick(motion.forward/2);assert.notDeepEqual(motionCanvas.strokes.at(-1).start,initial.start);assert.equal(motionCanvas.strokes.at(-1).color,initial.color);
- tick(motion.forward);assert.equal(motionCanvas.strokes.at(-1).color,'#d84962');assert.equal(hearts.attributes['aria-label'],'2 vite rimaste');const lifeFx=board.querySelector('.arc-arrows-life-fx');assert.equal(lifeFx.hidden,false);assert.equal(lifeFx.querySelectorAll('.arc-arrows-particle').length,8);assert.ok(hearts.children[2].classList.contains('is-draining'));
+ tick(motion.forward);assert.equal(motionCanvas.strokes.at(-1).color,'#d84962');assert.equal(hearts.attributes['aria-label'],'2 vite rimaste');const lifeFx=board.querySelector('.arc-arrows-life-fx');assert.equal(lifeFx.hidden,false);assert.equal(lifeFx.querySelectorAll('.arc-arrows-particle').length,12);assert.equal(lifeFx.querySelectorAll('.arc-arrows-life-half').length,2);assert.ok(lifeFx.querySelector('.arc-arrows-life-orbit'));assert.ok(hearts.children[2].classList.contains('is-draining'));
  tick(motion.forward+motion.hold+motion.back/2);assert.equal(motionCanvas.strokes.at(-1).color,'#d84962');
  tick(motion.duration);assert.equal(raf,null);assert.ok(motionCanvas.strokes.every(x=>x.color!=='#d84962'));const saved=JSON.parse(storage.get(key));assert.equal(saved.state.lives,2);assert.equal(saved.state.remaining.length,s.paths.length);clean();
 });
@@ -565,4 +565,22 @@ test('Frecce: tocchi rapidi concorrenti, un solo RAF, campo statico non ridisegn
  tap(first);tap(first);tap(first);assert.equal(read().state.lives,2);assert.equal(a.hearts.attributes['aria-label'],'3 vite rimaste');
  tap(blocked[1]);tap(s.solution[0]);tap(blocked[2]);assert.equal(read().state.remaining.length,s.paths.length-1);assert.equal(read().state.lives,0);
  tick(0);assert.equal(a.motion.strokes,4);assert.equal(a.overlay.hidden,true);tick(1000);assert.equal(a.motion.strokes,0);assert.equal(a.hearts.attributes['aria-label'],'0 vite rimaste');assert.equal(a.overlay.hidden,false);assert.equal(a.overlay.dataset.result,'lost');assert.ok(a.overlay.querySelector('.arc-arrows-result-medal'));assert.equal(a.overlay.querySelectorAll('.arc-arrows-particle').length,12);assert.equal(a.board.querySelector('.arc-arrows-life-fx').hidden,true);assert.equal(read().state.remaining.length,s.paths.length-1);assert.equal(raf,null);a.overlay.querySelector('.arc-level-open').emit('click');assert.equal(a.overlay.hidden,true);assert.equal(a.hearts.attributes['aria-label'],'3 vite rimaste');clean();
+});
+
+test('Frecce: colori neri iniziali, sblocco autentico, mix e scelta persistente',()=>{
+ const A=require('../js/emma-arrows.js'),window=new Target(),document=new Target(),storage=new Map(),records=[];
+ document.body=new Element('body');document.hidden=false;window.matchMedia=()=>({matches:true});
+ class Canvas extends Element{constructor(){super('canvas');this.strokes=[];const q={stroke:()=>this.strokes.push(q.strokeStyle),clearRect:()=>{this.strokes=[]}};this.context=new Proxy(q,{get:(t,k)=>k in t?t[k]:()=>{}})}getContext(){return this.context}}
+ document.createElement=tag=>tag==='canvas'?new Canvas():new Element(tag);let clean;
+ const context={window,document,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},requestAnimationFrame:()=>1,cancelAnimationFrame(){},setTimeout,clearTimeout,performance};vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../js/emma-arrows.js'),'utf8'),context);
+ const key='emmaArrowsRound_v1_anteprima',s=A.newRound(10);storage.set(key,JSON.stringify({state:A.serialize(s),best:9,replay:false,parked:null}));
+ const open=()=>{const board=new Element('div'),controls=new Element('div');context.EmmaArrows.mount({board,controls,update(){},saveBest:n=>records.push(n),setMessage(){},listen:(target,name,fn)=>target.addEventListener(name,fn),onCleanup:fn=>clean=fn});return {board,controls,canvas:board.querySelector('.arc-arrows-canvas'),tab:controls.querySelector('.arc-arrows-style-open'),choice:id=>controls.querySelectorAll('.arc-arrows-style-choice').find(e=>e.dataset.style===id)}};
+ let a=open();assert.deepEqual([...new Set(a.canvas.strokes)],['#101216']);
+ a.tab.emit('click');assert.equal(a.choice('mix').disabled,true);a.choice('mix').emit('click');assert.equal(storage.has(key+'_appearance'),false);
+ const v=A.view(s.size);for(const id of s.solution){const [x,y]=s.paths[id].points[0],ev={pointerId:1,clientX:20+(v.x+x*v.scale)*350/360,clientY:100+(v.y+y*v.scale)*350/384,pointerType:'touch',button:0,preventDefault(){}};a.canvas.emit('pointerdown',ev);a.canvas.emit('pointerup',ev)}
+ assert.equal(JSON.parse(storage.get(key)).best,10);
+ const overlay=a.board.querySelector('.arc-arrows-overlay');assert.match(overlay.querySelector('.arc-arrows-unlock-reward').textContent,/Blu oceano.*Colori misti/);
+ overlay.querySelector('.arc-level-open').emit('click');a.tab.emit('click');assert.equal(a.choice('mix').disabled,false);assert.equal(a.choice('red').disabled,true);
+ a.choice('mix').emit('click');assert.equal(JSON.parse(storage.get(key+'_appearance')).color,'mix');assert.deepEqual(new Set(a.canvas.strokes),new Set(['#101216','#225bb0']));clean();
+ a=open();assert.deepEqual(new Set(a.canvas.strokes),new Set(['#101216','#225bb0']));assert.deepEqual(records,[9,10,10]);clean();
 });
