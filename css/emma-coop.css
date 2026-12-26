@@ -23,3 +23,56 @@
 .coop-btn:active{transform:scale(.97)}
 .coop-primary{background:linear-gradient(145deg,#ec88b3,#b95a9c);color:white;border-color:#ffffff60}
 .coop-btn[hidden]{display:none}
+
+/* Vibrant catalog: keep the original individual artwork, trophies and square geometry. */
+#gamesSoloGrid .games-tint-candy{--tile-start:#f883b3;--tile-end:#be2d75}
+#gamesSoloGrid .games-tint-mango{--tile-start:#ffc16c;--tile-end:#bf6026}
+#gamesSoloGrid .games-tint-aqua{--tile-start:#65ceef;--tile-end:#1879b3}
+#gamesSoloGrid .games-tint-grape{--tile-start:#ac94ff;--tile-end:#6941b5}
+#gamesSoloGrid .games-tint-memory{--tile-start:#e494f7;--tile-end:#9d46bd}
+#gamesSoloGrid .games-tint-tower{--tile-start:#ffa779;--tile-end:#c25b34}
+#gamesSoloGrid .games-tint-snake{--tile-start:#69d7a2;--tile-end:#16825c}
+#gamesSoloGrid .games-tint-fruit{--tile-start:#ff8fa3;--tile-end:#bd3657}
+#gamesSoloGrid .games-tint-colors{--tile-start:#82b5ff;--tile-end:#3464c3}
+#gamesSoloGrid .games-tint-arrows{--tile-start:#69d6c6;--tile-end:#187f78}
+#gamesSoloGrid .arc-catalog-card{background:radial-gradient(ellipse at 18% 0%,#ffffff25,transparent 58%),linear-gradient(145deg,var(--tile-start),var(--tile-end));border-color:#ffffff64;color:#fff;box-shadow:inset 0 1px 0 #ffffff66,0 5px 16px #301c4620}
+#gamesSoloGrid .arc-catalog-card .games-card-name,#gamesSoloGrid .arc-catalog-card .games-card-record{color:#fff;text-shadow:0 1px 3px #2413227a}
+#gamesSoloGrid .arc-widget-icon,#gamesCoopGrid .arc-widget-icon{background:#ffffff35;border:1px solid #ffffff50;color:#fff;box-shadow:inset 0 1px 0 #ffffff42}
+#gamesSoloGrid .arc-widget-rank{color:#fff;background:#29174329;border-color:#ffffff50;box-shadow:inset 0 1px 0 #ffffff44}
+#gamesSoloGrid .arc-widget-preview{background:linear-gradient(145deg,#2c1f4930,#2c1f494a);border-color:#ffffff43}
+#gamesCoopGrid .arc-widget-head{display:flex;align-items:center;gap:6px;min-height:29px;max-width:100%;padding:0}
+#gamesCoopGrid .games-card-name{font-size:clamp(.76rem,3.4vw,.97rem);line-height:1.12;font-weight:750}
+#gamesCoopGrid .games-card-record{padding-top:2px}
+#gamesCoopGrid .coop-widget-preview{inset:auto 10% 8% 10%;height:49%}
+.arc-icon-rimbalzo-duo::before{width:3px;height:13px;border-radius:2px;background:currentColor;left:6px;top:5px;box-shadow:13px 6px currentColor}
+.arc-icon-rimbalzo-duo::after{width:6px;height:6px;border-radius:50%;background:currentColor;top:11px;left:11px}
+.arc-icon-labirinto-duo::before{width:16px;height:16px;border:2px solid currentColor;border-radius:4px;box-sizing:border-box}
+.arc-icon-labirinto-duo::after{width:8px;height:8px;border-top:2px solid currentColor;border-right:2px solid currentColor;transform:translate(-1px,1px)}
+.arc-icon-frecce-duo::before{content:'↗';font-size:16px;line-height:1;left:4px;top:2px;font-weight:900}
+.arc-icon-frecce-duo::after{content:'↘';font-size:16px;line-height:1;right:3px;bottom:2px;font-weight:900}
+.arc-icon-doppio-salto::before{width:7px;height:7px;border-radius:3px;background:currentColor;left:5px;top:12px;box-shadow:11px -7px currentColor}
+.arc-icon-doppio-salto::after{width:10px;height:2px;border-radius:2px;background:currentColor;left:3px;bottom:6px;box-shadow:12px -7px currentColor}
+
+/* Same inset, rounded game pop-up as the solo arcade; never full-screen. */
+#gamesDetail:is([data-arc-game="rimbalzo-duo"],[data-arc-game="labirinto-duo"],[data-arc-game="frecce-duo"],[data-arc-game="doppio-salto"]).arc-game-dialog{width:min(440px,calc(100% - 24px));height:fit-content;min-height:0;max-height:calc(100dvh - 28px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));padding:12px;border-radius:25px;border:1px solid var(--emma-highlight);background:var(--emma-layer-solid);box-shadow:0 20px 65px #32192845,var(--emma-inset);overflow:auto}
+#gamesDetail:is([data-arc-game="rimbalzo-duo"],[data-arc-game="labirinto-duo"],[data-arc-game="frecce-duo"],[data-arc-game="doppio-salto"]) .games-dialog-heading{position:relative;padding:0 0 9px;margin:0;background:transparent}
+#gamesDetail:is([data-arc-game="rimbalzo-duo"],[data-arc-game="labirinto-duo"],[data-arc-game="frecce-duo"],[data-arc-game="doppio-salto"]) .games-dialog-content{padding:0;gap:7px;max-width:100%;margin:0}
+.coop-play{--coop-accent:#447cd6;--coop-pale:#dcecff;width:100%;padding:0;gap:9px;color:var(--emma-text)}
+.coop-play-labirinto-duo{--coop-accent:#8c62ce;--coop-pale:#eee4ff}
+.coop-play-frecce-duo{--coop-accent:#218f7d;--coop-pale:#d9f4e8}
+.coop-play-doppio-salto{--coop-accent:#cc713b;--coop-pale:#ffead3}
+.coop-presence{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.coop-player{text-align:center;padding:6px 5px;font-size:.75rem;border-radius:12px;background:color-mix(in srgb,var(--player) 17%,var(--emma-layer-solid));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.coop-summary{display:flex;gap:7px;text-align:center;font-size:inherit}
+.coop-stat{display:flex;flex-direction:column;justify-content:center;flex:1;min-width:0;min-height:48px;gap:2px;padding:5px;border-radius:13px;border:1px solid color-mix(in srgb,var(--coop-accent) 25%,var(--emma-outline));background:color-mix(in srgb,var(--coop-accent) 11%,var(--emma-layer-solid))}
+.coop-stat span{font-size:.67rem;font-weight:650;color:var(--emma-muted)}
+.coop-stat strong{font-size:1.12rem;font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums;color:var(--emma-text)}
+.coop-field{border:1px solid color-mix(in srgb,var(--coop-accent) 30%,var(--emma-outline));border-radius:17px;box-shadow:inset 0 1px 0 #ffffff44,0 3px 8px #2c234018}
+.coop-field-square{aspect-ratio:1;width:min(100%,290px);justify-self:center}
+.coop-status{min-height:0;font-size:.76rem;padding:8px;border-radius:12px;background:color-mix(in srgb,var(--coop-accent) 8%,var(--emma-layer-solid));color:var(--emma-text)}
+.coop-help,.coop-record{font-size:.73rem;color:var(--emma-muted);opacity:1}
+.coop-btn{border:1px solid color-mix(in srgb,var(--coop-accent) 28%,var(--emma-outline));background:color-mix(in srgb,var(--coop-accent) 12%,var(--emma-layer-solid));color:var(--emma-text);border-radius:15px;min-height:44px}
+.coop-primary{background:linear-gradient(145deg,color-mix(in srgb,var(--coop-accent) 72%,#ffffff),var(--coop-accent));color:white;border-color:#ffffff60}
+.coop-controls .coop-btn{flex:1;max-width:130px}
+@media(max-height:680px){.coop-field-square{width:min(100%,245px)}.coop-play{gap:7px}.coop-stat{min-height:42px}}
+@media(max-width:350px){#gamesCoopGrid .arc-catalog-card{padding:9px}.coop-player{font-size:.69rem}}

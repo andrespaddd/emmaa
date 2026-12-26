@@ -84,7 +84,7 @@ function gameCard(game){
  btn.type='button';btn.dataset.gameId=game.id;
  btn.setAttribute('aria-label',game.title+(ready?', gioca':', in arrivo, dettagli'));
  if(ready&&game.mode==='coop'){
-  const head=make('span','arc-widget-head');head.append(make('strong','games-card-name',game.title));
+  const head=make('span','arc-widget-head'),icon=make('span','arc-widget-icon arc-icon-'+game.id);icon.setAttribute('aria-hidden','true');head.append(icon,make('strong','games-card-name',game.title));
   const preview=make('span','arc-widget-preview coop-widget-preview');if(window.EmmaCoop)preview.append(window.EmmaCoop.widgetPreview(game));
   btn.append(head,make('span','games-card-record','2 giocatori'),preview);return btn;
  }
