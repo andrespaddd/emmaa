@@ -60,3 +60,17 @@ test('Torre: collezioni indipendenti, soglie record e blocco modifiche durante u
  assert.equal(X.towerCanCustomize(X.restoreTower(JSON.parse(JSON.stringify(t)))),false);
  t.begun=false;t.ended=true;assert.equal(X.towerCanCustomize(t),false);
 });
+
+test('Serpente: continuità del corpo e coda, svolte rapide in coda, inversione vietata',()=>{
+ const s=X.newSnake(()=>0),queue=[];
+ assert.equal(X.snakeQueueTurn(queue,'right','left'),false);
+ assert.equal(X.snakeQueueTurn(queue,'right','up'),true);
+ assert.equal(X.snakeQueueTurn(queue,'right','down'),false);
+ assert.equal(X.snakeQueueTurn(queue,'right','left'),true);
+ assert.deepEqual(queue,['up','left']);
+ const start=X.snakeTrace(s,'right',0),end=X.snakeTrace(s,'right',1);
+ assert.deepEqual(start,s.body);assert.deepEqual(X.snakeTrace(s,'right',.5)[0],{x:6.5,y:7});
+ s.next='right';assert.ok(X.snakeStep(s));assert.deepEqual(end,X.snakeTrace(s,queue.shift(),0));
+ s.food={x:7,y:6};const tail=s.body.at(-1),beforeEat=X.snakeTrace(s,'up',1);
+ assert.deepEqual(beforeEat.at(-1),tail);s.next='up';assert.ok(X.snakeStep(s));assert.deepEqual(beforeEat,X.snakeTrace(s,queue.shift(),0));assert.equal(s.score,1);
+});
