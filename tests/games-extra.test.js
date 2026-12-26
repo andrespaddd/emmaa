@@ -96,12 +96,12 @@ test('Fusione dei frutti: fisica 120 Hz, contatti stabili ed evento di fusione u
  s.balls=[{kind:0,x:160,y:367,vx:0,vy:0,age:100},{kind:0,x:160,y:341,vx:0,vy:1,age:0}];
  let merges=[];for(let i=0;i<180;i++)X.fruitStep(s,.5,e=>merges.push(e));
  assert.equal(merges.length,1);assert.equal(merges[0].kind,1);assert.equal(merges[0].from.length,2);
- assert.equal(s.balls.length,1);assert.equal(s.score,20);assert.ok(Math.abs(s.balls[0].y-363)<.1);
+ assert.equal(s.balls.length,1);assert.equal(s.score,20);assert.ok(Math.abs(s.balls[0].y+X.fruitBounds[1][3]-380)<.1);
  s.balls.push({kind:2,x:143,y:342,vx:1,vy:2,age:0});
  for(let i=0;i<300;i++)X.fruitStep(s,.5,e=>merges.push(e));
  assert.equal(merges.length,1);assert.equal(s.balls.length,2);
  for(const p of s.balls){assert.ok(Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p.angle)&&Number.isFinite(p.spin));}
- assert.ok(Math.hypot(s.balls[0].x-s.balls[1].x,s.balls[0].y-s.balls[1].y)>37.8);
+ assert.ok(!X.fruitContact(...s.balls)||X.fruitContact(...s.balls).overlap<.1);
 });
 
 test('Frutti: le sagome restano dritte dopo urti, fusioni e ripresa di partite salvate',()=>{
@@ -113,4 +113,25 @@ test('Frutti: le sagome restano dritte dopo urti, fusioni e ripresa di partite s
  for(let i=0;i<300;i++)X.fruitStep(s,.5);
  assert.equal(s.balls.length,2);
  for(const p of s.balls){assert.equal(p.angle,0);assert.equal(p.spin,0)}
+});
+
+test('Frutti: il contatto segue i limiti delle sagome e non il vecchio cerchio',()=>{
+ const lemon={kind:4,x:150,y:100};
+ assert.equal(X.fruitContact(lemon,{kind:4,x:150,y:155}),null);
+ assert.ok(X.fruitContact(lemon,{kind:4,x:150,y:145}));
+ const pineapple={kind:8,x:90,y:100};
+ assert.equal(X.fruitContact(pineapple,{kind:8,x:180,y:100}),null);
+ assert.ok(X.fruitContact(pineapple,{kind:8,x:170,y:100}));
+ // A cherry above a peach must not be supported by its decorative leaf.
+ const peach={kind:3,x:150,y:100};
+ assert.equal(X.fruitContact(peach,{kind:0,x:150,y:65}),null);
+ assert.ok(X.fruitContact(peach,{kind:0,x:150,y:70}));
+ // Every illustration rests on its visible bottom, including narrow fruits.
+ for(let kind=0;kind<X.fruitBounds.length;kind++){
+  const s=X.newFruit(()=>0);
+  s.balls=[{kind,x:160,y:170,vx:0,vy:0,age:0}];
+  for(let n=0;n<240;n++)X.fruitStep(s,.5);
+  const p=s.balls[0];assert.ok(Math.abs(p.y+X.fruitBounds[kind][3]-380)<.06);
+  assert.equal(p.spin,0);
+ }
 });
