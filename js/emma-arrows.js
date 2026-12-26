@@ -1,19 +1,19 @@
 /* Emma — Frecce. Original seeded path puzzles, independent of the renderer. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.EmmaArrows=api})(typeof globalThis==='object'?globalThis:this,()=>{
 'use strict';
-const ID='frecce-mici',MAX=1000,DIR=[[1,0],[0,1],[-1,0],[0,-1]],W=360,H=384;
+const ID='frecce-mici',MAX=1000,STROKE=.24,HEAD_HALF=.28,HEAD_TIP=.38,DIR=[[1,0],[0,1],[-1,0],[0,-1]],W=360,H=384;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const randomFor=seed=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
 const int=(r,n)=>Math.floor(r()*n);
 // Peel contiguous paths from a fully occupied square. Every new head has a clear
 // ray through previously peeled cells, so the removal order is a valid solution.
-function difficulty(level){level=clamp(Math.floor(level)||1,1,MAX);const p=(level-1)/999;return {level,size:7+Math.floor(p*29),length:9+Math.floor(p*9),tier:level<=100?'Facile':level<=300?'Medio':level<=600?'Difficile':level<=850?'Esperto':'Maestro'}}
+function difficulty(level){level=clamp(Math.floor(level)||1,1,MAX);const p=(level-1)/999;return {level,size:9+Math.floor(p*43),length:9+Math.floor(p*13),tier:level<=100?'Facile':level<=300?'Medio':level<=600?'Difficile':level<=850?'Esperto':'Maestro'}}
 function generate(level){
  const d=difficulty(level);level=d.level;const n=d.size,r=randomFor((Math.imul(level,0x9e3779b1)^0x91e10da5)>>>0),N=n*n;
  const neighbor=Array.from({length:N},(_,k)=>DIR.map(([dx,dy])=>{const x=k%n+dx,y=Math.floor(k/n)+dy;return x>=0&&x<n&&y>=0&&y<n?y*n+x:-1}));
  const coord=k=>[k%n,Math.floor(k/n)];
  for(let attempt=0;attempt<80;attempt++){
-  const occupied=new Uint8Array(N).fill(1),paths=[];let remaining=N,failed=false;
+  const occupied=new Uint8Array(N).fill(1),owner=new Int16Array(N).fill(-1),depths=[],paths=[];let remaining=N,failed=false;
   function candidate(head,di){
    const prev=neighbor[head][(di+2)%4];if(prev<0||!occupied[prev])return null;
    const pts=[head,prev],taken=new Set(pts),target=2+int(r,d.length-1);
@@ -31,8 +31,11 @@ function generate(level){
     if(loop===5)return null;
    }
    const [x,y]=coord(head),depth=di===0?n-1-x:di===1?n-1-y:di===2?x:y;
+   const deps=new Set();let chain=0;
+   for(let k=neighbor[head][di];k>=0;k=neighbor[k][di]){const v=owner[k];if(v>=0){deps.add(v);chain=Math.max(chain,depths[v]||0)}}
+   const hard=(level-1)/999;
    let turns=0;for(let i=2;i<pts.length;i++)if(pts[i]-pts[i-1]!==pts[i-1]-pts[i-2])turns++;
-   return {pts,di,w:r()*5+depth*(.18+level/1000*.18)+turns*.6+pts.length*.15}
+   return {pts,di,chain:chain+1,w:r()*5+depth*(.12+hard*.10)+turns*.45+pts.length*.10+deps.size*(.4+hard*2.7)+chain*(.3+hard*2.8)}
   }
   while(remaining>0){
    const heads=[];
@@ -40,11 +43,11 @@ function generate(level){
    for(let col=0;col<n;col++){let first=-1,last=-1;for(let y=0;y<n;y++)if(occupied[y*n+col]){if(first<0)first=y*n+col;last=y*n+col}if(first>=0){heads.push([first,3],[last,1])}}
    let best=null,tries=0;
    // Find a valid peel; prefer interior, curved paths, with varied lengths.
-   for(let q=0;q<Math.min(28,heads.length*2);q++){const [h,di]=heads[int(r,heads.length)],c=candidate(h,di);if(c){tries++;if(!best||c.w>best.w)best=c;if(tries>=5)break}}
+   for(let q=0;q<Math.min(44,heads.length*2);q++){const [h,di]=heads[int(r,heads.length)],c=candidate(h,di);if(c){tries++;if(!best||c.w>best.w)best=c;if(tries>=5+Math.floor(level/180))break}}
    if(!best){for(const [h,di] of heads){for(let q=0;q<3;q++){const c=candidate(h,di);if(c){best=c;break}}if(best)break}}
    if(!best){failed=true;break}
-   for(const k of best.pts){occupied[k]=0;remaining--}
-   paths.push({id:paths.length,points:best.pts.reverse().map(coord),dir:best.di});
+   for(const k of best.pts){occupied[k]=0;owner[k]=paths.length;remaining--}
+   depths.push(best.chain);paths.push({id:paths.length,points:best.pts.reverse().map(coord),dir:best.di});
   }
   if(!failed)return {level,size:n,paths,solution:paths.map(p=>p.id)};
  }
@@ -59,10 +62,10 @@ function traceEscape(s,id){
  for(let a=x+dx,b=y+dy,dist=1;a>=0&&b>=0&&a<s.size&&b<s.size;a+=dx,b+=dy,dist++){
   const v=occupancy[b*s.size+a];if(v<0)continue;
   if(!hits.length){
-   // The moving tip extends .34 cells. Stop at the visible edge of the
+   // The moving tip extends HEAD_TIP cells. Stop at the visible edge of the
    // blocking stroke or arrowhead rather than passing into its center.
-   const other=s.paths[v],[hx,hy]=other.points.at(-1),radius=hx===a&&hy===b?(other.dir===(p.dir+2)%4?.34:.24):.085;
-   contact=Math.max(.12,dist-.34-radius);
+   const other=s.paths[v],[hx,hy]=other.points.at(-1),radius=hx===a&&hy===b?(other.dir===(p.dir+2)%4?HEAD_TIP:HEAD_HALF):STROKE/2;
+   contact=Math.max(.12,dist-HEAD_TIP-radius);
   }
   if(!hits.includes(v))hits.push(v);
  }
@@ -87,13 +90,13 @@ function collisionPose(m,elapsed){
 function restore(raw){
  if(!raw||!Number.isInteger(raw.level)||raw.level<1||raw.level>MAX)return null;
  const s=newRound(raw.level);
- if(raw.layoutVersion!==2){if(Array.isArray(raw.remaining)&&raw.remaining.length===0)s.remaining=[];return s}
+ if(raw.layoutVersion!==3){if(Array.isArray(raw.remaining)&&raw.remaining.length===0)s.remaining=[];return s}
  if(!Number.isInteger(raw.lives)||raw.lives<0||raw.lives>3||!Array.isArray(raw.remaining)||new Set(raw.remaining).size!==raw.remaining.length||raw.remaining.some(id=>!Number.isInteger(id)||id<0||id>=s.paths.length))return null;
  s.remaining=raw.remaining.slice();s.lives=raw.lives;return s;
 }
-const serialize=s=>({layoutVersion:2,level:s.level,remaining:s.remaining.slice(),lives:s.lives});
+const serialize=s=>({layoutVersion:3,level:s.level,remaining:s.remaining.slice(),lives:s.lives});
 function view(size,zoom=1,ox=0,oy=0,w=W,h=H){
- const fit=Math.min((w-32)/(size-1),(h-34)/(size-1)),scale=fit*zoom;
+ const compact=.78+.22*clamp((size-9)/11,0,1),fit=Math.min((w-32)/(size-1),(h-34)/(size-1))*compact,scale=fit*zoom;
  return {scale,zoom,x:w/2-(size-1)*scale/2+ox,y:h/2-(size-1)*scale/2+oy};
 }
 function clampPan(size,zoom,ox,oy,w=W,h=H){
@@ -120,9 +123,9 @@ function pointAt(path,t){
  t=Math.max(0,t);const i=Math.floor(t),f=t-i;return [pts[i][0]+(pts[i+1][0]-pts[i][0])*f,pts[i][1]+(pts[i+1][1]-pts[i][1])*f];
 }
 function drawPath(q,path,v,shift=0,color='#365866',alpha=1){
- const n=path.points.length-1,tail=pointAt(path,shift),head=pointAt(path,n+shift),[dx,dy]=DIR[path.dir],a=v.scale,half=a*.24,tip=a*.34;
+ const n=path.points.length-1,tail=pointAt(path,shift),head=pointAt(path,n+shift),[dx,dy]=DIR[path.dir],a=v.scale,half=a*HEAD_HALF,tip=a*HEAD_TIP;
  const xy=([x,y])=>[v.x+x*a,v.y+y*a];
- q.save();q.globalAlpha=alpha;q.strokeStyle=color;q.fillStyle=color;q.lineCap='round';q.lineJoin='round';q.lineWidth=Math.max(1.25,a*.17);
+ q.save();q.globalAlpha=alpha;q.strokeStyle=color;q.fillStyle=color;q.lineCap='round';q.lineJoin='round';q.lineWidth=Math.max(1.25,a*STROKE);
  q.beginPath();q.moveTo(...xy(tail));
  for(let k=Math.floor(shift)+1;k<n+shift;k++)q.lineTo(...xy(pointAt(path,k)));
  q.lineTo(...xy(head));q.stroke();
@@ -139,7 +142,7 @@ function mount(c){
  const key='emmaArrowsRound_v1_'+(window.LoveAuth?.role||'anteprima');
  let raw;try{raw=JSON.parse(localStorage.getItem(key)||'null')}catch(_){}
  let best=clamp(Number.isInteger(raw?.best)?raw.best:0,0,MAX),s=restore(raw?.state)||newRound(1),parked=restore(raw?.parked),replay=!!raw?.replay,trial=null;
- let disposed=false,frame=0,zoom=1,ox=0,oy=0,selected=-1,page=0,dirty=false,bounds=[];
+ let disposed=false,frame=0,zoom=1,ox=0,oy=0,selected=-1,page=0,dirty=false,bounds=[],lifeTimer=0;
  const animations=new Map();
  const remote=()=>clamp(Number(c.getRecord?.(ID))||0,0,MAX),high=()=>Math.max(best,remote()),frontier=()=>Math.min(MAX,high()+1);
  const el=(tag,cls,label)=>{const a=document.createElement(tag);a.className=cls||'';if(label!=null)a.textContent=label;return a};
@@ -153,7 +156,8 @@ function mount(c){
  stack.append(canvas,motionCanvas);viewport.append(stack);
  const tools=el('div','arc-arrows-zoom'),plus=btn('arc-arrows-zoom-btn','+',()=>setZoom(zoom*1.5)),reset=btn('arc-arrows-reset','↙',resetZoom);
  plus.setAttribute('aria-label','Ingrandisci');reset.setAttribute('aria-label','Ripristina visualizzazione');reset.title='Ripristina visualizzazione';tools.append(plus,reset);viewport.append(tools);
- const overlay=el('div','arc-arrows-overlay');overlay.hidden=true;viewport.append(overlay);stage.append(viewport);board.append(stage);
+ const lifeFx=el('div','arc-arrows-life-fx');lifeFx.hidden=true;lifeFx.setAttribute('aria-hidden','true');viewport.append(lifeFx);
+ const overlay=el('div','arc-arrows-overlay');overlay.hidden=true;overlay.setAttribute('role','status');viewport.append(overlay);stage.append(viewport);board.append(stage);
  const q=canvas.getContext('2d'),mq=motionCanvas.getContext('2d');q.scale(2,2);mq.scale(2,2);
  const retry=btn('arc-secondary','↻ Riprova livello',()=>load(newRound(s.level)));controls.append(retry);
  const panel=el('section','arc-level-panel arc-arrows-level-panel'),ph=el('div','arc-level-head'),heading=el('div','arc-level-heading'),summary=el('span','arc-level-summary'),close=btn('arc-level-close','×',hidePicker);close.setAttribute('aria-label','Chiudi livelli');heading.append(el('strong','','Scegli livello'),summary);ph.append(heading,close);
@@ -192,10 +196,21 @@ function mount(c){
  function draw(){dirty=true;if(reduce()&&!animations.size){drawStatic();drawMoving()}else requestFrame()}
  function drawNow(){drawStatic();drawMoving()}
  const heartNodes=Array.from({length:3},()=>el('span','arc-arrows-heart','♥'));hearts.append(...heartNodes);let shownLives=-1;
+ function burst(cls,count=10){
+  const ring=el('span',cls);ring.setAttribute('aria-hidden','true');
+  for(let i=0;i<count;i++){const dot=el('i','arc-arrows-particle'),angle=i*Math.PI*2/count,r=32+(i%3)*10;dot.style.setProperty('--dx',Math.round(Math.cos(angle)*r)+'px');dot.style.setProperty('--dy',Math.round(Math.sin(angle)*r)+'px');dot.style.setProperty('--rot',(i%2?-1:1)*(50+i*29)+'deg');dot.style.setProperty('--delay',(i%4)*18+'ms');ring.append(dot)}
+  return ring;
+ }
+ function clearLifeFx(){clearTimeout(lifeTimer);lifeTimer=0;lifeFx.hidden=true;lifeFx.replaceChildren()}
+ function showLifeLoss(amount){
+  if(reduce())return;clearLifeFx();const toast=el('div','arc-arrows-life-toast'),icon=el('span','arc-arrows-life-icon','♥');toast.append(icon,el('strong','',amount===1?'−1 vita':'−'+amount+' vite'),burst('arc-arrows-life-burst',8));lifeFx.append(toast);lifeFx.hidden=false;
+  lifeTimer=setTimeout(clearLifeFx,800);
+ }
  function renderLives(){
   let pending=0;for(const anim of animations.values())if(anim.blocked&&!anim.red)pending++;
-  const lives=Math.min(3,s.lives+pending);if(lives===shownLives)return;shownLives=lives;
-  heartNodes.forEach((heart,i)=>heart.classList.toggle('is-empty',i>=lives));hearts.setAttribute('aria-label',lives+' vite rimaste');
+  const lives=Math.min(3,s.lives+pending);if(lives===shownLives)return;const previous=shownLives;shownLives=lives;
+  heartNodes.forEach((heart,i)=>{heart.classList.toggle('is-empty',i>=lives);heart.classList.toggle('is-draining',previous>=0&&i>=lives&&i<previous)});
+  hearts.setAttribute('aria-label',lives+' vite rimaste');if(previous>=0&&lives<previous)showLifeLoss(previous-lives);
  }
  function sync(redraw=true){
   label.textContent=trial?'Prova · Livello '+s.level:'Livello '+s.level+' / 1000';bar.classList.toggle('is-trial',!!trial);levelBtn.hidden=!!trial;exitBtn.hidden=!trial;
@@ -218,9 +233,9 @@ function mount(c){
  }
  function resetZoom(){zoom=1;ox=oy=0;plus.disabled=false;reset.hidden=true;draw()}
  function setZoom(z,x=W/2,y=H/2){({zoom,ox,oy}=zoomAt(s.size,zoom,ox,oy,z,x,y));plus.disabled=zoom>=8;reset.hidden=zoom===1;draw()}
- function cancel(){if(frame)cancelAnimationFrame(frame);frame=0;animations.clear();dirty=false}
+ function cancel(){if(frame)cancelAnimationFrame(frame);frame=0;animations.clear();dirty=false;clearLifeFx()}
  function load(nextRound){
-  cancel();pointers.clear();origin=null;gesture=false;s=nextRound;selected=-1;overlay.hidden=true;zoom=1;ox=oy=0;
+  cancel();pointers.clear();origin=null;gesture=false;s=nextRound;selected=-1;shownLives=-1;overlay.hidden=true;delete overlay.dataset.result;zoom=1;ox=oy=0;
   bounds=s.paths.map(p=>{const xs=p.points.map(pt=>pt[0]),ys=p.points.map(pt=>pt[1]);return {minX:Math.min(...xs),maxX:Math.max(...xs),minY:Math.min(...ys),maxY:Math.max(...ys)}});
   sync();report();setMessage('Libera le frecce senza urtare le altre.');if(!s.lives||!s.remaining.length)finish(!s.lives?'lost':'complete')
  }
@@ -233,7 +248,10 @@ function mount(c){
  function startTrial(n){if(trial||panel.hidden||![500,1000].includes(n))return;persist();trial={s,parked,replay};hidePicker();load(newRound(n))}
  function exitTrial(){if(!trial)return;const t=trial;trial=null;parked=t.parked;replay=t.replay;load(t.s)}
  function finish(kind){
-  overlay.hidden=false;overlay.replaceChildren(el('strong','arc-arrows-result',kind==='lost'?'Vite esaurite':trial?'Prova completata':s.level===MAX?'1.000 livelli completati!':'Livello '+s.level+' completato!'));
+  clearLifeFx();const lost=kind==='lost';overlay.dataset.result=lost?'lost':'won';overlay.hidden=false;
+  const badge=el('div','arc-arrows-result-medal'),symbol=el('span','arc-arrows-result-symbol',lost?'♥':'✓');badge.append(symbol,burst('arc-arrows-result-burst',12));
+  overlay.replaceChildren(badge,el('strong','arc-arrows-result',lost?'Vite esaurite':trial?'Prova completata':s.level===MAX?'1.000 livelli completati!':'Livello '+s.level+' completato!'));
+  if(lost)overlay.append(el('span','arc-arrows-result-sub','Riprova il livello '+s.level+'.'));
   if(kind==='lost'){overlay.append(btn('arc-level-open','Riprova',()=>load(newRound(s.level))));if(trial)overlay.append(btn('arc-level-exit','Esci dalla prova',exitTrial));return}
   if(trial){overlay.append(btn('arc-level-open','Torna alla partita',exitTrial));return}
   if(s.level===MAX&&!replay){overlay.append(btn('arc-level-open','Rigioca',()=>load(newRound(MAX))));return}

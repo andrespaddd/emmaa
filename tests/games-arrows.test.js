@@ -22,7 +22,7 @@ test('Frecce: mille puzzle deterministici, distinti, senza sovrapposizioni e con
   for(const id of s.solution)assert.ok(['escape','complete'].includes(A.move(s,id).type),'invalid solution '+level);
   assert.equal(s.remaining.length,0);assert.equal(s.lives,3);
  }
- assert.equal(seen.size,1000);assert.equal(previous,36);for(let i=1;i<bands.length;i++)assert.ok(bands[i]>bands[i-1],'blocking dependencies should increase by band');assert.deepEqual(A.generate(300),A.generate(300));
+ assert.equal(seen.size,1000);assert.equal(previous,52);for(let i=1;i<bands.length;i++)assert.ok(bands[i]>bands[i-1],'blocking dependencies should increase by band');assert.deepEqual(A.generate(300),A.generate(300));
 });
 test('Frecce: errori costano vite, salvataggio, ripristino e hit test con zoom',()=>{
  const s=A.newRound(1),blocked=s.remaining.find(id=>A.blockers(s,id).length),free=s.solution[0];assert.notEqual(blocked,undefined);
@@ -47,4 +47,13 @@ test('Frecce: l’urto raggiunge il primo ostacolo con la tinta normale, poi rit
  assert.deepEqual(A.collisionPose(m,m.duration),{shift:0,red:true});
  const legacy=A.restore({level:42,lives:1,remaining:[0,1]});assert.equal(legacy.level,42);assert.equal(legacy.lives,3);assert.equal(legacy.remaining.length,legacy.paths.length);
  assert.equal(A.restore({level:42,lives:3,remaining:[]}).remaining.length,0);
+});
+
+test('Frecce: l’ultimo quadrato è più fitto e ha dipendenze profonde',()=>{
+ const first=A.newRound(1),last=A.newRound(1000),depth=[];
+ assert.equal(first.size,9);assert.equal(last.size,52);assert.ok(last.paths.length>280);
+ let free=0,edges=0;for(const p of last.paths){const hits=A.blockers(last,p.id);if(!hits.length)free++;edges+=hits.length;depth[p.id]=1+Math.max(0,...hits.map(i=>depth[i]||0))}
+ assert.ok(free/last.paths.length<.08);assert.ok(Math.max(...depth)>=25);assert.ok(edges/last.paths.length>=7);
+ assert.ok(A.view(first.size).scale*(first.size-1)<280);
+ const old=A.restore({layoutVersion:2,level:100,lives:1,remaining:[1,2]});assert.equal(old.level,100);assert.equal(old.lives,3);assert.equal(old.remaining.length,old.paths.length);
 });

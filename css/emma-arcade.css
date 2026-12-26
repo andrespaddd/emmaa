@@ -962,3 +962,35 @@ body.games-reduce-motion :is(.arc-level-trial,.arc-level-exit){transition:none}
 body.games-reduce-motion :is(.arc-arrows-overlay,.arc-arrows-heart){animation:none;transition:none}
 
 .arc-arrows-motion-canvas{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none;z-index:1}
+
+/* Frecce: compact board and non-blocking collision feedback. */
+.arc-arrows-life-fx{position:absolute;inset:37px 0 0;z-index:2;display:grid;place-items:start center;padding-top:12px;pointer-events:none}
+.arc-arrows-life-fx[hidden]{display:none}
+.arc-arrows-life-toast{position:relative;display:flex;align-items:center;gap:7px;padding:8px 13px;border:1px solid #d65c795c;border-radius:13px;background:color-mix(in srgb,#d65c79 13%,var(--emma-layer-solid));color:#ce4e6d;box-shadow:0 6px 15px #8f31551c;font-size:.81rem;animation:arc-arrows-life-pop .8s cubic-bezier(.16,.76,.22,1) both}
+.arc-arrows-life-icon{font-size:1.15rem;line-height:1;animation:arc-arrows-heart-crack .45s ease both}
+.arc-arrows-heart.is-draining{animation:arc-arrows-heart-loss .55s cubic-bezier(.2,.8,.2,1) both}
+.arc-arrows-life-burst,.arc-arrows-result-burst{position:absolute;inset:0;pointer-events:none}
+.arc-arrows-particle{position:absolute;top:50%;left:50%;width:5px;height:7px;border-radius:2px;background:currentColor;opacity:0;animation:arc-arrows-particle .65s var(--delay,0ms) cubic-bezier(.18,.7,.25,1) both}
+.arc-arrows-overlay[data-result]{gap:10px;overflow:hidden}
+.arc-arrows-overlay[data-result="lost"]{animation:arc-arrows-loss-in .38s cubic-bezier(.2,.8,.25,1) both}
+.arc-arrows-result-medal{position:relative;display:grid;place-items:center;width:62px;height:62px;border-radius:19px;color:#fff;background:linear-gradient(145deg,#65b9a2,#288e83);box-shadow:0 8px 20px #288e8335;animation:arc-arrows-medal-in .48s cubic-bezier(.16,1.3,.32,1) both}
+.arc-arrows-overlay[data-result="lost"] .arc-arrows-result-medal{background:linear-gradient(145deg,#ef8ca2,#cf5675);box-shadow:0 8px 20px #cf567535;animation:arc-arrows-loss-medal .55s cubic-bezier(.2,.9,.26,1) both}
+.arc-arrows-result-symbol{position:relative;font-size:2rem;font-weight:850;line-height:1}
+.arc-arrows-overlay[data-result="lost"] .arc-arrows-result-symbol::after{content:"";position:absolute;top:5%;left:47%;width:3px;height:88%;background:#ffe5ed;transform:rotate(22deg);border-radius:1px}
+.arc-arrows-result-burst{color:#55b59c}
+.arc-arrows-overlay[data-result="lost"] .arc-arrows-result-burst{color:#db7189}
+.arc-arrows-result-sub{font-size:.77rem;color:var(--emma-muted);margin-top:-4px}
+@keyframes arc-arrows-life-pop{0%{opacity:0;transform:translateY(-8px) scale(.8)}18%{opacity:1;transform:translateY(0) scale(1.08)}34%,70%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-8px) scale(.95)}}
+@keyframes arc-arrows-heart-crack{0%,100%{transform:rotate(0)}30%{transform:rotate(-18deg) scale(1.25)}60%{transform:rotate(14deg)}}
+@keyframes arc-arrows-heart-loss{0%{color:#d65c79;transform:scale(1)}28%{color:#f08096;transform:scale(1.45) rotate(-13deg)}100%{color:color-mix(in srgb,var(--emma-muted) 24%,transparent);transform:scale(.88)}}
+@keyframes arc-arrows-particle{0%{opacity:.9;transform:translate(-50%,-50%) scale(.5)}18%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--rot)) scale(.4)}}
+@keyframes arc-arrows-medal-in{from{opacity:0;transform:scale(.48) rotate(-10deg)}to{opacity:1;transform:scale(1)}}
+@keyframes arc-arrows-loss-in{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
+@keyframes arc-arrows-loss-medal{0%{opacity:0;transform:scale(.5)}35%{opacity:1;transform:scale(1.08) rotate(-9deg)}58%{transform:scale(.98) rotate(7deg)}100%{transform:scale(1) rotate(0)}}
+@media(max-height:700px){.arc-arrows-life-fx{inset:32px 0 0}}
+@media(prefers-reduced-motion:reduce){.arc-arrows-life-fx,.arc-arrows-life-fx *,.arc-arrows-result-medal,.arc-arrows-particle,.arc-arrows-heart.is-draining,.arc-arrows-overlay[data-result]{animation:none!important}}
+body.games-reduce-motion :is(.arc-arrows-life-fx,.arc-arrows-life-fx *,.arc-arrows-result-medal,.arc-arrows-particle,.arc-arrows-heart.is-draining,.arc-arrows-overlay[data-result]){animation:none!important}
+.arc-arrows-life-fx::before{content:"";position:absolute;inset:0;border-radius:12px;box-shadow:inset 0 0 0 2px #d65c79;pointer-events:none;animation:arc-arrows-life-glow .8s ease-out both}
+@keyframes arc-arrows-life-glow{0%{opacity:0}18%{opacity:.52}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.arc-arrows-life-fx::before{animation:none;opacity:0}}
+body.games-reduce-motion .arc-arrows-life-fx::before{animation:none;opacity:0}

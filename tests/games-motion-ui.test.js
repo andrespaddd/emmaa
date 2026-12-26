@@ -537,7 +537,7 @@ test('Frecce: l’animazione percorre la distanza reale, perde la vita al contat
  const tick=t=>{const f=raf;raf=null;f(t)};
  canvas.emit('pointerdown',ev);canvas.emit('pointerup',ev);assert.equal(hearts.attributes['aria-label'],'3 vite rimaste');
  tick(0);const initial=motionCanvas.strokes.at(-1);tick(motion.forward/2);assert.notDeepEqual(motionCanvas.strokes.at(-1).start,initial.start);assert.equal(motionCanvas.strokes.at(-1).color,initial.color);
- tick(motion.forward);assert.equal(motionCanvas.strokes.at(-1).color,'#d84962');assert.equal(hearts.attributes['aria-label'],'2 vite rimaste');
+ tick(motion.forward);assert.equal(motionCanvas.strokes.at(-1).color,'#d84962');assert.equal(hearts.attributes['aria-label'],'2 vite rimaste');const lifeFx=board.querySelector('.arc-arrows-life-fx');assert.equal(lifeFx.hidden,false);assert.equal(lifeFx.querySelectorAll('.arc-arrows-particle').length,8);assert.ok(hearts.children[2].classList.contains('is-draining'));
  tick(motion.forward+motion.hold+motion.back/2);assert.equal(motionCanvas.strokes.at(-1).color,'#d84962');
  tick(motion.duration);assert.equal(raf,null);assert.ok(motionCanvas.strokes.every(x=>x.color!=='#d84962'));const saved=JSON.parse(storage.get(key));assert.equal(saved.state.lives,2);assert.equal(saved.state.remaining.length,s.paths.length);clean();
 });
@@ -564,5 +564,5 @@ test('Frecce: tocchi rapidi concorrenti, un solo RAF, campo statico non ridisegn
  const blocked=s.remaining.filter(id=>A.blockers(s,id).length),first=blocked[0];
  tap(first);tap(first);tap(first);assert.equal(read().state.lives,2);assert.equal(a.hearts.attributes['aria-label'],'3 vite rimaste');
  tap(blocked[1]);tap(s.solution[0]);tap(blocked[2]);assert.equal(read().state.remaining.length,s.paths.length-1);assert.equal(read().state.lives,0);
- tick(0);assert.equal(a.motion.strokes,4);assert.equal(a.overlay.hidden,true);tick(1000);assert.equal(a.motion.strokes,0);assert.equal(a.hearts.attributes['aria-label'],'0 vite rimaste');assert.equal(a.overlay.hidden,false);assert.equal(read().state.remaining.length,s.paths.length-1);assert.equal(raf,null);clean();
+ tick(0);assert.equal(a.motion.strokes,4);assert.equal(a.overlay.hidden,true);tick(1000);assert.equal(a.motion.strokes,0);assert.equal(a.hearts.attributes['aria-label'],'0 vite rimaste');assert.equal(a.overlay.hidden,false);assert.equal(a.overlay.dataset.result,'lost');assert.ok(a.overlay.querySelector('.arc-arrows-result-medal'));assert.equal(a.overlay.querySelectorAll('.arc-arrows-particle').length,12);assert.equal(a.board.querySelector('.arc-arrows-life-fx').hidden,true);assert.equal(read().state.remaining.length,s.paths.length-1);assert.equal(raf,null);a.overlay.querySelector('.arc-level-open').emit('click');assert.equal(a.overlay.hidden,true);assert.equal(a.hearts.attributes['aria-label'],'3 vite rimaste');clean();
 });
