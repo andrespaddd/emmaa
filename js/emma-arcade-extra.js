@@ -490,115 +490,11 @@ function fusionThemeSprite(kind){
  fusionSpriteCache.set(kind,cv);return cv;
 }
 
-// Artwork is rasterized at 2x and finished once, never during the physics loop.
-// Deterministic multiscale materials keep the original collision silhouettes.
-const fusionFinishedArt=new Map();
-const fusionHash=(x,y,k)=>{let n=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(k,1274126177);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295};
-function fusionNoise(x,y,k){
- const ix=Math.floor(x),iy=Math.floor(y),a=x-ix,b=y-iy,u=a*a*(3-2*a),v=b*b*(3-2*b);
- const p=fusionHash(ix,iy,k),q=fusionHash(ix+1,iy,k),r=fusionHash(ix,iy+1,k),s=fusionHash(ix+1,iy+1,k);
- return p+(q-p)*u+(r-p)*v+(s-q-r+p)*u*v;
-}
-function fusionCloud(x,y,k){return .56*fusionNoise(x,y,k)+.28*fusionNoise(x*2.03,y*2.03,k+13)+.16*fusionNoise(x*4.11,y*4.11,k+41)}
-const fusionMix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*Math.max(0,Math.min(1,t)));
-const fusionPlanetPalettes=[
- [[66,60,62],[161,140,123],[220,208,184]],[[48,53,64],[149,151,154],[226,226,217]],[[63,53,49],[152,133,117],[220,193,166]],
- [[91,37,29],[183,82,45],[241,166,100]],[[121,77,43],[206,150,76],[255,234,157]],[[13,47,115],[33,109,183],[95,165,190]],
- [[24,44,117],[47,92,190],[155,195,247]],[[45,107,132],[97,184,199],[196,235,236]],[[120,92,61],[199,167,111],[254,231,173]],
- [[105,64,53],[188,133,90],[249,224,182]],[[198,56,12],[255,150,17],[255,246,132]]
-];
-function fusionPlanetColor(i,x,y,z,k,craters){
- const lon=Math.atan2(x,z),lat=Math.asin(Math.max(-1,Math.min(1,y))),u=lon*3.1,v=lat*3.4;
- const n=fusionCloud(u+8,v-5,k),detail=fusionNoise(u*19,v*19,k+12),pal=fusionPlanetPalettes[i];
- let t=n,cloud=0;
- if(i<=3){
-  t=.18+.69*n+.15*detail;
-  for(const [cx,cy,r,d] of craters){
-   const dist=Math.hypot(x-cx,y-cy)/r;if(dist>1.3)continue;
-   if(dist<.81)t-=d*(1-dist*.48);
-   else t+=Math.max(0,1-Math.abs(dist-.94)*4)*d*(.55+(cx-x+cy-y)/r*.48);
-  }
-  if(i===3)t+=.19*Math.sin(u*2.5+n*10);
- }else if(i===5){
-  const continent=fusionCloud(u*.75+21,v*.8+3,k+67)+.13*Math.sin(u*1.35+v*.65);
-  const shore=Math.abs(continent-.53);
-  let ocean=fusionMix(pal[0],pal[1],.25+n*1.2);
-  if(continent>.53){ocean=fusionMix([61,103,54],[174,158,92],Math.max(0,(n-.29)*2.1));if(shore<.025)ocean=fusionMix(ocean,[101,171,126],.45)}
-  cloud=Math.max(0,(fusionCloud(u*1.45+5,v*2.7,k+9)-.55)*3.2);
-  if(Math.abs(y)>.88)cloud=Math.max(cloud,(Math.abs(y)-.88)*6);
-  return fusionMix(ocean,[246,250,247],cloud*.84);
- }else if(i===10){
-  const hot=fusionCloud(u*5+5,v*5+8,k+51);t=.2+.8*hot+.22*detail+.12*Math.sin((u+v)*18+n*24);
- }else{
-  const swirl=fusionCloud(u*1.15,v*2,k+9),bands=Math.sin(v*(i===9?13:i===8?19:i===4?8:11)+swirl*(i===9?4.8:3.2));
-  t=.48+bands*(i===9?.3:i===8?.24:.12)+(n-.5)*.57+(detail-.5)*.10;
-  if(i===9){const eye=Math.hypot((x-.37)/.28,(y-.35)/.13);if(eye<1.15){const ed=.5+.3*Math.sin(eye*17+swirl*6);return fusionMix(fusionMix([144,58,37],[239,166,113],ed),fusionMix(pal[0],pal[2],t),Math.max(0,(eye-.77)*2.6))}}
-  if(i===6)t+=.12*Math.sin(v*5+swirl*8);
- }
- return t<.5?fusionMix(pal[0],pal[1],t*2):fusionMix(pal[1],pal[2],(t-.5)*2);
-}
-function renderFusionTexture(kind){
- if(fusionFinishedArt.has(kind))return fusionFinishedArt.get(kind);
- const raw=kind<11?realFruitSprite(fruitKinds[kind],2):fusionThemeSprite(kind);
- const cv=document.createElement('canvas');cv.width=cv.height=raw.width;const q=cv.getContext('2d');q.drawImage(raw,0,0);
- const image=q.getImageData?.(0,0,cv.width,cv.height);if(!image?.data){fusionFinishedArt.set(kind,raw);return raw}
- const data=image.data,w=cv.width,h=cv.height,i=kind%11,mode=Math.floor(kind/11),k=kind+137,craters=[];
- if(mode===3&&i<=3)for(let j=0;j<27;j++){const a=fusionHash(j,1,k)*Math.PI*2,d=Math.sqrt(fusionHash(j,2,k))*.84;craters.push([Math.cos(a)*d,Math.sin(a)*d,.045+fusionHash(j,3,k)**2*.23,.13+fusionHash(j,4,k)*.19])}
- for(let py=0;py<h;py++)for(let px=0;px<w;px++){
-  const p=(py*w+px)*4;if(data[p+3]<8)continue;
-  const x=px*120/w,y=py*120/h,r=data[p],g=data[p+1],b=data[p+2],l=(r+g+b)/3,a=(x-60)/47,d=(y-60)/47;
-  const grain=fusionHash(px,py,k)-.5,soft=fusionNoise(x*.23,y*.23,k)-.5,mid=fusionNoise(x*.9,y*.9,k+7)-.5;
-  let amount=0,shine=0;
-  if(mode===3){
-   const rad=i===8?39:45,nx=(x-60)/rad,ny=(y-60)/rad,dist=nx*nx+ny*ny;
-   // The front arc of Saturn's ring is kept in front of the sphere.
-   const ringY=(x-60)*Math.sin(.43)+(y-60)*Math.cos(.43),ringX=(x-60)*Math.cos(.43)-(y-60)*Math.sin(.43);
-   const ringD=Math.hypot(ringX/54,ringY/12);
-   if(dist<.975&&!(i===8&&ringY>0&&ringD>.71&&ringD<1.14)){
-    const z=Math.sqrt(1-dist),c=fusionPlanetColor(i,nx,ny,z,k,craters);
-    const lit=i===10?.92+.09*z:Math.max(.24,.34+.80*(-nx*.48-ny*.52+z*.70));
-    const rim=i===5||i===6||i===7?Math.pow(1-z,3)*Math.max(0,lit)*.40:0;
-    const edge=Math.min(1,(1-dist)*20);for(let n=0;n<3;n++)data[p+n]=data[p+n]*(1-edge)+(c[n]*lit+rim*[78,158,235][n]+grain*5)*edge;
-    continue;
-   }
-   amount=grain*.13+soft*.36+mid*.17;
-  }else if(mode===2){
-   // Directional fine hairs follow the cheeks; glossy eyes and nose remain smooth.
-   const dx=(x-60)/44,dy=(y-59)/45,flowX=x+dx*dy*8,flowY=y+dx*dx*6;
-   const strands=fusionNoise(flowX*2.7,flowY*.35,k+8)-.5;
-   const under=fusionNoise(flowX*.63,flowY*.18,k+39)-.5;
-   const eyes=((x-43)**2/55+(y-60)**2/90<1)||((x-77)**2/55+(y-60)**2/90<1);
-   const nose=(x-60)**2/45+(y-75)**2/17<1;
-   amount=eyes||nose?grain*.025:(strands*.43+under*.25+soft*.21+grain*.12);
-   shine=eyes||nose?0:strands*6+grain*3;
-  }else if(mode===1){
-   const baked=[0,0,1,1,0,1,1,1,1,1,0][i],warm=r>g*1.08&&g>b*1.12;
-   const sugar=fusionHash(px,py,k+32);
-   const pores=fusionNoise(x*1.65,y*1.65,k+71)-.5;
-   amount=grain*(baked?.15:.06)+soft*(baked?.26:.15)+mid*(baked?.23:.08)+(warm&&baked?pores*.28:0);
-   if((i===2||i===3||i===6||i===7||i===8)&&sugar>.94)shine=(sugar-.94)*170;
-   if(i===0||i===1||i===4||i===10)shine+=Math.max(0,1-Math.hypot((x-37)/26,(y-33)/17))*13;
-  }else{
-   const material=[.08,.14,.15,.23,.26,.29,.12,.19,.27,.39,.17][i];
-   const green=g>r*1.12&&g>b*1.1;
-   const pores=fusionNoise(x*2.2,y*2.2,k+9)-.5;
-   const fibers=fusionNoise(x*1.6,y*.19,k+13)-.5;
-   amount=grain*material+soft*(.20+material*.45)+mid*material+pores*(i===4||i===5?.38:.12)+(i===9?fibers*.45:0);
-   if(green)amount+=fusionNoise(x*.65,y*2.6,k+81)*.12-.06;
-   if(i===3)shine=grain*13;
-   if(i===0||i===6||i===10)shine+=Math.max(0,1-Math.hypot((x-37)/23,(y-34)/19))*11;
-  }
-  const shade=1+amount*(mode===2?.66:mode===3?.85:.58)+.05*(-a-d)-.04*Math.max(0,a+d);
-  data[p]=r*shade+shine;data[p+1]=g*shade+shine;data[p+2]=b*shade+shine;
- }
- q.putImageData(image,0,0);fusionFinishedArt.set(kind,cv);return cv;
-}
-
 // A pre-rendered atlas avoids material generation on the phone during play.
 let fusionAtlas=null,fusionAtlasRevision=0;
 if(typeof Image!=='undefined'){
  fusionAtlas=new Image();fusionAtlas.onload=()=>{fusionAtlasRevision++};
- fusionAtlas.src='./assets/arcade/fusion-textures-v367.webp';
+ fusionAtlas.src='./assets/arcade/fusion-textures-v368.webp';
 }
 function fusionArtwork(kind){
  return kind<11?realFruitSprite(fruitKinds[kind]):fusionThemeSprite(kind);
@@ -632,6 +528,17 @@ for(let i=0;i<fusionBodies.length;i++){
  const vertices=parts.flat(),left=Math.min(...vertices.map(v=>v[0])),right=Math.max(...vertices.map(v=>v[0])),top=Math.min(...vertices.map(v=>v[1])),bottom=Math.max(...vertices.map(v=>v[1]));
  fruitCenters.push([(left+right)/2,(top+bottom)/2]);
  fruitArtBounds.push([-radii[kind]*1.09,-radii[kind]*1.09,radii[kind]*1.09,radii[kind]*1.09]);
+}
+// Support points sampled from individual 240px sprites. Keep compound
+// silhouettes for cherries and croissant, and exclude decorative planet rings.
+const atlasContours={"1":[[210,162],[208,180],[204,193],[200,198],[192,207],[183,212],[174,216],[159,217],[69,216],[59,213],[51,208],[40,197],[36,190],[32,178],[30,171],[32,152],[73,63],[77,57],[105,32],[133,31],[134,31],[136,32],[163,58],[167,66],[208,155]],"11":[[230,99],[226,154],[225,158],[216,172],[213,175],[118,185],[24,175],[21,172],[19,169],[18,167],[10,127],[12,89],[14,84],[16,80],[30,66],[31,66],[118,55],[217,62],[218,62],[220,64],[229,96]],"12":[[198,51],[198,189],[197,191],[196,194],[195,194],[194,195],[192,196],[106,196],[47,196],[46,195],[43,193],[43,192],[42,190],[43,51],[44,49],[47,45],[49,45],[106,44],[193,44],[195,45],[195,46],[197,47]],"13":[[214,134],[214,137],[208,159],[204,166],[197,173],[187,179],[163,187],[116,192],[76,188],[55,182],[46,177],[34,165],[33,164],[26,140],[30,87],[32,80],[34,77],[44,68],[53,62],[75,54],[116,48],[163,53],[183,60],[196,67],[205,75],[209,81],[210,84]],"14":[[208,115],[206,137],[197,162],[189,175],[171,192],[159,198],[138,206],[114,208],[101,207],[81,200],[61,186],[47,170],[42,162],[33,136],[32,129],[37,98],[39,93],[52,69],[80,44],[89,39],[105,34],[124,32],[140,33],[159,40],[168,46],[191,66],[198,78],[207,103]],"15":[[212,118],[209,139],[205,153],[191,176],[180,188],[158,202],[143,207],[108,210],[95,207],[82,203],[62,191],[47,176],[35,156],[30,139],[28,126],[29,102],[34,87],[45,68],[63,49],[83,36],[100,32],[110,30],[148,33],[175,45],[176,46],[190,63],[206,88],[209,99]],"16":[[205,121],[198,158],[172,206],[167,211],[154,215],[127,219],[82,215],[71,211],[69,210],[64,206],[39,157],[35,136],[37,111],[44,100],[91,57],[93,57],[145,57],[196,101],[201,108],[204,116]],"18":[[206,167],[205,180],[203,185],[202,187],[197,192],[196,193],[192,194],[106,205],[47,195],[45,194],[42,192],[38,190],[37,188],[34,181],[40,56],[43,46],[45,43],[48,40],[52,38],[56,36],[174,35],[188,35],[192,36],[194,38],[200,43],[201,45],[202,51]],"19":[[197,88],[197,94],[123,227],[122,227],[120,229],[116,229],[112,225],[43,93],[45,75],[46,72],[68,32],[70,30],[89,19],[105,12],[114,11],[134,11],[153,19],[173,32],[175,34],[195,75]],"20":[[212,90],[209,188],[209,190],[207,191],[205,192],[44,209],[35,209],[34,208],[33,208],[33,207],[28,130],[29,123],[30,120],[62,71],[63,70],[86,70],[178,70],[185,73],[206,84],[210,88]],"21":[[216,198],[215,203],[214,206],[213,207],[202,213],[184,218],[120,223],[42,215],[40,214],[29,209],[27,207],[25,203],[24,201],[28,141],[54,82],[56,79],[56,78],[69,70],[81,67],[82,67],[159,67],[172,71],[184,77],[185,78],[186,80],[212,141]],"22":[[224,85],[222,99],[202,176],[199,182],[190,191],[182,196],[162,204],[120,210],[78,204],[64,199],[46,188],[46,187],[38,176],[18,103],[16,92],[17,74],[22,61],[30,46],[40,37],[48,33],[54,31],[56,30],[188,31],[192,32],[202,37],[211,46],[217,56],[222,70]],"23":[[218,145],[217,153],[210,170],[200,181],[182,192],[156,199],[120,205],[76,198],[54,190],[44,184],[34,175],[28,165],[23,154],[22,145],[41,59],[42,53],[46,47],[52,41],[57,38],[63,36],[67,35],[179,36],[182,38],[189,42],[193,46],[196,51],[199,57]],"24":[[216,163],[215,170],[213,178],[208,186],[200,194],[186,202],[159,210],[115,216],[76,210],[48,200],[39,194],[33,189],[27,181],[24,171],[39,25],[40,24],[196,24],[198,34]],"25":[[209,179],[208,188],[202,201],[200,205],[191,213],[182,220],[161,227],[129,231],[75,225],[63,221],[48,211],[43,206],[35,195],[32,187],[31,184],[46,37],[51,22],[54,19],[56,15],[60,14],[62,13],[170,9],[178,10],[183,13],[186,17],[188,20],[193,33]],"26":[[216,142],[216,158],[214,163],[208,176],[199,186],[188,194],[161,204],[127,209],[78,203],[58,195],[43,185],[38,179],[28,163],[27,160],[24,146],[32,54],[36,41],[40,35],[42,33],[43,32],[44,32],[194,31],[196,31],[198,32],[200,33],[202,35],[204,40],[208,54]],"27":[[219,153],[219,154],[218,157],[205,177],[194,187],[170,201],[145,209],[128,212],[84,206],[60,196],[47,188],[27,168],[22,161],[21,158],[28,44],[31,35],[32,32],[33,31],[35,30],[195,28],[200,28],[201,29],[202,29],[204,32],[211,55]],"28":[[225,104],[221,137],[219,141],[191,180],[190,180],[172,193],[132,206],[122,206],[92,200],[69,192],[56,183],[53,180],[22,141],[16,120],[15,110],[16,97],[20,88],[25,82],[66,40],[67,39],[70,38],[122,34],[169,37],[173,38],[177,41],[216,82],[221,89],[224,96]],"29":[[218,68],[217,155],[214,167],[206,179],[196,190],[185,196],[161,203],[128,208],[67,200],[55,195],[47,191],[35,180],[29,171],[25,159],[22,81],[22,68],[25,62],[32,49],[40,42],[45,39],[59,34],[178,32],[187,34],[191,35],[201,40],[210,49],[215,59]],"30":[[226,118],[222,152],[220,156],[204,186],[198,193],[173,206],[144,217],[121,221],[94,216],[67,206],[39,192],[35,188],[18,157],[17,153],[14,124],[20,85],[22,79],[40,52],[47,45],[76,28],[82,26],[114,19],[163,27],[167,28],[193,44],[197,49],[218,83],[220,89]],"31":[[218,71],[214,163],[209,176],[205,182],[195,192],[180,201],[167,205],[118,211],[73,205],[60,201],[44,191],[33,180],[28,171],[25,160],[22,76],[23,64],[27,52],[33,43],[38,37],[45,33],[53,30],[59,29],[190,31],[193,32],[200,37],[207,42],[211,49],[217,61]],"32":[[231,106],[226,146],[224,151],[212,172],[211,172],[179,194],[151,203],[108,210],[101,209],[61,194],[32,175],[27,170],[18,154],[14,145],[9,114],[11,95],[22,67],[31,56],[43,48],[52,46],[121,30],[123,30],[197,49],[209,56],[214,62],[222,75],[230,96]],"33":[[216,97],[216,101],[209,128],[205,133],[169,176],[142,194],[98,215],[82,218],[75,218],[73,217],[72,216],[35,181],[32,176],[31,172],[24,138],[28,105],[31,97],[34,91],[91,37],[94,35],[145,22],[149,22],[174,36],[211,81],[212,84]]};
+for(const [id,points] of Object.entries(atlasContours)){
+ const kind=Number(id),unit=radii[kind]*2.35/240;
+ const vertices=points.map(([x,y])=>[(x-120)*unit,(y-120)*unit]);
+ const xs=vertices.map(v=>v[0]),ys=vertices.map(v=>v[1]);
+ const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
+ fruitPolygons[kind]=[vertices];fruitCenters[kind]=[(left+right)/2,(top+bottom)/2];
+ fruitArtBounds[kind]=[left,Math.min(top,fruitArtBounds[kind][1]),right,bottom];
 }
 // Fixed convex pieces are rotated about the illustrated body's center of mass.
 // The same pivot and angle are used by rendering, walls and collisions.

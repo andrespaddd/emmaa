@@ -27,7 +27,7 @@ test('Giochi: sezioni accessibili, record autentici, cache sincronizzata',()=>{
  assert.match(js,/content.replaceChildren\(\.\.\.rankingSections\(game\)/);
  assert.match(css,/\.games-panel\[hidden\]\{display:none\}/);
  assert.match(css,/prefers-reduced-motion:reduce/);
- for(const resource of ['css/giochiapp.css?v=2','css/emma-arcade.css?v=41','js/emma-arcade-engine.js?v=14','js/emma-arcade-records.js?v=5','js/emma-arcade-extra.js?v=26','js/emma-arcade-play.js?v=29','js/emma-games.js?v=20']){assert.ok(html.includes(resource));assert.ok(sw.includes(resource));}
+ for(const resource of ['css/giochiapp.css?v=2','css/emma-arcade.css?v=41','js/emma-arcade-engine.js?v=14','js/emma-arcade-records.js?v=5','js/emma-arcade-extra.js?v=27','js/emma-arcade-play.js?v=29','js/emma-games.js?v=20']){assert.ok(html.includes(resource));assert.ok(sw.includes(resource));}
 });
 test('Blocchi: posizionamento valido, riga e colonna insieme, combo e pezzi utilizzati',()=>{
  const s=unitGarden();s.board[0].fill(1);s.board[0][0]=0;for(let y=1;y<8;y++)s.board[y][0]=2;
@@ -338,7 +338,7 @@ test('Fusioni: tutte le potenze sbloccate possono uscire e la prossima tessera n
 });
 
 test('Fusioni: atlante grafico pre-renderizzato e disponibile offline',()=>{
- const atlas='assets/arcade/fusion-textures-v367.webp';
+ const atlas='assets/arcade/fusion-textures-v368.webp';
  assert.ok(fs.existsSync(path.join(__dirname,'..',atlas)));
  assert.ok(fs.readFileSync(path.join(__dirname,'../sw.js'),'utf8').includes(atlas));
  assert.ok(fs.readFileSync(path.join(__dirname,'../js/emma-arcade-extra.js'),'utf8').includes(atlas));

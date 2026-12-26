@@ -162,14 +162,14 @@ test('Frutti: un urto laterale produce un rotolamento che si arresta',()=>{
 });
 
 test('Frutti: contatti in una partita affollata, punteggi e fusioni coerenti',()=>{
- const s=X.newFruit(()=>.2);let seed=1,events=0;
+ const s=X.newFruit(()=>.2);let seed=1,events=0,total=0;const scoreMerge=e=>{events++;total+=e.points};
  const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
  for(let i=0;i<42&&!s.ended;i++){
   assert.ok(X.fruitDrop(s,25+rand()*270,rand));
-  for(let n=0;n<140;n++)X.fruitStep(s,.5,()=>events++);
+  for(let n=0;n<140;n++)X.fruitStep(s,.5,scoreMerge);
  }
- for(let i=0;i<360;i++)X.fruitStep(s,.5,()=>events++);
- assert.equal(s.score,920);assert.equal(s.balls.length,17);assert.equal(events,25);assert.equal(s.ended,false);
+ for(let i=0;i<360;i++)X.fruitStep(s,.5,scoreMerge);
+ assert.equal(s.score,total);assert.equal(s.balls.length+events,42);assert.equal(s.score,880);assert.equal(s.balls.length,19);assert.equal(events,23);assert.equal(s.ended,false);
  assert.ok(s.balls.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p.angle)));
 });
 
