@@ -4,7 +4,8 @@
 const themes={
  'blocchi-mici':['#fa79bd','#9f326f'],'numeri-mici':['#ffca76','#b65d34'],'pioggia-mici':['#61d5f1','#2166ab'],
  'riflessi':['#b39aff','#6542bc'],'memory-mici':['#eb9ff8','#9944b2'],'torre-mici':['#ffa67e','#b85c43'],
- 'serpente-mici':['#71dcb0','#19775d'],'frutti-mici':['#ff9da7','#ba365b'],'colori-mici':['#97c2ff','#315fba'],'frecce-mici':['#75dbd0','#237b77']
+ 'serpente-mici':['#71dcb0','#19775d'],'frutti-mici':['#ff9da7','#ba365b'],'colori-mici':['#97c2ff','#315fba'],'frecce-mici':['#75dbd0','#237b77'],
+ 'rimbalzo-duo':['#86b7ff','#345cae'],'labirinto-duo':['#c1a8ff','#7350ba'],'frecce-duo':['#8be2cd','#258879'],'doppio-salto':['#ffca91','#c36e43']
 };
 function round(c,x,y,w,h,r,fill){c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=fill;c.fill()}
 function gradient(c,x,y,w,h,a,b){const g=c.createLinearGradient(x,y,x+w,y+h);g.addColorStop(0,a);g.addColorStop(1,b);return g}
@@ -54,8 +55,31 @@ function draw(canvas,id){
    tube(c,14,12,['#f397cb','#ffd26e','#75daca']);tube(c,35,12,['#8bd9ff','#a48df5','#f8a26e']);break;
   case 'frecce-mici':
    gem(c,10,11,27,27,'#c7fbf0','#7dd9c7',6);arrow(c,23.5,24.5,-Math.PI/2,'#287d75');gem(c,28,28,27,27,'#e7ddff','#b3aff5',6);arrow(c,41.5,41.5,0,'#5345a1');break;
+  case 'rimbalzo-duo':
+   shadow(c,()=>round(c,8,7,48,50,12,gradient(c,8,7,48,50,'#365998','#253866')));
+   stroke(c,[[16,35],[48,35]],'#a7c7ff60',1.3);
+   gem(c,15,12,34,6,'#ffd3e8','#ef73b2',3);gem(c,15,46,34,6,'#c2f0ff','#6bc6f7',3);
+   gem(c,13,22,11,8,'#ffec9e','#f2bf57',2);gem(c,26,22,11,8,'#e6ceff','#b98afb',2);gem(c,39,22,11,8,'#a9f6cc','#58ce98',2);
+   disk(c,35,36,5,'#fff7fd');break;
+  case 'labirinto-duo':
+   shadow(c,()=>round(c,8,8,48,48,11,gradient(c,8,8,48,48,'#ede5ff','#bfa9f3')));
+   stroke(c,[[13,22],[38,22],[38,13]],'#8065c3',4.5);stroke(c,[[22,22],[22,42],[13,42]],'#8065c3',4.5);
+   stroke(c,[[33,31],[51,31]],'#8065c3',4.5);stroke(c,[[33,31],[33,50]],'#8065c3',4.5);
+   stroke(c,[[46,31],[46,42],[51,42]],'#8065c3',4.5);disk(c,16,15,4,'#e968aa');star(c,46,49,6,'#f8bc43');break;
+  case 'frecce-duo':
+   gem(c,9,10,27,27,'#ffd1e7','#f080b6',6);arrow(c,22.5,23.5,0,'#a63772');
+   gem(c,28,28,27,27,'#c6f0ff','#78c9ee',6);arrow(c,41.5,41.5,-Math.PI/2,'#275e9b');
+   break;
+  case 'doppio-salto':
+   shadow(c,()=>round(c,7,44,28,8,3,gradient(c,7,44,28,8,'#e9b27c','#ad6743')));round(c,7,43,28,3,1.5,'#9bdfa1');
+   shadow(c,()=>round(c,36,28,22,8,3,gradient(c,36,28,22,8,'#e9b27c','#ad6743')));round(c,36,27,22,3,1.5,'#9bdfa1');
+   gem(c,14,30,15,14,'#ffd1e7','#ee7cb4',5);gem(c,40,13,15,14,'#c5f2ff','#68c9f3',5);
+   for(const [x,y] of [[19,35],[24,35],[45,18],[50,18]])disk(c,x,y,1.2,'#443b61');
+   stroke(c,[[28,26],[31,22],[35,19]],'#fff9e0',2.2);break;
+
  }
  return true;
 }
-return {ids:Object.freeze(Object.keys(themes)),draw};
+const coopIds=Object.freeze(['rimbalzo-duo','labirinto-duo','frecce-duo','doppio-salto']);
+return {ids:Object.freeze(Object.keys(themes).filter(id=>!coopIds.includes(id))),coopIds,draw};
 });
