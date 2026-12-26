@@ -363,6 +363,25 @@ test('Memory: anteprima temporizzata, animazioni coppie, ripresa e progressione 
  const final=X.newMemory(300,()=>.4,'time'),lastFinal=final.cards.findIndex((v,i)=>i>0&&v===final.cards[0]);final.previewed=true;final.matched=Array.from({length:42},(_,i)=>i).filter(i=>i!==0&&i!==lastFinal);
  storage.set(timeKey,JSON.stringify({state:final,best:299}));const e=open(),grid5=e.content.querySelector('.arc-memory-grid');advance(180+X.memoryDifficulty(300).previewMs+400);grid5.children[0].emit('click');grid5.children[lastFinal].emit('click');advance(400);
  assert.equal(e.content.querySelector('.arc-memory-win-title').textContent,'300 livelli completati!');advance(1100+260);assert.equal(JSON.parse(storage.get(timeKey)).state.level,301);assert.equal(grid5.children.length,42);e.game.destroy();assert.equal(timers.size,0);
+ // Campaign picker: only completed levels and the next one, separate mode saves.
+ record=0;storage.set(key+'_mode','errors');
+ const frontier=X.newMemory(50,()=>.35,'errors');frontier.previewed=true;frontier.matched=[0,frontier.cards.findIndex((v,i)=>i>0&&v===frontier.cards[0])];frontier.mistakes=2;
+ storage.set(key,JSON.stringify({state:frontier,best:49}));storage.set(timeKey,JSON.stringify({state:X.newMemory(3,()=>.4,'time'),best:2}));
+ const f=open(),pick=()=>f.content.querySelector('.arc-level-open').emit('click'),tiles=()=>f.content.querySelectorAll('.arc-level-tile');
+ pick();assert.equal(tiles().length,300);assert.equal(tiles()[48].dataset.status,'done');assert.equal(tiles()[49].dataset.status,'available');assert.equal(tiles()[50].disabled,true);assert.equal(tiles()[51].disabled,true);
+ tiles()[51].emit('click');assert.equal(JSON.parse(storage.get(key)).state.level,50);
+ tiles()[0].emit('click');assert.equal(JSON.parse(storage.get(key)).state.level,1);assert.equal(JSON.parse(storage.get(key)).best,49);assert.equal(JSON.parse(storage.get(key)).parked.level,50);
+ f.game.destroy();record=0;const g=open();g.content.querySelector('.arc-level-open').emit('click');g.content.querySelectorAll('.arc-level-tile')[49].emit('click');
+ let restored=JSON.parse(storage.get(key));assert.equal(restored.state.level,50);assert.deepEqual(restored.state.matched,[...frontier.matched]);assert.equal(restored.state.mistakes,2);assert.equal(restored.best,49);
+ // Complete a replay; it returns to the parked frontier without raising the record.
+ g.content.querySelector('.arc-level-open').emit('click');g.content.querySelectorAll('.arc-level-tile')[0].emit('click');advance(180+3000+400);
+ const rg=g.content.querySelector('.arc-memory-grid'),rc=JSON.parse(storage.get(key)).state.cards;
+ for(const v of new Set(rc)){const indices=rc.map((x,i)=>x===v?i:-1).filter(i=>i>=0);indices.forEach(i=>rg.children[i].emit('click'))}
+ advance(400+1100+260);restored=JSON.parse(storage.get(key));assert.equal(restored.state.level,50);assert.equal(restored.best,49);assert.equal(restored.state.mistakes,2);
+ // The real record API is per mode; this test's legacy mock has one shared value.
+ record=0;g.content.querySelector('.arc-memory-mode-switch').children[1].emit('click');advance(500);record=0;
+ g.content.querySelector('.arc-level-open').emit('click');const timeTiles=g.content.querySelectorAll('.arc-level-tile');assert.equal(timeTiles[2].dataset.status,'available');assert.equal(timeTiles[3].disabled,true);assert.equal(timeTiles[49].disabled,true);
+ g.game.destroy();assert.equal(timers.size,0);
 });
 
 test('Frutti mobile: i movimenti touch vengono accorpati e i fotogrammi fermi non ridisegnati',()=>{
@@ -440,4 +459,15 @@ test('Colori: travaso animato, mosse illegali, undo persistente e nuovo livello'
  timer();timer();assert.equal(data().state.level,301);assert.equal(data().state.score,300);assert.equal(data().best,300);
  assert.equal(a.tubes().length,12);assert.ok(X.colorsDifficulty(data().state.tubes).minimumMoves>=24);
  clean();a=open();assert.equal(data().state.level,301);assert.equal(a.tubes().length,12);clean();
+ // Replay a solved level without losing the exact paused puzzle and undo history.
+ const current=X.newColors(50,()=>.4);X.colorsMove(current,...current.solution[0]);current.history=[current.initial.map(t=>t.slice())];
+ storage.set(key,JSON.stringify({state:current,best:49}));a=open();
+ a.board.querySelector('.arc-level-open').emit('click');let levels=a.board.querySelectorAll('.arc-level-tile');assert.equal(levels.length,300);
+ assert.equal(levels[48].dataset.status,'done');assert.equal(levels[49].dataset.status,'available');assert.equal(levels[50].disabled,true);
+ levels[51].emit('click');assert.equal(data().state.level,50);levels[0].emit('click');assert.equal(data().state.level,1);assert.equal(data().best,49);assert.equal(data().parked.moves,1);
+ clean();a=open();a.board.querySelector('.arc-level-open').emit('click');a.board.querySelectorAll('.arc-level-tile')[49].emit('click');
+ assert.equal(data().state.level,50);assert.equal(data().state.moves,1);assert.deepEqual(data().state.tubes,JSON.parse(JSON.stringify(current.tubes)));assert.equal(a.undo().disabled,false);
+ a.board.querySelector('.arc-level-open').emit('click');a.board.querySelectorAll('.arc-level-tile')[0].emit('click');
+ const solution=data().state.solution;for(const [from,to] of solution){a.tubes()[from].emit('click');a.tubes()[to].emit('click')}
+ assert.equal(data().best,49);timer();timer();assert.equal(data().state.level,50);assert.equal(data().state.moves,1);assert.equal(data().best,49);clean();
 });
