@@ -104,15 +104,19 @@ test('Fusione dei frutti: fisica 120 Hz, contatti stabili ed evento di fusione u
  assert.ok(!X.fruitContact(...s.balls)||X.fruitContact(...s.balls).overlap<.1);
 });
 
-test('Frutti: le sagome restano dritte dopo urti, fusioni e ripresa di partite salvate',()=>{
+test('Frutti: rotolano durante il movimento e mantengono l’angolo quando sono fermi',()=>{
  const s=X.newFruit(()=>0);
- s.balls=[{kind:0,x:160,y:367,vx:0,vy:0,age:100,angle:2,spin:.2},{kind:0,x:160,y:341,vx:1,vy:1,age:0,angle:-1,spin:-.2}];
- for(let i=0;i<180;i++)X.fruitStep(s,.5);
- assert.equal(s.balls.length,1);assert.equal(s.balls[0].kind,1);
- s.balls.push({kind:2,x:143,y:342,vx:1,vy:2,age:0,angle:3,spin:.15});
- for(let i=0;i<300;i++)X.fruitStep(s,.5);
- assert.equal(s.balls.length,2);
- for(const p of s.balls){assert.equal(p.angle,0);assert.equal(p.spin,0)}
+ const p={kind:3,x:100,y:340,vx:4,vy:1,age:0,angle:0,spin:0};s.balls=[p];
+ let peak=0;for(let i=0;i<600;i++){X.fruitStep(s,.5);peak=Math.max(peak,Math.abs(p.spin))}
+ assert.ok(peak>.02);assert.ok(Math.abs(p.angle)>.1);
+ assert.equal(p.spin,0);assert.equal(p.vx,0);
+ assert.ok(Math.abs(p.y+X.fruitGeometry(p).bounds[3]-380)<.06);
+ const settled=p.angle;for(let i=0;i<240;i++)X.fruitStep(s,.5);
+ assert.equal(p.angle,settled);assert.equal(p.spin,0);
+ // A new hit wakes a settled fruit and its changed orientation still fits the floor.
+ p.vx=-3;for(let i=0;i<120;i++)X.fruitStep(s,.5);
+ assert.notEqual(p.angle,settled);
+ assert.ok(Math.abs(p.y+X.fruitGeometry(p).bounds[3]-380)<.1);
 });
 
 test('Frutti: il contatto segue i limiti delle sagome e non il vecchio cerchio',()=>{
@@ -134,4 +138,25 @@ test('Frutti: il contatto segue i limiti delle sagome e non il vecchio cerchio',
   const p=s.balls[0];assert.ok(Math.abs(p.y+X.fruitBounds[kind][3]-380)<.06);
   assert.equal(p.spin,0);
  }
+});
+
+test('Frutti: la sagoma di collisione ruota insieme al disegno',()=>{
+ const a={kind:4,x:150,y:150,angle:0},b={kind:4,x:197,y:150,angle:0};
+ assert.ok(X.fruitContact(a,b));
+ const upright=X.fruitGeometry(a).bounds;
+ a.angle=Math.PI/2;b.angle=Math.PI/2;
+ assert.equal(X.fruitContact(a,b),null);
+ const rotated=X.fruitGeometry(a).bounds;
+ assert.ok(Math.abs((upright[3]-upright[1])-(rotated[2]-rotated[0]))<.01);
+});
+
+test('Frutti: un urto laterale produce un rotolamento che si arresta',()=>{
+ const s=X.newFruit(()=>0);
+ const lower={kind:5,x:160,y:380-X.fruitBounds[5][3],vx:0,vy:0,age:100};
+ const upper={kind:2,x:143,y:220,vx:0,vy:0,age:0};s.balls=[lower,upper];
+ let peak=0;for(let i=0;i<500;i++){X.fruitStep(s,.5);peak=Math.max(peak,Math.abs(upper.spin))}
+ assert.ok(peak>.02);assert.ok(Math.abs(upper.angle)>.1);
+ const angles=s.balls.map(p=>p.angle);for(let i=0;i<120;i++)X.fruitStep(s,.5);
+ assert.deepEqual(s.balls.map(p=>p.angle),angles);
+ assert.ok(s.balls.every(p=>p.spin===0));
 });
