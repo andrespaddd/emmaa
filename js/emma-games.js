@@ -12,10 +12,11 @@ const catalog=Object.freeze([
  {id:'frutti-mici',mode:'solo',title:'Frutti',subtitle:'Fondi i frutti',art:'cat-3-still',tint:'fruit',skill:'Puzzle',score:'Punti',description:'Quattro modalità: Frutti, Dolci, Animaletti e Universo. Unisci due oggetti uguali fino a ottenere il decimo oggetto: il record viene salvato e la partita ricomincia da zero. Ogni modalità mantiene la propria partita e classifica.'},
  {id:'colori-mici',mode:'solo',title:'Colori',subtitle:'Ordina le provette',art:'cat-1-still',tint:'colors',skill:'Logica',score:'Livelli',description:'Tocca una provetta poi un’altra per versare il liquido. Raggruppa ogni colore in una provetta. Affronta 300 livelli progressivi, da 3 a 10 colori, e prosegui con nuovi puzzle esperti.'},
  {id:'frecce-mici',mode:'solo',title:'Frecce',subtitle:'Libera i percorsi',art:'cat-2-still',tint:'arrows',skill:'Logica',score:'Livelli',description:'Tocca una freccia per farla scorrere fuori nella direzione della punta. Se il percorso è bloccato perdi una delle tre vite. Libera tutte le frecce in 1.000 livelli: ingrandisci con due dita o con il pulsante +, spostati trascinando e ripristina la vista con il tasto in alto a destra.'},
- {id:'due-meta',mode:'coop',title:'Due metà',subtitle:'Completate il percorso',art:'decor-birds',tint:'rose',skill:'Collaborazione',description:'Ognuno controlla una parte del percorso. Aiutatevi ad attraversare le porte e raggiungete insieme il traguardo.'},
- {id:'in-sintonia',mode:'coop',title:'In sintonia',subtitle:'Toccate allo stesso ritmo',art:'decor-note',tint:'lilac',skill:'Coordinazione',description:'Seguite una sequenza visiva di pulsazioni: dovete toccare i vostri schermi al momento giusto e trovare il ritmo comune.'},
- {id:'messaggio-segreto',mode:'coop',title:'Messaggio segreto',subtitle:'Unite gli indizi',art:'decor-envelope',tint:'peach',skill:'Logica',description:'Ognuno vede una parte degli indizi. Confrontate le informazioni e risolvete il piccolo enigma insieme.'}
-].map(game=>Object.freeze({...game,status:game.mode==='solo'?'ready':'planned'})));
+ {id:'rimbalzo-duo',mode:'coop',title:'Rimbalzo',subtitle:'Racchette e blocchi',tint:'coop-blue',skill:'Arcade',description:'Ognuno controlla una racchetta. Tenete la pallina in gioco e distruggete insieme tutti i blocchi.'},
+ {id:'labirinto-duo',mode:'coop',title:'Labirinto',subtitle:'Due assi, una strada',tint:'coop-purple',skill:'Logica',description:'Emma controlla l’asse orizzontale, Andrea quello verticale. Raggiungete insieme il traguardo.'},
+ {id:'frecce-duo',mode:'coop',title:'Frecce Duo',subtitle:'Liberate i percorsi',tint:'coop-mint',skill:'Puzzle',description:'Liberate le frecce del vostro colore nell’ordine corretto. Avete tre vite in comune.'},
+ {id:'doppio-salto',mode:'coop',title:'Doppio salto',subtitle:'Avventura insieme',tint:'coop-orange',skill:'Platform',description:'Controllate due personaggi, attivate gli interruttori e raggiungete insieme l’uscita.'}
+].map(game=>Object.freeze({...game,status:'ready'})));
 const byMode=mode=>catalog.filter(game=>game.mode===mode);
 const getGame=id=>catalog.find(game=>game.id===id);
 if(typeof module==='object'&&module.exports){module.exports={catalog,byMode,getGame};return;}
@@ -82,6 +83,11 @@ function gameCard(game){
  const ready=game.status==='ready',btn=make('button','games-card games-tint-'+game.tint+(ready?' arc-catalog-card':''));
  btn.type='button';btn.dataset.gameId=game.id;
  btn.setAttribute('aria-label',game.title+(ready?', gioca':', in arrivo, dettagli'));
+ if(ready&&game.mode==='coop'){
+  const head=make('span','arc-widget-head');head.append(make('strong','games-card-name',game.title));
+  const preview=make('span','arc-widget-preview coop-widget-preview');if(window.EmmaCoop)preview.append(window.EmmaCoop.widgetPreview(game));
+  btn.append(head,make('span','games-card-record','2 giocatori'),preview);return btn;
+ }
  if(ready){
   const head=make('span','arc-widget-head'),icon=make('span','arc-widget-icon arc-icon-'+game.id);icon.setAttribute('aria-hidden','true');
   head.append(icon,make('strong','games-card-name',game.title));
@@ -143,10 +149,9 @@ function showGame(game,source){
  if(game.mode==='solo'){
   openDialog(game.title,source,true);mountSolo(game);
  }else{
-  const intro=make('div','games-detail-intro games-tint-'+game.tint);intro.append(image(game,'games-detail-art'),make('span','games-card-status','In arrivo'));
-  content.append(intro,make('p','games-detail-description',game.description));
-  const team=make('div','games-coop-info');team.append(make('strong','','2 giocatori'),make('p','','Per iniziare la partita dovrete essere entrambi presenti. L’obiettivo si completa insieme.'));content.append(team);
-  openDialog(game.title,source);
+  openDialog(game.title,source,true);detail.dataset.arcGame=game.id;
+  if(window.EmmaCoop)playing=window.EmmaCoop.mount(content,game);else content.append(make('p','','Aggiorna l’app per giocare in due.'));
+
  }
 }
 function showRankings(game,source){

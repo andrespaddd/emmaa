@@ -7,11 +7,11 @@ const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 const {catalog,byMode,getGame}=require('../js/emma-games.js');
 const E=require('../js/emma-arcade-engine.js');
 const unitGarden=()=>{const s=E.newGarden(()=>0);s.tray=Array.from({length:3},()=>({cells:[[0,0]],color:1}));return s};
-test('Catalogo: dieci individuali giocabili e tre cooperativi invariati',()=>{
- assert.equal(catalog.length,13);assert.equal(new Set(catalog.map(g=>g.id)).size,catalog.length);
+test('Catalogo: dieci individuali giocabili e quattro cooperativi giocabili',()=>{
+ assert.equal(catalog.length,14);assert.equal(new Set(catalog.map(g=>g.id)).size,catalog.length);
  assert.deepEqual(byMode('solo').map(g=>g.id),['blocchi-mici','numeri-mici','pioggia-mici','riflessi','memory-mici','torre-mici','serpente-mici','frutti-mici','colori-mici','frecce-mici']);
- assert.deepEqual(byMode('coop').map(g=>g.id),['due-meta','in-sintonia','messaggio-segreto']);
- for(const game of catalog){assert.equal(getGame(game.id),game);assert.equal(game.status,game.mode==='solo'?'ready':'planned');assert.ok(game.description.length>30);assert.ok(fs.existsSync(path.join(root,'assets/love-meter',game.art+'.webp')));assert.equal(!!game.score,game.mode==='solo');}
+ assert.deepEqual(byMode('coop').map(g=>g.id),['rimbalzo-duo','labirinto-duo','frecce-duo','doppio-salto']);
+ for(const game of catalog){assert.equal(getGame(game.id),game);assert.equal(game.status,'ready');assert.ok(game.description.length>30);if(game.mode==='solo')assert.ok(fs.existsSync(path.join(root,'assets/love-meter',game.art+'.webp')));assert.equal(!!game.score,game.mode==='solo');}
  assert.equal(getGame('unknown'),undefined);
 });
 test('Giochi: sezioni accessibili, record autentici, cache sincronizzata',()=>{
@@ -27,7 +27,7 @@ test('Giochi: sezioni accessibili, record autentici, cache sincronizzata',()=>{
  assert.match(js,/content.replaceChildren\(\.\.\.rankingSections\(game\)/);
  assert.match(css,/\.games-panel\[hidden\]\{display:none\}/);
  assert.match(css,/prefers-reduced-motion:reduce/);
- for(const resource of ['css/giochiapp.css?v=2','css/emma-arcade.css?v=49','js/emma-arcade-engine.js?v=14','js/emma-arcade-records.js?v=6','js/emma-arcade-extra.js?v=33','js/emma-arrows.js?v=5','js/emma-arcade-play.js?v=30','js/emma-games.js?v=25']){assert.ok(html.includes(resource));assert.ok(sw.includes(resource));}
+ for(const resource of ['css/giochiapp.css?v=2','css/emma-arcade.css?v=49','js/emma-arcade-engine.js?v=14','js/emma-arcade-records.js?v=6','js/emma-arcade-extra.js?v=33','js/emma-arrows.js?v=5','js/emma-arcade-play.js?v=30','js/emma-games.js?v=26','js/emma-coop-engine.js?v=1','js/emma-coop.js?v=1','css/emma-coop.css?v=1']){assert.ok(html.includes(resource));assert.ok(sw.includes(resource));}
 });
 test('Blocchi: posizionamento valido, riga e colonna insieme, combo e pezzi utilizzati',()=>{
  const s=unitGarden();s.board[0].fill(1);s.board[0][0]=0;for(let y=1;y<8;y++)s.board[y][0]=2;
