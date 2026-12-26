@@ -815,3 +815,18 @@ body.games-reduce-motion .arc-tower-collection-menu{animation:none}
 .arc-preview-frutti-mici .arc-fruit-widget-canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
 @media(prefers-reduced-motion:reduce){.arc-fruit-discovery.is-active{animation:none}}
 body.games-reduce-motion .arc-fruit-discovery.is-active{animation:none}
+
+/* Four fusion worlds share the same responsive, compact game board. */
+.arc-fusion-modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:3px;border:1px solid var(--emma-outline);border-radius:14px;background:var(--emma-layer);width:100%;box-sizing:border-box}
+.arc-fusion-mode{display:flex;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:32px;padding:4px 2px;border:0;border-radius:10px;background:transparent;color:var(--emma-muted);font:inherit;font-weight:750;font-size:clamp(.65rem,2.8vw,.76rem);cursor:pointer;touch-action:manipulation;white-space:nowrap}
+.arc-fusion-mode-icon{font-size:.92rem;line-height:1}.arc-fusion-mode[aria-pressed="true"]{color:var(--emma-text);background:var(--emma-layer-solid);box-shadow:0 1px 5px #34172923}
+.arc-fruit-stage{max-width:min(360px,max(170px,calc((100dvh - 263px)*.84)))}
+.arc-fruit-stage[data-fusion-mode="sweets"]{background:#e5a5cc44;border-color:#e4a0ce}
+.arc-fruit-stage[data-fusion-mode="sweets"] .arc-extra-canvas{background:radial-gradient(circle at 22% 18%,#fff5ceaa,transparent 58%),linear-gradient(145deg,#ffe4f2,#e9d8fa 77%,#f8c9dd)}
+.arc-fruit-stage[data-fusion-mode="animals"]{background:#9ac9ac55;border-color:#92b8a1}
+.arc-fruit-stage[data-fusion-mode="animals"] .arc-extra-canvas{background:radial-gradient(ellipse at 75% 15%,#fff5bcaa,transparent 55%),linear-gradient(160deg,#e1f3dd,#c4e0c3 65%,#b5d3b1)}
+.arc-fruit-stage[data-fusion-mode="space"]{background:#31335c;border-color:#696fa2}
+.arc-fruit-stage[data-fusion-mode="space"] .arc-extra-canvas{background:radial-gradient(circle at 13% 17%,#fff9 0 1px,transparent 2px),radial-gradient(circle at 68% 32%,#bad6ff99 0 1px,transparent 2px),radial-gradient(circle at 87% 68%,#fff9 0 1px,transparent 2px),radial-gradient(circle at 35% 77%,#edcbff88 0 1px,transparent 2px),radial-gradient(ellipse at 75% 24%,#6851a8aa,transparent 65%),linear-gradient(155deg,#23264f,#151528 80%);background-size:61px 79px,89px 101px,119px 127px,137px 161px,100% 100%,100% 100%}
+.arc-fruit-stage[data-fusion-mode="space"] .arc-fruit-discovery{background:linear-gradient(130deg,#474d8d,#24254f);border-color:#b9b8ff;color:#f6e8b3}.arc-fruit-stage[data-fusion-mode="space"] .arc-fruit-discovery-copy span{color:#c6ccff}
+.arc-fusion-mode:focus-visible{outline:2px solid var(--emma-accent);outline-offset:1px}
+@media(max-width:350px){.arc-fusion-mode-icon{display:none}.arc-fusion-mode{font-size:.72rem}}

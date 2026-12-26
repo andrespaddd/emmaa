@@ -172,3 +172,17 @@ test('Frutti: contatti in una partita affollata, punteggi e fusioni coerenti',()
  assert.equal(s.score,920);assert.equal(s.balls.length,17);assert.equal(events,25);assert.equal(s.ended,false);
  assert.ok(s.balls.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p.angle)));
 });
+
+test('Fusioni: quattro modalità, 11 evoluzioni ciascuna e vittoria all’ultimo oggetto',()=>{
+ assert.deepEqual(X.fusionModes.map(m=>m.id),['fruit','sweets','animals','space']);
+ for(const m of X.fusionModes){
+  assert.equal(m.names.length,11);assert.equal(new Set(m.names).size,11);
+  const s=X.newFruit(()=>.999,m.id);assert.equal(s.theme,m.id);assert.equal(s.next,m.offset+3);assert.ok(X.fruitDrop(s,160,()=>0));assert.equal(s.balls[0].kind,m.offset+3);
+  assert.equal(s.queued,m.offset);
+  for(let i=0;i<10;i++){
+   const t=X.newFruit(()=>0,m.id);t.balls=[{kind:m.offset+i,x:150,y:240,vx:0,vy:0,age:0},{kind:m.offset+i,x:150,y:240,vx:0,vy:0,age:0}];let merged=[];
+   X.fruitStep(t,.5,e=>merged.push(e));
+   assert.equal(t.balls[0].kind,m.offset+i+1);assert.equal(t.score,10*(i+2));assert.equal(merged.length,1);assert.equal(t.ended,i===9);assert.equal(t.won,i===9);
+  }
+ }
+});

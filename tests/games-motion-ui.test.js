@@ -372,11 +372,11 @@ test('Frutti mobile: i movimenti touch vengono accorpati e i fotogrammi fermi no
   getContext(){return this.context}
  }
  document.createElement=tag=>tag==='canvas'?new Canvas():new Element(tag);
- let raf=null,clean=null,now=100;
- const context={window,document,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},requestAnimationFrame:fn=>{raf=fn;return 1},cancelAnimationFrame(){raf=null},setTimeout,clearTimeout,performance};
+ let raf=null,clean=null,now=100,timerId=0;const timers=new Map(),reports=[];
+ const context={window,document,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},requestAnimationFrame:fn=>{raf=fn;return 1},cancelAnimationFrame(){raf=null},setTimeout:fn=>{timers.set(++timerId,fn);return timerId},clearTimeout:id=>timers.delete(id),performance};
  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../js/emma-arcade-extra.js'),'utf8'),context);
  const board=new Element('div'),controls=new Element('div');
- context.EmmaArcadeExtra.mount({game:{id:'frutti-mici',title:'Frutti'},board,controls,update(){},setMessage(){},listen:(target,name,fn)=>target.addEventListener(name,fn),onCleanup:fn=>clean=fn});
+ context.EmmaArcadeExtra.mount({game:{id:'frutti-mici',title:'Frutti'},board,controls,update:(value,record,id)=>reports.push({value,record,id}),setMessage(){},listen:(target,name,fn)=>target.addEventListener(name,fn),onCleanup:fn=>clean=fn});
  const canvas=board.querySelector('.arc-extra-canvas');
  const tick=()=>{now+=16.7;const fn=raf;raf=null;fn(now)};
  const initial=canvas.clears;for(let i=0;i<5;i++)tick();assert.equal(canvas.clears,initial);
@@ -385,5 +385,19 @@ test('Frutti mobile: i movimenti touch vengono accorpati e i fotogrammi fermi no
  assert.equal(canvas.clears,initial);tick();assert.equal(canvas.clears,initial+1);
  canvas.emit('pointerup',event(155));tick();assert.equal(canvas.clears,initial+2);
  assert.equal(JSON.parse(storage.get('emmaExtraRound_v1_frutti-mici_anteprima')).state.balls.length,1);
+ // Switch worlds without discarding the fruit round, then trigger the final sweet.
+ const modeButtons=controls.querySelectorAll('.arc-fusion-mode');
+ assert.equal(modeButtons.length,4);assert.ok(modeButtons.every(b=>!b.disabled));
+ const sweets=context.EmmaArcadeExtra.newFruit(()=>0,'sweets');sweets.score=200;sweets.balls=[{kind:20,x:160,y:240,vx:0,vy:0,age:0},{kind:20,x:160,y:240,vx:0,vy:0,age:0}];
+ const sweetKey='emmaExtraRound_v1_frutti-mici_anteprima_sweets';
+ storage.set(sweetKey,JSON.stringify({state:sweets,best:200}));
+ modeButtons[1].emit('click');assert.equal(modeButtons[1].attributes['aria-pressed'],'true');tick();
+ const won=JSON.parse(storage.get(sweetKey));assert.equal(won.state.won,true);assert.equal(won.state.score,310);assert.equal(won.best,310);
+ assert.ok(reports.some(r=>r.id==='dolci-mici'&&r.value===310&&r.record));
+ assert.equal(timers.size,1);const [id,fn]=[...timers][0];timers.delete(id);fn();
+ const reset=JSON.parse(storage.get(sweetKey));assert.equal(reset.state.score,0);assert.equal(reset.state.balls.length,0);assert.equal(reset.best,310);
+ modeButtons[2].emit('click');assert.equal(JSON.parse(storage.get('emmaExtraRound_v1_frutti-mici_anteprima_animals')).state.theme,'animals');
+ modeButtons[3].emit('click');assert.equal(JSON.parse(storage.get('emmaExtraRound_v1_frutti-mici_anteprima_space')).state.theme,'space');
+ modeButtons[0].emit('click');assert.equal(JSON.parse(storage.get('emmaExtraRound_v1_frutti-mici_anteprima')).state.balls.length,1);
  clean();
 });
