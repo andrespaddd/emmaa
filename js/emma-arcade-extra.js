@@ -8,15 +8,23 @@ const shuffle=(a,r=Math.random)=>{for(let i=a.length-1;i>0;i--){const j=rand(i+1
 const memoryNames=['Gattino','Coniglietto','Orsetto','Pinguino','Fragola','Cupcake','Luna e stella','Farfalla','Volpe','Tartaruga','Palloncino','Balena','Fiore','Funghetto','Arcobaleno','Sole','Macchinina','Pallone da calcio','Pallone da basket','Gelato','Razzo','Mela','Paperella','Palla da spiaggia','Cactus','Regalo','Aquilone','Barca a vela','Trenino','Ape','Ombrello'];
 const palette=['#f43b88','#ffbf2f','#16c68f','#258fe9','#9055f4','#ff7438','#06c5dc','#e73449','#a2d528','#d637ba','#5269ef','#d28b23','#bb40e4','#018f8a','#ff619b'];
 const shade=(hex,amount)=>'#'+hex.slice(1).match(/../g).map(part=>{const n=parseInt(part,16),v=amount>=0?n+(255-n)*amount:n*(1+amount);return Math.round(v).toString(16).padStart(2,'0')}).join('');
-function memoryDifficulty(level){
- const step=Math.max(0,level-1),tier=Math.floor(step/3),pairs=Math.min(21,6+tier*2);
- // A larger deck gets more time, while the allowance per pair steadily shrinks.
- // The last two rounds of each tier also have one fewer permitted mistake each.
- return {pairs,previewMs:Math.max(2500,6000-step*150),
-  limit:Math.max(3,Math.ceil(pairs/3),pairs+3-tier-step%3),
-  timeMs:Math.round(pairs*Math.max(3,7.5-step*.15))*1000};
+// A full 300-level curve: new deck sizes keep arriving throughout the campaign.
+const memoryStages=[[1,6],[4,8],[12,9],[25,10],[40,11],[55,12],[75,13],[95,14],[115,15],[135,16],[155,17],[175,18],[200,19],[225,20],[250,21]];
+function memoryDifficulty(level,minimumPairs=0){
+ const step=Math.max(0,level-1),progress=Math.min(1,step/299);
+ let pairs=6;
+ for(const [at,size] of memoryStages){if(level<at)break;pairs=size}
+ // Existing older games never lose cards when moving onto the longer curve.
+ pairs=Math.max(pairs,Math.min(21,Math.floor(minimumPairs)||0));
+ const early=Math.min(2,step);
+ // More cards get a little more memorization time, but the time per card,
+ // permitted mistakes per pair, and seconds per pair decline up to level 300.
+ return {pairs,previewMs:Math.round((6000+(pairs-6)*100-early*150-2800*progress)/10)*10,
+  limit:Math.max(4,Math.floor(pairs*(1.5-progress)-early*.5)),
+  timeMs:Math.round(pairs*(7.5-early*.15-3.6*progress))*1000,
+  missHoldMs:Math.round(650-300*progress)};
 }
-function newMemory(level=1,random=Math.random,mode='errors'){const {pairs,limit,timeMs}=memoryDifficulty(level),all=Array.from({length:memoryNames.length},(_,i)=>i),featured=level===1?[15,16,17]:[],chosen=[...featured,...shuffle(all.filter(i=>!featured.includes(i)),random).slice(0,pairs-featured.length)];return {level,score:level-1,mode,difficultyVersion:2,cards:shuffle([...chosen,...chosen],random),matched:[],mistakes:0,limit,remainingMs:timeMs,previewed:false,ended:false}}
+function newMemory(level=1,random=Math.random,mode='errors',minimumPairs=0){const {pairs,limit,timeMs}=memoryDifficulty(level,minimumPairs),all=Array.from({length:memoryNames.length},(_,i)=>i),featured=level===1?[15,16,17]:[],chosen=[...featured,...shuffle(all.filter(i=>!featured.includes(i)),random).slice(0,pairs-featured.length)];return {level,score:level-1,mode,difficultyVersion:3,cards:shuffle([...chosen,...chosen],random),matched:[],mistakes:0,limit,remainingMs:timeMs,previewed:false,ended:false}}
 function memoryMatch(s,a,b){if(s.ended||a===b||s.matched.includes(a)||s.matched.includes(b)||a<0||b<0||a>=s.cards.length||b>=s.cards.length)return 'invalid';if(s.cards[a]===s.cards[b]){s.matched.push(a,b);if(s.matched.length===s.cards.length){s.score=s.level;return 'complete'}return 'match'}s.mistakes++;if(s.mode!=='time'&&s.mistakes>=s.limit)s.ended=true;return 'miss'}
 function newTower(){return {score:0,stack:[{x:78,w:164}],x:0,dir:1,ended:false}}
 function towerDrop(s){if(s.ended)return false;const last=s.stack.at(-1),left=Math.max(last.x,s.x),right=Math.min(last.x+last.w,s.x+last.w);if(right-left<1){s.ended=true;return false}const perfect=Math.abs(last.x-s.x)<=3;const row=perfect?{...last}:{x:left,w:right-left};s.stack.push(row);s.score++;s.x=s.dir>0?0:320-row.w;return true}
@@ -70,7 +78,7 @@ function mount(c){
  let saved=loadSaved();
  const valid=s=>s&&Number.isSafeInteger(s.score)&&s.score>=0&&({'memory-mici':()=>Array.isArray(s.cards)&&Array.isArray(s.matched)&&s.cards.length>=12&&s.cards.length<=42&&s.cards.every(v=>Number.isInteger(v)&&v>=0&&v<memoryNames.length)&&Number.isInteger(s.level),'torre-mici':()=>Array.isArray(s.stack)&&s.stack.length>0&&s.stack.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.w)),'serpente-mici':()=>Array.isArray(s.body)&&s.body.length>0&&dirs[s.dir]&&dirs[s.next],'frutti-mici':()=>Array.isArray(s.balls)&&s.balls.length<=75&&s.balls.every(p=>Number.isInteger(p.kind)&&radii[p.kind]&&Number.isFinite(p.x)&&Number.isFinite(p.y)),'colori-mici':()=>Array.isArray(s.tubes)&&Array.isArray(s.initial)&&s.tubes.every(t=>Array.isArray(t)&&t.length<=4)})[id]();
  const createState=()=>id==='memory-mici'?newMemory(1,Math.random,mode):factories[id]();
- const restore=saved=>{const s=valid(saved?.state)?saved.state:createState();if(id==='memory-mici'){s.mode=mode;if(!Number.isFinite(s.remainingMs))s.remainingMs=memoryDifficulty(s.level).timeMs;if(typeof s.previewed!=='boolean')s.previewed=s.matched.length>0||s.mistakes>0;if(s.difficultyVersion!==2&&!s.previewed&&!s.ended&&!s.matched.length&&!s.mistakes){const difficulty=memoryDifficulty(s.level);s.limit=difficulty.limit;s.remainingMs=difficulty.timeMs;s.difficultyVersion=2}}return s};
+ const restore=saved=>{const s=valid(saved?.state)?saved.state:createState();if(id==='memory-mici'){s.mode=mode;if(!Number.isFinite(s.remainingMs))s.remainingMs=memoryDifficulty(s.level,s.cards.length/2).timeMs;if(typeof s.previewed!=='boolean')s.previewed=s.matched.length>0||s.mistakes>0;if(s.difficultyVersion!==3&&!s.previewed&&!s.ended&&!s.matched.length&&!s.mistakes){const difficulty=memoryDifficulty(s.level,s.cards.length/2);s.limit=difficulty.limit;s.remainingMs=difficulty.timeMs;s.difficultyVersion=3}}return s};
  let state=restore(saved),best=Number.isSafeInteger(saved?.best)?saved.best:0,frame=0,timeout=0,disposed=false;
  const el=(tag,cls,text)=>{const a=document.createElement(tag);a.className=cls||'';if(text!=null)a.textContent=text;return a};
  const button=(cls,label,fn)=>{const a=el('button',cls,label);a.type='button';a.addEventListener('click',fn);return a};
@@ -154,7 +162,7 @@ function mount(c){
    setMessage('Memorizza le carte');
    timeout=setTimeout(()=>{
     if(disposed||document.hidden)return;
-    const duration=memoryDifficulty(state.level).previewMs;
+    const duration=memoryDifficulty(state.level,state.cards.length/2).previewMs;
     phase='preview';paint();showPreview(true);previewText.textContent='Tempo per memorizzare';deadline=Date.now()+duration;
     fill.style.setProperty('--peek-duration',duration+'ms');fill.classList.remove('is-running');void fill.offsetWidth;fill.classList.add('is-running');
     tickPreview();
@@ -162,14 +170,14 @@ function mount(c){
   }
   function sparkle(b){if(!reduced){b.classList.add('is-match-flash');animate(b,[{transform:'scale(1)'},{transform:'scale(.96)',offset:.4},{transform:'scale(1)'}],{duration:420,easing:'ease-out'})}}
   function next(){
-   stopClock();clearPairs();resetCelebration();state=newMemory(state.level+1,Math.random,mode);phase='waiting';report();render();setMessage('Livello '+state.level+' · Memorizza le carte');
+   stopClock();clearPairs();resetCelebration();state=newMemory(state.level+1,Math.random,mode,state.cards.length/2);phase='waiting';report();render();setMessage('Livello '+state.level+' · Memorizza le carte');
    grid.dataset.levelTransition='enter';timeout=setTimeout(()=>startPreview(),reduced?0:260);
   }
   function celebrateLevel(){
    // The final pair and the score finish first; the next deck only appears after the celebration.
    timeout=setTimeout(()=>{
     if(disposed||phase!=='complete'||switchBusy)return;
-    winTitle.textContent='Livello '+state.level+' completato!';
+    winTitle.textContent=state.level%50===0?state.level+' livelli completati!':'Livello '+state.level+' completato!';
     winNext.textContent='Prossimo livello: '+(state.level+1);
     win.hidden=false;win.dataset.motion='in';grid.dataset.levelTransition='celebrate';
     timeout=setTimeout(()=>{
@@ -196,15 +204,16 @@ function mount(c){
     if(state.ended){stopClock();phase='ended'}
     paint();persist();setMessage('Non sono uguali');
     if(!reduced)pairLater(()=>pair.forEach(i=>animate(grid.children[i],[{transform:'translateX(0)'},{transform:'translateX(-2px)'},{transform:'translateX(2px)'},{transform:'translateX(0)'}],{duration:270})),flipMs);
+    const hold=memoryDifficulty(state.level,state.cards.length/2).missHoldMs;
     pairLater(()=>{
      pair.forEach(i=>missed.delete(i));paint();
      pairLater(()=>{pair.forEach(i=>locked.delete(i));paint()},flipMs);
-    },flipMs+650);
-    if(state.ended)timeout=setTimeout(()=>{clearPairs();paint();finish('Tentativi finiti')},flipMs*2+650);
+    },flipMs+hold);
+    if(state.ended)timeout=setTimeout(()=>{clearPairs();paint();finish('Tentativi finiti')},flipMs*2+hold);
    }
   }
   resetGame=()=>{stopClock();clearPairs();resetCelebration();state=newMemory(1,Math.random,mode);phase='waiting';report(0,false);render();startPreview()};
-  function prepare(){clearPairs();resetCelebration();if(state.matched.length===state.cards.length)state=newMemory(state.level+1,Math.random,mode);phase=state.ended?'ended':state.previewed?'play':'waiting';render();report()}
+  function prepare(){clearPairs();resetCelebration();if(state.matched.length===state.cards.length)state=newMemory(state.level+1,Math.random,mode,state.cards.length/2);phase=state.ended?'ended':state.previewed?'play':'waiting';render();report()}
   function resume(){if(state.ended)finish(mode==='time'?'Tempo scaduto':'Tentativi finiti');else if(state.previewed){setMessage('Trova tutte le coppie!');paint();startClock()}else startPreview()}
   function switchMode(target){
    if(target===mode||switchBusy||phase==='covering')return;

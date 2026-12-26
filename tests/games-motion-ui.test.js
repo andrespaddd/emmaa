@@ -291,7 +291,7 @@ test('Contatore punti: rotelle, riporto, aggiornamento rapido e reset immediato'
 });
 
 
-test('Memory: anteprima temporizzata, animazioni coppie, ripresa e progressione ogni tre livelli',()=>{
+test('Memory: anteprima temporizzata, animazioni coppie, ripresa e progressione fino al livello 300',()=>{
  const window=new Target(),document=new Target();document.body=new Element('body');document.createElement=tag=>new Element(tag);window.matchMedia=()=>({matches:false});document.hidden=false;
  window.EmmaArcadeEngine=E;let clock=10000,id=0;const timers=new Map();
  const setTimeout=(fn,delay)=>{timers.set(++id,{fn,at:clock+delay});return id};
@@ -304,8 +304,14 @@ test('Memory: anteprima temporizzata, animazioni coppie, ripresa e progressione 
  const X=window.EmmaArcadeExtra;
  assert.equal(X.newMemory(1).cards.length,12);assert.equal(X.newMemory(3).cards.length,12);assert.equal(X.newMemory(4).cards.length,16);
  assert.ok(X.memoryDifficulty(4).previewMs<X.memoryDifficulty(1).previewMs);
- assert.deepEqual([1,2,3,4,5,6,7,25,31].map(n=>{const d=X.memoryDifficulty(n);return [d.pairs*2,d.limit,d.timeMs/1000]}),[[12,9,45],[12,8,44],[12,7,43],[16,10,56],[16,9,55],[16,8,54],[20,11,66],[42,16,82],[42,14,63]]);
- for(let n=1;n<40;n++){const a=X.memoryDifficulty(n),b=X.memoryDifficulty(n+1);assert.ok(b.previewMs<=a.previewMs);if(a.pairs===b.pairs){assert.ok(b.timeMs<=a.timeMs);if(n%3!==0)assert.ok(b.limit<=a.limit)}}
+ assert.deepEqual([1,2,3,4,12,25,55,95,135,175,225,250,300,301].map(n=>{const d=X.memoryDifficulty(n);return [d.pairs*2,d.limit,d.timeMs/1000]}),[[12,9,45],[12,8,44],[12,7,43],[16,10,57],[18,12,64],[20,13,69],[24,14,79],[28,15,85],[32,15,89],[36,15,92],[40,14,90],[42,13,88],[42,9,76],[42,9,76]]);
+ for(let n=1;n<=300;n++){
+  const a=X.memoryDifficulty(n),b=X.memoryDifficulty(n+1),deck=X.newMemory(n);
+  assert.equal(deck.cards.length,a.pairs*2);assert.equal(new Set(deck.cards).size,a.pairs);for(const value of new Set(deck.cards))assert.equal(deck.cards.filter(v=>v===value).length,2);
+  assert.ok(b.pairs>=a.pairs);assert.ok(b.missHoldMs<=a.missHoldMs);
+  if(a.pairs===b.pairs){assert.ok(b.timeMs<=a.timeMs);assert.ok(b.previewMs<=a.previewMs);assert.ok(b.limit<=a.limit)}
+ }
+ assert.equal(X.newMemory(6,()=>.4,'time',10).cards.length,20);
  let record=0;function open(){const dialog=new Element('dialog'),content=new Element('div');dialog.append(content);return {content,game:window.EmmaArcadePlay.mount(content,{id:'memory-mici',score:'Livelli',art:'cat-2-still'},n=>record=Math.max(record,n),()=>record||null)}}
  const a=open(),grid=a.content.querySelector('.arc-memory-grid'),status=a.content.querySelector('.arc-memory-remaining'),number=status.children[1];
  assert.equal(grid.children.length,12);assert.equal(a.content.querySelector('.arc-extra-hint'),null);assert.equal(status.children[0].textContent,'Errori rimasti');assert.equal(number.textContent,'9');
@@ -347,5 +353,9 @@ test('Memory: anteprima temporizzata, animazioni coppie, ripresa e progressione 
  storage.set(key+'_mode','time');storage.set(timeKey,JSON.stringify({state:timedEnd,best:3}));const d=open(),grid4=d.content.querySelector('.arc-memory-grid');
  grid4.children[0].emit('click');grid4.children[lastTimed].emit('click');advance(1000);
  assert.equal(JSON.parse(storage.get(timeKey)).state.remainingMs,12345);assert.equal(d.content.querySelector('.arc-memory-win').hidden,false);advance(760);
- assert.equal(JSON.parse(storage.get(timeKey)).state.level,5);assert.equal(JSON.parse(storage.get(timeKey)).state.remainingMs,55000);d.game.destroy();assert.equal(timers.size,0);
+ assert.equal(JSON.parse(storage.get(timeKey)).state.level,5);assert.equal(JSON.parse(storage.get(timeKey)).state.remainingMs,57000);d.game.destroy();
+ // The final planned difficulty is not a hard end: level 301 is playable.
+ const final=X.newMemory(300,()=>.4,'time'),lastFinal=final.cards.findIndex((v,i)=>i>0&&v===final.cards[0]);final.previewed=true;final.matched=Array.from({length:42},(_,i)=>i).filter(i=>i!==0&&i!==lastFinal);
+ storage.set(timeKey,JSON.stringify({state:final,best:299}));const e=open(),grid5=e.content.querySelector('.arc-memory-grid');grid5.children[0].emit('click');grid5.children[lastFinal].emit('click');advance(400);
+ assert.equal(e.content.querySelector('.arc-memory-win-title').textContent,'300 livelli completati!');advance(1100+260);assert.equal(JSON.parse(storage.get(timeKey)).state.level,301);assert.equal(grid5.children.length,42);e.game.destroy();assert.equal(timers.size,0);
 });
