@@ -839,3 +839,43 @@ body.games-reduce-motion .arc-fruit-discovery.is-active{animation:none}
 /* Dedicated four-world artwork in the existing Frutti widget. */
 .arc-preview-frutti-mici{background:#eebdca}
 .arc-preview-frutti-mici .arc-fusion-cover{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;pointer-events:none}
+
+/* Colori — glass vessels, luminous fluid, readable actions on a touch screen. */
+.arc-colors-stage{width:min(100%,360px);padding:12px 9px 10px;background:radial-gradient(ellipse at 15% 0%,color-mix(in srgb,#9cbfff 22%,transparent),transparent 65%),linear-gradient(155deg,color-mix(in srgb,#b8d5f3 17%,var(--emma-layer-solid)),color-mix(in srgb,#e4cbef 14%,var(--emma-layer-solid)));border-color:color-mix(in srgb,#8daed6 45%,var(--emma-outline));isolation:isolate}
+.arc-colors-progress{display:flex;align-items:center;gap:12px;padding:2px 6px 6px;color:var(--emma-muted);font-size:.72rem;font-weight:700;font-variant-numeric:tabular-nums}
+.arc-colors-progress-label{white-space:nowrap}
+.arc-colors-progress-track{display:block;flex:1;height:6px;border-radius:99px;background:color-mix(in srgb,var(--emma-muted) 13%,transparent);overflow:hidden}
+.arc-colors-progress-fill{display:block;height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,#6a9cdb,#68baa8);transition:width .34s cubic-bezier(.2,.8,.2,1)}
+.arc-tube-grid{display:grid;grid-template-columns:repeat(var(--tube-cols,5),minmax(0,1fr));align-items:center;justify-items:center;gap:12px 3px;padding:18px 2px 9px;width:100%;box-sizing:border-box;min-height:0}
+.arc-tube-grid[data-rows="1"]{padding-block:26px 18px}
+.arc-tube-grid[data-rows="2"]{padding-top:18px}
+.arc-colors-stage .arc-tube{appearance:none;display:block;position:relative;width:min(100%,66px);height:auto;aspect-ratio:56/128;padding:0;background:transparent;border:0;border-radius:18px;box-shadow:none;isolation:isolate;outline:0;transform:translateY(0);transition:transform .23s cubic-bezier(.2,.8,.2,1),filter .22s;touch-action:manipulation;cursor:pointer}
+.arc-colors-stage .arc-tube::before,.arc-colors-stage .arc-tube::after{content:none}
+.arc-colors-stage .arc-tube-art{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 5px 3px #344f7125);pointer-events:none;transition:opacity .15s,filter .22s}
+.arc-colors-stage .arc-tube.is-selected{transform:translateY(-7px);box-shadow:none;background:transparent}
+.arc-colors-stage .arc-tube.is-selected .arc-tube-art{filter:drop-shadow(0 0 3px #6b9eedb8) drop-shadow(0 7px 4px #35599e36)}
+.arc-colors-stage .arc-tube.is-target .arc-tube-art{filter:drop-shadow(0 0 3px #4ccca3aa) drop-shadow(0 4px 3px #344f7125)}
+.arc-colors-stage .arc-tube:focus-visible{outline:2px solid var(--emma-accent);outline-offset:3px}
+.arc-colors-stage .arc-tube:disabled{cursor:default}
+.arc-colors-stage .arc-tube.is-pouring .arc-tube-art{opacity:0}
+.arc-tube-check{position:absolute;bottom:-6px;left:50%;width:18px;height:18px;display:grid;place-items:center;transform:translate(-50%,4px) scale(.7);opacity:0;background:#329a7e;color:white;font:800 12px system-ui;border:1px solid #ffffffb3;border-radius:99px;box-shadow:0 2px 4px #173a3740;transition:opacity .2s,transform .25s;pointer-events:none}
+.arc-tube.is-complete .arc-tube-check{opacity:1;transform:translate(-50%,0) scale(1)}
+.arc-colors-pour{display:block;position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none}
+.arc-colors-pour[hidden],.arc-colors-win[hidden]{display:none}
+.arc-colors-win{position:absolute;z-index:6;inset:0;display:grid;align-content:center;justify-items:center;gap:8px;text-align:center;padding:16px;background:color-mix(in srgb,var(--emma-layer-solid) 88%,transparent);backdrop-filter:blur(8px);color:var(--emma-text)}
+.arc-colors-win[data-motion="in"]{animation:arc-colors-win-in .34s cubic-bezier(.18,.8,.25,1) both}
+.arc-colors-win[data-motion="out"]{animation:arc-colors-win-out .23s ease-in both}
+.arc-colors-win-check{width:42px;height:42px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(140deg,#71cdb0,#369e83);box-shadow:0 5px 14px #25887338,inset 0 1px 2px #ffffff90;color:white;font-size:26px;font-weight:800}
+.arc-colors-win-title{font-size:clamp(.95rem,4vw,1.15rem);font-weight:850}
+.arc-colors-win-moves{color:var(--emma-muted);font-size:.8rem}
+.arc-tube-grid[data-transition="in"]{animation:arc-colors-grid-in .34s cubic-bezier(.2,.8,.2,1) both}
+.arc-tube-grid[data-transition="out"]{animation:arc-colors-win-out .23s ease-in both}
+@keyframes arc-colors-win-in{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
+@keyframes arc-colors-win-out{to{opacity:0;transform:translateY(-8px)}}
+@keyframes arc-colors-grid-in{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+.arc-preview-colori-mici .arc-colors-widget-canvas{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.arc-colors-actions .arc-secondary{min-height:40px}
+@media(max-height:700px){.arc-tube-grid[data-rows="2"] .arc-tube{width:min(100%,47px)}.arc-tube-grid[data-rows="2"]{gap:9px 3px;padding-block:12px 8px}}
+@media(max-width:350px){.arc-colors-stage{padding-inline:6px}.arc-tube-grid{gap:9px 2px}.arc-colors-progress{gap:7px}}
+@media(prefers-reduced-motion:reduce){.arc-colors-stage *, .arc-colors-stage *::before,.arc-colors-stage *::after{animation:none!important;transition:none!important}}
+body.games-reduce-motion .arc-colors-stage *,body.games-reduce-motion .arc-colors-stage *::before,body.games-reduce-motion .arc-colors-stage *::after{animation:none!important;transition:none!important}

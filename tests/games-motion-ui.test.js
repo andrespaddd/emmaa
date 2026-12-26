@@ -404,3 +404,33 @@ test('Frutti mobile: i movimenti touch vengono accorpati e i fotogrammi fermi no
  assert.equal(slides.at(-2).frames[1].transform,'translateX(100%)');assert.equal(slides.at(-1).frames[0].transform,'translateX(-100%)');assert.equal(board.querySelectorAll('.arc-fusion-slide-old').length,1);
  clean();
 });
+
+test('Colori: travaso animato, mosse illegali, undo persistente e nuovo livello',()=>{
+ const window=new Target(),document=new Target(),storage=new Map();document.body=new Element('body');document.hidden=false;let reduced=false;window.matchMedia=()=>({matches:reduced});
+ class Canvas extends Element{
+  constructor(){super('canvas');this.clears=0;const grad=()=>({addColorStop(){}});this.context=new Proxy({clearRect:()=>this.clears++,createLinearGradient:grad},{get:(target,key)=>key in target?target[key]:()=>{}})}
+  getContext(){return this.context}
+ }
+ document.createElement=tag=>tag==='canvas'?new Canvas():new Element(tag);
+ let raf=null,clean=null,now=0,timerId=0;const timers=new Map(),reports=[];
+ const context={window,document,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},requestAnimationFrame:fn=>{raf=fn;return 1},cancelAnimationFrame(){raf=null},setTimeout:fn=>{timers.set(++timerId,fn);return timerId},clearTimeout:id=>timers.delete(id),performance};
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../js/emma-arcade-extra.js'),'utf8'),context);
+ const key='emmaExtraRound_v1_colori-mici_anteprima',X=context.EmmaArcadeExtra;
+ const data=()=>JSON.parse(storage.get(key)),set=(tubes,level=1)=>{const s=X.newColors(level,()=>.46);s.tubes=tubes;s.initial=tubes.map(t=>t.slice());s.moves=0;storage.set(key,JSON.stringify({state:s,best:level-1}))};
+ const open=()=>{const board=new Element('div'),controls=new Element('div');X.mount({game:{id:'colori-mici',title:'Colori'},board,controls,update:(value,record)=>reports.push({value,record}),setMessage(){},listen:(target,name,fn)=>target.addEventListener(name,fn),onCleanup:fn=>clean=fn});return {board,controls,tubes:()=>board.querySelectorAll('.arc-tube'),undo:()=>controls.querySelectorAll('.arc-secondary')[0],retry:()=>controls.querySelectorAll('.arc-secondary')[1]}};
+ const tick=(dt=16)=>{now+=dt;const fn=raf;raf=null;fn?.(now)};
+ const timer=()=>{const [id,fn]=[...timers][0];timers.delete(id);fn()};
+ const initial=[[0,1,1,2],[2,2,0,1],[0,2,1,0],[],[]];set(initial);let a=open();
+ a.tubes()[0].emit('click');assert.equal(a.tubes()[0].attributes['aria-pressed'],'true');assert.ok(a.tubes()[3].classList.contains('is-target'));
+ a.tubes()[1].emit('click');assert.equal(data().state.moves,0);assert.equal(a.tubes()[0].attributes['aria-pressed'],'true');
+ a.tubes()[3].emit('click');assert.equal(data().state.moves,1);assert.deepEqual(data().state.tubes[3],[2]);assert.ok(a.tubes().every(t=>t.disabled));assert.equal(a.board.querySelector('.arc-colors-pour').hidden,false);assert.equal(a.undo().disabled,true);
+ a.tubes()[2].emit('click');assert.equal(data().state.moves,1);
+ tick();tick(410);assert.ok(a.board.querySelector('.arc-colors-pour').clears>0);tick(420);
+ assert.equal(a.board.querySelector('.arc-colors-pour').hidden,true);assert.ok(a.tubes().every(t=>!t.disabled));assert.equal(a.undo().disabled,false);
+ clean();a=open();assert.equal(a.undo().disabled,false);a.undo().emit('click');assert.deepEqual(data().state.tubes,initial);assert.equal(data().state.moves,0);
+ a.tubes()[0].emit('click');a.tubes()[3].emit('click');clean();assert.equal(raf,null);a=open();assert.equal(data().state.moves,1);a.retry().emit('click');assert.deepEqual(data().state.tubes,initial);assert.equal(a.undo().disabled,true);clean();
+ // A final legal transfer completes the level and records it before the animation.
+ set([[0,0,0],[0],[1,1,1,1],[2,2,2,2],[]],4);a=open();a.tubes()[1].emit('click');a.tubes()[0].emit('click');assert.equal(data().best,4);assert.ok(reports.some(r=>r.value===4&&r.record));
+ tick();tick(810);assert.equal(a.board.querySelector('.arc-colors-win').hidden,false);timer();timer();assert.equal(data().state.level,5);assert.equal(data().state.score,4);assert.equal(a.board.querySelector('.arc-colors-win').hidden,true);clean();
+ reduced=true;set(initial);a=open();a.tubes()[0].emit('click');a.tubes()[3].emit('click');assert.equal(raf,null);assert.equal(a.board.querySelector('.arc-colors-pour').hidden,true);assert.equal(data().state.moves,1);clean();
+});

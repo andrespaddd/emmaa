@@ -52,9 +52,11 @@ function widgetPreview(game){
  }else if(game.id==='serpente-mici'&&window.EmmaArcadeExtra?.snakeWidgetPreview){
   const canvas=make('canvas','arc-snake-widget-canvas');window.EmmaArcadeExtra.snakeWidgetPreview(canvas);preview.append(canvas);
  }else if(game.id==='frutti-mici'){
-  const cover=make('img','arc-fusion-cover');cover.src='./assets/arcade/fusion-cover-v371.webp';cover.alt='';cover.decoding='async';cover.draggable=false;
+  const cover=make('img','arc-fusion-cover');cover.src='./assets/arcade/fusion-cover-v372.webp';cover.alt='';cover.decoding='async';cover.draggable=false;
   cover.addEventListener('error',()=>{if(window.EmmaArcadeExtra?.fruitWidgetPreview){const canvas=make('canvas','arc-fruit-widget-canvas');window.EmmaArcadeExtra.fruitWidgetPreview(canvas);preview.replaceChildren(canvas)}},{once:true});
   preview.append(cover);
+ }else if(game.id==='colori-mici'&&window.EmmaArcadeExtra?.colorsWidgetPreview){
+  const canvas=make('canvas','arc-colors-widget-canvas');window.EmmaArcadeExtra.colorsWidgetPreview(canvas);preview.append(canvas);
  }else{
   const {cols,cells,symbols}=miniLayouts[game.id],board=make('span','arc-preview-board');board.style.setProperty('--mini-cols',cols);
   cells.forEach(value=>{

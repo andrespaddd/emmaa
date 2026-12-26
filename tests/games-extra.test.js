@@ -225,3 +225,11 @@ test('Fusioni: ripetere il lancio centrale può riempire il campo prima della vi
  }
  assert.ok(drops>10);assert.ok(s.ended&&!s.won);assert.ok(s.overflow>=54);
 });
+
+test('Colori: travasi di più strati, capienza e conservazione dei liquidi',()=>{
+ const s={tubes:[[0,1,1,1],[0,1],[2,2,2,2],[],[0,0,1]],moves:0};
+ assert.equal(X.colorPourAmount(s,0,1),2);assert.equal(X.colorsMove(s,0,1),true);
+ assert.deepEqual(s.tubes[0],[0,1]);assert.deepEqual(s.tubes[1],[0,1,1,1]);assert.equal(s.moves,1);
+ const before=JSON.stringify(s);assert.equal(X.colorsMove(s,0,2),false);assert.equal(X.colorsMove(s,0,1),false);assert.equal(X.colorsMove(s,0,0),false);assert.equal(JSON.stringify(s),before);
+ assert.equal(X.colorPourAmount(s,1,3),3);assert.ok(X.colorsMove(s,1,3));assert.deepEqual(s.tubes[3],[1,1,1]);assert.equal(s.moves,2);
+});
