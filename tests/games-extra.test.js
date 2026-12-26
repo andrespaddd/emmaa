@@ -4,9 +4,25 @@ const X=require('../js/emma-arcade-extra.js');
 test('Cinque giochi: regole base, collisioni, fusioni e soluzioni dei livelli',()=>{
  const m=X.newMemory(1,()=>.3),i=m.cards.findIndex((v,i)=>i>0&&v===m.cards[0]);
  assert.equal(X.memoryMatch(m,0,i),'match');assert.deepEqual(m.matched,[0,i]);assert.equal(X.memoryMatch(m,0,i),'invalid');
- const t=X.newTower();t.x=81;assert.equal(X.towerDrop(t),true);assert.equal(t.stack.at(-1).w,164);t.x=100;assert.equal(X.towerDrop(t),true);assert.equal(t.stack.at(-1).w,142);t.x=300;assert.equal(X.towerDrop(t),false);assert.equal(t.ended,true);
+
  const s=X.newSnake();s.food={x:7,y:7};assert.equal(X.snakeTurn(s,'left'),false);assert.ok(X.snakeStep(s));assert.equal(s.body.length,4);assert.equal(s.score,1);assert.ok(X.snakeTurn(s,'down'));X.snakeStep(s);assert.deepEqual(s.body[0],{x:7,y:8});s.body[0]={x:7,y:13};assert.equal(X.snakeStep(s),false);
  const f=X.newFruit(()=>0);assert.ok(X.fruitDrop(f,160,()=>0));assert.equal(X.fruitDrop(f,160,()=>0),false);for(let n=0;n<100;n++)X.fruitStep(f);assert.ok(X.fruitDrop(f,160,()=>0));for(let n=0;n<100;n++)X.fruitStep(f);assert.equal(f.balls.length,1);assert.equal(f.balls[0].kind,1);assert.ok(f.score>0);
  let seed=341;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/2**32};
  for(const level of [1,4,10,20]){const c=X.newColors(level,random);assert.equal(X.colorsSolved(c),false);for(const move of c.solution)assert.ok(X.colorsMove(c,...move),'invalid reverse move '+JSON.stringify(move));assert.ok(X.colorsSolved(c));}
+});
+
+test('Torre 3D: due assi, tolleranza, taglio, crescita al decimo perfetto e salvataggio',()=>{
+ const t=X.newTower(),place=delta=>{const p=t.stack.at(-1);t.pos=p[t.axis]+delta;return X.towerDrop(t)};
+ const base=t.stack[0];assert.equal(t.axis,'x');assert.equal(place(4.5).perfect,true);assert.equal(t.streak,1);assert.deepEqual(t.stack.at(-1),base);assert.equal(t.axis,'z');
+ const missZ=place(-12);assert.equal(missZ.perfect,false);assert.equal(missZ.fragment.d,12);assert.equal(missZ.fragment.z,base.z-12);assert.equal(t.stack.at(-1).d,108);assert.equal(t.streak,0);assert.equal(t.axis,'x');
+ const missX=place(8);assert.equal(missX.fragment.w,8);assert.equal(t.stack.at(-1).w,112);
+ const narrow={...t.stack.at(-1)};
+ for(let i=1;i<=12;i++){const result=place(i%2?-1.4:2);assert.equal(result.perfect,true);assert.equal(result.grew,i>=10);assert.equal(t.streak,i);assert.equal(t.stack.at(-1).w,narrow.w+Math.max(0,i-9)*3.5);assert.equal(t.stack.at(-1).d,narrow.d+Math.max(0,i-9)*3.5)}
+ const before={...t.stack.at(-1)},cutAxis=t.axis,delta=X.towerTolerance(before,cutAxis)+.15,cut=place(delta);
+ assert.equal(cut.perfect,false);assert.equal(cut.grew,false);assert.equal(t.streak,0);assert.ok(Math.abs((cutAxis==='z'?cut.fragment.d:cut.fragment.w)-delta)<1e-8);const after={...t.stack.at(-1)};
+ assert.equal(place(0).grew,false);assert.deepEqual(t.stack.at(-1),after);assert.equal(t.streak,1);
+ const restored=X.restoreTower(JSON.parse(JSON.stringify(t)));assert.equal(restored.score,t.score);assert.deepEqual(restored.stack,t.stack);assert.equal(restored.streak,1);
+ const edge=X.towerBounds(t);t.pos=edge.max-.1;t.dir=1;X.towerAdvance(t,16);assert.equal(t.dir,-1);assert.ok(t.pos<=edge.max);
+ const moving=X.towerMoving(t),loss=place(500);assert.equal(loss.placed,false);assert.equal(t.ended,true);assert.equal(loss.fragment.w,moving.w);assert.equal(loss.fragment.d,moving.d);assert.equal(t.streak,0);
+ const old=X.restoreTower({score:1,stack:[{x:78,w:164},{x:90,w:152}],x:45,dir:1,ended:false});assert.equal(old.score,1);assert.equal(old.stack[0].w,120);assert.ok(old.stack[1].w<120);assert.equal(old.stack[1].d,120);assert.equal(old.format,2);
 });

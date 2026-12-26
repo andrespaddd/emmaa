@@ -704,3 +704,20 @@ body.games-reduce-motion .arc-memory-remaining[data-ticking="true"] .arc-memory-
 @keyframes arc-memory-deck-in{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(prefers-reduced-motion:reduce){.arc-memory-win,.arc-memory-win *, .arc-memory-win-medal::before,.arc-memory-grid[data-level-transition],.arc-memory-grid[data-level-transition] .arc-memory-card{animation:none!important}}
 body.games-reduce-motion :is(.arc-memory-win,.arc-memory-win *, .arc-memory-win-medal::before,.arc-memory-grid[data-level-transition],.arc-memory-grid[data-level-transition] .arc-memory-card){animation:none!important}
+
+/* Torre Emma — tactile original 3D blocks and precision feedback. */
+.arc-tower-stage{max-width:min(360px,max(180px,calc((100dvh - 211px)*.8)));padding:5px;border-radius:20px;isolation:isolate}
+.arc-tower-stage .arc-extra-canvas{background:radial-gradient(ellipse at 38% 65%,color-mix(in srgb,#ffd5bc 24%,transparent),transparent 65%),linear-gradient(155deg,color-mix(in srgb,#dfbdf3 32%,var(--emma-layer-solid)),color-mix(in srgb,#ffbc94 25%,var(--emma-layer-solid)));touch-action:none}
+.arc-tower-feedback{position:absolute;z-index:2;pointer-events:none;top:8%;left:50%;max-width:94%;transform:translateX(-50%);white-space:nowrap;padding:8px 13px;border-radius:16px;border:1px solid #fff9;background:linear-gradient(130deg,#fff8ebf2,#ffe6f4f2);box-shadow:0 6px 18px #82664a28;color:#a85147;font-size:clamp(.76rem,3.8vw,1.05rem);font-weight:850;font-variant-numeric:tabular-nums}
+.arc-tower-feedback[hidden]{display:none}
+.arc-tower-feedback[data-grow="true"]{background:linear-gradient(130deg,#fff8d9,#ffe2a2);border-color:#ffe8a0;color:#9a5f14}
+.arc-tower-feedback.is-active{animation:arc-tower-perfect .8s cubic-bezier(.16,.76,.25,1) both}
+@keyframes arc-tower-perfect{0%{opacity:0;transform:translate(-50%,9px) scale(.8)}20%{opacity:1;transform:translate(-50%,0) scale(1.05)}30%,75%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,-6px) scale(.98)}}
+.arc-tower-mini{position:relative;width:min(84%,88px);height:68%;min-height:0;max-height:86px;transform:translateY(7%)}
+.arc-tower-mini-block{position:absolute;width:var(--width);left:var(--left);bottom:var(--bottom);height:33%;filter:drop-shadow(0 1px 0 #4025371c)}
+.arc-tower-mini-block i{display:block;position:absolute;inset:0}
+.arc-tower-mini-top{clip-path:polygon(50% 0,100% 34%,50% 68%,0 34%);background:color-mix(in srgb,var(--tone) 80%,white)}
+.arc-tower-mini-left{clip-path:polygon(0 34%,50% 68%,50% 100%,0 66%);background:color-mix(in srgb,var(--tone) 74%,#4a2946)}
+.arc-tower-mini-right{clip-path:polygon(50% 68%,100% 34%,100% 66%,50% 100%);background:var(--tone)}
+@media(prefers-reduced-motion:reduce){.arc-tower-feedback.is-active{animation:none}}
+body.games-reduce-motion .arc-tower-feedback.is-active{animation:none}

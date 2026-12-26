@@ -7,7 +7,7 @@ const catalog=Object.freeze([
  {id:'pioggia-mici',mode:'solo',title:'Caduta',subtitle:'Completa le righe',art:'cat-5-still',tint:'aqua',skill:'Precisione',score:'Punti',description:'Mentre cadono i blocchi, spostali e ruotali per completare le righe. Le forme sono diverse per grandezza; più righe elimini, più velocemente cadono. Usa i tasti o scorri sulla griglia. Le combo moltiplicano i punti delle righe; la partita si salva automaticamente.'},
  {id:'riflessi',mode:'solo',title:'Riflessi',subtitle:'Tocca al verde',art:'cat-3-still',tint:'grape',skill:'Riflessi',score:'Tempo migliore (ms)',description:'Tocca per iniziare e aspetta che la luce rossa diventi verde. Appena cambia colore, tocca più velocemente possibile! Se anticipi il verde, il tentativo non conta. Vince il tempo più basso.'},
  {id:'memory-mici',mode:'solo',title:'Memory',subtitle:'Trova le coppie',art:'cat-2-still',tint:'memory',skill:'Memoria',score:'Livelli',description:'Memorizza le carte illustrate prima che si coprano, poi trova le coppie uguali. Scegli tra Errori limitati e Tempo: livelli, partite e record separati. La difficoltà cresce per 300 livelli, con partite sempre nuove anche oltre il livello 300.'},
- {id:'torre-mici',mode:'solo',title:'Torre',subtitle:'Impila i blocchi',art:'cat-4-still',tint:'tower',skill:'Precisione',score:'Altezza',description:'Tocca per fermare il blocco in movimento sopra la torre. Le parti che sporgono vengono tagliate. Arriva più in alto possibile.'},
+ {id:'torre-mici',mode:'solo',title:'Torre',subtitle:'Impila i blocchi',art:'cat-4-still',tint:'tower',skill:'Precisione',score:'Altezza',description:'Impila blocchi tridimensionali alternando le due direzioni. Le parti sporgenti cadono; dopo 10 perfetti consecutivi la piattaforma cresce a ogni nuovo perfetto. Arriva più in alto possibile.'},
  {id:'serpente-mici',mode:'solo',title:'Serpente',subtitle:'Raccogli il cibo',art:'cat-5-still',tint:'snake',skill:'Agilità',score:'Lunghezza',description:'Scorri sul campo per cambiare direzione e raccogliere il cibo. Evita le pareti e il corpo del serpente.'},
  {id:'frutti-mici',mode:'solo',title:'Frutti',subtitle:'Fondi i frutti',art:'cat-3-still',tint:'fruit',skill:'Puzzle',score:'Punti',description:'Fai cadere i frutti nel contenitore. Quando due frutti uguali si toccano si fondono in uno più grande. Non superare la linea.'},
  {id:'colori-mici',mode:'solo',title:'Colori',subtitle:'Ordina le provette',art:'cat-1-still',tint:'colors',skill:'Logica',score:'Livelli',description:'Tocca una provetta poi un’altra per versare il liquido. Raggruppa ogni colore in una provetta per completare il livello.'},
@@ -44,6 +44,10 @@ function widgetPreview(game){
  if(game.id==='riflessi'){
   const lamps=make('span','arc-preview-lamps');lamps.append(make('i','arc-preview-lamp arc-preview-red'),make('i','arc-preview-lamp arc-preview-green'));
   preview.append(lamps);
+ }else if(game.id==='torre-mici'){
+  const tower=make('span','arc-tower-mini');
+  const levels=[['#f4779d',92,4,0],['#f3a36c',82,8,18],['#f2c85d',71,16,36],['#5ac9a6',64,19,54],['#59a9e3',62,25,72]];
+  levels.forEach(([tone,width,left,bottom])=>{const layer=make('span','arc-tower-mini-block');layer.style.setProperty('--tone',tone);layer.style.setProperty('--width',width+'%');layer.style.setProperty('--left',left+'%');layer.style.setProperty('--bottom',bottom+'%');layer.append(make('i','arc-tower-mini-top'),make('i','arc-tower-mini-left'),make('i','arc-tower-mini-right'));tower.append(layer)});preview.append(tower);
  }else{
   const {cols,cells,symbols}=miniLayouts[game.id],board=make('span','arc-preview-board');board.style.setProperty('--mini-cols',cols);
   cells.forEach(value=>{

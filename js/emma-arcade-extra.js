@@ -26,8 +26,48 @@ function memoryDifficulty(level,minimumPairs=0){
 }
 function newMemory(level=1,random=Math.random,mode='errors',minimumPairs=0){const {pairs,limit,timeMs}=memoryDifficulty(level,minimumPairs),all=Array.from({length:memoryNames.length},(_,i)=>i),featured=level===1?[15,16,17]:[],chosen=[...featured,...shuffle(all.filter(i=>!featured.includes(i)),random).slice(0,pairs-featured.length)];return {level,score:level-1,mode,difficultyVersion:3,cards:shuffle([...chosen,...chosen],random),matched:[],mistakes:0,limit,remainingMs:timeMs,previewed:false,ended:false}}
 function memoryMatch(s,a,b){if(s.ended||a===b||s.matched.includes(a)||s.matched.includes(b)||a<0||b<0||a>=s.cards.length||b>=s.cards.length)return 'invalid';if(s.cards[a]===s.cards[b]){s.matched.push(a,b);if(s.matched.length===s.cards.length){s.score=s.level;return 'complete'}return 'match'}s.mistakes++;if(s.mode!=='time'&&s.mistakes>=s.limit)s.ended=true;return 'miss'}
-function newTower(){return {score:0,stack:[{x:78,w:164}],x:0,dir:1,ended:false}}
-function towerDrop(s){if(s.ended)return false;const last=s.stack.at(-1),left=Math.max(last.x,s.x),right=Math.min(last.x+last.w,s.x+last.w);if(right-left<1){s.ended=true;return false}const perfect=Math.abs(last.x-s.x)<=3;const row=perfect?{...last}:{x:left,w:right-left};s.stack.push(row);s.score++;s.x=s.dir>0?0:320-row.w;return true}
+// Tower: real 3D world coordinates, alternating axes and a tolerant perfect chain.
+const towerSize=120,towerHeight=18,towerGrowth=3.5;
+function towerBounds(s){
+ const p=s.stack.at(-1),axis=s.axis,size=axis==='x'?p.w:p.d,range=Math.max(100,size+12);
+ return {min:p[axis]-range,max:p[axis]+range};
+}
+function newTower(){const s={format:2,score:0,stack:[{x:-towerSize/2,z:-towerSize/2,w:towerSize,d:towerSize}],axis:'x',pos:0,dir:1,streak:0,ended:false};s.pos=towerBounds(s).min;return s}
+function towerMoving(s){return {...s.stack.at(-1),[s.axis]:s.pos}}
+function towerTolerance(p,axis){const size=axis==='x'?p.w:p.d,scale=Math.max(1,Math.max(p.w,p.d)/towerSize);return Math.min(size*.35,Math.max(2.6,Math.min(5.5*scale,size*.065)))}
+function towerAdvance(s,dt){
+ if(s.ended)return;
+ const last=s.stack.at(-1),{min,max}=towerBounds(s),speed=Math.min(.325,.145+s.score*.0028)*Math.max(1,Math.max(last.w,last.d)/towerSize);
+ s.pos+=s.dir*speed*Math.max(0,dt);
+ if(s.pos>max){s.pos=Math.max(min,2*max-s.pos);s.dir=-1}else if(s.pos<min){s.pos=Math.min(max,2*min-s.pos);s.dir=1}
+}
+function towerDrop(s){
+ if(s.ended)return null;
+ const last=s.stack.at(-1),axis=s.axis,dimension=axis==='x'?'w':'d',moving=towerMoving(s),delta=moving[axis]-last[axis],side=delta>=0?1:-1,layer=s.stack.length;
+ const perfect=Math.abs(delta)<=towerTolerance(last,axis),start=Math.max(last[axis],moving[axis]),end=Math.min(last[axis]+last[dimension],moving[axis]+moving[dimension]);
+ if(!perfect&&end-start<=.01){s.ended=true;s.streak=0;return {placed:false,perfect:false,grew:false,fragment:{...moving,axis,side,layer}}}
+ let row={...last},fragment=null,grew=false;
+ if(perfect){
+  s.streak++;
+  if(s.streak>=10){grew=true;row.x-=towerGrowth/2;row.z-=towerGrowth/2;row.w+=towerGrowth;row.d+=towerGrowth}
+ }else{
+  s.streak=0;row[axis]=start;row[dimension]=end-start;
+  // The cut fragment is the exact remainder of the moving cuboid.
+  fragment={...moving,[axis]:side>0?end:moving[axis],[dimension]:side>0?moving[axis]+moving[dimension]-end:start-moving[axis],axis,side,layer};
+ }
+ s.stack.push(row);s.score++;s.axis=axis==='x'?'z':'x';s.dir=s.score%4<2?1:-1;
+ const bounds=towerBounds(s);s.pos=s.dir>0?bounds.min:bounds.max;
+ return {placed:true,perfect,grew,fragment,row,from:last,layer,streak:s.streak};
+}
+function restoreTower(old){
+ if(!old||!Number.isSafeInteger(old.score)||old.score<0||!Array.isArray(old.stack)||old.stack.length!==old.score+1||!old.stack.length||!old.stack.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.w)&&p.w>0))return newTower();
+ if(old.format===2&&old.stack.every(p=>Number.isFinite(p.z)&&Number.isFinite(p.d)&&p.d>0)&&['x','z'].includes(old.axis)&&Number.isFinite(old.pos)&&[1,-1].includes(old.dir)){
+  const s={...old,streak:Number.isSafeInteger(old.streak)&&old.streak>=0?old.streak:0};const bounds=towerBounds(s);s.pos=clamp(s.pos,bounds.min,bounds.max);return s
+ }
+ // Keep the 2D round and its record, mapping the old horizontal cuts onto the X axis.
+ const scale=towerSize/164,s={format:2,score:old.score,stack:old.stack.map(p=>({x:(p.x-160)*scale,z:-towerSize/2,w:p.w*scale,d:towerSize})),axis:'x',dir:old.dir===-1?-1:1,streak:0,ended:!!old.ended,pos:0};
+ const bounds=towerBounds(s);s.pos=Number.isFinite(old.x)?clamp((old.x-160)*scale,bounds.min,bounds.max):s.dir===1?bounds.min:bounds.max;return s;
+}
 const N=14,dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 function snakeFood(body,random=Math.random){const free=[];for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(!body.some(p=>p.x===x&&p.y===y))free.push({x,y});return free.length?free[rand(free.length,random)]:null}
 function newSnake(random=Math.random){const body=[{x:6,y:7},{x:5,y:7},{x:4,y:7}];return {body,dir:'right',next:'right',food:snakeFood(body,random),score:0,ended:false}}
@@ -66,7 +106,7 @@ function newColors(level=1,random=Math.random){const count=Math.min(8,3+Math.flo
  }
  return {level,score:level-1,tubes,moves:0,initial:tubes.map(t=>t.slice()),solution,ended:false};
 }
-const rules={memoryDifficulty,newMemory,memoryMatch,newTower,towerDrop,newSnake,snakeTurn,snakeStep,newFruit,fruitDrop,fruitStep,newColors,colorsMove,colorsSolved};
+const rules={memoryDifficulty,newMemory,memoryMatch,newTower,towerDrop,towerBounds,towerMoving,towerTolerance,towerAdvance,restoreTower,newSnake,snakeTurn,snakeStep,newFruit,fruitDrop,fruitStep,newColors,colorsMove,colorsSolved};
 function mount(c){
  const {game,board,controls,update,setMessage,listen,onCleanup}=c,id=game.id;
  const factories={'memory-mici':newMemory,'torre-mici':newTower,'serpente-mici':newSnake,'frutti-mici':newFruit,'colori-mici':newColors};
@@ -78,7 +118,7 @@ function mount(c){
  let saved=loadSaved();
  const valid=s=>s&&Number.isSafeInteger(s.score)&&s.score>=0&&({'memory-mici':()=>Array.isArray(s.cards)&&Array.isArray(s.matched)&&s.cards.length>=12&&s.cards.length<=42&&s.cards.every(v=>Number.isInteger(v)&&v>=0&&v<memoryNames.length)&&Number.isInteger(s.level),'torre-mici':()=>Array.isArray(s.stack)&&s.stack.length>0&&s.stack.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.w)),'serpente-mici':()=>Array.isArray(s.body)&&s.body.length>0&&dirs[s.dir]&&dirs[s.next],'frutti-mici':()=>Array.isArray(s.balls)&&s.balls.length<=75&&s.balls.every(p=>Number.isInteger(p.kind)&&radii[p.kind]&&Number.isFinite(p.x)&&Number.isFinite(p.y)),'colori-mici':()=>Array.isArray(s.tubes)&&Array.isArray(s.initial)&&s.tubes.every(t=>Array.isArray(t)&&t.length<=4)})[id]();
  const createState=()=>id==='memory-mici'?newMemory(1,Math.random,mode):factories[id]();
- const restore=saved=>{const s=valid(saved?.state)?saved.state:createState();if(id==='memory-mici'){s.mode=mode;if(!Number.isFinite(s.remainingMs))s.remainingMs=memoryDifficulty(s.level,s.cards.length/2).timeMs;if(typeof s.previewed!=='boolean')s.previewed=s.matched.length>0||s.mistakes>0;if(s.difficultyVersion!==3&&!s.previewed&&!s.ended&&!s.matched.length&&!s.mistakes){const difficulty=memoryDifficulty(s.level,s.cards.length/2);s.limit=difficulty.limit;s.remainingMs=difficulty.timeMs;s.difficultyVersion=3}}return s};
+ const restore=saved=>{if(id==='torre-mici')return restoreTower(saved?.state);const s=valid(saved?.state)?saved.state:createState();if(id==='memory-mici'){s.mode=mode;if(!Number.isFinite(s.remainingMs))s.remainingMs=memoryDifficulty(s.level,s.cards.length/2).timeMs;if(typeof s.previewed!=='boolean')s.previewed=s.matched.length>0||s.mistakes>0;if(s.difficultyVersion!==3&&!s.previewed&&!s.ended&&!s.matched.length&&!s.mistakes){const difficulty=memoryDifficulty(s.level,s.cards.length/2);s.limit=difficulty.limit;s.remainingMs=difficulty.timeMs;s.difficultyVersion=3}}return s};
  let state=restore(saved),best=Number.isSafeInteger(saved?.best)?saved.best:0,frame=0,timeout=0,disposed=false;
  const el=(tag,cls,text)=>{const a=document.createElement(tag);a.className=cls||'';if(text!=null)a.textContent=text;return a};
  const button=(cls,label,fn)=>{const a=el('button',cls,label);a.type='button';a.addEventListener('click',fn);return a};
@@ -252,12 +292,99 @@ function mount(c){
   listen(window,'pageshow',event=>{if(event.persisted&&!document.hidden&&!switchBusy&&!state.ended&&phase==='waiting')resume()});
   onCleanup(()=>{stopClock();clearTimeout(switchTimer);clearPairs();persist();modeSwitch.remove()});
  }else if(id==='torre-mici'){
-  const {canvas,g,h}=canvasStage('arc-tower-stage',350);let started=false;
-  function draw(){g.clearRect(0,0,320,h);const last=state.stack.at(-1),first=Math.max(0,state.stack.length-9),base=320;for(let i=first;i<state.stack.length;i++){const p=state.stack[i];panel(g,p.x,base-(i-first)*30,p.w,26,palette[i%palette.length],6)}if(!state.ended)panel(g,state.x,base-(state.stack.length-first)*30,last.w,26,palette[state.stack.length%palette.length],6)}
-  function press(){if(state.ended)return;if(!started){started=true;setMessage('Tocca per fermare il blocco.');return}if(towerDrop(state)){report();setHint('Blocchi impilati: '+state.score)}else{started=false;finish('Torre caduta')}draw()}
-  pointer(canvas,press);listen(window,'keydown',e=>{if(e.code==='Space'&&!e.repeat){e.preventDefault();press()}});
-  resetGame=()=>{state=newTower();started=false;report(0,false);setMessage('Tocca per iniziare.');setHint('Impila i blocchi con precisione.');draw()};
-  loop(dt=>{if(started&&!state.ended){const max=320-state.stack.at(-1).w;state.x+=state.dir*Math.min(.36,.115+state.score*.008)*dt;if(state.x>=max){state.x=max;state.dir=-1}else if(state.x<=0){state.x=0;state.dir=1}draw()}});draw();report();setHint('Blocchi impilati: '+state.score);setMessage('Tocca la torre per iniziare.');if(state.ended)finish('Torre caduta');
+  const {wrap,canvas,g,h}=canvasStage('arc-tower-stage',400);
+  const feedback=el('div','arc-tower-feedback');feedback.hidden=true;feedback.setAttribute('aria-hidden','true');wrap.append(feedback);
+  canvas.setAttribute('aria-label','Torre tridimensionale: tocca per posare il blocco');canvas.tabIndex=0;
+  let started=false,falling=[],pulse=null,growth=null,feedbackTimer=0;
+  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches||document.body?.classList.contains('games-reduce-motion');
+  const tones=['#F4779D','#F3A36C','#F2C85D','#5AC9A6','#59A9E3','#9A88E7','#DD81C5'];
+  const mix=(a,b,t)=>'#'+a.slice(1).match(/../g).map((v,i)=>Math.round(parseInt(v,16)*(1-t)+parseInt(b.slice(1).match(/../g)[i],16)*t).toString(16).padStart(2,'0')).join('');
+  const colors=Array.from({length:tones.length*5},(_,i)=>mix(tones[Math.floor(i/5)],tones[(Math.floor(i/5)+1)%tones.length],i%5/5));
+  const colorAt=layer=>layer===0?'#B7A1CA':colors[(layer-1)%colors.length];
+  const cameraTarget=()=>{const p=state.stack.at(-1),zoom=Math.min(1,towerSize/Math.max(p.w,p.d)),top=state.stack.length*towerHeight;return {x:p.x+p.w/2,z:p.z+p.d/2,y:Math.max(0,top-145/(.95*zoom)),zoom}};
+  let camera=cameraTarget();
+  function project(v){const x=v[0]-camera.x,y=v[1]-camera.y,z=v[2]-camera.z,k=camera.zoom;return [160+(x-z)*.82*k,292+((x+z)*.42-y*.95)*k]}
+  // Orthographic 3D camera: transform rotating solid cuboids, cull back faces,
+  // then depth-sort visible faces. No external 3D engine is required.
+  const sides=[
+   {indices:[0,1,2,3],n:[0,-1,0]},
+   {indices:[4,5,6,7],n:[0,1,0]},
+   {indices:[0,3,7,4],n:[-1,0,0]},
+   {indices:[1,2,6,5],n:[1,0,0]},
+   {indices:[0,1,5,4],n:[0,0,-1]},
+   {indices:[3,2,6,7],n:[0,0,1]}
+  ];
+  const depth=v=>v[0]+v[1]*.884+v[2];
+  function cuboid(faces,p,y,tone,rotation){
+   const hw=p.w/2,hd=p.d/2,hh=towerHeight/2,cx=p.x+hw,cz=p.z+hd,cy=y+hh;
+   const [rx,ry,rz]=rotation||[0,0,0],sx=Math.sin(rx),cxr=Math.cos(rx),sy=Math.sin(ry),cyr=Math.cos(ry),sz=Math.sin(rz),czr=Math.cos(rz);
+   const rotate=v=>{let [x,y,z]=v;[y,z]=[y*cxr-z*sx,y*sx+z*cxr];[x,z]=[x*cyr+z*sy,-x*sy+z*cyr];[x,y]=[x*czr-y*sz,x*sz+y*czr];return [x,y,z]};
+   const verts=[[-hw,-hh,-hd],[hw,-hh,-hd],[hw,-hh,hd],[-hw,-hh,hd],[-hw,hh,-hd],[hw,hh,-hd],[hw,hh,hd],[-hw,hh,hd]].map(v=>{const t=rotate(v);return [t[0]+cx,t[1]+cy,t[2]+cz]});
+   for(const face of sides){const n=rotate(face.n);if(depth(n)<=.0001)continue;const world=face.indices.map(i=>verts[i]),points=world.map(project),light=Math.max(0,n[1]*.94+n[2]*.36-n[0]*.15),fill=shade(tone,-.22+light*.43);faces.push({points,fill,depth:world.reduce((sum,v)=>sum+depth(v),0)/4,top:face.n[1]===1})}
+  }
+  function polygon(points){g.beginPath();points.forEach((v,i)=>i?g.lineTo(v[0],v[1]):g.moveTo(v[0],v[1]));g.closePath()}
+  function draw(){
+   g.clearRect(0,0,320,h);
+   const base=state.stack[0],ground=project([base.x+base.w/2,-1,base.z+base.d/2]),r=Math.max(12,(base.w+base.d)*.43*camera.zoom);
+   if(ground[1]<h+100){g.save();g.fillStyle='#45243a16';g.beginPath();g.ellipse(ground[0],ground[1]+9,r,r*.44,0,0,Math.PI*2);g.fill();g.restore()}
+   function drawFaces(faces){faces.sort((a,b)=>a.depth-b.depth);for(const f of faces){polygon(f.points);g.fillStyle=f.fill;g.fill();g.strokeStyle=f.fill;g.lineWidth=.55;g.stroke();if(f.top){g.strokeStyle='#ffffff35';g.lineWidth=.85;g.stroke()}}}
+   // Draw the far fragments, the solid tower from bottom to top, then the
+   // near fragments. Sorting centroids across touching layers can otherwise
+   // draw a lower top face through the next block.
+   const far=[],near=[],first=Math.max(0,state.stack.length-Math.min(240,Math.ceil(460/(towerHeight*.95*camera.zoom))+3));
+   for(const p of falling)cuboid(p.side<0?far:near,p,p.y,colorAt(p.layer),[p.rx,p.ry,p.rz]);
+   drawFaces(far);
+   for(let layer=first;layer<state.stack.length;layer++){
+    let p=state.stack[layer];
+    if(growth&&growth.layer===layer){const t=1-(1-Math.min(1,growth.age/190))**3,old=growth.from;p={x:old.x+(p.x-old.x)*t,z:old.z+(p.z-old.z)*t,w:old.w+(p.w-old.w)*t,d:old.d+(p.d-old.d)*t}}
+    const faces=[];cuboid(faces,p,layer*towerHeight,colorAt(layer));drawFaces(faces)
+   }
+   if(!state.ended){const faces=[];cuboid(faces,towerMoving(state),state.stack.length*towerHeight,colorAt(state.stack.length));drawFaces(faces)}
+   drawFaces(near);
+   if(pulse){
+    const t=Math.min(1,pulse.age/620),p=pulse.row,expand=(3+t*18)/camera.zoom,y=(pulse.layer+1)*towerHeight+.3,points=[[p.x-expand,y,p.z-expand],[p.x+p.w+expand,y,p.z-expand],[p.x+p.w+expand,y,p.z+p.d+expand],[p.x-expand,y,p.z+p.d+expand]].map(project);
+    g.save();g.globalAlpha=(1-t)*.9;g.strokeStyle=pulse.grew?'#ffcd58':'#fff';g.lineWidth=pulse.grew?2.8:2.1;g.shadowColor=pulse.grew?'#ffc653':'#fff';g.shadowBlur=7;polygon(points);g.stroke();g.restore();
+   }
+  }
+  function addFall(fragment){
+   if(!fragment||fragment.w<=.01||fragment.d<=.01)return;
+   const {axis,side}=fragment,k=Math.max(1,Math.max(fragment.w,fragment.d)/towerSize);
+   falling.push({...fragment,y:fragment.layer*towerHeight,vy:-.012*k,vx:axis==='x'?side*.055*k:0,vz:axis==='z'?side*.055*k:0,rx:0,ry:0,rz:0,age:0});
+  }
+  function clearFeedback(){clearTimeout(feedbackTimer);feedback.hidden=true;feedback.classList.remove('is-active')}
+  function showPerfect(result){
+   clearFeedback();feedback.textContent='Perfetto ×'+result.streak+(result.grew?' · + spazio':'');feedback.dataset.grow=String(result.grew);feedback.hidden=false;
+   void feedback.offsetWidth;feedback.classList.add('is-active');feedbackTimer=setTimeout(clearFeedback,820);
+   if(!reduced){pulse={row:result.row,layer:result.layer,grew:result.grew,age:0};if(result.grew)growth={layer:result.layer,from:result.from,age:0}}
+  }
+  function guide(){setHint('Perfetti di fila: '+state.streak+(state.streak>=10?' · Crescita attiva':' / 10'))}
+  function press(){
+   if(state.ended)return;
+   if(!started){started=true;setMessage('Tocca quando i blocchi sono allineati.');return}
+   const result=towerDrop(state);if(!result)return;
+   addFall(result.fragment);guide();
+   if(result.placed){
+    report();
+    if(result.perfect){showPerfect(result);setMessage(result.grew?'Perfetto! Piattaforma più grande.':'Perfetto!')}
+    else{clearFeedback();pulse=null;growth=null;setMessage('Serie interrotta. Continua!')}
+   }else{started=false;clearFeedback();pulse=null;growth=null;persist();setMessage('Torre caduta');timeout=setTimeout(()=>finish('Torre caduta'),900)}
+   draw();
+  }
+  listen(canvas,'pointerdown',e=>{if(!e.isPrimary||e.button!==0)return;e.preventDefault();press()},{passive:false});
+  listen(window,'keydown',e=>{if(e.code==='Space'&&!e.repeat){e.preventDefault();press()}});
+  listen(document,'visibilitychange',()=>{if(document.hidden&&!state.ended){started=false;persist();setMessage('Tocca per riprendere.')}});
+  resetGame=()=>{clearFeedback();state=newTower();started=false;falling=[];pulse=null;growth=null;camera=cameraTarget();report(0,false);setMessage('Tocca per iniziare.');guide();draw()};
+  loop(dt=>{
+   const hadEffects=falling.length||pulse||growth;
+   if(started&&!state.ended)towerAdvance(state,dt);
+   for(const p of falling){p.age+=dt;p.vy-=.00058*dt/camera.zoom;p.y+=p.vy*dt;p.x+=p.vx*dt;p.z+=p.vz*dt;p.rx+=(p.axis==='z'?p.side*.004:.0014)*dt;p.rz+=(p.axis==='x'?-p.side*.004:.0013)*dt;p.ry+=p.side*.0012*dt}
+   falling=falling.filter(p=>p.age<1550&&project([p.x+p.w/2,p.y,p.z+p.d/2])[1]<h+140);
+   if(pulse&&(pulse.age+=dt)>=620)pulse=null;if(growth&&(growth.age+=dt)>=190)growth=null;
+   const target=cameraTarget(),amount=reduced?1:1-Math.exp(-dt/145);let movingCamera=false;
+   for(const k of ['x','z','y','zoom']){const d=target[k]-camera[k];if(Math.abs(d)>.0005){camera[k]+=d*amount;movingCamera=true}else camera[k]=target[k]}
+   if(started||hadEffects||movingCamera)draw();
+  });
+  onCleanup(clearFeedback);draw();report();guide();setMessage(state.score?'Tocca per riprendere.':'Tocca per iniziare.');if(state.ended)finish('Torre caduta');
  }else if(id==='serpente-mici'){
   const {canvas,g}=canvasStage('arc-snake-stage',320);let started=false,elapsed=0,start=null;const cell=320/N;
   function draw(){g.clearRect(0,0,320,320);for(let y=0;y<N;y++)for(let x=0;x<N;x++){g.fillStyle=(x+y)%2?'#14c98713':'#14c98729';g.fillRect(x*cell,y*cell,cell,cell)}if(state.food){const x=(state.food.x+.5)*cell,y=(state.food.y+.5)*cell;g.fillStyle='#f72f60';g.beginPath();g.arc(x,y,cell*.33,0,Math.PI*2);g.fill();g.fillStyle='#0baa65';g.fillRect(x,y-cell*.42,3,6)}state.body.forEach((p,i)=>{panel(g,p.x*cell+1,p.y*cell+1,cell-2,cell-2,i===0?'#00a46b':'#25d488',5);if(!i){g.fillStyle='#234d49';for(const dx of [-4,4]){g.beginPath();g.arc((p.x+.5)*cell+dx,(p.y+.5)*cell-3,1.8,0,Math.PI*2);g.fill()}}})}
