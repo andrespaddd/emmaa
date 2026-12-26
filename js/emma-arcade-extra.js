@@ -405,11 +405,13 @@ function snakeTrace(s,travel,fraction){
 }
 // Original illustrated fusion sets. Shapes are expressed in the same 120px
 // canvas coordinates as their collision polygons, so rotation stays aligned.
+// Keep the original atlas stride and saved kind IDs across versions.
+const finalLevel=9;
 const fusionModes=[
- {id:'fruit',label:'Frutti',record:'frutti-mici',icon:'🍓',colors:['#fff0c8','#f56f91','#e85272'],names:['Ciliegia','Mirtillo','Fragola','Pesca','Limone','Arancia','Mela','Pera','Ananas','Cocco','Anguria']},
- {id:'sweets',label:'Dolci',record:'dolci-mici',icon:'🍩',colors:['#ffe6b4','#ff83ba','#b95ee2'],names:['Caramella','Cioccolatino','Macaron','Biscotto','Donut','Cupcake','Cornetto','Waffle','Gelato','Fetta di torta','Torta gigante']},
- {id:'animals',label:'Animaletti',record:'animaletti-mici',icon:'🐾',colors:['#fff0cf','#79bfa4','#db9c61'],names:['Topolino','Criceto','Scoiattolo','Coniglietto','Gattino','Volpe','Cagnolino','Panda','Leone','Orso','Elefante']},
- {id:'space',label:'Universo',record:'universo-mici',icon:'🪐',colors:['#f5e1a3','#7c9bff','#c68cff'],names:['Asteroide','Luna','Mercurio','Marte','Venere','Terra','Nettuno','Urano','Saturno','Giove','Sole']}
+ {id:'fruit',label:'Frutti',record:'frutti-mici',icon:'🍓',colors:['#fff0c8','#f56f91','#e85272'],names:['Ciliegia','Mirtillo','Fragola','Pesca','Limone','Arancia','Mela','Pera','Ananas','Cocco']},
+ {id:'sweets',label:'Dolci',record:'dolci-mici',icon:'🍩',colors:['#ffe6b4','#ff83ba','#b95ee2'],names:['Caramella','Cioccolatino','Macaron','Biscotto','Donut','Cupcake','Cornetto','Waffle','Gelato','Fetta di torta']},
+ {id:'animals',label:'Animaletti',record:'animaletti-mici',icon:'🐾',colors:['#fff0cf','#79bfa4','#db9c61'],names:['Topolino','Criceto','Scoiattolo','Coniglietto','Gattino','Volpe','Cagnolino','Panda','Leone','Orso']},
+ {id:'space',label:'Universo',record:'universo-mici',icon:'🪐',colors:['#f5e1a3','#7c9bff','#c68cff'],names:['Asteroide','Luna','Mercurio','Marte','Venere','Terra','Nettuno','Urano','Saturno','Giove']}
 ].map((mode,i)=>({...mode,offset:i*11}));
 const fusionMode=id=>fusionModes.find(m=>m.id===id)||fusionModes[0];
 const fusionModeForKind=kind=>fusionModes[Math.floor(kind/11)]||fusionModes[0];
@@ -503,6 +505,7 @@ function fusionArtwork(kind){
 // Fruit fusion: fixed-step solid-body contacts with motion-coupled rolling.
 const fruitKinds=['cherry','blueberry','strawberry','peach','lemon','orange','apple','pear','pineapple','coconut','watermelon'];
 const fruitNames=fusionModes.flatMap(m=>m.names);
+const fusionName=k=>fusionModeForKind(k).names[fusionLevel(k)];
 const fruitBaseRadii=[13,17,21,26,32,39,47,56,66,77,91],radii=fusionModes.flatMap(()=>fruitBaseRadii);
 const fruitColors=['#ed2861','#7770d0','#f73957','#ff9965','#ffdc28','#ff991d','#ee3549','#8dd63a','#ffc02d','#c58045','#25ca80',...fusionExtraColors];
 // Convex hulls of the solid sprite bodies; cherries and blueberries use multiple individual berries.
@@ -630,55 +633,77 @@ function fruitDrop(s,x,random=Math.random){
  const kind=s.next,aim=fruitAim(kind,x);s.balls.push({kind,...aim,vx:0,vy:0,age:0,angle:0,spin:0,impact:0,mergeLock:0});
  s.next=s.queued;s.queued=fusionMode(s.theme).offset+rand(4,random);s.cool=19;return true;
 }
+// Sleep is transient. A drop, external impulse or restored round wakes the pile.
+const quietPiles=new WeakMap();
 function fruitStep(s,dt=1,onMerge){
  if(s.ended)return;
  // Substeps also keep the legacy 60 Hz rules API stable for saved games/tests.
- const steps=Math.max(1,Math.ceil(dt*2)),h=dt/steps,b=s.balls,airDrag=Math.pow(.998,h),impactDecay=Math.pow(.82,h),rollBlend=1-Math.pow(.18,h);
+ const steps=Math.max(1,Math.ceil(dt*2)),h=dt/steps,b=s.balls,airDrag=Math.pow(.998,h),impactDecay=Math.pow(.82,h),spinDrag=Math.pow(.987,h);
+ let rest=quietPiles.get(s);
+ if(!rest||rest.count!==b.length){rest={count:b.length,time:0};quietPiles.set(s,rest)}
+ if(rest.time>=18){
+  if(b.every((p,i)=>p===rest.items[i]&&!p.vx&&!p.vy&&!p.spin&&p.x===rest.x[i]&&p.y===rest.y[i]&&p.angle===rest.a[i])){
+   s.cool=Math.max(0,s.cool-dt);return;
+  }
+  rest.time=0;
+ }
  for(let step=0;step<steps&&!s.ended;step++){
   s.cool=Math.max(0,s.cool-h);
   for(const p of b){
    p.age=(p.age||0)+h;p.mergeLock=Math.max(0,(p.mergeLock||0)-h);p.impact=(p.impact||0)*impactDecay;
    p.angle=Number.isFinite(p.angle)?p.angle:0;p.spin=Number.isFinite(p.spin)?p.spin:0;
    p.vx=(Number.isFinite(p.vx)?p.vx:0)*airDrag;p.vy=Math.min(14,(Number.isFinite(p.vy)?p.vy:0)+.34*h);
-   // Rolling follows actual lateral motion; position corrections cannot create endless spin.
-   const speed=Math.abs(p.vx),target=clamp(p.vx/Math.max(9,radii[p.kind]*.83),-.18,.18);
-   if(speed<.14)p.spin=0;else p.spin+=(target-p.spin)*rollBlend;
+   // Airborne pieces retain angular momentum. Only contacts apply torque.
+   p.spin=clamp(p.spin*spinDrag,-.18,.18);
+   if(Math.abs(p.spin)<.0006)p.spin=0;
    p.angle=(p.angle+p.spin*h)%(Math.PI*2);
    p.x+=p.vx*h;p.y+=p.vy*h
   }
   const geometries=b.map(fruitGeometry);
   function boundary(p,geometry,impulse=true){
    const [left,top,right,bottom]=geometry.bounds;
-   if(p.x<-left){p.x=-left;if(impulse&&p.vx<0){p.impact=Math.max(p.impact,Math.min(1,-p.vx*.12));p.vx=-p.vx*.24}}
-   if(p.x>320-right){p.x=320-right;if(impulse&&p.vx>0){p.impact=Math.max(p.impact,Math.min(1,p.vx*.12));p.vx=-p.vx*.24}}
+   if(p.x<-left){p.x=-left;if(impulse&&p.vx<0){p.impact=Math.max(p.impact,Math.min(1,-p.vx*.12));p.vx=Math.abs(p.vx)>1?-p.vx*.16:0}}
+   if(p.x>320-right){p.x=320-right;if(impulse&&p.vx>0){p.impact=Math.max(p.impact,Math.min(1,p.vx*.12));p.vx=Math.abs(p.vx)>1?-p.vx*.16:0}}
    if(p.y>380-bottom){
-    p.y=380-bottom;if(impulse&&p.vy>0){const v=p.vy;p.impact=Math.max(p.impact,Math.min(1,v*.11));p.vy=v>1.3?-v*.2:0;
-     const friction=clamp(p.vx*.45,-.45*v,.45*v);p.vx=(p.vx-friction)*.985;if(Math.abs(p.vx)<.045)p.vx=0;
+    p.y=380-bottom;if(impulse&&p.vy>0){const v=p.vy;p.impact=Math.max(p.impact,Math.min(1,v*.11));p.vy=v>2?-v*.13:0;
+     const radius=Math.max(6,bottom-fruitCenters[p.kind][1]);
+     const drag=clamp((p.vx-radius*p.spin)/3,-.48*v,.48*v);
+     p.vx-=drag;p.spin+=2*drag/radius;
+     const brake=Math.min(1,.085*v/Math.max(.001,Math.abs(p.vx)));
+     p.vx*=1-brake;p.spin*=1-brake;
+     if(Math.abs(p.vx)<.055&&Math.abs(p.spin)*radius<.09)p.vx=p.spin=0;
     }
    }
   }
   for(let i=0;i<b.length;i++)boundary(b[i],geometries[i]);
-  for(let iter=0;iter<(b.length>20?10:8);iter++){
+  for(let iter=0;iter<14;iter++){
    let fused=false,worst=0;
    outer:for(let i=0;i<b.length;i++)for(let j=i+1;j<b.length;j++){
     const a=b[i],c=b[j],contact=fruitContactGeometry(geometries[i],geometries[j],c.x-a.x,c.y-a.y);
     if(!contact)continue;
     const {overlap,nx,ny}=contact,ra=radii[a.kind],rb=radii[c.kind];
-    if(a.kind===c.kind&&fusionLevel(a.kind)<10&&!a.mergeLock&&!c.mergeLock){
+    if(a.kind===c.kind&&fusionLevel(a.kind)<finalLevel&&!a.mergeLock&&!c.mergeLock){
      const kind=a.kind+1,[left,top,right,bottom]=fruitBounds[kind],x=clamp((a.x+c.x)/2,-left,320-right),y=Math.min(380-bottom,(a.y+c.y)/2),points=10*(fusionLevel(kind)+1);
      const merged={kind,x,y,vx:(a.vx+c.vx)*.43,vy:Math.max(-2.2,(a.vy+c.vy)*.38-.6),angle:0,spin:0,age:Math.max(a.age,c.age)*.35,impact:.45,mergeLock:5};
      b.splice(j,1);b[i]=merged;geometries.splice(j,1);geometries[i]=fruitGeometry(merged);s.score+=points;
-     if(fusionLevel(kind)===10){s.won=true;s.ended=true}
+     if(fusionLevel(kind)===finalLevel){s.won=true;s.ended=true}
      onMerge?.({kind,x,y,points,from:[{kind:a.kind,x:a.x,y:a.y,angle:a.angle},{kind:c.kind,x:c.x,y:c.y,angle:c.angle}],ball:merged});
      fused=true;break outer;
     }
-    worst=Math.max(worst,overlap);const ia=1/(ra*ra),ib=1/(rb*rb),total=ia+ib,correct=Math.max(0,overlap-.012)*.84/total;
+    worst=Math.max(worst,overlap);const ia=1/(ra*ra),ib=1/(rb*rb),total=ia+ib,correct=Math.max(0,overlap-.005)*.94/total;
     a.x-=nx*correct*ia;a.y-=ny*correct*ia;c.x+=nx*correct*ib;c.y+=ny*correct*ib;
     const dvx=c.vx-a.vx,dvy=c.vy-a.vy,vn=dvx*nx+dvy*ny;
     if(vn<0){
-     const restitution=vn<-1.65?.19:0,jolt=-(1+restitution)*vn/total;
+     const restitution=vn<-2?.14:0,jolt=-(1+restitution)*vn/total;
      a.vx-=nx*jolt*ia;a.vy-=ny*jolt*ia;c.vx+=nx*jolt*ib;c.vy+=ny*jolt*ib;
-     const tx=-ny,ty=nx,vt=dvx*tx+dvy*ty,friction=clamp(-vt/total,-.32*jolt,.32*jolt);
+     // Contact slip includes both surface speeds. Disk inertia I=mr²/2.
+     const tx=-ny,ty=nx,armA=.84*ra,armB=.84*rb;
+     const slip=dvx*tx+dvy*ty-armA*a.spin-armB*c.spin;
+     const friction=clamp(-slip/(3*total),-.47*jolt,.47*jolt);
+     a.spin-=2*friction*ia/armA;c.spin-=2*friction*ib/armB;
+     // Rolling resistance is load dependent and cannot reverse rotation.
+     const stopA=.18*jolt*ia/armA,stopB=.18*jolt*ib/armB;
+     a.spin-=clamp(a.spin,-stopA,stopA);c.spin-=clamp(c.spin,-stopB,stopB);
      a.vx-=tx*friction*ia;a.vy-=ty*friction*ia;c.vx+=tx*friction*ib;c.vy+=ty*friction*ib;
      const bump=Math.min(1,-vn*.10);a.impact=Math.max(a.impact,bump);c.impact=Math.max(c.impact,bump)
     }
@@ -686,10 +711,16 @@ function fruitStep(s,dt=1,onMerge){
    for(let i=0;i<b.length;i++)boundary(b[i],geometries[i]);
    if(s.ended)break;
    if(fused)continue;
-   if(iter>=3&&worst<.035)break;
+   if(iter>=2&&worst<.026)break;
   }
   const full=b.some((p,i)=>p.age>95&&p.y+geometries[i].bounds[1]<65);s.overflow=full?s.overflow+h:Math.max(0,s.overflow-3*h);
   if(s.overflow>100||b.length>=75)s.ended=true;
+  const quiet=!s.ended&&!s.overflow&&b.length&&b.every((p,i)=>!p.mergeLock&&p.y+geometries[i].bounds[1]>=65&&Math.abs(p.vx)<.065&&Math.abs(p.vy)<.12&&Math.abs(p.spin)*radii[p.kind]<.09);
+  rest.time=quiet?rest.time+h:0;
+  if(rest.time>=18){
+   for(const p of b)p.spin=p.vx=p.vy=0;
+   rest.items=b.slice();rest.x=b.map(p=>p.x);rest.y=b.map(p=>p.y);rest.a=b.map(p=>p.angle);
+  }
  }
 }
 // Restore the natural silhouettes used before the spherical artwork.
@@ -705,7 +736,7 @@ function fruitWidgetPreview(canvas){
  const bg=ctx.createLinearGradient(0,0,144,88);bg.addColorStop(0,'#fff1c8');bg.addColorStop(1,'#ffc4c9');ctx.fillStyle=bg;ctx.fillRect(0,0,144,88);
  ctx.fillStyle='#fff9';ctx.beginPath();ctx.roundRect(11,10,122,69,13);ctx.fill();ctx.strokeStyle='#e7a5a66b';ctx.lineWidth=1.5;ctx.stroke();
  ctx.setLineDash([3,3]);ctx.strokeStyle='#cf61765c';ctx.beginPath();ctx.moveTo(18,25);ctx.lineTo(126,25);ctx.stroke();ctx.setLineDash([]);
- for(const [kind,x,y,r] of [[10,92,59,25],[6,47,61,17],[4,24,64,11],[3,69,34,11],[2,39,39,9],[1,24,37,8]])fruitDrawSprite(ctx,kind,x,y,r);
+ for(const [kind,x,y,r] of [[9,92,59,25],[6,47,61,17],[4,24,64,11],[3,69,34,11],[2,39,39,9],[1,24,37,8]])fruitDrawSprite(ctx,kind,x,y,r);
  fruitDrawSprite(ctx,0,94,12,8);
 }
 const CAP=4,top=a=>a.at(-1),run=a=>{let n=0;for(let i=a.length-1;i>=0&&a[i]===top(a);i--)n++;return n};
@@ -735,9 +766,9 @@ function mount(c){
  let key=id==='frutti-mici'?fruitRoundKey():mode==='time'?baseKey+'_time':baseKey;
  const loadSaved=()=>{try{return JSON.parse(localStorage.getItem(key)||'null')}catch(_){return null}};
  let saved=loadSaved();
- const valid=s=>s&&Number.isSafeInteger(s.score)&&s.score>=0&&({'memory-mici':()=>Array.isArray(s.cards)&&Array.isArray(s.matched)&&s.cards.length>=12&&s.cards.length<=42&&s.cards.every(v=>Number.isInteger(v)&&v>=0&&v<memoryNames.length)&&Number.isInteger(s.level),'torre-mici':()=>Array.isArray(s.stack)&&s.stack.length>0&&s.stack.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.w)),'serpente-mici':()=>Array.isArray(s.body)&&s.body.length>0&&dirs[s.dir]&&dirs[s.next],'frutti-mici':()=>{const offset=fusionMode(fruitMode).offset,inMode=k=>Number.isInteger(k)&&k>=offset&&k<offset+11;return (!s.theme||s.theme===fruitMode)&&inMode(s.next)&&inMode(s.queued)&&Array.isArray(s.balls)&&s.balls.length<=75&&s.balls.every(p=>inMode(p.kind)&&Number.isFinite(p.x)&&Number.isFinite(p.y))},'colori-mici':()=>Array.isArray(s.tubes)&&Array.isArray(s.initial)&&s.tubes.every(t=>Array.isArray(t)&&t.length<=4)})[id]();
+ const valid=s=>s&&Number.isSafeInteger(s.score)&&s.score>=0&&({'memory-mici':()=>Array.isArray(s.cards)&&Array.isArray(s.matched)&&s.cards.length>=12&&s.cards.length<=42&&s.cards.every(v=>Number.isInteger(v)&&v>=0&&v<memoryNames.length)&&Number.isInteger(s.level),'torre-mici':()=>Array.isArray(s.stack)&&s.stack.length>0&&s.stack.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.w)),'serpente-mici':()=>Array.isArray(s.body)&&s.body.length>0&&dirs[s.dir]&&dirs[s.next],'frutti-mici':()=>{const offset=fusionMode(fruitMode).offset,inMode=k=>Number.isInteger(k)&&k>=offset&&k<=offset+finalLevel;return (!s.theme||s.theme===fruitMode)&&inMode(s.next)&&inMode(s.queued)&&Array.isArray(s.balls)&&s.balls.length<=75&&s.balls.every(p=>inMode(p.kind)&&Number.isFinite(p.x)&&Number.isFinite(p.y))},'colori-mici':()=>Array.isArray(s.tubes)&&Array.isArray(s.initial)&&s.tubes.every(t=>Array.isArray(t)&&t.length<=4)})[id]();
  const createState=()=>id==='memory-mici'?newMemory(1,Math.random,mode):id==='frutti-mici'?newFruit(Math.random,fruitMode):factories[id]();
- const restore=saved=>{if(id==='torre-mici')return restoreTower(saved?.state);const s=valid(saved?.state)?saved.state:createState();if(id==='frutti-mici')s.theme=fruitMode;if(id==='memory-mici'){s.mode=mode;if(!Number.isFinite(s.remainingMs))s.remainingMs=memoryDifficulty(s.level,s.cards.length/2).timeMs;if(typeof s.previewed!=='boolean')s.previewed=s.matched.length>0||s.mistakes>0;if(s.difficultyVersion!==3&&!s.previewed&&!s.ended&&!s.matched.length&&!s.mistakes){const difficulty=memoryDifficulty(s.level,s.cards.length/2);s.limit=difficulty.limit;s.remainingMs=difficulty.timeMs;s.difficultyVersion=3}}return s};
+ const restore=saved=>{if(id==='torre-mici')return restoreTower(saved?.state);const s=valid(saved?.state)?saved.state:createState();if(id==='frutti-mici'){s.theme=fruitMode;if(s.balls.some(p=>fusionLevel(p.kind)===finalLevel))s.won=s.ended=true;}if(id==='memory-mici'){s.mode=mode;if(!Number.isFinite(s.remainingMs))s.remainingMs=memoryDifficulty(s.level,s.cards.length/2).timeMs;if(typeof s.previewed!=='boolean')s.previewed=s.matched.length>0||s.mistakes>0;if(s.difficultyVersion!==3&&!s.previewed&&!s.ended&&!s.matched.length&&!s.mistakes){const difficulty=memoryDifficulty(s.level,s.cards.length/2);s.limit=difficulty.limit;s.remainingMs=difficulty.timeMs;s.difficultyVersion=3}}return s};
  let state=restore(saved),best=Number.isSafeInteger(saved?.best)?saved.best:0,frame=0,timeout=0,disposed=false;
  const el=(tag,cls,text)=>{const a=document.createElement(tag);a.className=cls||'';if(text!=null)a.textContent=text;return a};
  const button=(cls,label,fn)=>{const a=el('button',cls,label);a.type='button';a.addEventListener('click',fn);return a};
@@ -1253,7 +1284,7 @@ function mount(c){
   const foundKey=()=>key+'_discovered';
   function loadFound(){
    found=new Set();
-   try{const values=JSON.parse(localStorage.getItem(foundKey())||'[]');if(Array.isArray(values))found=new Set(values.filter(n=>Number.isInteger(n)&&n>theme.offset&&n<theme.offset+11))}catch(_){}
+   try{const values=JSON.parse(localStorage.getItem(foundKey())||'[]');if(Array.isArray(values))found=new Set(values.filter(n=>Number.isInteger(n)&&n>theme.offset&&n<=theme.offset+finalLevel))}catch(_){}
    for(const p of state.balls)if(fusionLevel(p.kind)>=4)found.add(p.kind);
    saveFound();
   }
@@ -1273,10 +1304,10 @@ function mount(c){
   const banner=el('div','arc-fruit-discovery');banner.hidden=true;banner.setAttribute('role','status');
   const bannerArt=el('canvas','arc-fruit-discovery-art'),bannerCopy=el('div','arc-fruit-discovery-copy'),bannerTitle=el('span','','Nuova scoperta!'),bannerName=el('strong','');bannerArt.width=bannerArt.height=108;bannerCopy.append(bannerTitle,bannerName);banner.append(bannerArt,bannerCopy);wrap.append(banner);
   function paintIcon(c,kind){const q=c.getContext('2d');q.clearRect(0,0,c.width,c.height);fruitDrawSprite(q,kind,c.width/2,c.height/2,c.width*.40)}
-  function guide(){paintIcon(next,state.queued);nextLabel.textContent='Prossimo: '+fruitNames[state.queued];progress.textContent=found.size+'/10 scoperte'}
+  function guide(){paintIcon(next,state.queued);nextLabel.textContent='Prossimo: '+fusionName(state.queued);progress.textContent=(found.size+1)+'/10 scoperte'}
   function showNextDiscovery(){
    if(!discoverQueue.length){banner.hidden=true;showing=false;return}
-   const kind=discoverQueue.shift();banner.hidden=false;showing=true;bannerAge=0;paintIcon(bannerArt,kind);bannerName.textContent=fruitNames[kind];bannerTitle.textContent=fusionLevel(kind)===10?'Ultima evoluzione!':theme.id==='fruit'?'Nuovo frutto!':'Nuova scoperta!';banner.classList.remove('is-active');void banner.offsetWidth;banner.classList.add('is-active');
+   const kind=discoverQueue.shift();banner.hidden=false;showing=true;bannerAge=0;paintIcon(bannerArt,kind);bannerName.textContent=fusionName(kind);bannerTitle.textContent=fusionLevel(kind)===finalLevel?'Ultima evoluzione!':theme.id==='fruit'?'Nuovo frutto!':'Nuova scoperta!';banner.classList.remove('is-active');void banner.offsetWidth;banner.classList.add('is-active');
   }
   function merged(event){
    const fresh=!found.has(event.kind);
@@ -1344,7 +1375,7 @@ function mount(c){
   pointer(canvas,e=>{if(fusionSlide)return;aim=xAt(e,canvas);if(fruitDrop(state,aim)){guide();persist()}},e=>{if(!fusionSlide)aim=xAt(e,canvas)});
   function clearFusionVisuals(){acc=0;previous=new WeakMap();lastPaint=null;effects=[];discoverQueue=[];showing=false;banner.hidden=true;endShown=false;end.hidden=true}
   function fusionMessage(){setMessage(theme.id==='fruit'?'Tocca o trascina e rilascia per far cadere il frutto.':'Tocca o trascina per far cadere gli oggetti uguali.')}
-  function finishFusion(){if(endShown)return;endShown=true;report(state.score,state.score>0);finish(state.won?'Hai raggiunto '+theme.names[10]+'! '+state.score.toLocaleString('it-IT')+' punti':'Contenitore pieno')}
+  function finishFusion(){if(endShown)return;endShown=true;report(state.score,state.score>0);finish(state.won?'Hai raggiunto '+theme.names[finalLevel]+'! '+state.score.toLocaleString('it-IT')+' punti':'Contenitore pieno')}
   resetGame=()=>{state=newFruit(Math.random,fruitMode);clearFusionVisuals();report(0,false);guide();draw();fusionMessage()};
   let fusionSlide=null;
   cleanupFusion=stopFusionSlide;

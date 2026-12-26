@@ -9,7 +9,7 @@ const catalog=Object.freeze([
  {id:'memory-mici',mode:'solo',title:'Memory',subtitle:'Trova le coppie',art:'cat-2-still',tint:'memory',skill:'Memoria',score:'Livelli',description:'Memorizza le carte illustrate prima che si coprano, poi trova le coppie uguali. Scegli tra Errori limitati e Tempo: livelli, partite e record separati. La difficoltà cresce per 300 livelli, con partite sempre nuove anche oltre il livello 300.'},
  {id:'torre-mici',mode:'solo',title:'Torre',subtitle:'Impila i blocchi',art:'cat-4-still',tint:'tower',skill:'Precisione',score:'Altezza',description:'Impila blocchi tridimensionali alternando le due direzioni. Le parti sporgenti cadono; dopo 10 perfetti consecutivi la piattaforma cresce a ogni nuovo perfetto. Arriva più in alto possibile.'},
  {id:'serpente-mici',mode:'solo',title:'Serpente',subtitle:'Raccogli il cibo',art:'cat-5-still',tint:'snake',skill:'Agilità',score:'Lunghezza',description:'Scorri sul campo per cambiare direzione e raccogliere il cibo. Evita le pareti e il corpo del serpente.'},
- {id:'frutti-mici',mode:'solo',title:'Frutti',subtitle:'Fondi i frutti',art:'cat-3-still',tint:'fruit',skill:'Puzzle',score:'Punti',description:'Quattro modalità: Frutti, Dolci, Animaletti e Universo. Unisci due oggetti uguali fino all’undicesima evoluzione: il record viene salvato e la partita ricomincia da zero. Ogni modalità mantiene la propria partita e classifica.'},
+ {id:'frutti-mici',mode:'solo',title:'Frutti',subtitle:'Fondi i frutti',art:'cat-3-still',tint:'fruit',skill:'Puzzle',score:'Punti',description:'Quattro modalità: Frutti, Dolci, Animaletti e Universo. Unisci due oggetti uguali fino a ottenere il decimo oggetto: il record viene salvato e la partita ricomincia da zero. Ogni modalità mantiene la propria partita e classifica.'},
  {id:'colori-mici',mode:'solo',title:'Colori',subtitle:'Ordina le provette',art:'cat-1-still',tint:'colors',skill:'Logica',score:'Livelli',description:'Tocca una provetta poi un’altra per versare il liquido. Raggruppa ogni colore in una provetta per completare il livello.'},
  {id:'due-meta',mode:'coop',title:'Due metà',subtitle:'Completate il percorso',art:'decor-birds',tint:'rose',skill:'Collaborazione',description:'Ognuno controlla una parte del percorso. Aiutatevi ad attraversare le porte e raggiungete insieme il traguardo.'},
  {id:'in-sintonia',mode:'coop',title:'In sintonia',subtitle:'Toccate allo stesso ritmo',art:'decor-note',tint:'lilac',skill:'Coordinazione',description:'Seguite una sequenza visiva di pulsazioni: dovete toccare i vostri schermi al momento giusto e trovare il ritmo comune.'},
@@ -36,7 +36,7 @@ const miniLayouts={
  'memory-mici':{cols:3,cells:[1,0,2,0,3,1,2,0,3]},
  'torre-mici':{cols:5,cells:[0,0,4,4,0,0,0,0,0,0,0,3,3,0,0,0,2,2,2,0,1,1,1,1,0]},
  'serpente-mici':{cols:5,cells:[0,0,0,0,1,0,0,0,0,0,0,3,3,2,0,0,3,0,0,0,0,3,3,0,0]},
- 'frutti-mici':{cols:3,cells:[0,1,0,0,2,0,3,4,5],symbols:['🍒','🍓','🍑','🍋','🍉']},
+ 'frutti-mici':{cols:3,cells:[0,1,0,0,2,0,3,4,5],symbols:['🍒','🍓','🍑','🍋','🥥']},
  'colori-mici':{cols:3,cells:[1,3,2,2,1,3,3,2,1]},
 
 };

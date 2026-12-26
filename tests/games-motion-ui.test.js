@@ -389,15 +389,15 @@ test('Frutti mobile: i movimenti touch vengono accorpati e i fotogrammi fermi no
  // Switch worlds without discarding the fruit round, then trigger the final sweet.
  const modeButtons=controls.querySelectorAll('.arc-fusion-mode');
  assert.equal(modeButtons.length,4);assert.ok(modeButtons.every(b=>!b.disabled));
- const sweets=context.EmmaArcadeExtra.newFruit(()=>0,'sweets');sweets.score=200;sweets.balls=[{kind:20,x:160,y:240,vx:0,vy:0,age:0},{kind:20,x:160,y:240,vx:0,vy:0,age:0}];
+ const sweets=context.EmmaArcadeExtra.newFruit(()=>0,'sweets');sweets.score=200;sweets.balls=[{kind:19,x:160,y:240,vx:0,vy:0,age:0},{kind:19,x:160,y:240,vx:0,vy:0,age:0}];
  const sweetKey='emmaExtraRound_v1_frutti-mici_anteprima_sweets';
  storage.set(sweetKey,JSON.stringify({state:sweets,best:200}));
  modeButtons[1].emit('click');assert.equal(modeButtons[1].attributes['aria-pressed'],'true');
  assert.equal(slides[0].frames[1].transform,'translateX(-100%)');assert.equal(slides[1].frames[0].transform,'translateX(100%)');assert.ok(board.querySelector('.arc-fusion-slide-old'));slides[1].onfinish();assert.equal(board.querySelector('.arc-fusion-slide-old'),null);tick();
- const won=JSON.parse(storage.get(sweetKey));assert.equal(won.state.won,true);assert.equal(won.state.score,310);assert.equal(won.best,310);
- assert.ok(reports.some(r=>r.id==='dolci-mici'&&r.value===310&&r.record));
+ const won=JSON.parse(storage.get(sweetKey));assert.equal(won.state.won,true);assert.equal(won.state.score,300);assert.equal(won.best,300);
+ assert.ok(reports.some(r=>r.id==='dolci-mici'&&r.value===300&&r.record));
  assert.equal(timers.size,1);const [id,fn]=[...timers][0];timers.delete(id);fn();
- const reset=JSON.parse(storage.get(sweetKey));assert.equal(reset.state.score,0);assert.equal(reset.state.balls.length,0);assert.equal(reset.best,310);
+ const reset=JSON.parse(storage.get(sweetKey));assert.equal(reset.state.score,0);assert.equal(reset.state.balls.length,0);assert.equal(reset.best,300);
  modeButtons[2].emit('click');assert.equal(JSON.parse(storage.get('emmaExtraRound_v1_frutti-mici_anteprima_animals')).state.theme,'animals');
  modeButtons[3].emit('click');assert.equal(JSON.parse(storage.get('emmaExtraRound_v1_frutti-mici_anteprima_space')).state.theme,'space');
  modeButtons[0].emit('click');assert.equal(JSON.parse(storage.get('emmaExtraRound_v1_frutti-mici_anteprima')).state.balls.length,1);

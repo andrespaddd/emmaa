@@ -169,20 +169,34 @@ test('Frutti: contatti in una partita affollata, punteggi e fusioni coerenti',()
   for(let n=0;n<140;n++)X.fruitStep(s,.5,scoreMerge);
  }
  for(let i=0;i<360;i++)X.fruitStep(s,.5,scoreMerge);
- assert.equal(s.score,total);assert.equal(s.balls.length+events,42);assert.equal(s.score,880);assert.equal(s.balls.length,19);assert.equal(events,23);assert.equal(s.ended,false);
+ assert.equal(s.score,total);assert.equal(s.balls.length+events,42);assert.equal(s.score,1180);assert.equal(s.balls.length,12);assert.equal(events,30);assert.equal(s.ended,false);
  assert.ok(s.balls.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p.angle)));
 });
 
-test('Fusioni: quattro modalità, 11 evoluzioni ciascuna e vittoria all’ultimo oggetto',()=>{
+test('Fusioni: quattro modalità, 10 evoluzioni ciascuna e vittoria all’ultimo oggetto',()=>{
  assert.deepEqual(X.fusionModes.map(m=>m.id),['fruit','sweets','animals','space']);
  for(const m of X.fusionModes){
-  assert.equal(m.names.length,11);assert.equal(new Set(m.names).size,11);
+  assert.equal(m.names.length,10);assert.equal(new Set(m.names).size,10);
   const s=X.newFruit(()=>.999,m.id);assert.equal(s.theme,m.id);assert.equal(s.next,m.offset+3);assert.ok(X.fruitDrop(s,160,()=>0));assert.equal(s.balls[0].kind,m.offset+3);
   assert.equal(s.queued,m.offset);
-  for(let i=0;i<10;i++){
+  for(let i=0;i<9;i++){
    const t=X.newFruit(()=>0,m.id);t.balls=[{kind:m.offset+i,x:150,y:240,vx:0,vy:0,age:0},{kind:m.offset+i,x:150,y:240,vx:0,vy:0,age:0}];let merged=[];
    X.fruitStep(t,.5,e=>merged.push(e));
-   assert.equal(t.balls[0].kind,m.offset+i+1);assert.equal(t.score,10*(i+2));assert.equal(merged.length,1);assert.equal(t.ended,i===9);assert.equal(t.won,i===9);
+   assert.equal(t.balls[0].kind,m.offset+i+1);assert.equal(t.score,10*(i+2));assert.equal(merged.length,1);assert.equal(t.ended,i===8);assert.equal(t.won,i===8);
   }
+ }
+});
+
+test('Fusioni: pile ferme in tutti i mondi e risveglio al lancio',()=>{
+ for(const mode of X.fusionModes){
+  const s=X.newFruit(()=>.2,mode.id);let seed=1;
+  const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
+  for(let n=0;n<42;n++){assert.ok(X.fruitDrop(s,25+rand()*270,rand));for(let i=0;i<140;i++)X.fruitStep(s,.5)}
+  for(let i=0;i<360;i++)X.fruitStep(s,.5);
+  const pose=()=>s.balls.map(p=>[p.x,p.y,p.angle]),before=pose();
+  for(let i=0;i<240;i++)X.fruitStep(s,.5);
+  assert.deepEqual(pose(),before);
+  for(const [i,p] of s.balls.entries())for(const q of s.balls.slice(i+1))assert.ok((X.fruitContact(p,q)?.overlap||0)<.1);
+  assert.ok(X.fruitDrop(s,160,rand));const p=s.balls.at(-1),y=p.y;X.fruitStep(s,1);assert.ok(p.y>y);
  }
 });
