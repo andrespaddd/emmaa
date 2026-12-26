@@ -533,11 +533,36 @@ test('Frecce: l’animazione percorre la distanza reale, perde la vita al contat
  const context={window,document,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},requestAnimationFrame:fn=>{raf=fn;return 1},cancelAnimationFrame(){raf=null},setTimeout,clearTimeout,performance};vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../js/emma-arrows.js'),'utf8'),context);
  const s=A.newRound(1),key='emmaArrowsRound_v1_anteprima',id=s.remaining.find(i=>A.blockers(s,i).length),v=A.view(s.size),motion=A.collisionMotion(A.traceEscape(s,id).contact,v.scale),[x,y]=s.paths[id].points[0];
  const board=new Element('div'),controls=new Element('div');context.EmmaArrows.mount({board,controls,update(){},setMessage(){},listen:(target,name,fn)=>target.addEventListener(name,fn),onCleanup:fn=>clean=fn});
- const canvas=board.querySelector('.arc-arrows-canvas'),hearts=board.querySelector('.arc-arrows-hearts'),ev={pointerId:1,clientX:20+(v.x+x*v.scale)*350/360,clientY:100+(v.y+y*v.scale)*350/384,pointerType:'touch',button:0,preventDefault(){}};
+ const canvas=board.querySelector('.arc-arrows-canvas'),motionCanvas=board.querySelector('.arc-arrows-motion-canvas'),hearts=board.querySelector('.arc-arrows-hearts'),ev={pointerId:1,clientX:20+(v.x+x*v.scale)*350/360,clientY:100+(v.y+y*v.scale)*350/384,pointerType:'touch',button:0,preventDefault(){}};
  const tick=t=>{const f=raf;raf=null;f(t)};
  canvas.emit('pointerdown',ev);canvas.emit('pointerup',ev);assert.equal(hearts.attributes['aria-label'],'3 vite rimaste');
- tick(0);const initial=canvas.strokes.at(-1);tick(motion.forward/2);assert.notDeepEqual(canvas.strokes.at(-1).start,initial.start);assert.equal(canvas.strokes.at(-1).color,initial.color);
- tick(motion.forward);assert.equal(canvas.strokes.at(-1).color,'#d84962');assert.equal(hearts.attributes['aria-label'],'2 vite rimaste');
- tick(motion.forward+motion.hold+motion.back/2);assert.equal(canvas.strokes.at(-1).color,'#d84962');
- tick(motion.duration);assert.equal(raf,null);assert.ok(canvas.strokes.every(x=>x.color!=='#d84962'));const saved=JSON.parse(storage.get(key));assert.equal(saved.state.lives,2);assert.equal(saved.state.remaining.length,s.paths.length);clean();
+ tick(0);const initial=motionCanvas.strokes.at(-1);tick(motion.forward/2);assert.notDeepEqual(motionCanvas.strokes.at(-1).start,initial.start);assert.equal(motionCanvas.strokes.at(-1).color,initial.color);
+ tick(motion.forward);assert.equal(motionCanvas.strokes.at(-1).color,'#d84962');assert.equal(hearts.attributes['aria-label'],'2 vite rimaste');
+ tick(motion.forward+motion.hold+motion.back/2);assert.equal(motionCanvas.strokes.at(-1).color,'#d84962');
+ tick(motion.duration);assert.equal(raf,null);assert.ok(motionCanvas.strokes.every(x=>x.color!=='#d84962'));const saved=JSON.parse(storage.get(key));assert.equal(saved.state.lives,2);assert.equal(saved.state.remaining.length,s.paths.length);clean();
+});
+
+test('Frecce: tocchi rapidi concorrenti, un solo RAF, campo statico non ridisegnato e nessuna vita duplicata',()=>{
+ const A=require('../js/emma-arrows.js'),window=new Target(),document=new Target(),storage=new Map(),records=[];document.body=new Element('body');document.hidden=false;window.matchMedia=()=>({matches:false});
+ class Canvas extends Element{constructor(){super('canvas');this.clears=0;this.strokes=0;this.context=new Proxy({clearRect:()=>{this.clears++;this.strokes=0},stroke:()=>this.strokes++},{get:(t,k)=>k in t?t[k]:()=>{}})}getContext(){return this.context}}
+ document.createElement=tag=>tag==='canvas'?new Canvas():new Element(tag);let raf=null,clean=null,scheduled=0;
+ const context={window,document,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},requestAnimationFrame:fn=>{assert.equal(raf,null,'only one frame may be pending');raf=fn;scheduled++;return scheduled},cancelAnimationFrame(){raf=null},setTimeout,clearTimeout,performance};vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../js/emma-arrows.js'),'utf8'),context);
+ const key='emmaArrowsRound_v1_anteprima',read=()=>JSON.parse(storage.get(key)),open=()=>{const board=new Element('div'),controls=new Element('div');context.EmmaArrows.mount({board,controls,update(){},saveBest:n=>records.push(n),setMessage(){},listen:(target,name,fn)=>target.addEventListener(name,fn),onCleanup:fn=>clean=fn});return {board,canvas:board.querySelector('.arc-arrows-canvas'),motion:board.querySelector('.arc-arrows-motion-canvas'),overlay:board.querySelector('.arc-arrows-overlay'),hearts:board.querySelector('.arc-arrows-hearts')}};
+ let a=open(),s=A.newRound(1);
+ const tap=id=>{const v=A.view(s.size),[x,y]=s.paths[id].points[0],ev={pointerId:1,clientX:20+(v.x+x*v.scale)*350/360,clientY:100+(v.y+y*v.scale)*350/384,pointerType:'touch',button:0,preventDefault(){}};a.canvas.emit('pointerdown',ev);a.canvas.emit('pointerup',ev)};
+ const tick=t=>{assert.ok(raf);const fn=raf;raf=null;fn(t)};
+ for(const id of s.solution.slice(0,3))tap(id);
+ assert.equal(read().state.remaining.length,s.paths.length-3);assert.equal(scheduled,1);
+ tick(0);assert.equal(a.motion.strokes,3);const staticClears=a.canvas.clears;
+ tick(80);assert.equal(a.motion.strokes,3);assert.equal(a.canvas.clears,staticClears);
+ for(const id of s.solution.slice(3))tap(id);
+ assert.equal(read().state.remaining.length,0);assert.equal(read().best,1);assert.deepEqual(records,[1]);assert.equal(a.overlay.hidden,true);
+ tick(100);assert.equal(a.motion.strokes,s.paths.length);assert.equal(a.canvas.clears,staticClears+1);
+ tick(440);assert.equal(a.motion.strokes,s.paths.length-3);assert.equal(a.canvas.clears,staticClears+1);assert.equal(a.overlay.hidden,true);
+ tick(540);assert.equal(a.motion.strokes,0);assert.equal(a.overlay.hidden,false);assert.equal(raf,null);clean();
+ storage.clear();a=open();s=A.newRound(1);
+ const blocked=s.remaining.filter(id=>A.blockers(s,id).length),first=blocked[0];
+ tap(first);tap(first);tap(first);assert.equal(read().state.lives,2);assert.equal(a.hearts.attributes['aria-label'],'3 vite rimaste');
+ tap(blocked[1]);tap(s.solution[0]);tap(blocked[2]);assert.equal(read().state.remaining.length,s.paths.length-1);assert.equal(read().state.lives,0);
+ tick(0);assert.equal(a.motion.strokes,4);assert.equal(a.overlay.hidden,true);tick(1000);assert.equal(a.motion.strokes,0);assert.equal(a.hearts.attributes['aria-label'],'0 vite rimaste');assert.equal(a.overlay.hidden,false);assert.equal(read().state.remaining.length,s.paths.length-1);assert.equal(raf,null);clean();
 });

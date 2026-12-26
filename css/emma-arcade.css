@@ -943,7 +943,8 @@ body.games-reduce-motion :is(.arc-level-trial,.arc-level-exit){transition:none}
 .arc-arrows-heart.is-empty{color:color-mix(in srgb,var(--emma-muted) 24%,transparent);filter:none;transform:scale(.88)}
 .arc-arrows-left{justify-self:end;font-size:.73rem;color:var(--emma-muted);font-weight:760;font-variant-numeric:tabular-nums}
 .arc-arrows-viewport{position:relative;overflow:hidden;padding-top:37px;isolation:isolate}
-.arc-arrows-canvas{display:block;width:min(100%,max(200px,calc((100dvh - 285px)*.9375)));margin-inline:auto;height:auto;aspect-ratio:360/384;touch-action:none;user-select:none;outline:0;cursor:pointer}
+.arc-arrows-canvas-stack{position:relative;width:min(100%,max(200px,calc((100dvh - 285px)*.9375)));margin-inline:auto;aspect-ratio:360/384}
+.arc-arrows-canvas{display:block;width:100%;height:auto;aspect-ratio:360/384;touch-action:none;user-select:none;outline:0;cursor:pointer}
 .arc-arrows-canvas:focus-visible{outline:2px solid var(--arc-accent);outline-offset:-2px;border-radius:9px}
 .arc-arrows-zoom{position:absolute;z-index:2;right:4px;top:5px;display:flex;gap:4px}
 .arc-arrows-zoom-btn,.arc-arrows-reset{width:30px;height:30px;display:grid;place-items:center;appearance:none;border:1px solid var(--emma-outline);border-radius:8px;background:var(--emma-layer-solid);color:var(--arc-accent);font:inherit;font-weight:800;font-size:1.04rem;line-height:1;cursor:pointer;touch-action:manipulation}
@@ -956,6 +957,8 @@ body.games-reduce-motion :is(.arc-level-trial,.arc-level-exit){transition:none}
 .arc-arrows-pages .arc-secondary:disabled{opacity:.35}
 .arc-arrows-range{font-size:.8rem;color:var(--emma-text);font-variant-numeric:tabular-nums}
 .arc-frecce-mici .arc-controls .arc-secondary{min-height:36px;text-align:center}
-@media(max-height:700px){.arc-arrows-stage{padding:6px}.arc-arrows-canvas{width:min(100%,max(190px,calc((100dvh - 255px)*.9375)))}.arc-arrows-viewport{padding-top:32px}.arc-arrows-zoom-btn,.arc-arrows-reset{height:26px;width:26px}.arc-arrows-overlay{inset:32px 0 0}}
+@media(max-height:700px){.arc-arrows-stage{padding:6px}.arc-arrows-canvas-stack{width:min(100%,max(190px,calc((100dvh - 255px)*.9375)))}.arc-arrows-viewport{padding-top:32px}.arc-arrows-zoom-btn,.arc-arrows-reset{height:26px;width:26px}.arc-arrows-overlay{inset:32px 0 0}}
 @media(prefers-reduced-motion:reduce){.arc-arrows-overlay,.arc-arrows-heart{animation:none;transition:none}}
 body.games-reduce-motion :is(.arc-arrows-overlay,.arc-arrows-heart){animation:none;transition:none}
+
+.arc-arrows-motion-canvas{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none;z-index:1}

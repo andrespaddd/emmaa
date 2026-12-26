@@ -105,10 +105,10 @@ function zoomAt(size,zoom,ox,oy,next,x=W/2,y=H/2,w=W,h=H){
  next=clamp(next,1,8);const ratio=next/zoom;
  return {zoom:next,...clampPan(size,next,x-w/2-(x-w/2-ox)*ratio,y-h/2-(y-h/2-oy)*ratio,w,h)};
 }
-function hit(s,v,x,y){
+function hit(s,v,x,y,excluded){
  let chosen=-1,best=Infinity;
  const gx=(x-v.x)/v.scale,gy=(y-v.y)/v.scale,threshold=Math.min(.48,Math.max(.26,13/v.scale));
- for(const id of s.remaining){const pts=s.paths[id].points;for(let i=1;i<pts.length;i++){
+ for(const id of s.remaining){if(excluded?.has(id))continue;const pts=s.paths[id].points;for(let i=1;i<pts.length;i++){
   const [a,b]=pts[i-1],[c,d]=pts[i],t=clamp((gx-a)*(c-a)+(gy-b)*(d-b),0,1),dist=Math.hypot(gx-a-t*(c-a),gy-b-t*(d-b));
   if(dist<threshold&&dist<best){best=dist;chosen=id}
  }}
@@ -139,7 +139,8 @@ function mount(c){
  const key='emmaArrowsRound_v1_'+(window.LoveAuth?.role||'anteprima');
  let raw;try{raw=JSON.parse(localStorage.getItem(key)||'null')}catch(_){}
  let best=clamp(Number.isInteger(raw?.best)?raw.best:0,0,MAX),s=restore(raw?.state)||newRound(1),parked=restore(raw?.parked),replay=!!raw?.replay,trial=null;
- let disposed=false,frame=0,timer=0,anim=null,zoom=1,ox=0,oy=0,selected=-1,page=0;
+ let disposed=false,frame=0,zoom=1,ox=0,oy=0,selected=-1,page=0,dirty=false,bounds=[];
+ const animations=new Map();
  const remote=()=>clamp(Number(c.getRecord?.(ID))||0,0,MAX),high=()=>Math.max(best,remote()),frontier=()=>Math.min(MAX,high()+1);
  const el=(tag,cls,label)=>{const a=document.createElement(tag);a.className=cls||'';if(label!=null)a.textContent=label;return a};
  const btn=(cls,label,fn)=>{const b=el('button',cls,label);b.type='button';b.addEventListener('click',fn);return b};
@@ -147,11 +148,13 @@ function mount(c){
  bar.append(label,levelBtn,exitBtn);board.append(bar);
  const stage=el('div','arc-arrows-stage'),head=el('div','arc-arrows-head'),tier=el('span','arc-arrows-tier'),hearts=el('div','arc-arrows-hearts'),left=el('span','arc-arrows-left');head.append(tier,hearts,left);stage.append(head);
  const viewport=el('div','arc-arrows-viewport'),canvas=el('canvas','arc-arrows-canvas');canvas.width=W*2;canvas.height=H*2;canvas.tabIndex=0;
- canvas.setAttribute('aria-label','Puzzle di frecce. Tocca una freccia per farla uscire, usa due dita per ingrandire.');viewport.append(canvas);
+ canvas.setAttribute('aria-label','Puzzle di frecce. Tocca una freccia per farla uscire, usa due dita per ingrandire.');
+ const stack=el('div','arc-arrows-canvas-stack'),motionCanvas=el('canvas','arc-arrows-motion-canvas');motionCanvas.width=canvas.width;motionCanvas.height=canvas.height;motionCanvas.setAttribute('aria-hidden','true');
+ stack.append(canvas,motionCanvas);viewport.append(stack);
  const tools=el('div','arc-arrows-zoom'),plus=btn('arc-arrows-zoom-btn','+',()=>setZoom(zoom*1.5)),reset=btn('arc-arrows-reset','↙',resetZoom);
  plus.setAttribute('aria-label','Ingrandisci');reset.setAttribute('aria-label','Ripristina visualizzazione');reset.title='Ripristina visualizzazione';tools.append(plus,reset);viewport.append(tools);
  const overlay=el('div','arc-arrows-overlay');overlay.hidden=true;viewport.append(overlay);stage.append(viewport);board.append(stage);
- const q=canvas.getContext('2d');q.scale(2,2);
+ const q=canvas.getContext('2d'),mq=motionCanvas.getContext('2d');q.scale(2,2);mq.scale(2,2);
  const retry=btn('arc-secondary','↻ Riprova livello',()=>load(newRound(s.level)));controls.append(retry);
  const panel=el('section','arc-level-panel arc-arrows-level-panel'),ph=el('div','arc-level-head'),heading=el('div','arc-level-heading'),summary=el('span','arc-level-summary'),close=btn('arc-level-close','×',hidePicker);close.setAttribute('aria-label','Chiudi livelli');heading.append(el('strong','','Scegli livello'),summary);ph.append(heading,close);
  const paging=el('div','arc-arrows-pages'),prev=btn('arc-secondary','‹',()=>showPage(page-1)),range=el('strong','arc-arrows-range'),next=btn('arc-secondary','›',()=>showPage(page+1));paging.append(prev,range,next);
@@ -163,30 +166,69 @@ function mount(c){
  function persist(){if(trial)return;try{localStorage.setItem(key,JSON.stringify({best,state:serialize(s),parked:parked?serialize(parked):null,replay}))}catch(_){}}
  function report(record=false){if(record&&!trial&&!replay&&s.level>best){best=s.level;c.saveBest?.(best,ID)}update(trial?s.level-1:Math.max(0,s.remaining.length?s.level-1:s.level),false,ID);persist()}
  c.localRecord?.(()=>best||null,()=>ID);if(best)c.saveBest?.(best,ID);
- function draw(){
-  q.clearRect(0,0,W,H);const v=view(s.size,zoom,ox,oy),tone=dark()?'#bbdcd9':'#365c65',sub=dark()?'#aab4df':'#607595';
-  if(v.scale>=20){
-   q.fillStyle=dark()?'#9ccfc320':'#315f6517';for(let y=0;y<s.size;y++)for(let x=0;x<s.size;x++){const a=v.x+x*v.scale,b=v.y+y*v.scale;if(a<0||a>W||b<0||b>H)continue;q.beginPath();q.arc(a,b,Math.min(1.5,v.scale*.03),0,Math.PI*2);q.fill()}
+ // The static layer is rebuilt only when a tap changes the board, the camera
+ // moves or selection changes. All active arrows share a single RAF loop.
+ const tone=()=>dark()?'#bbdcd9':'#365c65',subtone=()=>dark()?'#aab4df':'#607595';
+ const pathColor=id=>id%4===0?subtone():tone();
+ function drawStatic(){
+  dirty=false;q.clearRect(0,0,W,H);const v=view(s.size,zoom,ox,oy),scale=v.scale;
+  if(scale>=20){
+   const x0=Math.max(0,Math.ceil(-v.x/scale)),x1=Math.min(s.size-1,Math.floor((W-v.x)/scale)),y0=Math.max(0,Math.ceil(-v.y/scale)),y1=Math.min(s.size-1,Math.floor((H-v.y)/scale)),radius=Math.min(1.5,scale*.03);
+   q.fillStyle=dark()?'#9ccfc320':'#315f6517';q.beginPath();
+   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const a=v.x+x*scale,b=v.y+y*scale;q.moveTo(a+radius,b);q.arc(a,b,radius,0,Math.PI*2)}q.fill();
   }
-  for(const id of s.remaining){if(anim?.id===id)continue;const color=selected===id?'#cf8c57':id%4===0?sub:tone;drawPath(q,s.paths[id],v,0,color)}
-  if(anim){const p=s.paths[anim.id];drawPath(q,p,v,anim.shift,anim.red?'#d84962':p.id%4===0?sub:tone,anim.alpha)}
+  for(const id of s.remaining){
+   if(animations.has(id))continue;
+   const box=bounds[id],pad=scale*.5;
+   if(box&&(v.x+box.maxX*scale<-pad||v.x+box.minX*scale>W+pad||v.y+box.maxY*scale<-pad||v.y+box.minY*scale>H+pad))continue;
+   drawPath(q,s.paths[id],v,0,selected===id?'#cf8c57':pathColor(id));
+  }
  }
- function renderLives(){const lives=s.lives+(anim?.blocked&&!anim.red?1:0);hearts.replaceChildren();for(let i=0;i<3;i++)hearts.append(el('span','arc-arrows-heart'+(i<lives?'':' is-empty'),'♥'));hearts.setAttribute('aria-label',lives+' vite rimaste')}
- function sync(){
+ function drawMoving(){
+  mq.clearRect(0,0,W,H);if(!animations.size)return;const v=view(s.size,zoom,ox,oy);
+  for(const anim of animations.values())drawPath(mq,s.paths[anim.id],v,anim.shift,anim.red?'#d84962':pathColor(anim.id),anim.alpha);
+ }
+ function requestFrame(){if(!frame&&!disposed)frame=requestAnimationFrame(tick)}
+ function draw(){dirty=true;if(reduce()&&!animations.size){drawStatic();drawMoving()}else requestFrame()}
+ function drawNow(){drawStatic();drawMoving()}
+ const heartNodes=Array.from({length:3},()=>el('span','arc-arrows-heart','♥'));hearts.append(...heartNodes);let shownLives=-1;
+ function renderLives(){
+  let pending=0;for(const anim of animations.values())if(anim.blocked&&!anim.red)pending++;
+  const lives=Math.min(3,s.lives+pending);if(lives===shownLives)return;shownLives=lives;
+  heartNodes.forEach((heart,i)=>heart.classList.toggle('is-empty',i>=lives));hearts.setAttribute('aria-label',lives+' vite rimaste');
+ }
+ function sync(redraw=true){
   label.textContent=trial?'Prova · Livello '+s.level:'Livello '+s.level+' / 1000';bar.classList.toggle('is-trial',!!trial);levelBtn.hidden=!!trial;exitBtn.hidden=!trial;
-  tier.textContent=difficulty(s.level).tier;left.textContent=s.remaining.length+' / '+s.paths.length;
-  renderLives();
-  plus.disabled=zoom>=8;reset.hidden=zoom===1;retry.disabled=!!anim;levelBtn.disabled=!!anim;exitBtn.disabled=!!anim;draw();
+  tier.textContent=difficulty(s.level).tier;left.textContent=s.remaining.length+' / '+s.paths.length;renderLives();
+  plus.disabled=zoom>=8;reset.hidden=zoom===1;retry.disabled=animations.size>0;levelBtn.disabled=animations.size>0;exitBtn.disabled=animations.size>0;
+  if(redraw)drawNow();
+ }
+ function tick(now){
+  frame=0;if(disposed)return;let ended=false,blocked=false;
+  for(const [id,anim] of animations){
+   if(anim.start===null)anim.start=now;
+   const elapsed=Math.max(0,now-anim.start),t=clamp(elapsed/anim.duration,0,1);
+   if(anim.collision){Object.assign(anim,collisionPose(anim.collision,elapsed))}
+   else{anim.shift=anim.travel*t*t;anim.alpha=1-Math.max(0,(t-.82)/.18)}
+   if(t>=1){animations.delete(id);ended=true;if(anim.blocked){dirty=true;blocked=true}}
+  }
+  renderLives();if(dirty)drawStatic();drawMoving();
+  if(ended){sync(false);if(blocked)setMessage('Freccia bloccata. Hai perso una vita.');else if(!animations.size)setMessage('Libera le frecce senza urtare le altre.')}
+  if(animations.size||dirty)requestFrame();else if(!s.lives||!s.remaining.length){if(overlay.hidden)finish(!s.lives?'lost':'complete')}
  }
  function resetZoom(){zoom=1;ox=oy=0;plus.disabled=false;reset.hidden=true;draw()}
  function setZoom(z,x=W/2,y=H/2){({zoom,ox,oy}=zoomAt(s.size,zoom,ox,oy,z,x,y));plus.disabled=zoom>=8;reset.hidden=zoom===1;draw()}
- function cancel(){cancelAnimationFrame(frame);clearTimeout(timer);frame=timer=0;anim=null}
- function load(nextRound){cancel();pointers.clear();origin=null;gesture=false;s=nextRound;selected=-1;overlay.hidden=true;zoom=1;ox=oy=0;sync();report();setMessage('Libera le frecce senza urtare le altre.');if(!s.lives||!s.remaining.length)finish(!s.lives?'lost':'complete')}
+ function cancel(){if(frame)cancelAnimationFrame(frame);frame=0;animations.clear();dirty=false}
+ function load(nextRound){
+  cancel();pointers.clear();origin=null;gesture=false;s=nextRound;selected=-1;overlay.hidden=true;zoom=1;ox=oy=0;
+  bounds=s.paths.map(p=>{const xs=p.points.map(pt=>pt[0]),ys=p.points.map(pt=>pt[1]);return {minX:Math.min(...xs),maxX:Math.max(...xs),minY:Math.min(...ys),maxY:Math.max(...ys)}});
+  sync();report();setMessage('Libera le frecce senza urtare le altre.');if(!s.lives||!s.remaining.length)finish(!s.lives?'lost':'complete')
+ }
  function select(n){if(trial||n<1||n>frontier())return;hidePicker();if(n===s.level)return;if(!replay&&s.level===frontier())parked=s;best=Math.max(best,high());replay=n<=high();const use=!replay&&parked?.level===n?parked:newRound(n);if(!replay)parked=null;load(use)}
  function showPage(p){page=clamp(p,0,19);const start=page*50+1;summary.textContent=high()+' / 1000 completati';range.textContent=start+'–'+(start+49);prev.disabled=page===0;next.disabled=page===19;grid.replaceChildren();
   for(let n=start;n<start+50;n++){const done=n<=high(),available=n<=frontier(),b=btn('arc-level-tile',String(n),()=>select(n));b.disabled=!available;b.dataset.status=done?'done':available?'available':'locked';b.setAttribute('aria-label','Livello '+n+(done?', completato':available?', disponibile':', bloccato'));if(n===s.level){b.classList.add('is-current');b.setAttribute('aria-current','true')}b.append(el('span','arc-level-mark',done?'✓':available?'›':''));grid.append(b)}scroll.scrollTop=0;
  }
- function showPicker(){if(anim||trial)return;showPage(Math.floor((s.level-1)/50));panel.hidden=false;stage.hidden=true;controls.hidden=true;levelBtn.setAttribute('aria-expanded','true')}
+ function showPicker(){if(animations.size||trial)return;showPage(Math.floor((s.level-1)/50));panel.hidden=false;stage.hidden=true;controls.hidden=true;levelBtn.setAttribute('aria-expanded','true')}
  function hidePicker(){panel.hidden=true;stage.hidden=false;controls.hidden=false;levelBtn.setAttribute('aria-expanded','false')}
  function startTrial(n){if(trial||panel.hidden||![500,1000].includes(n))return;persist();trial={s,parked,replay};hidePicker();load(newRound(n))}
  function exitTrial(){if(!trial)return;const t=trial;trial=null;parked=t.parked;replay=t.replay;load(t.s)}
@@ -198,15 +240,16 @@ function mount(c){
   overlay.append(btn('arc-level-open',replay?'Torna al livello '+frontier():'Prossimo livello',()=>{if(replay){replay=false;const n=frontier(),r=parked?.level===n?parked:newRound(n);parked=null;load(r)}else load(newRound(s.level+1))}));
  }
  function activate(id){
-  if(anim||!panel.hidden||!overlay.hidden||id<0)return;const result=move(s,id);if(result.type==='ignored')return;selected=-1;const blocked=result.type==='blocked';
+  // Commit a valid move at tap time, not when its visual animation completes.
+  // Already-departing arrows no longer block a subsequent valid tap; an arrow
+  // returning from an error stays in the puzzle and cannot charge a second life.
+  if(animations.has(id)||!panel.hidden||!overlay.hidden||id<0)return;
+  const result=move(s,id);if(result.type==='ignored')return;selected=-1;const blocked=result.type==='blocked';
   if(result.type==='complete')report(true);else persist();
-  if(reduce()){sync();if(blocked)setMessage('Freccia bloccata. Hai perso una vita.');if(result.lost||result.type==='complete')finish(result.lost?'lost':'complete');return}
-  const v=view(s.size,zoom,ox,oy),p=s.paths[id],end=p.points.at(-1),[dx,dy]=DIR[p.dir],travel=p.points.length-1+Math.max(s.size,Math.ceil((W+H)/v.scale/2));
+  if(reduce()){sync();if(blocked)setMessage('Freccia bloccata. Hai perso una vita.');if(!animations.size&&(result.lost||result.type==='complete'))finish(result.lost?'lost':'complete');return}
+  const v=view(s.size,zoom,ox,oy),p=s.paths[id],travel=p.points.length-1+Math.max(s.size,Math.ceil((W+H)/v.scale/2));
   const collision=blocked?collisionMotion(result.contact,v.scale):null,duration=collision?collision.duration:440;
-  anim={id,blocked,red:false,shift:0,alpha:1};sync();let start=null;
-  function tick(now){if(disposed||!anim)return;if(start===null)start=now;const elapsed=now-start,t=clamp(elapsed/duration,0,1);if(collision){const wasRed=anim.red;Object.assign(anim,collisionPose(collision,elapsed));if(!wasRed&&anim.red)renderLives()}else{anim.shift=travel*t*t;anim.alpha=1-Math.max(0,(t-.82)/.18)}draw();
-   if(t<1){frame=requestAnimationFrame(tick);return}anim=null;frame=0;sync();if(blocked)setMessage('Freccia bloccata. Hai perso una vita.');else setMessage('Libera le frecce senza urtare le altre.');if(result.lost||result.type==='complete')finish(result.lost?'lost':'complete');
-  }frame=requestAnimationFrame(tick);
+  animations.set(id,{id,blocked,red:false,shift:0,alpha:1,start:null,travel,collision,duration});dirty=true;sync(false);requestFrame();
  }
  const pointers=new Map();let gesture=false,origin=null;
  const position=e=>{const b=canvas.getBoundingClientRect();return {x:(e.clientX-b.left)*W/b.width,y:(e.clientY-b.top)*H/b.height}};
@@ -216,7 +259,7 @@ function mount(c){
   if(after.length>=2){const a=before[0],b=before[1],x=after[0],y=after[1],d=distance(a,b);if(d>0){const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;setZoom(zoom*distance(x,y)/d,mx,my);({ox,oy}=clampPan(s.size,zoom,ox+(x.x+y.x)/2-mx,oy+(x.y+y.y)/2-my));draw()}gesture=true}
   else if(origin&&distance(origin,p)>5||gesture){gesture=true;if(zoom>1){({ox,oy}=clampPan(s.size,zoom,ox+p.x-old.x,oy+p.y-old.y));draw()}}
  });
- function release(e,cancelled=false){if(!pointers.has(e.pointerId))return;const p=position(e),tap=!cancelled&&!gesture&&pointers.size===1&&origin&&distance(p,origin)<7;pointers.delete(e.pointerId);if(tap)activate(hit(s,view(s.size,zoom,ox,oy),p.x,p.y));if(!pointers.size){gesture=false;origin=null}}
+ function release(e,cancelled=false){if(!pointers.has(e.pointerId))return;const p=position(e),tap=!cancelled&&!gesture&&pointers.size===1&&origin&&distance(p,origin)<7;pointers.delete(e.pointerId);if(tap)activate(hit(s,view(s.size,zoom,ox,oy),p.x,p.y,animations));if(!pointers.size){gesture=false;origin=null}}
  listen(canvas,'pointerup',e=>release(e));listen(canvas,'pointercancel',e=>release(e,true));listen(canvas,'lostpointercapture',e=>release(e,true));
  listen(canvas,'wheel',e=>{e.preventDefault();const p=position(e);setZoom(zoom*Math.exp(-e.deltaY*.002),p.x,p.y)},{passive:false});
  listen(canvas,'keydown',e=>{if(e.key==='+'||e.key==='='){e.preventDefault();setZoom(zoom*1.5)}else if(e.key==='-'){e.preventDefault();setZoom(zoom/1.5)}else if(e.key==='0'){e.preventDefault();resetZoom()}else if(e.key.startsWith('Arrow')){e.preventDefault();const i=s.remaining.indexOf(selected);selected=s.remaining[(i+(e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:1)+s.remaining.length)%s.remaining.length]??-1;draw()}else if(e.key==='Enter'||e.key===' '){e.preventDefault();activate(selected)}});
