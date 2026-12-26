@@ -668,3 +668,32 @@ body.games-reduce-motion .arc-memory-panel[data-slide],body.games-reduce-motion 
 .arc-memory-panel .arc-controls[hidden]{display:none}
 @media(prefers-reduced-motion:reduce){.arc-memory-remaining[data-ticking="true"] .arc-memory-remaining-value{animation:none}}
 body.games-reduce-motion .arc-memory-remaining[data-ticking="true"] .arc-memory-remaining-value{animation:none}
+
+/* Completed level: a contained celebration, followed by a fresh deck. */
+.arc-memory-win{position:absolute;inset:0;z-index:3;isolation:isolate;overflow:hidden;display:grid;place-items:center;border-radius:inherit;background:color-mix(in srgb,var(--emma-layer-solid) 93%,transparent);pointer-events:none}
+.arc-memory-win[hidden]{display:none}
+.arc-memory-win[data-motion="in"]{animation:arc-memory-win-in .26s ease-out both}
+.arc-memory-win[data-motion="out"]{animation:arc-memory-win-out .26s ease-in both}
+.arc-memory-win-content{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;text-align:center;padding:12px;gap:9px;max-width:100%}
+.arc-memory-win-medal{position:relative;display:grid;place-items:center;width:clamp(54px,15vw,76px);aspect-ratio:1;border-radius:50%;background:linear-gradient(145deg,#69e6af,#16a773);box-shadow:inset 0 2px 0 #ffffff65,0 6px 18px #25bb8050;color:white;animation:arc-memory-win-medal .55s cubic-bezier(.15,.83,.3,1.3) both}
+.arc-memory-win-medal::before{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid #60d9aa;animation:arc-memory-win-ring .68s ease-out both}
+.arc-memory-win-check{width:37%;height:22%;border-left:4px solid currentColor;border-bottom:4px solid currentColor;transform:translateY(-3%) rotate(-45deg);border-radius:1px}
+.arc-memory-win-title{color:var(--emma-text);font-size:clamp(1.05rem,5vw,1.55rem);font-weight:850;line-height:1.13;animation:arc-memory-win-copy .38s .12s both}
+.arc-memory-win-next{color:var(--emma-muted);font-size:.82rem;font-weight:690;animation:arc-memory-win-copy .38s .23s both}
+.arc-memory-win-confetti{position:absolute;inset:0;z-index:1;pointer-events:none}
+.arc-memory-win-piece{position:absolute;left:50%;top:48%;width:7px;height:12px;border-radius:3px;background:var(--burst-color);opacity:0;animation:arc-memory-win-burst .85s cubic-bezier(.12,.75,.22,1) var(--burst-delay) both}
+.arc-memory-win-piece:nth-child(3n){width:8px;height:8px;border-radius:50%}
+.arc-memory-grid[data-level-transition="celebrate"] .arc-memory-card.is-matched{animation:arc-memory-win-wave .4s ease-out var(--win-delay,0ms) both}
+.arc-memory-grid[data-level-transition="exit"]{animation:arc-memory-deck-out .26s ease-in both}
+.arc-memory-grid[data-level-transition="enter"]{animation:arc-memory-deck-in .26s cubic-bezier(.2,.8,.2,1) both}
+@keyframes arc-memory-win-in{from{opacity:0}to{opacity:1}}
+@keyframes arc-memory-win-out{to{opacity:0;transform:scale(.97)}}
+@keyframes arc-memory-win-medal{0%{opacity:0;transform:scale(.5) rotate(-13deg)}70%{opacity:1;transform:scale(1.08) rotate(2deg)}100%{opacity:1;transform:scale(1) rotate(0)}}
+@keyframes arc-memory-win-ring{from{opacity:.9;transform:scale(.65)}to{opacity:0;transform:scale(1.45)}}
+@keyframes arc-memory-win-copy{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@keyframes arc-memory-win-burst{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}15%{opacity:1}78%{opacity:.95}100%{opacity:0;transform:translate(calc(-50% + var(--burst-x)),calc(-50% + var(--burst-y))) rotate(var(--burst-rotate)) scale(.7)}}
+@keyframes arc-memory-win-wave{0%,100%{transform:scale(1)}45%{transform:scale(.92)}}
+@keyframes arc-memory-deck-out{to{opacity:0;transform:translateY(-9px) scale(.96)}}
+@keyframes arc-memory-deck-in{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){.arc-memory-win,.arc-memory-win *, .arc-memory-win-medal::before,.arc-memory-grid[data-level-transition],.arc-memory-grid[data-level-transition] .arc-memory-card{animation:none!important}}
+body.games-reduce-motion :is(.arc-memory-win,.arc-memory-win *, .arc-memory-win-medal::before,.arc-memory-grid[data-level-transition],.arc-memory-grid[data-level-transition] .arc-memory-card){animation:none!important}

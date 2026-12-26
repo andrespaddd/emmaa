@@ -304,6 +304,8 @@ test('Memory: anteprima temporizzata, animazioni coppie, ripresa e progressione 
  const X=window.EmmaArcadeExtra;
  assert.equal(X.newMemory(1).cards.length,12);assert.equal(X.newMemory(3).cards.length,12);assert.equal(X.newMemory(4).cards.length,16);
  assert.ok(X.memoryDifficulty(4).previewMs<X.memoryDifficulty(1).previewMs);
+ assert.deepEqual([1,2,3,4,5,6,7,25,31].map(n=>{const d=X.memoryDifficulty(n);return [d.pairs*2,d.limit,d.timeMs/1000]}),[[12,9,45],[12,8,44],[12,7,43],[16,10,56],[16,9,55],[16,8,54],[20,11,66],[42,16,82],[42,14,63]]);
+ for(let n=1;n<40;n++){const a=X.memoryDifficulty(n),b=X.memoryDifficulty(n+1);assert.ok(b.previewMs<=a.previewMs);if(a.pairs===b.pairs){assert.ok(b.timeMs<=a.timeMs);if(n%3!==0)assert.ok(b.limit<=a.limit)}}
  let record=0;function open(){const dialog=new Element('dialog'),content=new Element('div');dialog.append(content);return {content,game:window.EmmaArcadePlay.mount(content,{id:'memory-mici',score:'Livelli',art:'cat-2-still'},n=>record=Math.max(record,n),()=>record||null)}}
  const a=open(),grid=a.content.querySelector('.arc-memory-grid'),status=a.content.querySelector('.arc-memory-remaining'),number=status.children[1];
  assert.equal(grid.children.length,12);assert.equal(a.content.querySelector('.arc-extra-hint'),null);assert.equal(status.children[0].textContent,'Errori rimasti');assert.equal(number.textContent,'9');
@@ -335,6 +337,15 @@ test('Memory: anteprima temporizzata, animazioni coppie, ripresa e progressione 
  b.game.destroy();storage.set(key+'_mode','errors');
  const end=X.newMemory(3,()=>.4);const last=end.cards.findIndex((v,i)=>i>0&&v===end.cards[0]);end.previewed=true;end.matched=Array.from({length:12},(_,i)=>i).filter(i=>i!==0&&i!==last);
  storage.set(key,JSON.stringify({state:end,best:2}));
- const c=open(),grid3=c.content.querySelector('.arc-memory-grid');grid3.children[0].emit('click');grid3.children[last].emit('click');advance(400);assert.equal(record,3);advance(1050+180);
- assert.equal(grid3.children.length,16);assert.ok(grid3.children.every(card=>card.classList.contains('is-open')&&card.disabled));c.game.destroy();assert.equal(timers.size,0);
+ const c=open(),grid3=c.content.querySelector('.arc-memory-grid'),win=c.content.querySelector('.arc-memory-win');grid3.children[0].emit('click');grid3.children[last].emit('click');
+ assert.equal(record,3);assert.equal(win.hidden,true);advance(400);assert.equal(win.hidden,false);assert.equal(c.content.querySelector('.arc-memory-win-title').textContent,'Livello 3 completato!');assert.equal(grid3.children.length,12);
+ advance(1100);assert.equal(win.dataset.motion,'out');assert.equal(grid3.dataset.levelTransition,'exit');advance(260);assert.equal(win.hidden,true);assert.equal(grid3.children.length,16);assert.equal(grid3.dataset.levelTransition,'enter');advance(260+180);
+ assert.ok(grid3.children.every(card=>card.classList.contains('is-open')&&card.disabled));assert.equal(JSON.parse(storage.get(key)).state.limit,10);c.game.destroy();
+ // A timed level's clock stays frozen while its success animation runs,
+ // then the new deck receives the freshly calculated time.
+ const timedEnd=X.newMemory(4,()=>.4,'time'),lastTimed=timedEnd.cards.findIndex((v,i)=>i>0&&v===timedEnd.cards[0]);timedEnd.previewed=true;timedEnd.remainingMs=12345;timedEnd.matched=Array.from({length:16},(_,i)=>i).filter(i=>i!==0&&i!==lastTimed);
+ storage.set(key+'_mode','time');storage.set(timeKey,JSON.stringify({state:timedEnd,best:3}));const d=open(),grid4=d.content.querySelector('.arc-memory-grid');
+ grid4.children[0].emit('click');grid4.children[lastTimed].emit('click');advance(1000);
+ assert.equal(JSON.parse(storage.get(timeKey)).state.remainingMs,12345);assert.equal(d.content.querySelector('.arc-memory-win').hidden,false);advance(760);
+ assert.equal(JSON.parse(storage.get(timeKey)).state.level,5);assert.equal(JSON.parse(storage.get(timeKey)).state.remainingMs,55000);d.game.destroy();assert.equal(timers.size,0);
 });
