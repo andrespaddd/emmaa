@@ -6,7 +6,7 @@ const catalog=Object.freeze([
  {id:'numeri-mici',mode:'solo',title:'Fusioni',subtitle:'Unisci i numeri',art:'cat-3-still',tint:'mango',skill:'Logica',score:'Numero più alto',description:'Scorri in qualsiasi direzione nella griglia 5×5: due tessere dello stesso numero si fondono. Ogni mossa valida aggiunge una tessera. Dopo 20 mosse può uscire anche il 4, dopo 40 anche l’8, e così via fino al 1024. I numeri sbloccati si alternano casualmente. La partita si salva automaticamente.'},
  {id:'pioggia-mici',mode:'solo',title:'Caduta',subtitle:'Completa le righe',art:'cat-5-still',tint:'aqua',skill:'Precisione',score:'Punti',description:'Mentre cadono i blocchi, spostali e ruotali per completare le righe. Le forme sono diverse per grandezza; più righe elimini, più velocemente cadono. Usa i tasti o scorri sulla griglia. Le combo moltiplicano i punti delle righe; la partita si salva automaticamente.'},
  {id:'riflessi',mode:'solo',title:'Riflessi',subtitle:'Tocca al verde',art:'cat-3-still',tint:'grape',skill:'Riflessi',score:'Tempo migliore (ms)',description:'Tocca per iniziare e aspetta che la luce rossa diventi verde. Appena cambia colore, tocca più velocemente possibile! Se anticipi il verde, il tentativo non conta. Vince il tempo più basso.'},
- {id:'memory-mici',mode:'solo',title:'Memory',subtitle:'Trova le coppie',art:'cat-2-still',tint:'memory',skill:'Memoria',score:'Livelli',description:'Memorizza le carte illustrate prima che si coprano, poi trova le coppie uguali. Ogni tre livelli aumenta la difficoltà.'},
+ {id:'memory-mici',mode:'solo',title:'Memory',subtitle:'Trova le coppie',art:'cat-2-still',tint:'memory',skill:'Memoria',score:'Livelli',description:'Memorizza le carte illustrate prima che si coprano, poi trova le coppie uguali. Scegli tra Errori limitati e Tempo: livelli, partite e record separati. Ogni tre livelli aumenta la difficoltà.'},
  {id:'torre-mici',mode:'solo',title:'Torre',subtitle:'Impila i blocchi',art:'cat-4-still',tint:'tower',skill:'Precisione',score:'Altezza',description:'Tocca per fermare il blocco in movimento sopra la torre. Le parti che sporgono vengono tagliate. Arriva più in alto possibile.'},
  {id:'serpente-mici',mode:'solo',title:'Serpente',subtitle:'Raccogli il cibo',art:'cat-5-still',tint:'snake',skill:'Agilità',score:'Lunghezza',description:'Scorri sul campo per cambiare direzione e raccogliere il cibo. Evita le pareti e il corpo del serpente.'},
  {id:'frutti-mici',mode:'solo',title:'Frutti',subtitle:'Fondi i frutti',art:'cat-3-still',tint:'fruit',skill:'Puzzle',score:'Punti',description:'Fai cadere i frutti nel contenitore. Quando due frutti uguali si toccano si fondono in uno più grande. Non superare la linea.'},
@@ -26,6 +26,7 @@ const make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.class
 const image=(game,cls)=>{const el=make('img',cls);el.src='./assets/love-meter/'+game.art+'.webp';el.alt='';el.width=112;el.height=112;el.decoding='async';el.draggable=false;return el};
 const emptyScore='—';
 const format=(game,n)=>n==null?emptyScore:n.toLocaleString('it-IT')+(game.id==='riflessi'?' ms':'');
+const recordText=game=>game.id==='memory-mici'?'Errori '+format(game,records?.mine(game.id))+' · Tempo '+format(game,records?.mine('memory-mici-time')):'Record '+format(game,records?.mine(game.id));
 // The arcade uses the same compact glass-card visual language as Emma's Home widgets.
 const miniLayouts={
  'blocchi-mici':{cols:5,cells:[0,0,2,2,0,1,1,0,2,0,1,0,3,3,3,0,0,3,0,0,4,4,0,0,0]},
@@ -53,8 +54,7 @@ function widgetPreview(game){
     if(game.id==='numeri-mici')tile.textContent=String(value);else if(symbols)tile.textContent=symbols[value-1]||'';
    }
    if(game.id==='memory-mici'){
-    const index=value?value-1:15,art=make('span','arc-memory-art');
-    art.style.setProperty('--art-x',((index%4)*100/3)+'%');art.style.setProperty('--art-y',(Math.floor(index/4)*100/3)+'%');tile.append(art);tile.classList.toggle('arc-memory-mini-back',!value);
+    if(value){const index=value-1,art=make('span','arc-memory-art arc-memory-art-2');art.style.setProperty('--art-x',((index%4)*100/3)+'%');art.style.setProperty('--art-y',(Math.floor(index/4)*100/3)+'%');tile.append(art)}tile.classList.toggle('arc-memory-mini-back',!value);
    }
    board.append(tile);
   });preview.append(board);
@@ -68,7 +68,7 @@ function gameCard(game){
  if(ready){
   const head=make('span','arc-widget-head'),icon=make('span','arc-widget-icon arc-icon-'+game.id);icon.setAttribute('aria-hidden','true');
   head.append(icon,make('strong','games-card-name',game.title));
-  const value=make('span','games-card-record','Record '+format(game,records?.mine(game.id)));value.dataset.arcRecord=game.id;
+  const value=make('span','games-card-record',recordText(game));value.dataset.arcRecord=game.id;
   btn.append(head,value,widgetPreview(game));
   // Separate sibling buttons: tapping the trophy never launches a game.
   const widget=make('div','arc-catalog-widget games-tint-'+game.tint);
@@ -97,19 +97,20 @@ tabs.forEach(tab=>{tab.addEventListener('click',()=>selectMode(tab.dataset.gameM
  if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();
  const mode=event.key==='Home'?'solo':event.key==='End'?'coop':tab.dataset.gameMode==='solo'?'coop':'solo';selectMode(mode,true);
 })});
-function ranking(game){
+function ranking(game,id=game.id,label=game.score){
  const section=make('section','games-score-card arc-game-ranking');
- section.append(make('h3','games-score-title',game.score));
- const entries=['Emma','Andrea'].map(name=>({name,value:records?.get(game.id,name)??null})).sort((a,b)=>engine.better(game.id,a.value,b.value)?-1:engine.better(game.id,b.value,a.value)?1:0);
+ section.append(make('h3','games-score-title',label));
+ const entries=['Emma','Andrea'].map(name=>({name,value:records?.get(id,name)??null})).sort((a,b)=>engine.better(id,a.value,b.value)?-1:engine.better(id,b.value,a.value)?1:0);
  entries.forEach(({name,value},i)=>{
   const row=make('div','games-score-row'),player=make('span','games-score-player');
   player.append(make('span','games-score-avatar',name[0]),make('strong','',name));
   const result=make('span','games-score-value',format(game,value));if(value==null)result.setAttribute('aria-label','Nessun punteggio');
-  if(i===0&&value!=null&&engine.better(game.id,value,entries[1].value))player.append(make('span','arc-crown','🏆'));
+  if(i===0&&value!=null&&engine.better(id,value,entries[1].value))player.append(make('span','arc-crown','🏆'));
   row.append(player,result);section.append(row);
  });
  return section;
 }
+const rankingSections=game=>game.id==='memory-mici'?[ranking(game,game.id,'Errori · Livelli'),ranking(game,'memory-mici-time','Tempo · Livelli')]:[ranking(game)];
 const content=$('gamesDetailContent'),title=$('gamesDetailTitle');let opener=null,playing=null,view=null;
 function openDialog(label,source,play=false){
  opener=source;title.textContent=label;detail.classList.toggle('arc-game-dialog',play);detail.setAttribute('aria-hidden','false');detail.showModal();$('gamesDetailClose').focus();
@@ -117,7 +118,7 @@ function openDialog(label,source,play=false){
 function mountSolo(game){
  content.replaceChildren();detail.classList.add('arc-game-dialog');
  detail.dataset.arcGame=game.id;
- playing=window.EmmaArcadePlay.mount(content,game,n=>records?.save(game.id,n),()=>records?.mine(game.id));
+ playing=window.EmmaArcadePlay.mount(content,game,(n,id=game.id)=>records?.save(id,n),(id=game.id)=>records?.mine(id));
 
 }
 function showGame(game,source){
@@ -133,15 +134,15 @@ function showGame(game,source){
 }
 function showRankings(game,source){
  view=game;
- content.replaceChildren(ranking(game),make('p','games-detail-note',records?.getStatus()||'Nessuna partita ancora registrata'));
+ content.replaceChildren(...rankingSections(game),make('p','games-detail-note',records?.getStatus()||'Nessuna partita ancora registrata'));
  openDialog('Classifica '+game.title,source);
  records?.flush();
 }
 function refresh(){
- solo.querySelectorAll('[data-arc-record]').forEach(node=>{const g=getGame(node.dataset.arcRecord);node.textContent='Record '+format(g,records?.mine(g.id))});
+ solo.querySelectorAll('[data-arc-record]').forEach(node=>{const g=getGame(node.dataset.arcRecord);node.textContent=recordText(g)});
  playing?.refreshRecord();
  if(detail.open&&!playing&&view?.mode==='solo'){
-  const card=content.querySelector('.games-score-card'),note=content.querySelector('.games-detail-note');if(card)card.replaceWith(ranking(view));if(note)note.textContent=records?.getStatus();
+  content.replaceChildren(...rankingSections(view),make('p','games-detail-note',records?.getStatus()||'Nessuna partita ancora registrata'));
  }
 }
 document.querySelector('.games-shell').addEventListener('click',event=>{const btn=event.target.closest('[data-game-id]');if(btn){const game=getGame(btn.dataset.gameId);if(game)showGame(game,btn)}});

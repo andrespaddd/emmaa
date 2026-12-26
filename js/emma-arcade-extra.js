@@ -5,12 +5,12 @@ const ids=['memory-mici','torre-mici','serpente-mici','frutti-mici','colori-mici
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 const rand=(n,r=Math.random)=>Math.min(n-1,Math.floor(r()*n));
 const shuffle=(a,r=Math.random)=>{for(let i=a.length-1;i>0;i--){const j=rand(i+1,r);[a[i],a[j]]=[a[j],a[i]]}return a};
-const memoryNames=['Gattino','Coniglietto','Orsetto','Pinguino','Fragola','Cupcake','Luna e stella','Farfalla','Volpe','Tartaruga','Palloncino','Balena','Fiore','Funghetto','Arcobaleno'];
+const memoryNames=['Gattino','Coniglietto','Orsetto','Pinguino','Fragola','Cupcake','Luna e stella','Farfalla','Volpe','Tartaruga','Palloncino','Balena','Fiore','Funghetto','Arcobaleno','Sole','Macchinina','Pallone da calcio','Pallone da basket','Gelato','Razzo','Mela','Paperella','Palla da spiaggia','Cactus','Regalo','Aquilone','Barca a vela','Trenino','Ape','Ombrello'];
 const palette=['#f43b88','#ffbf2f','#16c68f','#258fe9','#9055f4','#ff7438','#06c5dc','#e73449','#a2d528','#d637ba','#5269ef','#d28b23','#bb40e4','#018f8a','#ff619b'];
 const shade=(hex,amount)=>'#'+hex.slice(1).match(/../g).map(part=>{const n=parseInt(part,16),v=amount>=0?n+(255-n)*amount:n*(1+amount);return Math.round(v).toString(16).padStart(2,'0')}).join('');
-function memoryDifficulty(level){const tier=Math.max(0,Math.floor((level-1)/3)),pairs=Math.min(15,6+tier*2);return {pairs,previewMs:Math.max(2500,6000-tier*500),limit:Math.max(3,pairs+3-tier)}}
-function newMemory(level=1,random=Math.random){const {pairs,limit}=memoryDifficulty(level);return {level,score:level-1,cards:shuffle(Array.from({length:pairs*2},(_,i)=>i%pairs),random),matched:[],mistakes:0,limit,previewed:false,ended:false}}
-function memoryMatch(s,a,b){if(s.ended||a===b||s.matched.includes(a)||s.matched.includes(b)||a<0||b<0||a>=s.cards.length||b>=s.cards.length)return 'invalid';if(s.cards[a]===s.cards[b]){s.matched.push(a,b);if(s.matched.length===s.cards.length){s.score=s.level;return 'complete'}return 'match'}s.mistakes++;if(s.mistakes>=s.limit)s.ended=true;return 'miss'}
+function memoryDifficulty(level){const tier=Math.max(0,Math.floor((level-1)/3)),pairs=Math.min(21,6+tier*2);return {pairs,previewMs:Math.max(2500,6000-tier*500),limit:Math.max(3,pairs+3-tier),timeMs:Math.max(20000,(pairs*7+3-tier*3)*1000)}}
+function newMemory(level=1,random=Math.random,mode='errors'){const {pairs,limit,timeMs}=memoryDifficulty(level),all=Array.from({length:memoryNames.length},(_,i)=>i),featured=level===1?[15,16,17]:[],chosen=[...featured,...shuffle(all.filter(i=>!featured.includes(i)),random).slice(0,pairs-featured.length)];return {level,score:level-1,mode,cards:shuffle([...chosen,...chosen],random),matched:[],mistakes:0,limit,remainingMs:timeMs,previewed:false,ended:false}}
+function memoryMatch(s,a,b){if(s.ended||a===b||s.matched.includes(a)||s.matched.includes(b)||a<0||b<0||a>=s.cards.length||b>=s.cards.length)return 'invalid';if(s.cards[a]===s.cards[b]){s.matched.push(a,b);if(s.matched.length===s.cards.length){s.score=s.level;return 'complete'}return 'match'}s.mistakes++;if(s.mode!=='time'&&s.mistakes>=s.limit)s.ended=true;return 'miss'}
 function newTower(){return {score:0,stack:[{x:78,w:164}],x:0,dir:1,ended:false}}
 function towerDrop(s){if(s.ended)return false;const last=s.stack.at(-1),left=Math.max(last.x,s.x),right=Math.min(last.x+last.w,s.x+last.w);if(right-left<1){s.ended=true;return false}const perfect=Math.abs(last.x-s.x)<=3;const row=perfect?{...last}:{x:left,w:right-left};s.stack.push(row);s.score++;s.x=s.dir>0?0:320-row.w;return true}
 const N=14,dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
@@ -55,14 +55,21 @@ const rules={memoryDifficulty,newMemory,memoryMatch,newTower,towerDrop,newSnake,
 function mount(c){
  const {game,board,controls,update,setMessage,listen,onCleanup}=c,id=game.id;
  const factories={'memory-mici':newMemory,'torre-mici':newTower,'serpente-mici':newSnake,'frutti-mici':newFruit,'colori-mici':newColors};
- const key='emmaExtraRound_v1_'+id+'_'+(window.LoveAuth?.role||'anteprima');let saved;try{saved=JSON.parse(localStorage.getItem(key)||'null')}catch(_){}
- const valid=s=>s&&Number.isSafeInteger(s.score)&&s.score>=0&&({'memory-mici':()=>Array.isArray(s.cards)&&Array.isArray(s.matched)&&s.cards.length>=12&&s.cards.length<=30&&Number.isInteger(s.level),'torre-mici':()=>Array.isArray(s.stack)&&s.stack.length>0&&s.stack.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.w)),'serpente-mici':()=>Array.isArray(s.body)&&s.body.length>0&&dirs[s.dir]&&dirs[s.next],'frutti-mici':()=>Array.isArray(s.balls)&&s.balls.length<=75&&s.balls.every(p=>Number.isInteger(p.kind)&&radii[p.kind]&&Number.isFinite(p.x)&&Number.isFinite(p.y)),'colori-mici':()=>Array.isArray(s.tubes)&&Array.isArray(s.initial)&&s.tubes.every(t=>Array.isArray(t)&&t.length<=4)})[id]();
- let state=valid(saved?.state)?saved.state:factories[id](),best=Number.isSafeInteger(saved?.best)?saved.best:0,frame=0,timeout=0,disposed=false;
+ const baseKey='emmaExtraRound_v1_'+id+'_'+(window.LoveAuth?.role||'anteprima'),modeKey=baseKey+'_mode';let mode='errors';
+ if(id==='memory-mici')try{if(localStorage.getItem(modeKey)==='time')mode='time'}catch(_){}
+ const recordKey=()=>id==='memory-mici'&&mode==='time'?'memory-mici-time':id;
+ let key=mode==='time'?baseKey+'_time':baseKey;
+ const loadSaved=()=>{try{return JSON.parse(localStorage.getItem(key)||'null')}catch(_){return null}};
+ let saved=loadSaved();
+ const valid=s=>s&&Number.isSafeInteger(s.score)&&s.score>=0&&({'memory-mici':()=>Array.isArray(s.cards)&&Array.isArray(s.matched)&&s.cards.length>=12&&s.cards.length<=42&&s.cards.every(v=>Number.isInteger(v)&&v>=0&&v<memoryNames.length)&&Number.isInteger(s.level),'torre-mici':()=>Array.isArray(s.stack)&&s.stack.length>0&&s.stack.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.w)),'serpente-mici':()=>Array.isArray(s.body)&&s.body.length>0&&dirs[s.dir]&&dirs[s.next],'frutti-mici':()=>Array.isArray(s.balls)&&s.balls.length<=75&&s.balls.every(p=>Number.isInteger(p.kind)&&radii[p.kind]&&Number.isFinite(p.x)&&Number.isFinite(p.y)),'colori-mici':()=>Array.isArray(s.tubes)&&Array.isArray(s.initial)&&s.tubes.every(t=>Array.isArray(t)&&t.length<=4)})[id]();
+ const createState=()=>id==='memory-mici'?newMemory(1,Math.random,mode):factories[id]();
+ const restore=saved=>{const s=valid(saved?.state)?saved.state:createState();if(id==='memory-mici'){s.mode=mode;if(!Number.isFinite(s.remainingMs))s.remainingMs=memoryDifficulty(s.level).timeMs;if(typeof s.previewed!=='boolean')s.previewed=s.matched.length>0||s.mistakes>0}return s};
+ let state=restore(saved),best=Number.isSafeInteger(saved?.best)?saved.best:0,frame=0,timeout=0,disposed=false;
  const el=(tag,cls,text)=>{const a=document.createElement(tag);a.className=cls||'';if(text!=null)a.textContent=text;return a};
  const button=(cls,label,fn)=>{const a=el('button',cls,label);a.type='button';a.addEventListener('click',fn);return a};
  const persist=()=>{try{localStorage.setItem(key,JSON.stringify({state,best}))}catch(_){}};
- const report=(value=state.score,record=true)=>{if(record)best=Math.max(best,value);update(value,record);persist()};
- c.localRecord?.(()=>best||null);if(best>0)c.saveBest?.(best);
+ const report=(value=state.score,record=true)=>{if(record)best=Math.max(best,value);update(value,record,recordKey());persist()};
+ c.localRecord?.(()=>best||null,recordKey);if(best>0)c.saveBest?.(best,recordKey());
  const hint=el('div','arc-extra-hint');controls.append(hint);
  const end=el('div','arc-extra-end');end.hidden=true;let resetGame=()=>{};
  function finish(message){if(disposed)return;end.hidden=false;end.textContent=message+' · Nuova partita tra 3 s';persist();clearTimeout(timeout);timeout=setTimeout(()=>{if(!disposed){end.hidden=true;resetGame()}},3000)}
@@ -79,10 +86,11 @@ function mount(c){
   const preview=el('div','arc-memory-preview-status'),previewText=el('span','arc-memory-preview-text'),count=el('strong','arc-memory-preview-count'),track=el('span','arc-memory-preview-track'),fill=el('span','arc-memory-preview-fill');
   track.append(fill);preview.append(previewText,count,track);preview.hidden=true;controls.append(preview);
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches||document.body?.classList.contains('games-reduce-motion'),flipMs=reduced?0:400;
-  let chosen=[],phase='waiting',missed=[],deadline=0;
-  // Older saves stay on their original board and do not get a free peek mid-level.
-  if(typeof state.previewed!=='boolean')state.previewed=state.matched.length>0||state.mistakes>0;
-  function art(index){const a=el('span','arc-memory-art');a.style.setProperty('--art-x',((index%4)*100/3)+'%');a.style.setProperty('--art-y',(Math.floor(index/4)*100/3)+'%');a.setAttribute('aria-hidden','true');return a}
+  let chosen=[],phase='waiting',missed=[],deadline=0,switchBusy=false,switchTimer=0,clockTimer=0,clockAnchor=null,lastClockSave=0;
+  const modeSwitch=el('div','arc-memory-mode-switch'),errorsBtn=button('arc-memory-mode-button','Errori',()=>switchMode('errors')),timeBtn=button('arc-memory-mode-button','Tempo',()=>switchMode('time'));
+  modeSwitch.setAttribute('aria-label','Modalità Memory');modeSwitch.append(errorsBtn,timeBtn);(c.memoryModeHost||controls).append(modeSwitch);
+  function paintMode(){for(const [btn,value] of [[errorsBtn,'errors'],[timeBtn,'time']]){btn.setAttribute('aria-pressed',String(mode===value));btn.disabled=switchBusy||phase==='resolve'||phase==='covering'}}
+  function art(index){const second=index>=15,i=second?index-15:index,a=el('span','arc-memory-art'+(second?' arc-memory-art-2':''));a.style.setProperty('--art-x',((i%4)*100/3)+'%');a.style.setProperty('--art-y',(Math.floor(i/4)*100/3)+'%');a.setAttribute('aria-hidden','true');return a}
   function render(){
    grid.replaceChildren();
    const columns=state.cards.length>=24?6:4,rows=Math.ceil(state.cards.length/columns);
@@ -90,33 +98,39 @@ function mount(c){
    state.cards.forEach((v,i)=>{
     const b=button('arc-memory-card','',()=>flip(i));b.style.setProperty('--peek-delay',Math.min(i*12,155)+'ms');
     const inner=el('span','arc-memory-inner'),back=el('span','arc-memory-back'),front=el('span','arc-memory-front');
-    back.append(art(15));front.style.setProperty('--memory-tone',palette[v]);front.append(art(v));
-    inner.append(back,front);b.append(inner);grid.append(b);
+    front.append(art(v));inner.append(back,front);b.append(inner);grid.append(b);
    });paint();
+  }
+  function updateHint(){
+   const seconds=Math.max(0,Math.ceil(state.remainingMs/1000)),remaining=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+   setHint('Livello '+state.level+' · Coppie '+state.matched.length/2+'/'+state.cards.length/2+' · '+(mode==='time'?'Tempo rimasto: '+remaining:'Errori rimasti: '+Math.max(0,state.limit-state.mistakes)));
   }
   function paint(){
    box.dataset.phase=phase;
    [...grid.children].forEach((b,i)=>{
     const matched=state.matched.includes(i),open=phase==='preview'||matched||chosen.includes(i);
     b.classList.toggle('is-open',open);b.classList.toggle('is-matched',matched);b.classList.toggle('is-miss',missed.includes(i));
-    b.disabled=matched||phase!=='play'||state.ended||chosen.includes(i);
+    b.disabled=matched||phase!=='play'||state.ended||chosen.includes(i)||switchBusy;
     b.setAttribute('aria-label',matched?'Coppia trovata: '+memoryNames[state.cards[i]]:open?memoryNames[state.cards[i]]:'Carta coperta '+(i+1));
-   });
-   setHint('Livello '+state.level+' · Coppie '+state.matched.length/2+'/'+state.cards.length/2+' · Errori rimasti: '+Math.max(0,state.limit-state.mistakes));
+   });updateHint();paintMode();
   }
+  function consumeTime(){if(clockAnchor!==null){const now=Date.now();state.remainingMs=Math.max(0,state.remainingMs-(now-clockAnchor));clockAnchor=now}}
+  function stopClock(){consumeTime();clearTimeout(clockTimer);clockAnchor=null}
+  function expire(){stopClock();clearTimeout(timeout);state.ended=true;phase='ended';chosen=[];missed=[];paint();finish('Tempo scaduto')}
+  function clockTick(){if(disposed||clockAnchor===null)return;consumeTime();if(state.remainingMs<=0){expire();return}updateHint();if(Date.now()-lastClockSave>=1000){persist();lastClockSave=Date.now()}clockTimer=setTimeout(clockTick,Math.min(200,state.remainingMs))}
+  function startClock(){if(mode!=='time'||state.ended||!state.previewed||switchBusy||document.hidden||clockAnchor!==null||!['play','resolve','covering'].includes(phase))return;clockAnchor=Date.now();lastClockSave=clockAnchor;clockTick()}
   function tickPreview(){
    if(disposed||phase!=='preview')return;
    const remaining=Math.max(0,deadline-Date.now());count.textContent=Math.ceil(remaining/1000)+' s';
    if(!remaining){
     phase='covering';state.previewed=true;preview.hidden=true;chosen=[];paint();persist();setMessage('Preparati…');
-    timeout=setTimeout(()=>{phase='play';paint();setMessage('Trova tutte le coppie!')},flipMs);return;
+    timeout=setTimeout(()=>{phase='play';paint();setMessage('Trova tutte le coppie!');startClock()},flipMs);return;
    }
    timeout=setTimeout(tickPreview,Math.min(remaining,180));
   }
   function startPreview(){
-   clearTimeout(timeout);chosen=[];missed=[];phase='waiting';preview.hidden=true;paint();
+   stopClock();clearTimeout(timeout);chosen=[];missed=[];phase='waiting';preview.hidden=true;paint();
    setMessage('Memorizza le carte');
-   // The deck opens together, with a short stagger; players cannot tap until it is covered.
    timeout=setTimeout(()=>{
     if(disposed||document.hidden)return;
     const duration=memoryDifficulty(state.level).previewMs;
@@ -125,44 +139,58 @@ function mount(c){
     tickPreview();
    },reduced?0:180);
   }
-  function sparkle(b){
-   if(reduced)return;
-   animate(b,[{transform:'scale(1)'},{transform:'translateY(-3px) scale(1.09)',offset:.42},{transform:'scale(1)'}],{duration:480,easing:'cubic-bezier(.2,.8,.25,1)'});
-   const sparks=el('span','arc-memory-sparks');sparks.setAttribute('aria-hidden','true');
-   for(let j=0;j<7;j++){const p=el('i','arc-memory-spark'),angle=j*Math.PI*2/7;p.style.setProperty('--spark-x',Math.cos(angle)*42+'px');p.style.setProperty('--spark-y',Math.sin(angle)*42+'px');p.style.setProperty('--spark-color',['#ffbd33','#ff65a4','#fff4ba','#75ebd0'][j%4]);p.style.setProperty('--spark-delay',j*15+'ms');sparks.append(p)}
-   b.append(sparks);sparks.addEventListener('animationend',e=>{if(e.target===sparks)sparks.remove()});
-  }
-  function next(){state=newMemory(state.level+1);phase='waiting';chosen=[];missed=[];report();render();startPreview()}
+  function sparkle(b){if(!reduced){b.classList.add('is-match-flash');animate(b,[{transform:'scale(1)'},{transform:'scale(.96)',offset:.4},{transform:'scale(1)'}],{duration:420,easing:'ease-out'})}}
+  function next(){stopClock();state=newMemory(state.level+1,Math.random,mode);phase='waiting';chosen=[];missed=[];report();render();startPreview()}
   function flip(i){
-   if(phase!=='play'||state.ended||chosen.includes(i)||state.matched.includes(i))return;
+   if(switchBusy||phase!=='play'||state.ended||chosen.includes(i)||state.matched.includes(i))return;
+   consumeTime();if(mode==='time'&&state.remainingMs<=0){expire();return}
    chosen.push(i);if(chosen.length===1){paint();return}
    phase='resolve';paint();
-   // Finish both flips before acknowledging a pair or turning the cards back.
    timeout=setTimeout(()=>{
+    consumeTime();if(mode==='time'&&state.remainingMs<=0){expire();return}
     const pair=chosen.slice(),result=memoryMatch(state,...pair);persist();
     if(result==='match'||result==='complete'){
+     if(result==='complete')stopClock();
      phase=result==='complete'?'complete':'play';chosen=[];paint();pair.forEach(i=>sparkle(grid.children[i]));
      setMessage(result==='complete'?'Livello completato!':'Coppia trovata!');
      if(result==='complete'){report();timeout=setTimeout(next,1050)}
     }else{
-     missed=pair;paint();setMessage('Non sono uguali');if(!reduced)pair.forEach(i=>animate(grid.children[i],[{transform:'translateX(0)'},{transform:'translateX(-3px)'},{transform:'translateX(3px)'},{transform:'translateX(0)'}],{duration:270}));
+     missed=pair;paint();setMessage('Non sono uguali');if(!reduced)pair.forEach(i=>animate(grid.children[i],[{transform:'translateX(0)'},{transform:'translateX(-2px)'},{transform:'translateX(2px)'},{transform:'translateX(0)'}],{duration:270}));
      timeout=setTimeout(()=>{missed=[];chosen=[];phase='covering';paint();
-      timeout=setTimeout(()=>{phase=state.ended?'ended':'play';paint();if(state.ended)finish('Tentativi finiti');else setMessage('Trova tutte le coppie!')},flipMs);
+      timeout=setTimeout(()=>{phase=state.ended?'ended':'play';paint();if(state.ended)finish('Tentativi finiti');else {setMessage('Trova tutte le coppie!');startClock()}},flipMs);
      },650);
     }
    },flipMs);
   }
-  resetGame=()=>{state=newMemory();phase='waiting';chosen=[];missed=[];report(0,false);render();startPreview()};
-  if(state.matched.length===state.cards.length)state=newMemory(state.level+1);
-  phase=state.ended?'ended':state.previewed?'play':'waiting';render();report();
-  if(state.ended)finish('Tentativi finiti');else if(state.previewed)setMessage('Trova tutte le coppie!');else startPreview();
+  resetGame=()=>{stopClock();state=newMemory(1,Math.random,mode);phase='waiting';chosen=[];missed=[];report(0,false);render();startPreview()};
+  function prepare(){if(state.matched.length===state.cards.length)state=newMemory(state.level+1,Math.random,mode);phase=state.ended?'ended':state.previewed?'play':'waiting';chosen=[];missed=[];render();report()}
+  function resume(){if(state.ended)finish(mode==='time'?'Tempo scaduto':'Tentativi finiti');else if(state.previewed){setMessage('Trova tutte le coppie!');paint();startClock()}else startPreview()}
+  function switchMode(target){
+   if(target===mode||switchBusy||phase==='resolve'||phase==='covering')return;
+   switchBusy=true;stopClock();clearTimeout(timeout);persist();paintMode();
+   const panel=c.memoryPanel,viewport=c.memoryViewport,forward=target==='time';
+   if(viewport&&panel)viewport.style.minHeight=panel.offsetHeight+'px';
+   if(panel)panel.dataset.slide=forward?'exit-left':'exit-right';
+   switchTimer=setTimeout(()=>{
+    if(disposed)return;mode=target;key=mode==='time'?baseKey+'_time':baseKey;
+    try{localStorage.setItem(modeKey,mode)}catch(_){}
+    saved=loadSaved();state=restore(saved);best=Number.isSafeInteger(saved?.best)?saved.best:0;
+    preview.hidden=true;end.hidden=true;prepare();if(best>0)c.saveBest?.(best,recordKey());
+    setMessage(state.previewed?'Trova tutte le coppie!':'Memorizza le carte');
+    if(panel)panel.dataset.slide=forward?'enter-right':'enter-left';
+    switchTimer=setTimeout(()=>{if(disposed)return;if(panel)delete panel.dataset.slide;if(viewport)viewport.style.minHeight='';switchBusy=false;paint();resume()},reduced?0:260);
+   },reduced?0:240);
+  }
+  prepare();resume();
   listen(document,'visibilitychange',()=>{
-   // Pause a new-level peek while the app is hidden, not an already-played board.
+   if(document.hidden){stopClock();persist()}
+   if(switchBusy)return;
    if(!state.previewed&&!state.ended&&(phase==='preview'||phase==='waiting')){
     if(document.hidden){clearTimeout(timeout);phase='waiting';preview.hidden=true;paint()}
     else startPreview();
-   }
+   }else if(!document.hidden)startClock();
   });
+  onCleanup(()=>{stopClock();clearTimeout(switchTimer);persist();modeSwitch.remove()});
  }else if(id==='torre-mici'){
   const {canvas,g,h}=canvasStage('arc-tower-stage',350);let started=false;
   function draw(){g.clearRect(0,0,320,h);const last=state.stack.at(-1),first=Math.max(0,state.stack.length-9),base=320;for(let i=first;i<state.stack.length;i++){const p=state.stack[i];panel(g,p.x,base-(i-first)*30,p.w,26,palette[i%palette.length],6)}if(!state.ended)panel(g,state.x,base-(state.stack.length-first)*30,last.w,26,palette[state.stack.length%palette.length],6)}

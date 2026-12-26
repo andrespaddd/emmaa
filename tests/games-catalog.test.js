@@ -24,10 +24,10 @@ test('Giochi: sezioni accessibili, record autentici, cache sincronizzata',()=>{
  assert.match(js,/\['Emma','Andrea'\]/);
  assert.match(js,/widget.append\(btn,rank\)/);
  assert.match(js,/showRankings\(game,rank\)/);
- assert.match(js,/content.replaceChildren\(ranking\(game\)/);
+ assert.match(js,/content.replaceChildren\(\.\.\.rankingSections\(game\)/);
  assert.match(css,/\.games-panel\[hidden\]\{display:none\}/);
  assert.match(css,/prefers-reduced-motion:reduce/);
- for(const resource of ['css/giochiapp.css?v=2','css/emma-arcade.css?v=26','js/emma-arcade-engine.js?v=14','js/emma-arcade-records.js?v=3','js/emma-arcade-extra.js?v=3','js/emma-arcade-play.js?v=26','js/emma-games.js?v=14']){assert.ok(html.includes(resource));assert.ok(sw.includes(resource));}
+ for(const resource of ['css/giochiapp.css?v=2','css/emma-arcade.css?v=27','js/emma-arcade-engine.js?v=14','js/emma-arcade-records.js?v=4','js/emma-arcade-extra.js?v=4','js/emma-arcade-play.js?v=27','js/emma-games.js?v=15']){assert.ok(html.includes(resource));assert.ok(sw.includes(resource));}
 });
 test('Blocchi: posizionamento valido, riga e colonna insieme, combo e pezzi utilizzati',()=>{
  const s=unitGarden();s.board[0].fill(1);s.board[0][0]=0;for(let y=1;y<8;y++)s.board[y][0]=2;
@@ -82,13 +82,13 @@ test('Record: accesso storico, cache locale, sincronizzazione atomica senza sovr
  await new Promise(resolve=>setImmediate(resolve));
  const R=window.EmmaArcadeRecords;
  assert.equal(R.mine('blocchi-mici'),200);assert.equal(R.get('blocchi-mici','Andrea'),300);
- assert.equal(R.save('blocchi-mici',100),false);assert.equal(R.save('blocchi-mici',400),true);assert.equal(R.save('riflessi',220),false);assert.equal(R.save('riflessi',160),true);assert.equal(R.save('memory-mici',3),true);
+ assert.equal(R.save('blocchi-mici',100),false);assert.equal(R.save('blocchi-mici',400),true);assert.equal(R.save('riflessi',220),false);assert.equal(R.save('riflessi',160),true);assert.equal(R.save('memory-mici',3),true);assert.equal(R.save('memory-mici-time',5),true);
  // Better remote score from another device appears before the transaction.
  data.set('emmaArcadeRecords_v1_Emma',{scores:{'blocchi-mici':9999,'blocchi-mici-v2':500,riflessi:200}});
  await R.flush();
  assert.equal(data.get('emmaArcadeRecords_v1_Emma').scores['blocchi-mici-v2'],500);assert.equal(data.get('emmaArcadeRecords_v1_Emma').scores.riflessi,160);
  assert.equal(data.get('emmaArcadeRecords_v1_Andrea').scores.riflessi,250);
- assert.equal(data.get('emmaArcadeExtraRecords_v1_Emma').scores['memory-mici'],3);
+ assert.equal(data.get('emmaArcadeExtraRecords_v1_Emma').scores['memory-mici'],3);assert.equal(data.get('emmaArcadeMemoryTimeRecords_v1_Emma').scores['memory-mici-time'],5);
  assert.equal(JSON.parse(storage.get('emmaArcadeRecords_v1_Emma')).riflessi,160);
  window.LoveAuth.auth.currentUser={uid:'andrea-test',isAnonymous:false};
  assert.equal(R.save('blocchi-mici',999),false);

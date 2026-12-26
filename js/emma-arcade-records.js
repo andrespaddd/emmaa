@@ -1,7 +1,7 @@
 /* Emma: numeric game records only, using the existing shared app collection. */
 (()=>{
 'use strict';
-const E=window.EmmaArcadeEngine,legacyIds=['blocchi-mici','blocchi-mici-v2','numeri-mici','pioggia-mici','riflessi'],extraIds=['memory-mici','torre-mici','serpente-mici','frutti-mici','colori-mici'],ids=[...legacyIds,...extraIds],roles=['Emma','Andrea'];
+const E=window.EmmaArcadeEngine,legacyIds=['blocchi-mici','blocchi-mici-v2','numeri-mici','pioggia-mici','riflessi'],extraIds=['memory-mici','torre-mici','serpente-mici','frutti-mici','colori-mici'],memoryTimeIds=['memory-mici-time'],ids=[...legacyIds,...extraIds,...memoryTimeIds],roles=['Emma','Andrea'];
 const prefix='emmaArcadeRecords_v1_';
 function clean(data){const result={};for(const id of ids)if(E.validScore(id,data?.[id]))result[id]=data[id];return result}
 function merge(a,b){const out=clean(a);for(const id of ids)if(E.better(id,b?.[id],out[id]))out[id]=b[id];return out}
@@ -13,7 +13,7 @@ function notify(){for(const fn of listeners)fn()}
 function store(r){try{localStorage.setItem(prefix+r,JSON.stringify(records[r]))}catch(_){}}
 function active(){const a=window.LoveAuth;return role&&a?.auth.currentUser?.uid===a.uidByRole[role]&&!a.auth.currentUser.isAnonymous}
 // Separate the new scores so an older version of Emma cannot overwrite them.
-const groups=[{prefix,ids:legacyIds},{prefix:'emmaArcadeExtraRecords_v1_',ids:extraIds}];
+const groups=[{prefix,ids:legacyIds},{prefix:'emmaArcadeExtraRecords_v1_',ids:extraIds},{prefix:'emmaArcadeMemoryTimeRecords_v1_',ids:memoryTimeIds}];
 const ref=(r,group)=>db.collection('loveAppShared').doc(group.prefix+r);
 const only=(data,group)=>Object.fromEntries(group.ids.filter(id=>E.validScore(id,data?.[id])).map(id=>[id,data[id]]));
 const replaceGroup=(data,values,group)=>{const next={...data};for(const id of group.ids)delete next[id];return {...next,...only(values,group)}};
