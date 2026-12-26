@@ -366,10 +366,11 @@ test('Memory: anteprima temporizzata, animazioni coppie, ripresa e progressione 
 });
 
 test('Frutti mobile: i movimenti touch vengono accorpati e i fotogrammi fermi non ridisegnati',()=>{
- const window=new Target(),document=new Target(),storage=new Map();document.body=new Element('body');document.hidden=false;window.matchMedia=()=>({matches:false});
+ const window=new Target(),document=new Target(),storage=new Map(),slides=[];document.body=new Element('body');document.hidden=false;window.matchMedia=()=>({matches:false});
  class Canvas extends Element{
   constructor(){super('canvas');this.clears=0;const grad=()=>({addColorStop(){}});this.context=new Proxy({globalAlpha:1,clearRect:()=>this.clears++,createRadialGradient:grad,createLinearGradient:grad},{get:(target,key)=>key in target?target[key]:()=>{}})}
   getContext(){return this.context}
+  animate(frames,options){const animation={frames,options,cancel(){this.cancelled=true}};slides.push(animation);return animation}
  }
  document.createElement=tag=>tag==='canvas'?new Canvas():new Element(tag);
  let raf=null,clean=null,now=100,timerId=0;const timers=new Map(),reports=[];
@@ -391,7 +392,8 @@ test('Frutti mobile: i movimenti touch vengono accorpati e i fotogrammi fermi no
  const sweets=context.EmmaArcadeExtra.newFruit(()=>0,'sweets');sweets.score=200;sweets.balls=[{kind:20,x:160,y:240,vx:0,vy:0,age:0},{kind:20,x:160,y:240,vx:0,vy:0,age:0}];
  const sweetKey='emmaExtraRound_v1_frutti-mici_anteprima_sweets';
  storage.set(sweetKey,JSON.stringify({state:sweets,best:200}));
- modeButtons[1].emit('click');assert.equal(modeButtons[1].attributes['aria-pressed'],'true');tick();
+ modeButtons[1].emit('click');assert.equal(modeButtons[1].attributes['aria-pressed'],'true');
+ assert.equal(slides[0].frames[1].transform,'translateX(-100%)');assert.equal(slides[1].frames[0].transform,'translateX(100%)');assert.ok(board.querySelector('.arc-fusion-slide-old'));slides[1].onfinish();assert.equal(board.querySelector('.arc-fusion-slide-old'),null);tick();
  const won=JSON.parse(storage.get(sweetKey));assert.equal(won.state.won,true);assert.equal(won.state.score,310);assert.equal(won.best,310);
  assert.ok(reports.some(r=>r.id==='dolci-mici'&&r.value===310&&r.record));
  assert.equal(timers.size,1);const [id,fn]=[...timers][0];timers.delete(id);fn();
@@ -399,5 +401,6 @@ test('Frutti mobile: i movimenti touch vengono accorpati e i fotogrammi fermi no
  modeButtons[2].emit('click');assert.equal(JSON.parse(storage.get('emmaExtraRound_v1_frutti-mici_anteprima_animals')).state.theme,'animals');
  modeButtons[3].emit('click');assert.equal(JSON.parse(storage.get('emmaExtraRound_v1_frutti-mici_anteprima_space')).state.theme,'space');
  modeButtons[0].emit('click');assert.equal(JSON.parse(storage.get('emmaExtraRound_v1_frutti-mici_anteprima')).state.balls.length,1);
+ assert.equal(slides.at(-2).frames[1].transform,'translateX(100%)');assert.equal(slides.at(-1).frames[0].transform,'translateX(-100%)');assert.equal(board.querySelectorAll('.arc-fusion-slide-old').length,1);
  clean();
 });

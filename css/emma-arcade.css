@@ -830,3 +830,8 @@ body.games-reduce-motion .arc-fruit-discovery.is-active{animation:none}
 .arc-fruit-stage[data-fusion-mode="space"] .arc-fruit-discovery{background:linear-gradient(130deg,#474d8d,#24254f);border-color:#b9b8ff;color:#f6e8b3}.arc-fruit-stage[data-fusion-mode="space"] .arc-fruit-discovery-copy span{color:#c6ccff}
 .arc-fusion-mode:focus-visible{outline:2px solid var(--emma-accent);outline-offset:1px}
 @media(max-width:350px){.arc-fusion-mode-icon{display:none}.arc-fusion-mode{font-size:.72rem}}
+
+/* The previous board is a single cached frame; only the two canvas layers move. */
+.arc-fruit-stage{isolation:isolate;overflow:hidden}
+.arc-fruit-stage>.arc-fusion-slide-old{position:absolute;inset:5px;width:calc(100% - 10px);height:calc(100% - 10px);z-index:2;pointer-events:none;object-fit:fill;will-change:transform}
+.arc-fruit-stage>.arc-extra-canvas:not(.arc-fusion-slide-old){position:relative}
