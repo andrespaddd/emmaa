@@ -142,7 +142,7 @@ test('Album fase 3: orientamento, uscita e cache', () => {
   assert.match(bridge, /send\('closing'\)/);
   assert.match(pages, /emma-album-phase3-frame/);
   assert.match(cover, /body\.album-reading-mode \.liquid-dock-container/);
-  assert.match(sw, /love-app-v381/);
+  assert.match(sw, /love-app-v382/);
   assert.match(sw, /album-fase-3\.html\?v=16/);
   const inline = editor.match(/<script>([\s\S]*?)<\/script>/);
   assert.ok(inline);
@@ -301,13 +301,13 @@ test('Album Auto: rispetta movimento ridotto e non forza la rotazione nativa', (
   assert.doesNotThrow(()=>new vm.Script(script));
 });
 
-test('Emma 1.00.381: versione visibile e cache coerenti', () => {
+test('Emma 1.00.382: versione visibile e cache coerenti', () => {
   for(const name of ['index.html','home.html','js/app-part-1.js']){
-    assert.match(read(name),/1\.00\.381/);
-    assert.doesNotMatch(read(name),/1\.00\.380/);
+    assert.match(read(name),/1\.00\.382/);
+    assert.doesNotMatch(read(name),/1\.00\.381/);
   }
-  assert.match(read('home.html'),/app-part-1\.js\?v=229/);
-  assert.match(read('sw.js'),/app-part-1\.js\?v=229/);
+  assert.match(read('home.html'),/app-part-1\.js\?v=230/);
+  assert.match(read('sw.js'),/app-part-1\.js\?v=230/);
   assert.match(read('js/album-pages.js'),/album-fase-3\.html\?v=16/);
 });
 
@@ -818,4 +818,16 @@ test('Icona di avvio: nuove risorse PWA, dimensioni corrette e cache offline', (
     assert.equal(png.readUInt32BE(16),size);assert.equal(png.readUInt32BE(20),size);
     assert.ok(read('sw.js').includes("'./"+file+"'"));
   }
+});
+
+
+test('Icona di avvio: anche i percorsi storici restituiscono PNG opachi senza sfondo nero', () => {
+  const aliases = {'icon-192.png':'icon-launch-clean-192.png','icon-512.png':'icon-launch-clean-512.png','icon-launch-192.png':'icon-launch-clean-192.png','icon-launch-512.png':'icon-launch-clean-512.png','icon-maskable-512.png':'icon-maskable-clean-512.png'};
+  for (const [legacy,clean] of Object.entries(aliases)) {
+    const png=fs.readFileSync(path.join(root,legacy));
+    assert.deepEqual(png,fs.readFileSync(path.join(root,clean)),legacy);
+    assert.equal(png[25],2,'PNG RGB, nessun canale alpha: '+legacy);
+    assert.ok(read('sw.js').includes("'./"+legacy+"'"));
+  }
+  assert.ok(read('sw.js').includes("badge:absolute('./icon-notification-badge.png')"));
 });

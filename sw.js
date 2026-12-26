@@ -1,4 +1,4 @@
-const CACHE_NAME = 'love-app-v381-icona-pulita';
+const CACHE_NAME = 'love-app-v382-icona-senza-trasparenza';
 // Cache degli asset immutabili riutilizzata tra gli aggiornamenti; niente risposte delle API.
 const RUNTIME_CACHE = 'emma-offline-resources-v1';
 const DATA_CACHE = 'emma-offline-data-v1';
@@ -75,7 +75,7 @@ const APP_SHELL = [
   './js/letter-unfold.js?v=12',
   './assets/gifts/paper-physics.bin',
   './js/emma-notifications.js?v=2',
-  './js/app-part-1.js?v=229',
+  './js/app-part-1.js?v=230',
   './js/carteapp-part-1.js',
   './js/cuoreapp-part-1.js?v=cuore-30',
   './js/album-interaction.js?v=album-23',
@@ -94,6 +94,10 @@ const APP_SHELL = [
   './css/romantic-glass.css?v=romantic-2',
   './icon-192.png',
   './icon-512.png',
+  './icon-launch-192.png',
+  './icon-launch-512.png',
+  './icon-maskable-512.png',
+  './icon-notification-badge.png',
   './icon-launch-clean-192.png',
   './icon-launch-clean-512.png',
   './icon-maskable-clean-512.png',
@@ -307,7 +311,7 @@ self.addEventListener('push',event=>{
     const kind=typeof data.kind==='string'?data.kind:'update',sender=['Emma','Andrea'].includes(data.sender)?data.sender:'L’altra persona';
     const body=kind==='test'?'Le notifiche di Emma funzionano!':Object.hasOwn(PUSH_LABELS,kind)?sender+' '+PUSH_LABELS[kind]:'Hai un nuovo aggiornamento in Emma.';
     const id=typeof data.id==='string'&&/^[a-zA-Z0-9_-]{10,100}$/.test(data.id)?data.id:String(Date.now());
-    await self.registration.showNotification('Emma',{body,icon:absolute('./icon-192.png'),badge:absolute('./icon-192.png'),tag:'emma-'+id,renotify:false,data:{kind}});
+    await self.registration.showNotification('Emma',{body,icon:absolute('./icon-192.png'),badge:absolute('./icon-notification-badge.png'),tag:'emma-'+id,renotify:false,data:{kind}});
   })());
 });
 self.addEventListener('notificationclick',event=>{
