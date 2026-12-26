@@ -65,7 +65,7 @@ const BLOCK_PALETTES=[
 function gameUI(container,game,save,getRecord){
  let alive=true,cleanup=()=>{},reset=()=>{},recordChanged=()=>getRecord();
  const wrap=el('div','arc-play arc-'+game.id);
- const extra=window.EmmaArcadeExtra?.ids.includes(game.id);
+ const arrows=game.id==='frecce-mici',extra=arrows||window.EmmaArcadeExtra?.ids.includes(game.id);
  const top=el('div','arc-stats'),score=stat(extra?game.score:game.id==='riflessi'?'Ultimo tempo':game.id==='numeri-mici'?'Tessera max':'Punti'),best=stat('Il tuo record');
  const msg=el('p','arc-message');msg.setAttribute('role','status');
  const board=el('div','arc-game-area'),controls=el('div','arc-controls');
@@ -783,7 +783,7 @@ function gameUI(container,game,save,getRecord){
   const prev=cleanup;cleanup=()=>{cancel();prev()};renderHistory();update(history[0]??null,false);setState('idle','Tocca per iniziare','Aspetta che diventi verde.');setMessage('Misura il tuo tempo di reazione.');
  }
  const factories={'blocchi-mici':garden,'numeri-mici':numbers,'pioggia-mici':rain,riflessi:reflex};
- const extraFactory=()=>window.EmmaArcadeExtra.mount({game,board,controls,update,setMessage,listen,getRecord,memoryPanel,memoryViewport,memoryModeHost,memoryStatus,
+ const extraFactory=()=>(arrows?window.EmmaArrows:window.EmmaArcadeExtra).mount({game,board,controls,update,setMessage,listen,getRecord,memoryPanel,memoryViewport,memoryModeHost,memoryStatus,
   onCleanup:fn=>{const prev=cleanup;cleanup=()=>{fn();prev()}},
   localRecord:(fn,recordId=()=>game.id)=>{recordChanged=()=>Math.max(getRecord(recordId())||0,fn()||0)||null},saveBest:(n,id)=>save(n,id)});
  reset=()=>start(extra?extraFactory:factories[game.id]);reset();

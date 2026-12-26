@@ -7,9 +7,9 @@ const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 const {catalog,byMode,getGame}=require('../js/emma-games.js');
 const E=require('../js/emma-arcade-engine.js');
 const unitGarden=()=>{const s=E.newGarden(()=>0);s.tray=Array.from({length:3},()=>({cells:[[0,0]],color:1}));return s};
-test('Catalogo: nove individuali giocabili e tre cooperativi invariati',()=>{
- assert.equal(catalog.length,12);assert.equal(new Set(catalog.map(g=>g.id)).size,catalog.length);
- assert.deepEqual(byMode('solo').map(g=>g.id),['blocchi-mici','numeri-mici','pioggia-mici','riflessi','memory-mici','torre-mici','serpente-mici','frutti-mici','colori-mici']);
+test('Catalogo: dieci individuali giocabili e tre cooperativi invariati',()=>{
+ assert.equal(catalog.length,13);assert.equal(new Set(catalog.map(g=>g.id)).size,catalog.length);
+ assert.deepEqual(byMode('solo').map(g=>g.id),['blocchi-mici','numeri-mici','pioggia-mici','riflessi','memory-mici','torre-mici','serpente-mici','frutti-mici','colori-mici','frecce-mici']);
  assert.deepEqual(byMode('coop').map(g=>g.id),['due-meta','in-sintonia','messaggio-segreto']);
  for(const game of catalog){assert.equal(getGame(game.id),game);assert.equal(game.status,game.mode==='solo'?'ready':'planned');assert.ok(game.description.length>30);assert.ok(fs.existsSync(path.join(root,'assets/love-meter',game.art+'.webp')));assert.equal(!!game.score,game.mode==='solo');}
  assert.equal(getGame('unknown'),undefined);
@@ -27,7 +27,7 @@ test('Giochi: sezioni accessibili, record autentici, cache sincronizzata',()=>{
  assert.match(js,/content.replaceChildren\(\.\.\.rankingSections\(game\)/);
  assert.match(css,/\.games-panel\[hidden\]\{display:none\}/);
  assert.match(css,/prefers-reduced-motion:reduce/);
- for(const resource of ['css/giochiapp.css?v=2','css/emma-arcade.css?v=45','js/emma-arcade-engine.js?v=14','js/emma-arcade-records.js?v=5','js/emma-arcade-extra.js?v=33','js/emma-arcade-play.js?v=29','js/emma-games.js?v=24']){assert.ok(html.includes(resource));assert.ok(sw.includes(resource));}
+ for(const resource of ['css/giochiapp.css?v=2','css/emma-arcade.css?v=46','js/emma-arcade-engine.js?v=14','js/emma-arcade-records.js?v=6','js/emma-arcade-extra.js?v=33','js/emma-arrows.js?v=1','js/emma-arcade-play.js?v=30','js/emma-games.js?v=25']){assert.ok(html.includes(resource));assert.ok(sw.includes(resource));}
 });
 test('Blocchi: posizionamento valido, riga e colonna insieme, combo e pezzi utilizzati',()=>{
  const s=unitGarden();s.board[0].fill(1);s.board[0][0]=0;for(let y=1;y<8;y++)s.board[y][0]=2;
@@ -82,7 +82,7 @@ test('Record: accesso storico, cache locale, sincronizzazione atomica senza sovr
  await new Promise(resolve=>setImmediate(resolve));
  const R=window.EmmaArcadeRecords;
  assert.equal(R.mine('blocchi-mici'),200);assert.equal(R.get('blocchi-mici','Andrea'),300);
- assert.equal(R.save('blocchi-mici',100),false);assert.equal(R.save('blocchi-mici',400),true);assert.equal(R.save('riflessi',220),false);assert.equal(R.save('riflessi',160),true);assert.equal(R.save('memory-mici',3),true);assert.equal(R.save('memory-mici-time',5),true);assert.equal(R.save('frutti-mici',100),true);assert.equal(R.save('dolci-mici',200),true);assert.equal(R.save('animaletti-mici',300),true);assert.equal(R.save('universo-mici',400),true);
+ assert.equal(R.save('blocchi-mici',100),false);assert.equal(R.save('blocchi-mici',400),true);assert.equal(R.save('riflessi',220),false);assert.equal(R.save('riflessi',160),true);assert.equal(R.save('memory-mici',3),true);assert.equal(R.save('memory-mici-time',5),true);assert.equal(R.save('frutti-mici',100),true);assert.equal(R.save('dolci-mici',200),true);assert.equal(R.save('animaletti-mici',300),true);assert.equal(R.save('universo-mici',400),true);assert.equal(R.save('frecce-mici',42),true);
  // Better remote score from another device appears before the transaction.
  data.set('emmaArcadeRecords_v1_Emma',{scores:{'blocchi-mici':9999,'blocchi-mici-v2':500,riflessi:200}});
  await R.flush();
@@ -92,7 +92,7 @@ test('Record: accesso storico, cache locale, sincronizzazione atomica senza sovr
  assert.equal(JSON.parse(storage.get('emmaArcadeRecords_v1_Emma')).riflessi,160);
  assert.equal(data.get('emmaArcadeExtraRecords_v1_Emma').scores['frutti-mici'],100);
  assert.deepEqual({...data.get('emmaArcadeFusionRecords_v1_Emma').scores},{'dolci-mici':200,'animaletti-mici':300,'universo-mici':400});
- assert.equal(R.mine('dolci-mici'),200);assert.equal(R.mine('animaletti-mici'),300);assert.equal(R.mine('universo-mici'),400);
+ assert.equal(R.mine('dolci-mici'),200);assert.equal(R.mine('animaletti-mici'),300);assert.equal(R.mine('universo-mici'),400);assert.equal(R.mine('frecce-mici'),42);assert.equal(data.get('emmaArcadeArrowRecords_v1_Emma').scores['frecce-mici'],42);
  window.LoveAuth.auth.currentUser={uid:'andrea-test',isAnonymous:false};
  assert.equal(R.save('blocchi-mici',999),false);
 });

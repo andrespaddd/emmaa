@@ -494,3 +494,34 @@ test('Colori: travaso animato, mosse illegali, undo persistente e nuovo livello'
  a.board.querySelector('.arc-level-open').emit('click');assert.equal(a.board.querySelectorAll('.arc-level-tile')[299].disabled,true);
  a.board.querySelectorAll('.arc-level-trial')[1].emit('click');clean();a=open();assert.equal(data().state.level,50);assert.equal(data().state.moves,1);clean();
 });
+
+test('Frecce: dieci gioco, tap, vite, pinch, reset zoom e prove senza record',()=>{
+ const A=require('../js/emma-arrows.js'),window=new Target(),document=new Target(),storage=new Map(),reports=[],records=[];
+ document.body=new Element('body');document.hidden=false;window.matchMedia=()=>({matches:true});
+ class Canvas extends Element{constructor(){super('canvas');const grad=()=>({addColorStop(){}});this.context=new Proxy({createLinearGradient:grad},{get:(t,k)=>k in t?t[k]:()=>{}})}getContext(){return this.context}}
+ document.createElement=tag=>tag==='canvas'?new Canvas():new Element(tag);
+ let clean;const context={window,document,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},requestAnimationFrame:()=>1,cancelAnimationFrame(){},setTimeout,clearTimeout,performance};vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../js/emma-arrows.js'),'utf8'),context);
+ const key='emmaArrowsRound_v1_anteprima',read=()=>JSON.parse(storage.get(key)),open=()=>{const board=new Element('div'),controls=new Element('div');context.EmmaArrows.mount({board,controls,update:(value,record)=>reports.push({value,record}),saveBest:n=>records.push(n),setMessage(){},listen:(target,name,fn)=>target.addEventListener(name,fn),onCleanup:fn=>clean=fn});return {board,controls,canvas:board.querySelector('.arc-arrows-canvas')}};
+ let a=open(),s=A.newRound(1);
+ const pointer=(x,y,id=1)=>({pointerId:id,clientX:20+x*350/360,clientY:100+y*350/384,pointerType:'touch',button:0,preventDefault(){}});
+ const tapPath=(p,size)=>{const v=A.view(size),[x,y]=p.points[0],ev=pointer(v.x+x*v.scale,v.y+y*v.scale);a.canvas.emit('pointerdown',ev);a.canvas.emit('pointerup',ev)};
+ assert.equal(a.board.querySelectorAll('.arc-arrows-heart').length,3);assert.equal(a.board.querySelector('.arc-arrows-reset').hidden,true);
+ a.canvas.emit('pointerdown',pointer(130,150,1));a.canvas.emit('pointerdown',pointer(220,150,2));a.canvas.emit('pointermove',pointer(290,150,2));a.canvas.emit('pointerup',pointer(290,150,2));a.canvas.emit('pointerup',pointer(130,150,1));
+ assert.equal(a.board.querySelector('.arc-arrows-reset').hidden,false);assert.equal(read().state.remaining.length,s.paths.length);assert.equal(read().state.lives,3);
+ a.board.querySelector('.arc-arrows-reset').emit('click');assert.equal(a.board.querySelector('.arc-arrows-reset').hidden,true);
+ const blocked=s.remaining.find(id=>A.blockers(s,id).length);tapPath(s.paths[blocked],s.size);assert.equal(read().state.lives,2);assert.equal(read().state.remaining.length,s.paths.length);
+ const old=JSON.stringify(read());
+ a.board.querySelector('.arc-level-open').emit('click');assert.equal(a.board.querySelectorAll('.arc-level-tile').length,50);assert.equal(a.board.querySelectorAll('.arc-level-tile')[1].disabled,true);
+ a.board.querySelectorAll('.arc-level-trial')[1].emit('click');assert.equal(a.board.querySelector('.arc-level-current').textContent,'Prova · Livello 1000');assert.equal(a.board.querySelector('.arc-arrows-left').textContent,'150 / 150');assert.equal(JSON.stringify(read()),old);
+ a.board.querySelector('.arc-arrows-zoom-btn').emit('click');assert.equal(a.board.querySelector('.arc-arrows-reset').hidden,false);
+ a.board.querySelector('.arc-level-exit').emit('click');assert.equal(JSON.stringify(read()),old);
+ for(const id of s.solution)tapPath(s.paths[id],s.size);
+ assert.equal(read().best,1);assert.equal(read().state.remaining.length,0);assert.deepEqual(records,[1]);
+ const done=a.board.querySelector('.arc-arrows-overlay');assert.equal(done.hidden,false);done.querySelector('.arc-level-open').emit('click');assert.equal(read().state.level,2);assert.equal(read().state.lives,3);
+ a.board.querySelector('.arc-level-open').emit('click');assert.equal(a.board.querySelectorAll('.arc-level-tile')[0].dataset.status,'done');assert.equal(a.board.querySelectorAll('.arc-level-tile')[2].disabled,true);
+ a.board.querySelectorAll('.arc-level-trial')[0].emit('click');clean();a=open();assert.equal(read().state.level,2);assert.equal(read().best,1);
+ a.board.querySelector('.arc-level-open').emit('click');a.board.querySelectorAll('.arc-level-trial')[0].emit('click');const demo=A.newRound(500);
+ for(const id of demo.solution)tapPath(demo.paths[id],demo.size);
+ assert.equal(a.board.querySelector('.arc-arrows-result').textContent,'Prova completata');assert.equal(read().best,1);assert.equal(read().state.level,2);assert.deepEqual(records,[1,1]);
+ a.board.querySelector('.arc-arrows-overlay').querySelector('.arc-level-open').emit('click');assert.equal(read().state.level,2);clean();
+});

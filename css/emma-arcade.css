@@ -921,3 +921,41 @@ body.games-reduce-motion :is(.arc-level-panel,.arc-level-tile,.arc-level-open){a
 .arc-level-exit:disabled{opacity:.5;cursor:default}
 @media(prefers-reduced-motion:reduce){.arc-level-trial,.arc-level-exit{transition:none}}
 body.games-reduce-motion :is(.arc-level-trial,.arc-level-exit){transition:none}
+
+/* Frecce — Emma's own glass board and graphite paths with a teal accent. */
+.games-tint-arrows{--widget-tint:#248e86;--widget-wash:#48b5ad55;--mini-a:#365c65;--mini-b:#607595;--mini-c:#33a997}
+.arc-icon-frecce-mici::before{width:13px;height:13px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;left:8px;top:7px;border-radius:0 0 0 5px}
+.arc-icon-frecce-mici::after{width:7px;height:7px;border-top:2px solid currentColor;border-right:2px solid currentColor;transform:rotate(45deg);left:15px;top:14px}
+.arc-preview-frecce-mici .arc-arrows-widget-canvas{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.arc-frecce-mici{--arc-accent:color-mix(in srgb,#30978b 82%,var(--emma-text));--arc-ink:color-mix(in srgb,#36756e 62%,var(--emma-text))}
+#gamesDetail[data-arc-game="frecce-mici"].arc-game-dialog{width:min(440px,calc(100% - 24px));height:fit-content;max-height:calc(100dvh - 28px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));padding:12px;border-radius:25px;border:1px solid var(--emma-highlight);background:var(--emma-layer-solid);box-shadow:0 20px 65px #32192845,var(--emma-inset);overflow:auto}
+#gamesDetail[data-arc-game="frecce-mici"] .games-dialog-heading{position:static;padding:0 1px 9px;margin:0;background:none;backdrop-filter:none;border-bottom:1px solid var(--emma-outline)}
+#gamesDetail[data-arc-game="frecce-mici"] .games-dialog-content{padding-top:7px;gap:6px;max-width:100%;margin:0}
+#gamesDetail[data-arc-game="frecce-mici"] .arc-play{gap:7px}
+#gamesDetail[data-arc-game="frecce-mici"] .arc-stats{grid-template-columns:repeat(2,minmax(0,1fr));min-height:48px;padding:4px 8px;border-radius:16px}
+#gamesDetail[data-arc-game="frecce-mici"] .arc-stat{min-height:40px;padding:2px}
+#gamesDetail[data-arc-game="frecce-mici"] .arc-message{font-size:.73rem}
+.arc-arrows-stage{position:relative;width:min(100%,360px);padding:9px 8px 7px;border-radius:18px;border:1px solid color-mix(in srgb,#6baba9 43%,var(--emma-outline));background:linear-gradient(150deg,color-mix(in srgb,#b3ddda 25%,var(--emma-layer-solid)),color-mix(in srgb,#c3c4e6 12%,var(--emma-layer-solid)));box-shadow:inset 0 1px 4px #2b505813}
+.arc-arrows-head{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;padding:4px 5px 8px;border-bottom:1px solid var(--emma-outline)}
+.arc-arrows-tier{justify-self:start;padding:4px 8px;border-radius:7px;background:color-mix(in srgb,#51a99f 15%,var(--emma-layer-solid));color:var(--arc-accent);font-size:.69rem;font-weight:800;letter-spacing:.01em}
+.arc-arrows-hearts{display:flex;align-items:center;gap:6px}
+.arc-arrows-heart{font-size:clamp(1.05rem,5vw,1.35rem);line-height:1;color:#d65c79;filter:drop-shadow(0 1px 1px #8f31552b);transition:transform .18s,color .18s}
+.arc-arrows-heart.is-empty{color:color-mix(in srgb,var(--emma-muted) 24%,transparent);filter:none;transform:scale(.88)}
+.arc-arrows-left{justify-self:end;font-size:.73rem;color:var(--emma-muted);font-weight:760;font-variant-numeric:tabular-nums}
+.arc-arrows-viewport{position:relative;overflow:hidden;padding-top:37px;isolation:isolate}
+.arc-arrows-canvas{display:block;width:min(100%,max(200px,calc((100dvh - 285px)*.9375)));margin-inline:auto;height:auto;aspect-ratio:360/384;touch-action:none;user-select:none;outline:0;cursor:pointer}
+.arc-arrows-canvas:focus-visible{outline:2px solid var(--arc-accent);outline-offset:-2px;border-radius:9px}
+.arc-arrows-zoom{position:absolute;z-index:2;right:4px;top:5px;display:flex;gap:4px}
+.arc-arrows-zoom-btn,.arc-arrows-reset{width:30px;height:30px;display:grid;place-items:center;appearance:none;border:1px solid var(--emma-outline);border-radius:8px;background:var(--emma-layer-solid);color:var(--arc-accent);font:inherit;font-weight:800;font-size:1.04rem;line-height:1;cursor:pointer;touch-action:manipulation}
+.arc-arrows-reset{font-size:.93rem}
+.arc-arrows-reset[hidden],.arc-arrows-overlay[hidden],.arc-arrows-stage[hidden],.arc-frecce-mici .arc-controls[hidden]{display:none}
+.arc-arrows-overlay{position:absolute;inset:37px 0 0;z-index:3;display:grid;align-content:center;justify-items:center;gap:12px;padding:15px;text-align:center;background:color-mix(in srgb,var(--emma-layer-solid) 94%,transparent);border-radius:12px;animation:arc-level-in .23s ease-out both}
+.arc-arrows-result{font-size:1.15rem;color:var(--arc-ink)}
+.arc-arrows-pages{display:grid;grid-template-columns:36px 1fr 36px;align-items:center;gap:8px;text-align:center}
+.arc-arrows-pages .arc-secondary{padding:3px;min-height:32px;font-size:1.25rem}
+.arc-arrows-pages .arc-secondary:disabled{opacity:.35}
+.arc-arrows-range{font-size:.8rem;color:var(--emma-text);font-variant-numeric:tabular-nums}
+.arc-frecce-mici .arc-controls .arc-secondary{min-height:36px;text-align:center}
+@media(max-height:700px){.arc-arrows-stage{padding:6px}.arc-arrows-canvas{width:min(100%,max(190px,calc((100dvh - 255px)*.9375)))}.arc-arrows-viewport{padding-top:32px}.arc-arrows-zoom-btn,.arc-arrows-reset{height:26px;width:26px}.arc-arrows-overlay{inset:32px 0 0}}
+@media(prefers-reduced-motion:reduce){.arc-arrows-overlay,.arc-arrows-heart{animation:none;transition:none}}
+body.games-reduce-motion :is(.arc-arrows-overlay,.arc-arrows-heart){animation:none;transition:none}

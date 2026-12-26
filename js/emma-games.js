@@ -11,6 +11,7 @@ const catalog=Object.freeze([
  {id:'serpente-mici',mode:'solo',title:'Serpente',subtitle:'Raccogli il cibo',art:'cat-5-still',tint:'snake',skill:'Agilità',score:'Lunghezza',description:'Scorri sul campo per cambiare direzione e raccogliere il cibo. Evita le pareti e il corpo del serpente.'},
  {id:'frutti-mici',mode:'solo',title:'Frutti',subtitle:'Fondi i frutti',art:'cat-3-still',tint:'fruit',skill:'Puzzle',score:'Punti',description:'Quattro modalità: Frutti, Dolci, Animaletti e Universo. Unisci due oggetti uguali fino a ottenere il decimo oggetto: il record viene salvato e la partita ricomincia da zero. Ogni modalità mantiene la propria partita e classifica.'},
  {id:'colori-mici',mode:'solo',title:'Colori',subtitle:'Ordina le provette',art:'cat-1-still',tint:'colors',skill:'Logica',score:'Livelli',description:'Tocca una provetta poi un’altra per versare il liquido. Raggruppa ogni colore in una provetta. Affronta 300 livelli progressivi, da 3 a 10 colori, e prosegui con nuovi puzzle esperti.'},
+ {id:'frecce-mici',mode:'solo',title:'Frecce',subtitle:'Libera i percorsi',art:'cat-2-still',tint:'arrows',skill:'Logica',score:'Livelli',description:'Tocca una freccia per farla scorrere fuori nella direzione della punta. Se il percorso è bloccato perdi una delle tre vite. Libera tutte le frecce in 1.000 livelli: ingrandisci con due dita o con il pulsante +, spostati trascinando e ripristina la vista con il tasto in alto a destra.'},
  {id:'due-meta',mode:'coop',title:'Due metà',subtitle:'Completate il percorso',art:'decor-birds',tint:'rose',skill:'Collaborazione',description:'Ognuno controlla una parte del percorso. Aiutatevi ad attraversare le porte e raggiungete insieme il traguardo.'},
  {id:'in-sintonia',mode:'coop',title:'In sintonia',subtitle:'Toccate allo stesso ritmo',art:'decor-note',tint:'lilac',skill:'Coordinazione',description:'Seguite una sequenza visiva di pulsazioni: dovete toccare i vostri schermi al momento giusto e trovare il ritmo comune.'},
  {id:'messaggio-segreto',mode:'coop',title:'Messaggio segreto',subtitle:'Unite gli indizi',art:'decor-envelope',tint:'peach',skill:'Logica',description:'Ognuno vede una parte degli indizi. Confrontate le informazioni e risolvete il piccolo enigma insieme.'}
@@ -38,6 +39,7 @@ const miniLayouts={
  'serpente-mici':{cols:5,cells:[0,0,0,0,1,0,0,0,0,0,0,3,3,2,0,0,3,0,0,0,0,3,3,0,0]},
  'frutti-mici':{cols:3,cells:[0,1,0,0,2,0,3,4,5],symbols:['🍒','🍓','🍑','🍋','🥥']},
  'colori-mici':{cols:3,cells:[1,3,2,2,1,3,3,2,1]},
+ 'frecce-mici':{cols:3,cells:[1,0,2,2,3,0,0,1,3]},
 
 };
 function widgetPreview(game){
@@ -55,6 +57,8 @@ function widgetPreview(game){
   const cover=make('img','arc-fusion-cover');cover.src='./assets/arcade/fusion-cover-v372.webp';cover.alt='';cover.decoding='async';cover.draggable=false;
   cover.addEventListener('error',()=>{if(window.EmmaArcadeExtra?.fruitWidgetPreview){const canvas=make('canvas','arc-fruit-widget-canvas');window.EmmaArcadeExtra.fruitWidgetPreview(canvas);preview.replaceChildren(canvas)}},{once:true});
   preview.append(cover);
+ }else if(game.id==='frecce-mici'&&window.EmmaArrows?.widgetPreview){
+  const canvas=make('canvas','arc-arrows-widget-canvas');window.EmmaArrows.widgetPreview(canvas);preview.append(canvas);
  }else if(game.id==='colori-mici'&&window.EmmaArcadeExtra?.colorsWidgetPreview){
   const canvas=make('canvas','arc-colors-widget-canvas');window.EmmaArcadeExtra.colorsWidgetPreview(canvas);preview.append(canvas);
  }else{
