@@ -103,3 +103,14 @@ test('Fusione dei frutti: fisica 120 Hz, contatti stabili ed evento di fusione u
  for(const p of s.balls){assert.ok(Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p.angle)&&Number.isFinite(p.spin));}
  assert.ok(Math.hypot(s.balls[0].x-s.balls[1].x,s.balls[0].y-s.balls[1].y)>37.8);
 });
+
+test('Frutti: le sagome restano dritte dopo urti, fusioni e ripresa di partite salvate',()=>{
+ const s=X.newFruit(()=>0);
+ s.balls=[{kind:0,x:160,y:367,vx:0,vy:0,age:100,angle:2,spin:.2},{kind:0,x:160,y:341,vx:1,vy:1,age:0,angle:-1,spin:-.2}];
+ for(let i=0;i<180;i++)X.fruitStep(s,.5);
+ assert.equal(s.balls.length,1);assert.equal(s.balls[0].kind,1);
+ s.balls.push({kind:2,x:143,y:342,vx:1,vy:2,age:0,angle:3,spin:.15});
+ for(let i=0;i<300;i++)X.fruitStep(s,.5);
+ assert.equal(s.balls.length,2);
+ for(const p of s.balls){assert.equal(p.angle,0);assert.equal(p.spin,0)}
+});
