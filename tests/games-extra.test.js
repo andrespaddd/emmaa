@@ -90,3 +90,16 @@ test('Serpente: collezioni per record e miscuglio limitato ai frutti sbloccati',
  assert.equal(X.snakeChooseFood('mix',Infinity,()=>.99),'grapes');
  assert.equal(X.snakeChooseFood('mix',7,()=>.99),'strawberry');
 });
+
+test('Fusione dei frutti: fisica 120 Hz, contatti stabili ed evento di fusione unico',()=>{
+ const s=X.newFruit(()=>0);
+ s.balls=[{kind:0,x:160,y:367,vx:0,vy:0,age:100},{kind:0,x:160,y:341,vx:0,vy:1,age:0}];
+ let merges=[];for(let i=0;i<180;i++)X.fruitStep(s,.5,e=>merges.push(e));
+ assert.equal(merges.length,1);assert.equal(merges[0].kind,1);assert.equal(merges[0].from.length,2);
+ assert.equal(s.balls.length,1);assert.equal(s.score,20);assert.ok(Math.abs(s.balls[0].y-363)<.1);
+ s.balls.push({kind:2,x:143,y:342,vx:1,vy:2,age:0});
+ for(let i=0;i<300;i++)X.fruitStep(s,.5,e=>merges.push(e));
+ assert.equal(merges.length,1);assert.equal(s.balls.length,2);
+ for(const p of s.balls){assert.ok(Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p.angle)&&Number.isFinite(p.spin));}
+ assert.ok(Math.hypot(s.balls[0].x-s.balls[1].x,s.balls[0].y-s.balls[1].y)>37.8);
+});

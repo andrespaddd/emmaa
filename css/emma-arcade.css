@@ -796,3 +796,22 @@ body.games-reduce-motion .arc-tower-collection-menu{animation:none}
 .arc-snake-try{min-height:26px;padding:3px 8px;font-size:.69rem}
 .arc-snake-try[aria-pressed="true"]{background:var(--emma-accent);color:var(--emma-on-accent)}
 .arc-preview-serpente-mici .arc-snake-widget-canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
+
+/* Fruit fusion: glossy fruit artwork, clear container and non-blocking discoveries. */
+.arc-fruit-stage{padding:5px;border-radius:20px;border:1px solid color-mix(in srgb,#df6e8d 45%,var(--emma-outline));background:color-mix(in srgb,#fbb1c4 13%,var(--emma-layer-solid));box-shadow:inset 0 1px 5px #70314b1a,0 4px 8px #70314b12}
+.arc-fruit-stage .arc-extra-canvas{border-radius:14px;background:radial-gradient(ellipse at 30% 14%,#fff5cd45,transparent 58%),linear-gradient(155deg,color-mix(in srgb,#ffd3db 36%,var(--emma-layer-solid)),color-mix(in srgb,#f8b8c5 20%,var(--emma-layer-solid)));touch-action:none;overscroll-behavior:contain}
+.arc-fruit-hint{display:flex;align-items:center;text-align:left;gap:7px;padding:5px 9px;min-height:37px}
+.arc-fruit-next-art{width:34px;height:34px;flex:none;object-fit:contain}
+.arc-fruit-next-label{font-size:.76rem;font-weight:750;color:var(--emma-text);flex:1}
+.arc-fruit-discovered{font-size:.66rem;color:var(--emma-accent);font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap}
+.arc-fruit-discovery{position:absolute;z-index:3;top:18%;left:50%;width:max-content;max-width:90%;display:flex;align-items:center;gap:7px;padding:6px 12px 6px 7px;border-radius:17px;border:1px solid #fff9b7;background:linear-gradient(125deg,#fff8dbee,#fff0e8f5);box-shadow:0 6px 23px #d5936255;pointer-events:none;color:#854c29;transform:translateX(-50%)}
+.arc-fruit-discovery[hidden]{display:none}
+.arc-fruit-discovery-art{width:44px;height:44px;flex:none}
+.arc-fruit-discovery-copy{display:grid;gap:1px;text-align:left}
+.arc-fruit-discovery-copy span{font-size:.67rem;font-weight:750;color:#b37137}
+.arc-fruit-discovery-copy strong{font-size:clamp(.94rem,4vw,1.18rem);line-height:1.12;font-weight:900}
+.arc-fruit-discovery.is-active{animation:arc-fruit-new 1.7s cubic-bezier(.15,.83,.25,1) both}
+@keyframes arc-fruit-new{0%{opacity:0;transform:translate(-50%,9px) scale(.72)}15%{opacity:1;transform:translate(-50%,0) scale(1.09)}24%,82%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,-8px) scale(.96)}}
+.arc-preview-frutti-mici .arc-fruit-widget-canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.arc-fruit-discovery.is-active{animation:none}}
+body.games-reduce-motion .arc-fruit-discovery.is-active{animation:none}
