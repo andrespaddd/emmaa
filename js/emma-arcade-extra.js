@@ -300,6 +300,33 @@ function snakePaintCreature(ctx,points,cell,skin,angle=0,lick=0,blink=false){
  ctx.restore();
 }
 
+let cachedSnakeApple=null;
+function snakeAppleSprite(){
+ if(cachedSnakeApple)return cachedSnakeApple;
+ const apple=document.createElement('canvas');apple.width=apple.height=120;const ag=apple.getContext('2d');
+  // Natural apple silhouette, shaded red skin, specular highlights, stem, leaf and lenticels.
+  ag.beginPath();ag.moveTo(60,35);ag.bezierCurveTo(44,13,16,24,14,54);ag.bezierCurveTo(11,83,34,105,46,103);ag.bezierCurveTo(54,102,57,98,63,100);ag.bezierCurveTo(76,110,92,95,101,72);ag.bezierCurveTo(112,38,86,17,68,31);ag.quadraticCurveTo(64,35,60,35);ag.closePath();
+  const appleSkin=ag.createRadialGradient(39,43,4,66,68,55);appleSkin.addColorStop(0,'#fff0ad');appleSkin.addColorStop(.17,'#ffb35b');appleSkin.addColorStop(.38,'#f85e40');appleSkin.addColorStop(.69,'#e72737');appleSkin.addColorStop(.92,'#a50f29');appleSkin.addColorStop(1,'#720e24');ag.fillStyle=appleSkin;ag.fill();
+  ag.save();ag.clip();
+  const sheen=ag.createLinearGradient(22,20,91,104);sheen.addColorStop(0,'#fff6b06b');sheen.addColorStop(.45,'#ffdc9222');sheen.addColorStop(1,'#35071e50');ag.fillStyle=sheen;ag.fillRect(0,0,120,120);
+  let seed=217;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+  for(let i=0;i<110;i++){const x=18+random()*84,y=30+random()*71;ag.fillStyle=i%4?'#ffe5a744':'#850e2a35';ag.beginPath();ag.ellipse(x,y,.5+random()*.65,.5+random()*.45,0,0,Math.PI*2);ag.fill()}
+  ag.fillStyle='#fff9e280';ag.beginPath();ag.ellipse(32,43,7,13,.44,0,Math.PI*2);ag.fill();ag.restore();
+  ag.beginPath();ag.moveTo(51,35);ag.quadraticCurveTo(61,42,71,33);ag.strokeStyle='#7d1b26a0';ag.lineWidth=3;ag.lineCap='round';ag.stroke();
+  ag.beginPath();ag.moveTo(61,35);ag.quadraticCurveTo(58,22,66,12);ag.strokeStyle='#6b3b22';ag.lineWidth=5.5;ag.stroke();ag.strokeStyle='#b38d4d';ag.lineWidth=1.8;ag.stroke();
+  ag.beginPath();ag.moveTo(63,24);ag.bezierCurveTo(76,3,95,9,101,10);ag.bezierCurveTo(95,29,77,34,63,24);ag.closePath();const leaf=ag.createLinearGradient(66,8,90,31);leaf.addColorStop(0,'#a4d94c');leaf.addColorStop(.5,'#439c45');leaf.addColorStop(1,'#1c633e');ag.fillStyle=leaf;ag.fill();ag.beginPath();ag.moveTo(64,23);ag.quadraticCurveTo(80,17,96,12);ag.strokeStyle='#d5ec83a0';ag.lineWidth=1.2;ag.stroke();
+ cachedSnakeApple=apple;return apple;
+}
+function snakeWidgetPreview(canvas){
+ canvas.width=288;canvas.height=176;
+ const ctx=canvas.getContext('2d');ctx.scale(2,2);
+ for(let y=0;y<4;y++)for(let x=0;x<6;x++){ctx.fillStyle=snakeScenes[0].tiles[(x+y)%2];ctx.fillRect(x*24,y*22,24.2,22.2)}
+ const vignette=ctx.createRadialGradient(65,30,7,72,44,90);vignette.addColorStop(0,'#ffffff14');vignette.addColorStop(1,'#426e3527');ctx.fillStyle=vignette;ctx.fillRect(0,0,144,88);
+ // Use the identical in-game skin and apple, with a fully extended tongue.
+ snakePaintCreature(ctx,[[84,26],[45,26],[45,64],[19,64]],28,snakeSkins[0],0,122.5,false);
+ ctx.fillStyle='#3b653737';ctx.beginPath();ctx.ellipse(125,37,8,3,0,0,Math.PI*2);ctx.fill();
+ ctx.drawImage(snakeAppleSprite(),109,10,32,32);
+}
 function snakeFood(body,random=Math.random){const free=[];for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(!body.some(p=>p.x===x&&p.y===y))free.push({x,y});return free.length?free[rand(free.length,random)]:null}
 function newSnake(random=Math.random){const body=[{x:6,y:7},{x:5,y:7},{x:4,y:7}];return {body,dir:'right',next:'right',food:snakeFood(body,random),score:0,begun:false,ended:false}}
 function snakeTurn(s,dir){if(!dirs[dir]||s.next!==s.dir)return false;const [dx,dy]=dirs[dir],[x,y]=dirs[s.dir];if(dx===-x&&dy===-y)return false;s.next=dir;return true}
@@ -742,18 +769,7 @@ function mount(c){
   const grass=document.createElement('canvas');grass.width=grass.height=640;const gr=grass.getContext('2d');gr.scale(2,2);
   function paintBoard(){snakeScenePaint(gr,scene,320)}
   paintBoard();
-  const apple=document.createElement('canvas');apple.width=apple.height=120;const ag=apple.getContext('2d');
-  // Natural apple silhouette, shaded red skin, specular highlights, stem, leaf and lenticels.
-  ag.beginPath();ag.moveTo(60,35);ag.bezierCurveTo(44,13,16,24,14,54);ag.bezierCurveTo(11,83,34,105,46,103);ag.bezierCurveTo(54,102,57,98,63,100);ag.bezierCurveTo(76,110,92,95,101,72);ag.bezierCurveTo(112,38,86,17,68,31);ag.quadraticCurveTo(64,35,60,35);ag.closePath();
-  const appleSkin=ag.createRadialGradient(39,43,4,66,68,55);appleSkin.addColorStop(0,'#fff0ad');appleSkin.addColorStop(.17,'#ffb35b');appleSkin.addColorStop(.38,'#f85e40');appleSkin.addColorStop(.69,'#e72737');appleSkin.addColorStop(.92,'#a50f29');appleSkin.addColorStop(1,'#720e24');ag.fillStyle=appleSkin;ag.fill();
-  ag.save();ag.clip();
-  const sheen=ag.createLinearGradient(22,20,91,104);sheen.addColorStop(0,'#fff6b06b');sheen.addColorStop(.45,'#ffdc9222');sheen.addColorStop(1,'#35071e50');ag.fillStyle=sheen;ag.fillRect(0,0,120,120);
-  let seed=217;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
-  for(let i=0;i<110;i++){const x=18+random()*84,y=30+random()*71;ag.fillStyle=i%4?'#ffe5a744':'#850e2a35';ag.beginPath();ag.ellipse(x,y,.5+random()*.65,.5+random()*.45,0,0,Math.PI*2);ag.fill()}
-  ag.fillStyle='#fff9e280';ag.beginPath();ag.ellipse(32,43,7,13,.44,0,Math.PI*2);ag.fill();ag.restore();
-  ag.beginPath();ag.moveTo(51,35);ag.quadraticCurveTo(61,42,71,33);ag.strokeStyle='#7d1b26a0';ag.lineWidth=3;ag.lineCap='round';ag.stroke();
-  ag.beginPath();ag.moveTo(61,35);ag.quadraticCurveTo(58,22,66,12);ag.strokeStyle='#6b3b22';ag.lineWidth=5.5;ag.stroke();ag.strokeStyle='#b38d4d';ag.lineWidth=1.8;ag.stroke();
-  ag.beginPath();ag.moveTo(63,24);ag.bezierCurveTo(76,3,95,9,101,10);ag.bezierCurveTo(95,29,77,34,63,24);ag.closePath();const leaf=ag.createLinearGradient(66,8,90,31);leaf.addColorStop(0,'#a4d94c');leaf.addColorStop(.5,'#439c45');leaf.addColorStop(1,'#1c633e');ag.fillStyle=leaf;ag.fill();ag.beginPath();ag.moveTo(64,23);ag.quadraticCurveTo(80,17,96,12);ag.strokeStyle='#d5ec83a0';ag.lineWidth=1.2;ag.stroke();
+  const apple=snakeAppleSprite();
   const fruitSprites=new Map([['apple',apple]]);
   function fruitSprite(kind){
    if(fruitSprites.has(kind))return fruitSprites.get(kind);
@@ -934,5 +950,5 @@ function mount(c){
  }
  onCleanup(()=>{disposed=true;clearTimeout(timeout);cancelAnimationFrame(frame);persist()});
 }
-return {ids,mount,...rules};
+return {ids,mount,snakeWidgetPreview,...rules};
 });

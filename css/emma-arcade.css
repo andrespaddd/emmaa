@@ -795,3 +795,4 @@ body.games-reduce-motion .arc-tower-collection-menu{animation:none}
 #gamesDetail[data-arc-game="serpente-mici"][data-snake-gesture="play"]::backdrop{touch-action:none}
 .arc-snake-try{min-height:26px;padding:3px 8px;font-size:.69rem}
 .arc-snake-try[aria-pressed="true"]{background:var(--emma-accent);color:var(--emma-on-accent)}
+.arc-preview-serpente-mici .arc-snake-widget-canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}

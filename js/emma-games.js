@@ -48,6 +48,8 @@ function widgetPreview(game){
   const tower=make('span','arc-tower-mini');
   const levels=[['#f4779d',92,4,0],['#f3a36c',82,8,18],['#f2c85d',71,16,36],['#5ac9a6',64,19,54],['#59a9e3',62,25,72]];
   levels.forEach(([tone,width,left,bottom])=>{const layer=make('span','arc-tower-mini-block');layer.style.setProperty('--tone',tone);layer.style.setProperty('--width',width+'%');layer.style.setProperty('--left',left+'%');layer.style.setProperty('--bottom',bottom+'%');layer.append(make('i','arc-tower-mini-top'),make('i','arc-tower-mini-left'),make('i','arc-tower-mini-right'));tower.append(layer)});preview.append(tower);
+ }else if(game.id==='serpente-mici'&&window.EmmaArcadeExtra?.snakeWidgetPreview){
+  const canvas=make('canvas','arc-snake-widget-canvas');window.EmmaArcadeExtra.snakeWidgetPreview(canvas);preview.append(canvas);
  }else{
   const {cols,cells,symbols}=miniLayouts[game.id],board=make('span','arc-preview-board');board.style.setProperty('--mini-cols',cols);
   cells.forEach(value=>{
