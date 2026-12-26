@@ -835,3 +835,7 @@ body.games-reduce-motion .arc-fruit-discovery.is-active{animation:none}
 .arc-fruit-stage{isolation:isolate;overflow:hidden}
 .arc-fruit-stage>.arc-fusion-slide-old{position:absolute;inset:5px;width:calc(100% - 10px);height:calc(100% - 10px);z-index:2;pointer-events:none;object-fit:fill;will-change:transform}
 .arc-fruit-stage>.arc-extra-canvas:not(.arc-fusion-slide-old){position:relative}
+
+/* Dedicated four-world artwork in the existing Frutti widget. */
+.arc-preview-frutti-mici{background:#eebdca}
+.arc-preview-frutti-mici .arc-fusion-cover{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;pointer-events:none}
