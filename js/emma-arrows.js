@@ -5,67 +5,93 @@ const ID='frecce-mici',MAX=1000,DIR=[[1,0],[0,1],[-1,0],[0,-1]],W=360,H=384;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const randomFor=seed=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
 const int=(r,n)=>Math.floor(r()*n);
-function difficulty(level){
- level=clamp(Math.floor(level)||1,1,MAX);const p=(level-1)/(MAX-1),count=6+Math.floor(p*144);
- return {level,count,size:Math.max(7,Math.ceil(Math.sqrt(count*(6.8+1.6*p))),Math.ceil(count*.28+5)),length:4+Math.floor(p*8),tier:level<=100?'Facile':level<=300?'Medio':level<=600?'Difficile':level<=850?'Esperto':'Maestro'};
-}
+// Peel contiguous paths from a fully occupied square. Every new head has a clear
+// ray through previously peeled cells, so the removal order is a valid solution.
+function difficulty(level){level=clamp(Math.floor(level)||1,1,MAX);const p=(level-1)/999;return {level,size:7+Math.floor(p*29),length:9+Math.floor(p*9),tier:level<=100?'Facile':level<=300?'Medio':level<=600?'Difficile':level<=850?'Esperto':'Maestro'}}
 function generate(level){
- const d=difficulty(level),r=randomFor((Math.imul(d.level,0x9e3779b1)^0x43f290ac)>>>0);
- // Insert paths with an unobstructed escape ray. In reverse insertion order every
- // puzzle is solvable; subsequent paths intentionally obstruct earlier ones.
- for(let expansion=0;expansion<24;expansion++){
-  const n=d.size+expansion,owner=new Int16Array(n*n).fill(-1),rayWeight=new Uint16Array(n*n),paths=[];
-  const inside=(x,y)=>x>=0&&y>=0&&x<n&&y<n,idx=(x,y)=>y*n+x;
-  function candidate(x,y,di){
-   const [dx,dy]=DIR[di],px=x-dx,py=y-dy;
-   if(!inside(px,py)||owner[idx(x,y)]>=0||owner[idx(px,py)]>=0)return null;
-   const ray=new Set();for(let xx=x+dx,yy=y+dy;inside(xx,yy);xx+=dx,yy+=dy){const k=idx(xx,yy);if(owner[k]>=0)return null;ray.add(k)}
-   const pts=[[x,y],[px,py]],seen=new Set([idx(x,y),idx(px,py)]),target=2+int(r,d.length-1);
-   let last=[-dx,-dy];
+ const d=difficulty(level);level=d.level;const n=d.size,r=randomFor((Math.imul(level,0x9e3779b1)^0x91e10da5)>>>0),N=n*n;
+ const neighbor=Array.from({length:N},(_,k)=>DIR.map(([dx,dy])=>{const x=k%n+dx,y=Math.floor(k/n)+dy;return x>=0&&x<n&&y>=0&&y<n?y*n+x:-1}));
+ const coord=k=>[k%n,Math.floor(k/n)];
+ for(let attempt=0;attempt<80;attempt++){
+  const occupied=new Uint8Array(N).fill(1),paths=[];let remaining=N,failed=false;
+  function candidate(head,di){
+   const prev=neighbor[head][(di+2)%4];if(prev<0||!occupied[prev])return null;
+   const pts=[head,prev],taken=new Set(pts),target=2+int(r,d.length-1);
+   let last=(di+2)%4;
+   const degree=k=>neighbor[k].reduce((a,v)=>a+Number(v>=0&&occupied[v]&&!taken.has(v)),0);
    while(pts.length<target){
-    const [cx,cy]=pts.at(-1),opts=DIR.filter(([a,b])=>inside(cx+a,cy+b)&&owner[idx(cx+a,cy+b)]<0&&!seen.has(idx(cx+a,cy+b))&&!ray.has(idx(cx+a,cy+b)));
-    if(!opts.length)break;
-    const straight=opts.find(([a,b])=>a===last[0]&&b===last[1]);
-    last=straight&&r()<.32?straight:opts[int(r,opts.length)];
-    const nx=cx+last[0],ny=cy+last[1];pts.push([nx,ny]);seen.add(idx(nx,ny));
+    const tail=pts.at(-1),options=[];
+    for(let k=0;k<4;k++){const next=neighbor[tail][k];if(next<0||!occupied[next]||taken.has(next))continue;const deg=degree(next);options.push({next,k,w:(deg<=1?4:1)+(k!==last?1.6:0)+r()*3})}
+    if(!options.length)break;options.sort((a,b)=>b.w-a.w);const opt=options[0];pts.push(opt.next);taken.add(opt.next);last=opt.k;
    }
-   const weight=pts.reduce((a,[xx,yy])=>a+Math.min(5,rayWeight[idx(xx,yy)]),0);
-   return {points:pts.reverse(),dir:di,ray,weight:pts.length*.32+weight*(.5+d.level/MAX)+r()*.7};
+   // Any isolated leftover square must be attached at the tail if possible.
+   for(let loop=0;loop<6;loop++){
+    const isolated=new Set();for(const k of pts)for(const v of neighbor[k])if(v>=0&&occupied[v]&&!taken.has(v)&&degree(v)===0)isolated.add(v);
+    if(!isolated.size)break;const tail=pts.at(-1),next=neighbor[tail].find(v=>isolated.has(v));if(next===undefined)return null;pts.push(next);taken.add(next);
+    if(loop===5)return null;
+   }
+   const [x,y]=coord(head),depth=di===0?n-1-x:di===1?n-1-y:di===2?x:y;
+   let turns=0;for(let i=2;i<pts.length;i++)if(pts[i]-pts[i-1]!==pts[i-1]-pts[i-2])turns++;
+   return {pts,di,w:r()*5+depth*(.18+level/1000*.18)+turns*.6+pts.length*.15}
   }
-  for(let id=0;id<d.count;id++){
-   let best=null,found=0;
-   for(let tries=0;tries<130&&found<5;tries++){const c=candidate(int(r,n),int(r,n),int(r,4));if(c){found++;if(!best||c.weight>best.weight)best=c}}
-   if(!best){const start=int(r,n*n);outer:for(let j=0;j<n*n;j++){const k=(start+j)%(n*n);for(let di=0;di<4;di++){const c=candidate(k%n,Math.floor(k/n),di);if(c){best=c;break outer}}}}
-   if(!best)break;
-   best.points.forEach(([x,y])=>owner[idx(x,y)]=id);for(const k of best.ray)rayWeight[k]++;
-   paths.push({id,points:best.points,dir:best.dir});
+  while(remaining>0){
+   const heads=[];
+   for(let row=0;row<n;row++){let first=-1,last=-1;for(let x=0;x<n;x++)if(occupied[row*n+x]){if(first<0)first=row*n+x;last=row*n+x}if(first>=0){heads.push([first,2],[last,0])}}
+   for(let col=0;col<n;col++){let first=-1,last=-1;for(let y=0;y<n;y++)if(occupied[y*n+col]){if(first<0)first=y*n+col;last=y*n+col}if(first>=0){heads.push([first,3],[last,1])}}
+   let best=null,tries=0;
+   // Find a valid peel; prefer interior, curved paths, with varied lengths.
+   for(let q=0;q<Math.min(28,heads.length*2);q++){const [h,di]=heads[int(r,heads.length)],c=candidate(h,di);if(c){tries++;if(!best||c.w>best.w)best=c;if(tries>=5)break}}
+   if(!best){for(const [h,di] of heads){for(let q=0;q<3;q++){const c=candidate(h,di);if(c){best=c;break}}if(best)break}}
+   if(!best){failed=true;break}
+   for(const k of best.pts){occupied[k]=0;remaining--}
+   paths.push({id:paths.length,points:best.pts.reverse().map(coord),dir:best.di});
   }
-  if(paths.length===d.count)return {level:d.level,size:n,paths,solution:paths.map(p=>p.id).reverse()};
+  if(!failed)return {level,size:n,paths,solution:paths.map(p=>p.id)};
  }
- throw Error('Could not generate arrow puzzle');
+ throw Error('failed '+level)
 }
 function newRound(level){const puzzle=generate(level);return {...puzzle,remaining:puzzle.paths.map(p=>p.id),lives:3}}
-function blockers(s,id){
- const p=s.paths[id];if(!p||!s.remaining.includes(id))return [];
+function traceEscape(s,id){
+ const p=s.paths[id];if(!p||!s.remaining.includes(id))return {hits:[],contact:0};
  const occupancy=new Int16Array(s.size*s.size).fill(-1);
  for(const other of s.remaining){if(other===id)continue;for(const [x,y] of s.paths[other].points)occupancy[y*s.size+x]=other}
- const [x,y]=p.points.at(-1),[dx,dy]=DIR[p.dir],hits=[];
- for(let a=x+dx,b=y+dy;a>=0&&b>=0&&a<s.size&&b<s.size;a+=dx,b+=dy){const v=occupancy[b*s.size+a];if(v>=0&&!hits.includes(v))hits.push(v)}
- return hits;
+ const [x,y]=p.points.at(-1),[dx,dy]=DIR[p.dir],hits=[];let contact=0;
+ for(let a=x+dx,b=y+dy,dist=1;a>=0&&b>=0&&a<s.size&&b<s.size;a+=dx,b+=dy,dist++){
+  const v=occupancy[b*s.size+a];if(v<0)continue;
+  if(!hits.length){
+   // The moving tip extends .34 cells. Stop at the visible edge of the
+   // blocking stroke or arrowhead rather than passing into its center.
+   const other=s.paths[v],[hx,hy]=other.points.at(-1),radius=hx===a&&hy===b?(other.dir===(p.dir+2)%4?.34:.24):.085;
+   contact=Math.max(.12,dist-.34-radius);
+  }
+  if(!hits.includes(v))hits.push(v);
+ }
+ return {hits,contact};
 }
+function blockers(s,id){return traceEscape(s,id).hits}
 function move(s,id){
  if(s.lives<=0||!s.remaining.includes(id))return {type:'ignored'};
- const hits=blockers(s,id);
- if(hits.length){s.lives--;return {type:'blocked',blocker:hits[0],lost:!s.lives}}
+ const {hits,contact}=traceEscape(s,id);
+ if(hits.length){s.lives--;return {type:'blocked',blocker:hits[0],contact,lost:!s.lives}}
  s.remaining=s.remaining.filter(v=>v!==id);return {type:s.remaining.length?'escape':'complete'};
+}
+function collisionMotion(contact,scale){
+ const forward=clamp(90+contact*scale*.72,140,720),back=clamp(100+contact*scale*.59,135,640),hold=95;
+ return {duration:forward+hold+back,forward,back,hold,contact};
+}
+function collisionPose(m,elapsed){
+ if(elapsed<m.forward){const t=clamp(elapsed/m.forward,0,1);return {shift:m.contact*t,red:false}}
+ if(elapsed<m.forward+m.hold)return {shift:m.contact,red:true};
+ const t=clamp((elapsed-m.forward-m.hold)/m.back,0,1);return {shift:m.contact*(1-t*t*(3-2*t)),red:true};
 }
 function restore(raw){
  if(!raw||!Number.isInteger(raw.level)||raw.level<1||raw.level>MAX)return null;
  const s=newRound(raw.level);
+ if(raw.layoutVersion!==2){if(Array.isArray(raw.remaining)&&raw.remaining.length===0)s.remaining=[];return s}
  if(!Number.isInteger(raw.lives)||raw.lives<0||raw.lives>3||!Array.isArray(raw.remaining)||new Set(raw.remaining).size!==raw.remaining.length||raw.remaining.some(id=>!Number.isInteger(id)||id<0||id>=s.paths.length))return null;
  s.remaining=raw.remaining.slice();s.lives=raw.lives;return s;
 }
-const serialize=s=>({level:s.level,remaining:s.remaining.slice(),lives:s.lives});
+const serialize=s=>({layoutVersion:2,level:s.level,remaining:s.remaining.slice(),lives:s.lives});
 function view(size,zoom=1,ox=0,oy=0,w=W,h=H){
  const fit=Math.min((w-32)/(size-1),(h-34)/(size-1)),scale=fit*zoom;
  return {scale,zoom,x:w/2-(size-1)*scale/2+ox,y:h/2-(size-1)*scale/2+oy};
@@ -96,7 +122,7 @@ function pointAt(path,t){
 function drawPath(q,path,v,shift=0,color='#365866',alpha=1){
  const n=path.points.length-1,tail=pointAt(path,shift),head=pointAt(path,n+shift),[dx,dy]=DIR[path.dir],a=v.scale,half=a*.24,tip=a*.34;
  const xy=([x,y])=>[v.x+x*a,v.y+y*a];
- q.save();q.globalAlpha=alpha;q.strokeStyle=color;q.fillStyle=color;q.lineCap='round';q.lineJoin='round';q.lineWidth=Math.max(1.35,a*.17);
+ q.save();q.globalAlpha=alpha;q.strokeStyle=color;q.fillStyle=color;q.lineCap='round';q.lineJoin='round';q.lineWidth=Math.max(1.25,a*.17);
  q.beginPath();q.moveTo(...xy(tail));
  for(let k=Math.floor(shift)+1;k<n+shift;k++)q.lineTo(...xy(pointAt(path,k)));
  q.lineTo(...xy(head));q.stroke();
@@ -142,13 +168,14 @@ function mount(c){
   if(v.scale>=20){
    q.fillStyle=dark()?'#9ccfc320':'#315f6517';for(let y=0;y<s.size;y++)for(let x=0;x<s.size;x++){const a=v.x+x*v.scale,b=v.y+y*v.scale;if(a<0||a>W||b<0||b>H)continue;q.beginPath();q.arc(a,b,Math.min(1.5,v.scale*.03),0,Math.PI*2);q.fill()}
   }
-  for(const id of s.remaining){if(anim?.id===id)continue;const color=anim?.blocker===id?'#d26b79':selected===id?'#cf8c57':id%4===0?sub:tone;drawPath(q,s.paths[id],v,0,color)}
-  if(anim){const p=s.paths[anim.id];drawPath(q,p,v,anim.shift,anim.blocked?'#dd5773':tone,anim.alpha)}
+  for(const id of s.remaining){if(anim?.id===id)continue;const color=selected===id?'#cf8c57':id%4===0?sub:tone;drawPath(q,s.paths[id],v,0,color)}
+  if(anim){const p=s.paths[anim.id];drawPath(q,p,v,anim.shift,anim.red?'#d84962':p.id%4===0?sub:tone,anim.alpha)}
  }
+ function renderLives(){const lives=s.lives+(anim?.blocked&&!anim.red?1:0);hearts.replaceChildren();for(let i=0;i<3;i++)hearts.append(el('span','arc-arrows-heart'+(i<lives?'':' is-empty'),'♥'));hearts.setAttribute('aria-label',lives+' vite rimaste')}
  function sync(){
   label.textContent=trial?'Prova · Livello '+s.level:'Livello '+s.level+' / 1000';bar.classList.toggle('is-trial',!!trial);levelBtn.hidden=!!trial;exitBtn.hidden=!trial;
   tier.textContent=difficulty(s.level).tier;left.textContent=s.remaining.length+' / '+s.paths.length;
-  hearts.replaceChildren();for(let i=0;i<3;i++)hearts.append(el('span','arc-arrows-heart'+(i<s.lives?'':' is-empty'),'♥'));hearts.setAttribute('aria-label',s.lives+' vite rimaste');
+  renderLives();
   plus.disabled=zoom>=8;reset.hidden=zoom===1;retry.disabled=!!anim;levelBtn.disabled=!!anim;exitBtn.disabled=!!anim;draw();
  }
  function resetZoom(){zoom=1;ox=oy=0;plus.disabled=false;reset.hidden=true;draw()}
@@ -175,8 +202,9 @@ function mount(c){
   if(result.type==='complete')report(true);else persist();
   if(reduce()){sync();if(blocked)setMessage('Freccia bloccata. Hai perso una vita.');if(result.lost||result.type==='complete')finish(result.lost?'lost':'complete');return}
   const v=view(s.size,zoom,ox,oy),p=s.paths[id],end=p.points.at(-1),[dx,dy]=DIR[p.dir],travel=p.points.length-1+Math.max(s.size,Math.ceil((W+H)/v.scale/2));
-  anim={id,blocker:result.blocker,blocked,shift:0,alpha:1};sync();let start=null;
-  function tick(now){if(disposed||!anim)return;if(start===null)start=now;const t=clamp((now-start)/(blocked?300:440),0,1);anim.shift=blocked?Math.sin(t*Math.PI)*.24:travel*t*t;anim.alpha=blocked?1:1-Math.max(0,(t-.82)/.18);draw();
+  const collision=blocked?collisionMotion(result.contact,v.scale):null,duration=collision?collision.duration:440;
+  anim={id,blocked,red:false,shift:0,alpha:1};sync();let start=null;
+  function tick(now){if(disposed||!anim)return;if(start===null)start=now;const elapsed=now-start,t=clamp(elapsed/duration,0,1);if(collision){const wasRed=anim.red;Object.assign(anim,collisionPose(collision,elapsed));if(!wasRed&&anim.red)renderLives()}else{anim.shift=travel*t*t;anim.alpha=1-Math.max(0,(t-.82)/.18)}draw();
    if(t<1){frame=requestAnimationFrame(tick);return}anim=null;frame=0;sync();if(blocked)setMessage('Freccia bloccata. Hai perso una vita.');else setMessage('Libera le frecce senza urtare le altre.');if(result.lost||result.type==='complete')finish(result.lost?'lost':'complete');
   }frame=requestAnimationFrame(tick);
  }
@@ -196,5 +224,5 @@ function mount(c){
  if(s.remaining.length===0&&s.level<MAX&&!replay){best=Math.max(best,s.level);s=newRound(s.level+1)}
  load(s);
 }
-return {ID,MAX,difficulty,generate,newRound,blockers,move,restore,serialize,view,zoomAt,clampPan,hit,widgetPreview,mount};
+return {ID,MAX,difficulty,generate,newRound,blockers,traceEscape,move,collisionMotion,collisionPose,restore,serialize,view,zoomAt,clampPan,hit,widgetPreview,mount};
 });

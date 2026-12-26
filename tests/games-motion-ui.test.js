@@ -512,7 +512,7 @@ test('Frecce: dieci gioco, tap, vite, pinch, reset zoom e prove senza record',()
  const blocked=s.remaining.find(id=>A.blockers(s,id).length);tapPath(s.paths[blocked],s.size);assert.equal(read().state.lives,2);assert.equal(read().state.remaining.length,s.paths.length);
  const old=JSON.stringify(read());
  a.board.querySelector('.arc-level-open').emit('click');assert.equal(a.board.querySelectorAll('.arc-level-tile').length,50);assert.equal(a.board.querySelectorAll('.arc-level-tile')[1].disabled,true);
- a.board.querySelectorAll('.arc-level-trial')[1].emit('click');assert.equal(a.board.querySelector('.arc-level-current').textContent,'Prova · Livello 1000');assert.equal(a.board.querySelector('.arc-arrows-left').textContent,'150 / 150');assert.equal(JSON.stringify(read()),old);
+ a.board.querySelectorAll('.arc-level-trial')[1].emit('click');assert.equal(a.board.querySelector('.arc-level-current').textContent,'Prova · Livello 1000');const count1000=A.newRound(1000).paths.length;assert.equal(a.board.querySelector('.arc-arrows-left').textContent,count1000+' / '+count1000);assert.equal(JSON.stringify(read()),old);
  a.board.querySelector('.arc-arrows-zoom-btn').emit('click');assert.equal(a.board.querySelector('.arc-arrows-reset').hidden,false);
  a.board.querySelector('.arc-level-exit').emit('click');assert.equal(JSON.stringify(read()),old);
  for(const id of s.solution)tapPath(s.paths[id],s.size);
@@ -524,4 +524,20 @@ test('Frecce: dieci gioco, tap, vite, pinch, reset zoom e prove senza record',()
  for(const id of demo.solution)tapPath(demo.paths[id],demo.size);
  assert.equal(a.board.querySelector('.arc-arrows-result').textContent,'Prova completata');assert.equal(read().best,1);assert.equal(read().state.level,2);assert.deepEqual(records,[1,1]);
  a.board.querySelector('.arc-arrows-overlay').querySelector('.arc-level-open').emit('click');assert.equal(read().state.level,2);clean();
+});
+
+test('Frecce: l’animazione percorre la distanza reale, perde la vita al contatto e torna indietro',()=>{
+ const A=require('../js/emma-arrows.js'),window=new Target(),document=new Target(),storage=new Map();document.body=new Element('body');document.hidden=false;window.matchMedia=()=>({matches:false});
+ class Canvas extends Element{constructor(){super('canvas');this.strokes=[];const q={beginPath(){},moveTo(x,y){q.start=[x,y]},stroke:()=>this.strokes.push({start:q.start.slice(),color:q.strokeStyle}),clearRect:()=>{this.strokes=[]}};this.context=new Proxy(q,{get:(t,k)=>k in t?t[k]:()=>{}})}getContext(){return this.context}}
+ document.createElement=tag=>tag==='canvas'?new Canvas():new Element(tag);let raf,clean;
+ const context={window,document,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},requestAnimationFrame:fn=>{raf=fn;return 1},cancelAnimationFrame(){raf=null},setTimeout,clearTimeout,performance};vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../js/emma-arrows.js'),'utf8'),context);
+ const s=A.newRound(1),key='emmaArrowsRound_v1_anteprima',id=s.remaining.find(i=>A.blockers(s,i).length),v=A.view(s.size),motion=A.collisionMotion(A.traceEscape(s,id).contact,v.scale),[x,y]=s.paths[id].points[0];
+ const board=new Element('div'),controls=new Element('div');context.EmmaArrows.mount({board,controls,update(){},setMessage(){},listen:(target,name,fn)=>target.addEventListener(name,fn),onCleanup:fn=>clean=fn});
+ const canvas=board.querySelector('.arc-arrows-canvas'),hearts=board.querySelector('.arc-arrows-hearts'),ev={pointerId:1,clientX:20+(v.x+x*v.scale)*350/360,clientY:100+(v.y+y*v.scale)*350/384,pointerType:'touch',button:0,preventDefault(){}};
+ const tick=t=>{const f=raf;raf=null;f(t)};
+ canvas.emit('pointerdown',ev);canvas.emit('pointerup',ev);assert.equal(hearts.attributes['aria-label'],'3 vite rimaste');
+ tick(0);const initial=canvas.strokes.at(-1);tick(motion.forward/2);assert.notDeepEqual(canvas.strokes.at(-1).start,initial.start);assert.equal(canvas.strokes.at(-1).color,initial.color);
+ tick(motion.forward);assert.equal(canvas.strokes.at(-1).color,'#d84962');assert.equal(hearts.attributes['aria-label'],'2 vite rimaste');
+ tick(motion.forward+motion.hold+motion.back/2);assert.equal(canvas.strokes.at(-1).color,'#d84962');
+ tick(motion.duration);assert.equal(raf,null);assert.ok(canvas.strokes.every(x=>x.color!=='#d84962'));const saved=JSON.parse(storage.get(key));assert.equal(saved.state.lives,2);assert.equal(saved.state.remaining.length,s.paths.length);clean();
 });
