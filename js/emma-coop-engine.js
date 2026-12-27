@@ -19,10 +19,117 @@ function arrows(level){
  for(let k=0;k<cells.length;k++){const options=[];remaining.forEach((v,i)=>{if(v)dirs.forEach((_,d)=>{if(clear(i,d))options.push({i,d})})});const {i,d}=options[Math.floor(r()*options.length)];cells[i]=1+d+4*(k%2);remaining[i]=false}
  return {n,cells};
 }
+// Logical field units match the canvas; velocities are units/second.
+const brickPhysics=Object.freeze({width:400,height:240,radius:7,paddleWidth:76,paddleHeight:12,paddleY:Object.freeze([12,216]),paddleSpeed:1200});
+const R=brickPhysics.radius,EPS=1e-7,SKIN=.001;
+function brickRect(i){return {x:43+i%6*53,y:86+Math.floor(i/6)*20,w:46,h:14,corner:4}}
+function paddleRect(center,i){return {x:center-38,y:brickPhysics.paddleY[i],w:76,h:12,corner:6}}
 function brickWave(level){return Array.from({length:18},(_,i)=>1+((i+level)%3))}
+function serve(level,side=0){const speed=Math.min(220,142+(level-1)*4),angle=Math.PI/7*(level%2?1:-1);return {x:200,y:side===0?57:183,vx:speed*Math.sin(angle),vy:(side===0?-1:1)*speed*Math.cos(angle)}}
+// Sweep a circle against the real rectangle: flat faces and circular corners.
+// The earliest entering contact wins, rather than an arbitrary overlap axis.
+function sweepCircleRect(b,rect,maxTime,relativeVX=b.vx){
+ const round=rect.corner||0,x=rect.x+round,y=rect.y+round,w=rect.w-2*round,h=rect.h-2*round,r=R+round,vx=relativeVX,vy=b.vy,px=b.x,py=b.y;
+ let best=null;
+ function hit(t,nx,ny){
+  if(t < -EPS||t>maxTime+EPS||vx*nx+vy*ny>=-EPS)return;
+  t=Math.max(0,t);if(!best||t<best.t-EPS)best={t,nx,ny};
+ }
+ // Recover safely from a persisted state created by an older collision engine.
+ const qx=clamp(px,x,x+w),qy=clamp(py,y,y+h),dx=px-qx,dy=py-qy,d=Math.hypot(dx,dy);
+ if(d<r-EPS){
+  if(d>EPS){hit(0,dx/d,dy/d);if(best)best.penetration=r-d}
+  else {const faces=[[px-x+r,-1,0],[x+w-px+r,1,0],[py-y+r,0,-1],[y+h-py+r,0,1]].sort((a,b)=>a[0]-b[0]);const [depth,nx,ny]=faces[0];hit(0,nx,ny);if(best)best.penetration=depth}
+  if(best)return best;
+ }
+ if(Math.abs(vx)>EPS)for(const [face,nx] of [[x-r,-1],[x+w+r,1]]){const t=(face-px)/vx,cy=py+vy*t;if(cy>=y-EPS&&cy<=y+h+EPS)hit(t,nx,0)}
+ if(Math.abs(vy)>EPS)for(const [face,ny] of [[y-r,-1],[y+h+r,1]]){const t=(face-py)/vy,cx=px+vx*t;if(cx>=x-EPS&&cx<=x+w+EPS)hit(t,0,ny)}
+ const a=vx*vx+vy*vy;
+ if(a>EPS)for(const [cx,sx] of [[x,-1],[x+w,1]])for(const [cy,sy] of [[y,-1],[y+h,1]]){
+  const ox=px-cx,oy=py-cy,half=ox*vx+oy*vy,disc=half*half-a*(ox*ox+oy*oy-r*r);
+  if(disc<0)continue;const t=(-half-Math.sqrt(disc))/a,hx=ox+vx*t,hy=oy+vy*t;
+  if(hx*sx>=-EPS&&hy*sy>=-EPS)hit(t,hx/r,hy/r)
+ }
+ return best;
+}
+function reflect(b,nx,ny){const d=b.vx*nx+b.vy*ny;if(d<0){b.vx-=2*d*nx;b.vy-=2*d*ny}}
+function capSpeed(b,speed){const n=Math.hypot(b.vx,b.vy);if(n>EPS){b.vx*=speed/n;b.vy*=speed/n}}
+function paddleBounce(b,center,i,velocity,hit,level){
+ const inward=i===0?1:-1,max=Math.min(310,260+level*5),speed=clamp(Math.hypot(b.vx,b.vy)*1.025,142,max);
+ if(hit.ny*inward>.05){
+  // The contact position aims the ball; paddle movement adds a small, bounded spin.
+  const offset=clamp((b.x-center)/38,-1,1);
+  let angle=clamp(offset*1.04+clamp(velocity/1200,-1,1)*.18,-1.13,1.13);
+  if(Math.abs(angle)<.065)angle=(angle||b.vx||1)<0?-.065:.065;
+  b.vx=speed*Math.sin(angle);b.vy=inward*speed*Math.cos(angle);
+  if(b.vx*hit.nx+b.vy*hit.ny<0)reflect(b,hit.nx,hit.ny);
+ }else{
+  b.vx-=velocity;reflect(b,hit.nx,hit.ny);b.vx+=velocity;
+  capSpeed(b,speed);
+ }
+}
+function stepBricks(s,inputs,dt){
+ if(!Number.isFinite(dt)||dt<=0)return s;
+ // Break long elapsed intervals into manageable slices. Continuous collision detection
+ // still accounts for every impact and the remaining travel within each slice.
+ let total=Math.min(dt,.25);
+ while(total>EPS&&!s.over){
+  const slice=Math.min(total,1/120);total-=slice;
+  const start=s.paddles.slice(),vel=start.map((p,i)=>{
+   const raw=inputs[roles[i]]?.target,t=typeof raw==='number'&&Number.isFinite(raw)?clamp(raw,38,362):p;
+   return clamp((t-p)/slice,-brickPhysics.paddleSpeed,brickPhysics.paddleSpeed);
+  });
+  const b=s.ball;let elapsed=0,remaining=slice;
+  for(let n=0;n<16&&remaining>EPS;n++){
+   let hits=[],first=remaining+1;
+   function add(h,type,i=0){if(!h||h.t<-EPS||h.t>remaining+EPS)return;h={...h,t:Math.max(0,h.t),type,i};if(h.t<first-EPS){first=h.t;hits=[h]}else if(Math.abs(h.t-first)<=EPS)hits.push(h)}
+   if(b.vx<0)add({t:(R-b.x)/b.vx,nx:1,ny:0},'wall');
+   if(b.vx>0)add({t:(400-R-b.x)/b.vx,nx:-1,ny:0},'wall');
+   if(b.vy<0)add({t:b.y<=-R?0:(-R-b.y)/b.vy,nx:0,ny:1},'miss',0);
+   if(b.vy>0)add({t:b.y>=240+R?0:(240+R-b.y)/b.vy,nx:0,ny:-1},'miss',1);
+   for(let i=0;i<2;i++){
+    const center=start[i]+vel[i]*elapsed;
+    add(sweepCircleRect(b,paddleRect(center,i),remaining,b.vx-vel[i]),'paddle',i)
+   }
+   for(let i=0;i<s.bricks.length;i++)if(s.bricks[i])add(sweepCircleRect(b,brickRect(i),remaining),'brick',i);
+   if(!hits.length){b.x+=b.vx*remaining;b.y+=b.vy*remaining;break}
+   const t=Math.min(first,remaining);b.x+=b.vx*t;b.y+=b.vy*t;elapsed+=t;remaining-=t;
+   if(hits.some(h=>h.type==='miss')){
+    const miss=hits.find(h=>h.type==='miss');lose(s);s.ball=serve(s.level,miss.i);s.paddles=start.map((p,i)=>p+vel[i]*slice);return s;
+   }
+   const speed=Math.hypot(b.vx,b.vy),solids=hits.filter(h=>h.type!=='paddle');
+   for(const h of solids)if(h.type==='brick'&&s.bricks[h.i]){s.bricks[h.i]=0;s.score+=10}
+   // Contact manifold: symmetric simultaneous corner contacts must not cancel each other.
+   if(solids.length){
+    const nx=solids.reduce((v,h)=>v+h.nx,0),ny=solids.reduce((v,h)=>v+h.ny,0),len=Math.hypot(nx,ny);
+    if(len>EPS)reflect(b,nx/len,ny/len);
+    for(const h of solids)reflect(b,h.nx,h.ny);
+    if(solids.some(h=>h.type==='brick'))capSpeed(b,Math.min(310,260+s.level*5,speed*1.012));
+    if(solids.some(h=>h.type==='wall')&&Math.abs(b.vy)<speed*.035&&speed>EPS){
+     const rows=s.bricks.flatMap((v,i)=>v?[brickRect(i).y+7]:[]);
+     const aim=rows.length?rows.reduce((sum,y)=>sum+y,0)/rows.length:120;
+     b.vy=(Math.sign(aim-b.y)||1)*speed*.035;
+     b.vx=Math.sign(b.vx)*Math.sqrt(speed*speed-b.vy*b.vy);
+    }
+   }
+   for(const h of hits.filter(h=>h.type==='paddle')){
+    const center=start[h.i]+vel[h.i]*elapsed;
+    paddleBounce(b,center,h.i,vel[h.i],h,s.level);
+    if(h.ny*(h.i===0?1:-1)>.05)s.score++;
+   }
+   for(const h of hits){const push=(h.penetration||0)+SKIN;b.x+=h.nx*push;b.y+=h.ny*push}
+   b.x=clamp(b.x,R,400-R);
+   if(s.bricks.every(v=>!v))return next(s);
+  }
+  s.paddles=start.map((p,i)=>clamp(p+vel[i]*slice,38,362));
+ }
+ return s;
+}
+// Guest prediction uses identical collisions and never changes the authoritative state.
+function predictBricks(s,inputs,dt){return stepBricks({...s,ball:{...s.ball},paddles:[...s.paddles],bricks:[...s.bricks]},inputs,dt)}
 function initial(id,level=1){
  const base={id,level,score:0,lives:3,over:false,won:false,seqE:0,seqA:0};
- if(id===ids[0]){const speed=Math.min(1.45,1+(level-1)*.025);return {...base,ball:{x:200,y:65,vx:76*speed,vy:-94*speed},paddles:[200,200],bricks:brickWave(level)}};
+ if(id===ids[0])return {...base,ball:serve(level),paddles:[200,200],bricks:brickWave(level)};
  if(id===ids[1])return {...base,...maze(level)};
  if(id===ids[2])return {...base,...arrows(level)};
  if(id===ids[3])return {...base,players:[{x:30,y:196,vy:0,ground:true},{x:58,y:196,vy:0,ground:true}],switchE:false,switchA:false};
@@ -40,15 +147,7 @@ function applyAction(s,role,input){
 function platforms(level){const d=Math.min(14,(level-1)*3);return [{x:0,y:210,w:133-d},{x:158+d/2,y:210,w:122-d/2},{x:310,y:210,w:90},{x:166,y:166,w:46},{x:243,y:139,w:40}]}
 function step(s,inputs={},dt=1/30){
  if(s.over)return s;for(const role of roles)s=applyAction(s,role,inputs[role]);if(s.over)return s;
- if(s.id===ids[0]){
-  for(let i=0;i<2;i++){const target=Number(inputs[roles[i]]?.target);if(Number.isFinite(target))s.paddles[i]=clamp(target,38,362)}
-  const b=s.ball,oldY=b.y,oldX=b.x;b.x+=b.vx*dt;b.y+=b.vy*dt;
-  if(b.x<7||b.x>393){b.x=clamp(b.x,7,393);b.vx*=-1}
-  for(let i=0;i<2;i++){const y=i===0?18:222;if((i===0?b.vy<0&&oldY>=y+7&&b.y<=y+7:b.vy>0&&oldY<=y-7&&b.y>=y-7)&&Math.abs(b.x-s.paddles[i])<=45){b.y=i===0?y+7:y-7;b.vy=(i===0?1:-1)*Math.min(190,Math.abs(b.vy)*1.025);b.vx=clamp((b.x-s.paddles[i])*2.5,-150,150)||42;s.score++}}
-  for(let i=0;i<s.bricks.length;i++){if(!s.bricks[i])continue;const x=43+(i%6)*53,y=86+Math.floor(i/6)*20;if(b.x+7>=x&&b.x-7<=x+46&&b.y+7>=y&&b.y-7<=y+14){s.bricks[i]=0;if(oldX+7<=x||oldX-7>=x+46){b.vx*=-1;b.x=oldX}else{b.vy*=-1;b.y=oldY}s.score+=10;break}}
-  if(s.bricks.every(v=>!v))return next(s);
-  if(b.y<0||b.y>240){lose(s);s.ball={x:200,y:65,vx:76,vy:94}}
- }
+ if(s.id===ids[0])return stepBricks(s,inputs,dt);
  if(s.id===ids[3]){
   const ground=platforms(s.level);
   for(let i=0;i<2;i++){const p=s.players[i],raw=inputs[roles[i]]?.dir,dir=raw===-1?-1:raw===1?1:0,oldY=p.y;p.x=clamp(p.x+dir*110*dt,8,392);if(!(s.switchE&&s.switchA))p.x=Math.min(p.x,298);
@@ -62,5 +161,5 @@ function step(s,inputs={},dt=1/30){
  }
  return s;
 }
-return {ids,roles,initial,step,maze,arrows,platforms,applyAction};
+return {ids,roles,initial,step,maze,arrows,platforms,applyAction,brickPhysics,brickRect,paddleRect,predictBricks};
 });

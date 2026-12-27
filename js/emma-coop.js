@@ -26,9 +26,9 @@ function draw(c,s,preview=false,fx=null){
 
  if(s.id===E.ids[0]){
   if(!preview){rect(x,7,5,386,230,18,dark?'#ffffff08':'#ffffff41');x.strokeStyle=dark?'#ffffff25':'#496c9b32';x.lineWidth=1;x.setLineDash([4,6]);x.beginPath();x.moveTo(12,120);x.lineTo(388,120);x.stroke();x.setLineDash([])}
-  s.bricks.forEach((v,i)=>{if(v)glossy(43+i%6*53,86+Math.floor(i/6)*20,46,14,4,tones[v-1])});
-  s.paddles.forEach((p,i)=>glossy(p-38,i===0?12:216,76,12,6,preview?colors[i]:['#e74f9a','#2699d9'][i]));
-  if(!preview&&fx){fx.trail.forEach((p,i)=>{x.globalAlpha=(i+1)/fx.trail.length*.2;dot(x,p.x,p.y,3+i*.55,dark?'#beebff':'#639be8')});x.globalAlpha=1}if(!preview)dot(x,s.ball.x,s.ball.y,10,dark?'#a1d6ff44':'#3466b633');orb(s.ball.x,s.ball.y,7,preview||dark?'#fff':'#466bc9');
+  s.bricks.forEach((v,i)=>{if(v){const b=E.brickRect(i);glossy(b.x,b.y,b.w,b.h,b.corner,tones[v-1])}});
+  s.paddles.forEach((p,i)=>{const b=E.paddleRect(p,i);glossy(b.x,b.y,b.w,b.h,b.corner,preview?colors[i]:['#e74f9a','#2699d9'][i])});
+  if(!preview&&fx){fx.trail.forEach((p,i)=>{x.globalAlpha=(i+1)/fx.trail.length*.2;dot(x,p.x,p.y,3+i*.55,dark?'#beebff':'#639be8')});x.globalAlpha=1}if(!preview)dot(x,s.ball.x,s.ball.y,10,dark?'#a1d6ff44':'#3466b633');orb(s.ball.x,s.ball.y,E.brickPhysics.radius,preview||dark?'#fff':'#466bc9');
  }
  if(s.id===E.ids[1]){
   const n=s.n,a=216/n,ox=92,oy=12;rect(x,ox-3,oy-3,222,222,8,preview?'#252d4a':dark?'#241d38':'#bfa8e7');
@@ -60,7 +60,7 @@ function animateEffects(f,s,dt,reduced){
  if(s.id===E.ids[1]){const xx=s.pos%s.n,yy=Math.floor(s.pos/s.n),k=reduced?1:1-Math.exp(-dt*22);f.mazeX=f.mazeX==null?xx:f.mazeX+(xx-f.mazeX)*k;f.mazeY=f.mazeY==null?yy:f.mazeY+(yy-f.mazeY)*k}
  if(s.id===E.ids[2]){if(!reduced)s.cells.forEach((v,i)=>{if(!v&&f.cells[i])f.exits.push({i,v:f.cells[i],life:.28,max:.28})});f.cells=[...s.cells]}
  if(s.id===E.ids[3]){s.players.forEach((p,i)=>{if(p.ground&&f.players[i]&&!f.players[i].ground)burst(p.x,p.y+13,colors[i],5)});f.players=s.players.map(p=>({ground:p.ground}))}
- if(f.lives>s.lives&&!reduced)f.flash=1;f.lives=s.lives;f.flash=Math.max(0,f.flash-dt*3);
+ if(f.lives>s.lives){f.trail=[];if(!reduced)f.flash=1;}f.lives=s.lives;f.flash=Math.max(0,f.flash-dt*3);
  if(reduced){f.trail=[];f.particles=[];f.exits=[];f.flash=0}
  f.particles=f.particles.slice(-80).filter(p=>(p.life-=dt)>0);f.particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=50*dt});f.exits=f.exits.slice(-18).filter(e=>(e.life-=dt)>0);
 }
@@ -194,9 +194,12 @@ function mount(root,game){
    if(!lastVisual||lastVisual.level!==state.level||lastVisual.lives!==state.lives)lastVisual=JSON.parse(JSON.stringify(state));
    else{const k=1-Math.exp(-dt*(direct()?24:15)),age=Math.min(direct()?.09:.16,Math.max(0,(t-lastRemoteStateAt)/1000));
     if(state.id===E.ids[0]){
-     const b=state.ball,ax=canPlay()?b.vx*age:0,ay=canPlay()?b.vy*age:0;
-     lastVisual.ball.x+=(Math.max(7,Math.min(393,b.x+ax))-lastVisual.ball.x)*k;lastVisual.ball.y+=(Math.max(0,Math.min(240,b.y+ay))-lastVisual.ball.y)*k;
-     lastVisual.paddles=state.paddles.map((v,i)=>canPlay()&&names[i]===role?input.target:lastVisual.paddles[i]+(v-lastVisual.paddles[i])*k)
+     // Predict with the same collision engine as the host; linear extrapolation
+     // used to show the ball crossing a brick or a paddle before reversing.
+     const estimate=canPlay()?E.predictBricks(state,inputs,age):state;
+     const valid=estimate.level===state.level&&estimate.lives===state.lives;
+     lastVisual.ball={...(valid?estimate.ball:state.ball)};
+     lastVisual.paddles=(valid?estimate.paddles:state.paddles).slice()
     }else state.players.forEach((p,i)=>{const dir=canPlay()&&names[i]===role?input.dir:0,target=Math.max(8,Math.min(state.switchE&&state.switchA?392:298,p.x+dir*110*age));lastVisual.players[i].x+=(target-lastVisual.players[i].x)*k;lastVisual.players[i].y+=(p.y-lastVisual.players[i].y)*k});
    }
    visual={...state,...(state.id===E.ids[0]?{ball:lastVisual.ball,paddles:lastVisual.paddles}:{players:lastVisual.players})}
