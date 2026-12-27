@@ -6,12 +6,36 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rng=seed=>()=>{seed=(Math.imul(seed,1664525)+1013904223)|0;return (seed>>>0)/4294967296};
 const shuffle=(a,r)=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const dirs=[[1,0],[0,1],[-1,0],[0,-1]];
+// A seeded perfect maze: every passage is connected, every wall is solid,
+// and there is exactly one route between the entrance and the exit.
+const MAZE_MAX=500;
 function maze(level){
- const n=Math.min(15,7+2*Math.floor((level-1)/2)),cells=Array(n*n).fill(1),r=rng(level*6947+19),stack=[n+1];cells[n+1]=0;
- while(stack.length){const p=stack.at(-1),x=p%n,y=Math.floor(p/n),next=shuffle(dirs.slice(),r).map(([dx,dy])=>({x:x+2*dx,y:y+2*dy,mid:p+dx+dy*n})).filter(q=>q.x>0&&q.y>0&&q.x<n-1&&q.y<n-1&&cells[q.y*n+q.x]===1);
-  if(!next.length){stack.pop();continue}const q=next[0],j=q.y*n+q.x;cells[q.mid]=cells[j]=0;stack.push(j);
+ level=clamp(Math.floor(Number(level)||1),1,MAZE_MAX);
+ const n=15+2*Math.floor((level-1)/14),start=n+1,target=12+level-1;
+ let best=null;
+ for(let attempt=0;attempt<24;attempt++){
+  let seed=(Math.imul(level,0x9e3779b9)^Math.imul(attempt+1,0x85ebca6b))>>>0;
+  const r=()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return (seed>>>0)/4294967296};
+  const cells=Array(n*n).fill(1),depth=new Int32Array(n*n),stack=[start];
+  cells[start]=0;let goal=start,maxDepth=0,goalSpread=-1;
+  while(stack.length){
+   const p=stack.at(-1),x=p%n,y=Math.floor(p/n),options=[];
+   for(const [dx,dy] of dirs){
+    const nx=x+2*dx,ny=y+2*dy,q=ny*n+nx;
+    if(nx>0&&ny>0&&nx<n-1&&ny<n-1&&cells[q])options.push([q,p+dy*n+dx]);
+   }
+   if(!options.length){stack.pop();continue}
+   const [q,wall]=options[Math.floor(r()*options.length)];
+   cells[q]=cells[wall]=0;depth[q]=depth[p]+1;stack.push(q);
+   const d=depth[q],spread=(q%n-1)+Math.floor(q/n)-1;
+   if(d>maxDepth){maxDepth=d;if(goalSpread<0)goal=q}
+   if(d===target&&spread>goalSpread){goal=q;goalSpread=spread}
+  }
+  const candidate={mazeV:2,n,cells,start,pos:start,goal,routeLength:2*Math.min(target,maxDepth),moves:0};
+  if(!best||maxDepth>best.maxDepth)best={candidate,maxDepth};
+  if(goalSpread>=0)return candidate;
  }
- return {n,cells,pos:n+1,goal:(n-2)*n+n-2};
+ return best.candidate;
 }
 function arrows(level){
  const n=Math.min(9,4+Math.floor((level-1)/2)),r=rng(level*9571+33),remaining=Array(n*n).fill(true),cells=Array(n*n).fill(0);
@@ -297,6 +321,7 @@ function stepBricks(s,inputs,dt){
 // Guest prediction uses identical collisions and never changes the authoritative state.
 function predictBricks(s,inputs,dt){return stepBricks({...s,ball:{...s.ball},paddles:[...s.paddles],bricks:[...s.bricks],...(s.mapV>=3?{extraBall:s.extraBall?{...s.extraBall}:null,playerLives:[...s.playerLives],wideTime:[...s.wideTime],shieldTime:[...s.shieldTime]}:{})},inputs,dt)}
 function initial(id,level=1){
+ if(id===ids[1])level=clamp(Math.floor(Number(level)||1),1,MAZE_MAX);
  const base={id,level,score:0,lives:3,over:false,won:false,seqE:0,seqA:0};
  if(id===ids[0])return {...base,ball:serve(level),paddles:[200,200],bricks:brickWave(level),mapV:2,boostTime:0,boostLock:0,boostEvent:0,boostIndex:-1};
  if(id===ids[1])return {...base,...maze(level)};
@@ -304,11 +329,11 @@ function initial(id,level=1){
  if(id===ids[3])return {...base,players:[{x:30,y:196,vy:0,ground:true},{x:58,y:196,vy:0,ground:true}],switchE:false,switchA:false};
  throw Error('Gioco non valido');
 }
-function next(s){return {...initial(s.id,s.level+1),score:s.score+100,lives:s.lives,seqE:s.seqE,seqA:s.seqA}}
+function next(s){if(s.id===ids[1]&&s.level>=MAZE_MAX)return {...s,level:MAZE_MAX,score:s.score+100,won:true,over:true};return {...initial(s.id,s.level+1),score:s.score+100,lives:s.lives,seqE:s.seqE,seqA:s.seqA}}
 function lose(s){s.lives--;if(s.lives<=0)s.over=true;return s}
 function applyAction(s,role,input){
  if(!input||s.over)return s;const key=role==='Emma'?'seqE':'seqA',seq=Number(input.seq)||0;if(seq<=s[key])return s;s[key]=seq;if(input.action===null||input.action===undefined)return s;
- if(s.id===ids[1]){const d=Number(input.action);if(![-1,1].includes(d))return s;const n=s.n,x=s.pos%n,y=Math.floor(s.pos/n),nx=x+(role==='Emma'?d:0),ny=y+(role==='Andrea'?d:0),p=ny*n+nx;if(nx>=0&&ny>=0&&nx<n&&ny<n&&!s.cells[p]){s.pos=p;s.score++;if(p===s.goal)return next(s)}}
+ if(s.id===ids[1]){if(input.actionLevel!=null&&input.actionLevel!==s.level)return s;const d=Number(input.action);if(![-1,1].includes(d))return s;const n=s.n,x=s.pos%n,y=Math.floor(s.pos/n),nx=x+(role==='Emma'?d:0),ny=y+(role==='Andrea'?d:0),p=ny*n+nx;if(nx>=0&&ny>=0&&nx<n&&ny<n&&!s.cells[p]){s.pos=p;s.moves=(s.moves||0)+1;s.score++;if(p===s.goal)return next(s)}}
  if(s.id===ids[2]){const i=Number(input.action);if(!Number.isInteger(i)||i<0||i>=s.cells.length)return s;const v=s.cells[i];if(!v||Math.floor((v-1)/4)!==roles.indexOf(role))return s;const[dx,dy]=dirs[(v-1)%4];for(let x=i%s.n+dx,y=Math.floor(i/s.n)+dy;x>=0&&y>=0&&x<s.n&&y<s.n;x+=dx,y+=dy)if(s.cells[y*s.n+x]){lose(s);return s}s.cells[i]=0;s.score+=10;if(s.cells.every(v=>!v))return next(s)}
  if(s.id===ids[3]&&input.action==='jump'){const p=s.players[roles.indexOf(role)];if(p.ground||p.coyote>0){p.vy=-255;p.ground=false;p.coyote=0;p.jumpBuffer=0}else p.jumpBuffer=.12}
  return s;
@@ -330,5 +355,5 @@ function step(s,inputs={},dt=1/30){
  }
  return s;
 }
-return {ids,roles,initial,step,maze,arrows,platforms,applyAction,brickPhysics,brickRect,paddleRect,predictBricks,brickMap,brickBoosters,botInput,newBrickMatch,powerNames};
+return {ids,roles,initial,step,maze,MAZE_MAX,arrows,platforms,applyAction,brickPhysics,brickRect,paddleRect,predictBricks,brickMap,brickBoosters,botInput,newBrickMatch,powerNames};
 });
