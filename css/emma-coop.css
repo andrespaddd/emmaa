@@ -102,3 +102,15 @@
 .coop-play .coop-status{font-variant-numeric:tabular-nums;letter-spacing:.01em}
 @media(max-height:680px){.coop-play .coop-controls .coop-btn{min-height:44px}}
 @media(prefers-reduced-motion:reduce){.coop-play .coop-btn{transition:none;transform:none}}
+
+/* Brick Bounce: compact map info and a genuinely independent practice mode. */
+.brick-map-line{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.74rem;line-height:1.2;color:var(--emma-muted);padding:0 2px}
+.brick-map-name{color:var(--emma-text);font-weight:750}
+.brick-turbo{padding:5px 8px;border-radius:20px;background:color-mix(in srgb,#19a6c3 13%,var(--emma-layer-solid));border:1px solid #26b7cb55;white-space:nowrap;font-size:.68rem;font-weight:750}
+.brick-turbo.is-active{background:#ffcb5b;color:#593400;border-color:#ffc34f;box-shadow:0 0 9px #ffc34f80}
+.brick-practice-btn{min-height:44px;background:color-mix(in srgb,#735fc9 11%,var(--emma-layer-solid));border-color:#9b8de055}
+.coop-play-rimbalzo-duo .coop-field:focus-visible{outline:2px solid #559bf6;outline-offset:3px}
+.brick-practice-actions{display:flex;gap:7px;align-items:stretch}
+.brick-practice-actions[hidden],.brick-practice-select[hidden]{display:none}
+.brick-practice-actions .brick-practice-btn{flex:1;min-width:0;padding:9px 10px}
+.brick-practice-select{max-width:48%;min-width:0;border:1px solid var(--emma-outline);border-radius:14px;background:var(--emma-layer-solid);padding:0 10px;color:var(--emma-text);font:inherit;font-size:.78rem;font-weight:700}
