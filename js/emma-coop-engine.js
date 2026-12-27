@@ -37,12 +37,13 @@ const maps=[
  {name:'Nebulosa',accent:'#d15c9b',objects:[ring(62,90,7,13),ring(112,111,6,11),ring(162,132,7,13),ring(212,153,6,11),ring(338,90,7,13),ring(288,111,6,11),ring(238,132,7,13),ring(188,88,4,11),ring(262,163,3,10),ring(112,163,4,10)],boosters:[boost(35,150),boost(365,150),boost(200,119)]},
  {name:'Circuito',accent:'#267cd0',objects:[...row(82,[80,140,200,260,320],[4,6,4,6,4],44,15),...row(158,[80,140,200,260,320],[6,4,6,4,6],44,15),ring(48,120,7,12),ring(352,120,7,12),ring(200,120,7,15)],boosters:[boost(115,120),boost(285,120)]}
 ];
-function brickMap(s){return s?.mapV===2?maps[(Math.max(1,s.level)-1)%maps.length]:{name:'Classica',accent:'#467dd8',objects:classic,boosters:[]}}
+function brickMap(s){if(s?.mapV===3)return maps[s.mapIndex]||maps[0];return s?.mapV===2?maps[(Math.max(1,s.level)-1)%maps.length]:{name:'Classica',accent:'#467dd8',objects:classic,boosters:[]}}
 function brickRect(i,s){return brickMap(s).objects[i]||classic[i]}
-function paddleRect(center,i){return {x:center-38,y:brickPhysics.paddleY[i],w:76,h:12,corner:6}}
+function paddleHalf(s,i){return s?.mapV===3&&s.wideTime[i]>0?49:38}
+function paddleRect(center,i,s){const half=paddleHalf(s,i);return {x:center-half,y:brickPhysics.paddleY[i],w:half*2,h:12,corner:6}}
 function brickWave(level){return brickMap({level,mapV:2}).objects.map((o,i)=>level===1?1+((i+level)%3):o.type)}
 function normalMax(level){return Math.min(310,260+level*5)}
-function speedMax(s){return s.boostTime>0?380:normalMax(s.level)}
+function speedMax(s,b){return (s.mapV===3?b?.boostTime:s.boostTime)>0?380:normalMax(s.level||1)}
 function boostHit(b,z,maxTime){
  const dx=b.x-z.x,dy=b.y-z.y,r=R+z.r,a=b.vx*b.vx+b.vy*b.vy,c=dx*dx+dy*dy-r*r;
  if(c<=0)return {t:0,nx:0,ny:0};if(a<EPS)return null;
@@ -50,7 +51,7 @@ function boostHit(b,z,maxTime){
  const t=(-h-Math.sqrt(d))/a;return t>=0&&t<=maxTime?{t,nx:0,ny:0}:null
 }
 function botInput(s,botIndex,brain,dt){
- const b=s.ball,p=s.paddles[botIndex],inward=botIndex===0?1:-1,face=botIndex===0?31:209;
+ const b=s.extraBall&&s.extraBall.vy*(botIndex===0?1:-1)<0&&((s.ball.vy*(botIndex===0?1:-1)>=0)||Math.abs(s.extraBall.y-(botIndex===0?31:209))/Math.abs(s.extraBall.vy)<Math.abs(s.ball.y-(botIndex===0?31:209))/Math.abs(s.ball.vy))?s.extraBall:s.ball,p=s.paddles[botIndex],inward=botIndex===0?1:-1,face=botIndex===0?31:209;
  brain.wait=(brain.wait||0)-dt;
  if(brain.wait<=0||brain.level!==s.level||brain.lives!==s.lives){
   brain.wait=.085;brain.level=s.level;brain.lives=s.lives;
@@ -60,7 +61,7 @@ function botInput(s,botIndex,brain,dt){
    const intercept=7+(phase>w?2*w-phase:phase);
    const objects=brickMap(s).objects,remaining=objects.filter((_,i)=>s.bricks[i]);
    const aim=remaining.length?remaining.reduce((best,o)=>Math.abs(o.x+o.w/2-intercept)<Math.abs(best.x+best.w/2-intercept)?o:best).x:200;
-   target=intercept-clamp((aim-intercept)*.13,-21,21)+Math.sin(s.score*.7+s.level)*7;
+   target=intercept-clamp((aim-intercept)*.13,-21,21)+Math.sin((s.mapV===3?s.destroyed:s.score)*.7+s.level)*7;
   }else target=200+(b.x-200)*.35;
   brain.target=clamp(target,38,362);
  }
@@ -97,10 +98,10 @@ function sweepCircleRect(b,rect,maxTime,relativeVX=b.vx){
 function reflect(b,nx,ny){const d=b.vx*nx+b.vy*ny;if(d<0){b.vx-=2*d*nx;b.vy-=2*d*ny}}
 function capSpeed(b,speed){const n=Math.hypot(b.vx,b.vy);if(n>EPS){b.vx*=speed/n;b.vy*=speed/n}}
 function paddleBounce(b,center,i,velocity,hit,s){
- const inward=i===0?1:-1,max=speedMax(s),speed=clamp(Math.hypot(b.vx,b.vy)*1.025,142,max);
+ const inward=i===0?1:-1,max=speedMax(s,b),speed=clamp(Math.hypot(b.vx,b.vy)*1.025,142,max);
  if(hit.ny*inward>.05){
   // The contact position aims the ball; paddle movement adds a small, bounded spin.
-  const offset=clamp((b.x-center)/38,-1,1);
+  const offset=clamp((b.x-center)/paddleHalf(s,i),-1,1);
   let angle=clamp(offset*1.04+clamp(velocity/1200,-1,1)*.18,-1.13,1.13);
   if(Math.abs(angle)<.065)angle=(angle||b.vx||1)<0?-.065:.065;
   b.vx=speed*Math.sin(angle);b.vy=inward*speed*Math.cos(angle);
@@ -110,79 +111,117 @@ function paddleBounce(b,center,i,velocity,hit,s){
   capSpeed(b,speed);
  }
 }
+const powerNames=['Racchetta XL','Scudo','Doppia pallina'];
+function newBrickMatch(random=Math.random,previous=-1){
+ const choices=maps.map((_,i)=>i).filter(i=>i!==previous),index=choices[Math.min(choices.length-1,Math.max(0,Math.floor(random()*choices.length)))];
+ const layout=maps[index],ball=serve(1,index%2);ball.boostTime=0;ball.boostLock=0;
+ return {id:ids[0],mapV:3,mapIndex:index,level:1,score:0,lives:6,playerLives:[3,3],over:false,won:false,seqE:0,seqA:0,ball,extraBall:null,extraTime:0,paddles:[200,200],bricks:layout.objects.map(o=>o.type),destroyed:0,wideTime:[0,0],shieldTime:[0,0],powerIndex:0,powerEvent:0,powerKind:-1,powerPlayer:-1,powerX:200,powerY:120,boostEvent:0,boostIndex:-1,boostTime:0,lastHit:index%2,missEvent:0,missPlayer:-1,shieldEvent:0,serveTime:0};
+}
+function givePower(s,x,y){
+ if(s.mapV!==3||s.powerIndex>=3||s.destroyed<Math.ceil(s.bricks.length*(s.powerIndex+1)/4))return;
+ const kind=(s.mapIndex+s.powerIndex)%3,player=s.playerLives[0]===s.playerLives[1]?s.lastHit:s.playerLives[0]<s.playerLives[1]?0:1;
+ s.powerIndex++;s.powerEvent++;s.powerKind=kind;s.powerPlayer=kind===2?-1:player;s.powerX=x;s.powerY=y;
+ if(kind===0)s.wideTime[player]=9;
+ if(kind===1)s.shieldTime[player]=12;
+ if(kind===2&&!s.extraBall){
+  const side=player===0?1:0,angle=(s.mapIndex%2?1:-1)*.52,speed=164;
+  s.extraBall={x:200,y:side===0?55:185,vx:Math.sin(angle)*speed,vy:(side===0?1:-1)*Math.cos(angle)*speed,boostTime:0,boostLock:0};
+  s.extraTime=8;
+ }
+}
+function loseBrickLife(s,side){
+ s.playerLives[side]=Math.max(0,s.playerLives[side]-1);s.lives=s.playerLives[0]+s.playerLives[1];s.missPlayer=side;s.missEvent++;
+ if(!s.playerLives[side]){s.over=true;s.won=false;return}
+ // Brief recovery, and a serve toward the player that still has the most lives.
+ const nextSide=s.playerLives[0]===s.playerLives[1]?1-side:s.playerLives[0]>s.playerLives[1]?0:1;
+ s.ball={...serve(1,nextSide),boostTime:0,boostLock:0};s.extraBall=null;s.extraTime=0;s.boostTime=0;s.serveTime=.6;
+}
 function stepBricks(s,inputs,dt){
- if(!Number.isFinite(dt)||dt<=0)return s;
- // Break long elapsed intervals into manageable slices. Continuous collision detection
- // still accounts for every impact and the remaining travel within each slice.
- let total=Math.min(dt,.25);
- const layout=brickMap(s),zones=layout.boosters;
+ if(!Number.isFinite(dt)||dt<=0||s.over)return s;
+ let total=Math.min(dt,.25);const layout=brickMap(s),zones=layout.boosters,modern=s.mapV===3;
  while(total>EPS&&!s.over){
   const slice=Math.min(total,1/120);total-=slice;
-  const start=s.paddles.slice(),vel=start.map((p,i)=>{
-   const raw=inputs[roles[i]]?.target,t=typeof raw==='number'&&Number.isFinite(raw)?clamp(raw,38,362):p;
+  if(modern){
+   for(let i=0;i<2;i++){s.wideTime[i]=Math.max(0,s.wideTime[i]-slice);s.shieldTime[i]=Math.max(0,s.shieldTime[i]-slice)}
+   s.extraTime=Math.max(0,s.extraTime-slice);if(!s.extraTime)s.extraBall=null;
+   s.serveTime=Math.max(0,s.serveTime-slice);
+  }
+  const start=s.paddles.map((p,i)=>clamp(p,paddleHalf(s,i),400-paddleHalf(s,i))),vel=start.map((p,i)=>{
+   const raw=inputs[roles[i]]?.target,half=paddleHalf(s,i),t=typeof raw==='number'&&Number.isFinite(raw)?clamp(raw,half,400-half):p;
    return clamp((t-p)/slice,-brickPhysics.paddleSpeed,brickPhysics.paddleSpeed);
   });
-  const b=s.ball;let elapsed=0,remaining=slice;
-  if(s.boostTime>0)s.boostTime=Math.max(0,s.boostTime-slice);
-  const max=speedMax(s),current=Math.hypot(b.vx,b.vy);
-  if(current>max&&current<=380.01)capSpeed(b,Math.max(max,current-150*slice));
-  if(s.boostLock){const z=zones[s.boostLock-1];if(!z||Math.hypot(b.x-z.x,b.y-z.y)>R+z.r+2)s.boostLock=0}
-  for(let n=0;n<16&&remaining>EPS;n++){
-   let hits=[],first=remaining+1;
-   function add(h,type,i=0){if(!h||h.t<-EPS||h.t>remaining+EPS)return;h={...h,t:Math.max(0,h.t),type,i};if(h.t<first-EPS){first=h.t;hits=[h]}else if(Math.abs(h.t-first)<=EPS)hits.push(h)}
-   if(b.vx<0)add({t:(R-b.x)/b.vx,nx:1,ny:0},'wall');
-   if(b.vx>0)add({t:(400-R-b.x)/b.vx,nx:-1,ny:0},'wall');
-   if(b.vy<0)add({t:b.y<=-R?0:(-R-b.y)/b.vy,nx:0,ny:1},'miss',0);
-   if(b.vy>0)add({t:b.y>=240+R?0:(240+R-b.y)/b.vy,nx:0,ny:-1},'miss',1);
-   for(let i=0;i<2;i++){
-    const center=start[i]+vel[i]*elapsed;
-    add(sweepCircleRect(b,paddleRect(center,i),remaining,b.vx-vel[i]),'paddle',i)
-   }
-   for(let i=0;i<s.bricks.length;i++)if(s.bricks[i]&&layout.objects[i])add(sweepCircleRect(b,layout.objects[i],remaining),'brick',i);
-   for(let i=0;i<zones.length;i++)if(!s.boostLock)add(boostHit(b,zones[i],remaining),'boost',i);
-   if(!hits.length){b.x+=b.vx*remaining;b.y+=b.vy*remaining;break}
-   const t=Math.min(first,remaining);b.x+=b.vx*t;b.y+=b.vy*t;elapsed+=t;remaining-=t;
-   if(hits.some(h=>h.type==='miss')){
-    const miss=hits.find(h=>h.type==='miss');lose(s);s.ball=serve(s.level,miss.i);s.boostTime=0;s.boostLock=0;s.paddles=start.map((p,i)=>p+vel[i]*slice);return s;
-   }
-   const speed=Math.hypot(b.vx,b.vy),solids=hits.filter(h=>h.type==='wall'||h.type==='brick');
-   for(const h of solids)if(h.type==='brick'&&s.bricks[h.i]){
-    const kind=s.bricks[h.i];
-    if(kind===4){s.bricks[h.i]=5;s.score+=5}
-    else{s.bricks[h.i]=0;s.score+=kind===6?25:kind===7?15:kind===5?20:10}
-   }
-   // Contact manifold: symmetric simultaneous corner contacts must not cancel each other.
-   if(solids.length){
-    const nx=solids.reduce((v,h)=>v+h.nx,0),ny=solids.reduce((v,h)=>v+h.ny,0),len=Math.hypot(nx,ny);
-    if(len>EPS)reflect(b,nx/len,ny/len);
-    for(const h of solids)reflect(b,h.nx,h.ny);
-    if(solids.some(h=>h.type==='brick'))capSpeed(b,Math.min(speedMax(s),speed*1.012));
-    if(solids.some(h=>h.type==='wall')&&Math.abs(b.vy)<speed*.035&&speed>EPS){
-     const rows=s.bricks.flatMap((v,i)=>v?[brickRect(i,s).y+brickRect(i,s).h/2]:[]);
-     const aim=rows.length?rows.reduce((sum,y)=>sum+y,0)/rows.length:120;
-     b.vy=(Math.sign(aim-b.y)||1)*speed*.035;
-     b.vx=Math.sign(b.vx)*Math.sqrt(speed*speed-b.vy*b.vy);
+  const finishPaddles=()=>{s.paddles=start.map((p,i)=>clamp(p+vel[i]*slice,paddleHalf(s,i),400-paddleHalf(s,i)))};
+  if(modern&&s.serveTime>0){finishPaddles();continue}
+  function advanceBall(b){
+   const boostState=modern?b:s;
+   if(boostState.boostTime>0)boostState.boostTime=Math.max(0,boostState.boostTime-slice);
+   const max=speedMax(s,b),current=Math.hypot(b.vx,b.vy);
+   if(current>max&&current<=380.01)capSpeed(b,Math.max(max,current-150*slice));
+   if(boostState.boostLock){const z=zones[boostState.boostLock-1];if(!z||Math.hypot(b.x-z.x,b.y-z.y)>R+z.r+2)boostState.boostLock=0}
+   let elapsed=0,remaining=slice;
+   for(let n=0;n<16&&remaining>EPS;n++){
+    let hits=[],first=remaining+1;
+    function add(h,type,i=0){if(!h||h.t<-EPS||h.t>remaining+EPS)return;h={...h,t:Math.max(0,h.t),type,i};if(h.t<first-EPS){first=h.t;hits=[h]}else if(Math.abs(h.t-first)<=EPS)hits.push(h)}
+    if(b.vx<0)add({t:(R-b.x)/b.vx,nx:1,ny:0},'wall');
+    if(b.vx>0)add({t:(400-R-b.x)/b.vx,nx:-1,ny:0},'wall');
+    if(b.vy<0){const edge=modern&&s.shieldTime[0]>0?R:-R;add({t:b.y<=edge?0:(edge-b.y)/b.vy,nx:0,ny:1},edge===R?'shield':'miss',0)}
+    if(b.vy>0){const edge=modern&&s.shieldTime[1]>0?240-R:240+R;add({t:b.y>=edge?0:(edge-b.y)/b.vy,nx:0,ny:-1},edge===240-R?'shield':'miss',1)}
+    for(let i=0;i<2;i++){const center=start[i]+vel[i]*elapsed;add(sweepCircleRect(b,paddleRect(center,i,s),remaining,b.vx-vel[i]),'paddle',i)}
+    for(let i=0;i<s.bricks.length;i++)if(s.bricks[i]&&layout.objects[i])add(sweepCircleRect(b,layout.objects[i],remaining),'brick',i);
+    for(let i=0;i<zones.length;i++)if(!boostState.boostLock)add(boostHit(b,zones[i],remaining),'boost',i);
+    if(!hits.length){b.x+=b.vx*remaining;b.y+=b.vy*remaining;break}
+    const t=Math.min(first,remaining);b.x+=b.vx*t;b.y+=b.vy*t;elapsed+=t;remaining-=t;
+    const miss=hits.find(h=>h.type==='miss');if(miss)return miss.i;
+    const speed=Math.hypot(b.vx,b.vy),solids=hits.filter(h=>['wall','brick','shield'].includes(h.type));
+    for(const h of solids){
+     if(h.type==='shield'){s.shieldTime[h.i]=0;s.shieldEvent++;b.y=h.i===0?R+SKIN:240-R-SKIN}
+     if(h.type==='brick'&&s.bricks[h.i]){
+      const kind=s.bricks[h.i];
+      if(kind===4){s.bricks[h.i]=5;if(!modern)s.score+=5}
+      else{s.bricks[h.i]=0;if(modern){s.destroyed++;const o=layout.objects[h.i];givePower(s,o.x+o.w/2,o.y+o.h/2)}else s.score+=kind===6?25:kind===7?15:kind===5?20:10}
+     }
     }
+    if(solids.length){
+     const nx=solids.reduce((v,h)=>v+h.nx,0),ny=solids.reduce((v,h)=>v+h.ny,0),len=Math.hypot(nx,ny);
+     if(len>EPS)reflect(b,nx/len,ny/len);for(const h of solids)reflect(b,h.nx,h.ny);
+     if(solids.some(h=>h.type==='brick'))capSpeed(b,Math.min(speedMax(s,b),speed*1.012));
+     if(solids.some(h=>h.type==='wall')&&Math.abs(b.vy)<speed*.035&&speed>EPS){
+      const rows=s.bricks.flatMap((v,i)=>v?[layout.objects[i].y+layout.objects[i].h/2]:[]),aim=rows.length?rows.reduce((sum,y)=>sum+y,0)/rows.length:120;
+      b.vy=(Math.sign(aim-b.y)||1)*speed*.035;b.vx=Math.sign(b.vx)*Math.sqrt(speed*speed-b.vy*b.vy);
+     }
+    }
+    for(const h of hits.filter(h=>h.type==='paddle')){
+     const center=start[h.i]+vel[h.i]*elapsed;paddleBounce(b,center,h.i,vel[h.i],h,s);
+     if(h.ny*(h.i===0?1:-1)>.05){if(modern)s.lastHit=h.i;else s.score++}
+    }
+    for(const h of hits.filter(h=>h.type==='boost')){
+     boostState.boostLock=h.i+1;boostState.boostTime=1.15;s.boostEvent=(s.boostEvent||0)+1;s.boostIndex=h.i;
+     capSpeed(b,Math.min(380,Math.max(225,Math.hypot(b.vx,b.vy)*1.42)));
+    }
+    for(const h of hits.filter(h=>h.type!=='boost')){const push=(h.penetration||0)+SKIN;b.x+=h.nx*push;b.y+=h.ny*push}
+    b.x=clamp(b.x,R,400-R);
+    if(s.bricks.every(v=>!v)){if(modern){s.won=true;s.over=true}return -2}
    }
-   for(const h of hits.filter(h=>h.type==='paddle')){
-    const center=start[h.i]+vel[h.i]*elapsed;
-    paddleBounce(b,center,h.i,vel[h.i],h,s);
-    if(h.ny*(h.i===0?1:-1)>.05)s.score++;
-   }
-   for(const h of hits.filter(h=>h.type==='boost')){
-    s.boostLock=h.i+1;s.boostTime=1.15;s.boostEvent=(s.boostEvent||0)+1;s.boostIndex=h.i;
-    capSpeed(b,Math.min(380,Math.max(225,Math.hypot(b.vx,b.vy)*1.42)));
-   }
-   for(const h of hits.filter(h=>h.type!=='boost')){const push=(h.penetration||0)+SKIN;b.x+=h.nx*push;b.y+=h.ny*push}
-   b.x=clamp(b.x,R,400-R);
-   if(s.bricks.every(v=>!v))return next(s);
+   return -1;
   }
-  s.paddles=start.map((p,i)=>clamp(p+vel[i]*slice,38,362));
+  const primary=advanceBall(s.ball);
+  if(primary===-2){finishPaddles();return modern?s:next(s)}
+  if(!modern){
+   if(primary>=0){lose(s);s.ball=serve(s.level,primary);s.boostTime=0;s.boostLock=0;finishPaddles();return s}
+  }else{
+   const second=s.extraBall?advanceBall(s.extraBall):-1;
+   if(second===-2){finishPaddles();return s}
+   if(primary>=0&&s.extraBall&&second===-1){s.ball=s.extraBall;s.extraBall=null;s.extraTime=0}
+   else if(primary>=0){loseBrickLife(s,second>=0?second:primary);finishPaddles();return s}
+   else if(second>=0){s.extraBall=null;s.extraTime=0}
+   s.boostTime=Math.max(s.ball.boostTime||0,s.extraBall?.boostTime||0);
+  }
+  finishPaddles();
  }
  return s;
 }
 // Guest prediction uses identical collisions and never changes the authoritative state.
-function predictBricks(s,inputs,dt){return stepBricks({...s,ball:{...s.ball},paddles:[...s.paddles],bricks:[...s.bricks]},inputs,dt)}
+function predictBricks(s,inputs,dt){return stepBricks({...s,ball:{...s.ball},paddles:[...s.paddles],bricks:[...s.bricks],...(s.mapV===3?{extraBall:s.extraBall?{...s.extraBall}:null,playerLives:[...s.playerLives],wideTime:[...s.wideTime],shieldTime:[...s.shieldTime]}:{})},inputs,dt)}
 function initial(id,level=1){
  const base={id,level,score:0,lives:3,over:false,won:false,seqE:0,seqA:0};
  if(id===ids[0])return {...base,ball:serve(level),paddles:[200,200],bricks:brickWave(level),mapV:2,boostTime:0,boostLock:0,boostEvent:0,boostIndex:-1};
@@ -217,5 +256,5 @@ function step(s,inputs={},dt=1/30){
  }
  return s;
 }
-return {ids,roles,initial,step,maze,arrows,platforms,applyAction,brickPhysics,brickRect,paddleRect,predictBricks,brickMap,botInput};
+return {ids,roles,initial,step,maze,arrows,platforms,applyAction,brickPhysics,brickRect,paddleRect,predictBricks,brickMap,botInput,newBrickMatch,powerNames};
 });

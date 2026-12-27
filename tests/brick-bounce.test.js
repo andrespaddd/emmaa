@@ -92,7 +92,7 @@ test('bot follows projected impacts with limited movement and plays for either p
   assert(s.score>0);assert(Number.isFinite(s.ball.x));
  }
 });
-test('practice UI starts offline, switches maps, draws frames, restarts and returns to co-op without touching Firebase',()=>{
+test('practice UI starts offline, selects a random map, draws frames and returns without touching Firebase',()=>{
  const vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
  let frame=null,steps=0,dbAccess=0;
  const gradient={addColorStop(){}},ctx=new Proxy({}, {get:(o,k)=>k in o?o[k]:String(k).includes('Gradient')?()=>gradient:()=>{}});
@@ -115,10 +115,50 @@ test('practice UI starts offline, switches maps, draws frames, restarts and retu
  const mounted=window.EmmaCoop.mount(root,{id:E.ids[0],title:'Brick Bounce'});
  const find=(cls,el=root)=>el.className?.split(' ').includes(cls)?el:el.children.map(e=>find(cls,e)).find(Boolean);
  let time=0;function advance(n=1){while(n--)frame(time+=1000/60)}
- advance(2);const btn=find('brick-practice-btn'),select=find('brick-practice-select'),status=find('coop-status');assert.equal(btn.textContent,'Gioca con il bot');assert(select.hidden);
- btn.emit('click');advance(30);assert(steps>0);assert.match(status.textContent,/Allenamento con il bot/);assert.match(find('coop-record').textContent,/non modifica il record/);assert(!select.hidden);
- for(let i=1;i<=6;i++){select.value=String(i);select.emit('change');advance(2);assert.match(find('brick-map-name').textContent,new RegExp(E.brickMap(E.initial(E.ids[0],i)).name))}
+ advance(2);const btn=find('brick-practice-btn'),status=find('coop-status');assert.equal(btn.textContent,'Gioca con il bot');assert(!find('brick-practice-select'));assert(!find('coop-summary'));assert(!find('coop-record'));
+ btn.emit('click');advance(30);assert(steps>0);assert.match(status.textContent,/Allenamento con il bot/);assert(find('brick-hearts'));const firstMap=find('brick-map-name').textContent;
  find('coop-field').emit('pointerdown',{clientX:240,clientY:120,pointerId:1,type:'pointerdown'});
  advance(30);assert.equal(dbAccess,0);
- btn.emit('click');advance(2);assert.equal(btn.textContent,'Gioca con il bot');assert.equal(status.textContent,'Per giocare dovete entrare entrambi.');assert(select.hidden);assert.equal(dbAccess,0);mounted.destroy();
+ btn.emit('click');advance(2);assert.equal(btn.textContent,'Gioca con il bot');assert.equal(status.textContent,'Per giocare dovete entrare entrambi.');assert.equal(dbAccess,0);
+ btn.emit('click');advance(2);assert.notEqual(find('brick-map-name').textContent,firstMap);assert.equal(dbAccess,0);mounted.destroy();
+});
+test('new match has six total lives divided between players and does not repeat the preceding random map',()=>{
+ for(let i=0;i<6;i++){const s=E.newBrickMatch(()=>i/6);assert.equal(s.mapIndex,i);assert.deepEqual(s.playerLives,[3,3]);assert.notEqual(E.newBrickMatch(()=>i/6,i).mapIndex,i);assert.equal(s.score,0)}
+});
+test('only the player who missed loses a life; zero means game over',()=>{
+ const s=E.newBrickMatch(()=>0);
+ const miss=side=>{s.serveTime=0;s.ball={x:20,y:side===0?-6:246,vx:0,vy:side===0?-180:180};E.step(s,{},.025)};
+ miss(0);assert.deepEqual(s.playerLives,[2,3]);assert(s.serveTime>0);assert(!s.over);
+ miss(1);assert.deepEqual(s.playerLives,[2,2]);miss(0);miss(0);assert.deepEqual(s.playerLives,[0,2]);assert(s.over&&!s.won);assert.equal(s.score,0);
+});
+test('clearing one random map wins immediately, never advances to another map or scores points',()=>{
+ const s=E.newBrickMatch(()=>0);s.bricks=s.bricks.map((_,i)=>i===0?1:0);s.ball={x:65,y:65,vx:0,vy:200};const out=E.step(s,{},.1);assert(out.over&&out.won);assert.equal(out.mapIndex,0);assert.equal(out.score,0);assert.equal(out.level,1);
+});
+function getPower(kind){
+ const s=E.newBrickMatch(()=>0);s.powerIndex=kind;s.destroyed=Math.ceil(s.bricks.length*(kind+1)/4)-1;s.lastHit=0;s.playerLives=[2,3];s.ball={x:65,y:65,vx:0,vy:200};E.step(s,{},.1);assert.equal(s.powerKind,kind);assert.equal(s.powerIndex,kind+1);return s;
+}
+test('XL is temporary, bounded and assigned to the player with fewer lives',()=>{
+ const s=getPower(0);assert(s.wideTime[0]>8);assert.equal(s.wideTime[1],0);assert.equal(E.paddleRect(200,0,s).w,98);s.serveTime=20;for(let i=0;i<40;i++)E.step(s,{},.25);assert.equal(s.wideTime[0],0);assert.equal(E.paddleRect(200,0,s).w,76);
+});
+test('one-use shield reflects a missed ball without removing a life',()=>{
+ const s=getPower(1);assert(s.shieldTime[0]>11);s.ball={x:20,y:8,vx:0,vy:-180};E.step(s,{},.03);assert.equal(s.shieldTime[0],0);assert(s.ball.vy>0);assert.deepEqual(s.playerLives,[2,3]);assert.equal(s.shieldEvent,1);
+});
+test('double ball never charges a life for one missed ball and expires after eight seconds',()=>{
+ const s=getPower(2);assert(s.extraBall&&s.extraTime>7);s.ball={x:20,y:-6,vx:0,vy:-180};s.extraBall={x:200,y:57,vx:0,vy:-130};E.step(s,{},.03);assert.deepEqual(s.playerLives,[2,3]);assert.equal(s.extraBall,null);assert(s.ball.y>30);
+ const t=getPower(2);t.serveTime=20;for(let i=0;i<33;i++)E.step(t,{},.25);assert.equal(t.extraBall,null);assert.equal(t.extraTime,0);
+});
+test('prediction with active powers and extra ball never mutates the authoritative state',()=>{
+ const s=getPower(2),copy=structuredClone(s);const projected=E.predictBricks(s,{},.12);assert.deepEqual(s,copy);assert.deepEqual(projected,E.step(structuredClone(s),{},.12));
+});
+test('new survival rules remain stable across every map and both bot players',()=>{
+ for(let i=0;i<6;i++){
+  let s=E.newBrickMatch(()=>i/6),brains=[{},{}];
+  for(let n=0;n<5500&&!s.over;n++){
+   s=E.step(s,{Emma:E.botInput(s,0,brains[0],1/120),Andrea:E.botInput(s,1,brains[1],1/120)},1/120);
+   assert.equal(s.mapIndex,i);assert.equal(s.score,0);assert(s.powerIndex<=3);
+   for(const b of [s.ball,s.extraBall].filter(Boolean)){assert(Number.isFinite(b.x+b.y+b.vx+b.vy));assert(Math.hypot(b.vx,b.vy)<=380.01)}
+   assert(s.playerLives.every(l=>l>=0&&l<=3));assert(s.over||s.playerLives.every(l=>l>0));
+  }
+  assert(s.destroyed>0);
+ }
 });

@@ -111,6 +111,10 @@
 .brick-practice-btn{min-height:44px;background:color-mix(in srgb,#735fc9 11%,var(--emma-layer-solid));border-color:#9b8de055}
 .coop-play-rimbalzo-duo .coop-field:focus-visible{outline:2px solid #559bf6;outline-offset:3px}
 .brick-practice-actions{display:flex;gap:7px;align-items:stretch}
-.brick-practice-actions[hidden],.brick-practice-select[hidden]{display:none}
+.brick-practice-actions[hidden]{display:none}
 .brick-practice-actions .brick-practice-btn{flex:1;min-width:0;padding:9px 10px}
-.brick-practice-select{max-width:48%;min-width:0;border:1px solid var(--emma-outline);border-radius:14px;background:var(--emma-layer-solid);padding:0 10px;color:var(--emma-text);font:inherit;font-size:.78rem;font-weight:700}
+.coop-play-rimbalzo-duo .brick-player{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 5px}
+.brick-player-name{font-size:.77rem;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.brick-hearts{font-size:1.55rem;letter-spacing:3px;line-height:1;color:var(--player);text-shadow:0 1px 2px #3a28502a}
+.brick-turbo[hidden]{display:none}
+.coop-play-rimbalzo-duo .coop-field{border-radius:18px}
