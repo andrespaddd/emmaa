@@ -37,42 +37,27 @@ const maps=[
  {name:'Nebulosa',accent:'#d15c9b',objects:[ring(62,90,7,13),ring(112,111,6,11),ring(162,132,7,13),ring(212,153,6,11),ring(338,90,7,13),ring(288,111,6,11),ring(238,132,7,13),ring(188,88,4,11),ring(262,163,3,10),ring(112,163,4,10)],boosters:[boost(35,150),boost(365,150),boost(200,119)]},
  {name:'Circuito',accent:'#267cd0',objects:[...row(82,[80,140,200,260,320],[4,6,4,6,4],44,15),...row(158,[80,140,200,260,320],[6,4,6,4,6],44,15),ring(48,120,7,12),ring(352,120,7,12),ring(200,120,7,15)],boosters:[boost(115,120),boost(285,120)]}
 ];
-// Production arenas: every design has 15 destructible objects, exactly
-// three reinforced objects and exactly one of each visible power capsule.
-// Equal hit budget, equal paddle/ball rules, and two side turbo lanes.
-function themedMap(name,theme,accent,objects,armor,powers,boosters,palette,colors){
- return {name,theme,accent,objects:objects.map((o,i)=>({...o,type:armor.includes(i)?4:o.type,power:powers.indexOf(i)})),boosters,palette,colors};
+// Five rows on a 9-column lattice. Each arena has 25 targets, three
+// double-hit plates and three explicitly marked single-use bonuses.
+function arena(name,theme,rows,colors,sky,offset=0){
+ const objects=[];
+ rows.forEach((cols,r)=>{for(const col of cols){
+  const c=Number(col),i=objects.length;
+  const power=[3,12,21].indexOf(i);
+  objects.push({...tile(200+(c-4)*36,80+r*20,33,16,[6,11,18].includes(i)?4:1+(r+offset)%3,2),power});
+ }});
+ const boosters=[-1,1].map(side=>({x:200+side*182,y:120+side*offset*5,w:15,h:40,corner:2}));
+ return {name,theme,objects,boosters,colors,accent:colors[1],palette:sky};
 }
-const five=[58,129,200,271,342];
 const themedMaps=[
- themedMap('Arcobaleno','rainbow','#658ee6',[
-  ...row(83,five,[1,2,3,1,2],40,17),...row(120,[72,136,200,264,328],[3,1,2,3,1],39,18),...row(157,five,[2,3,1,2,3],40,17)
- ],[1,7,13],[0,9,14],[boost(20,120),boost(380,120)],['#f5eafa','#e5f7ff','#313450','#202a49'],['#ff9bba','#a79cf5','#65dccc']),
- themedMap('Diamante','diamond','#9973e9',[
-  ...row(73,[200],[6],38,16),...row(96,[90,163,237,310],[2,6,6,2],38,17),...row(120,[54,127,200,273,346],[6,2,3,2,6],39,18),...row(144,[90,163,237,310],[2,6,6,2],38,17),...row(167,[200],[6],38,16)
- ],[2,7,12],[0,9,14],[boost(22,108),boost(378,132)],['#f7eaff','#d9ddfa','#362655','#241e45'],['#a789f9','#cf9cff','#75d9f6']),
- themedMap('Orbita','space','#67b9ee',[
-  ...[58,129,200,271,342].map((x,i)=>ring(x,83+(i%2)*5,7,14)),
-  ...[72,136,200,264,328].map((x,i)=>ring(x,120,7,i===2?16:14)),
-  ...[58,129,200,271,342].map((x,i)=>ring(x,157-(i%2)*5,7,14))
- ],[1,7,13],[0,9,14],[boost(20,134),boost(380,106)],['#202e57','#111b38','#18234b','#0c142e'],['#75ccf2','#ae9af7','#ffb77d']),
- themedMap('Fortezza','castle','#c99361',[
-  ...five.map((x,i)=>tile(x,79+(i%2)*7,41,18,1+i%3,3)),
-  ...row(120,[64,132,200,268,336],[2,1,6,1,2],43,20),
-  ...five.map((x,i)=>tile(x,161-(i%2)*7,41,18,1+(i+1)%3,3))
- ],[1,7,13],[3,5,11],[boost(20,108),boost(380,132)],['#f5e6ca','#e8d0b4','#4c3b39','#322a35'],['#db9c69','#e9c78e','#b6a19a']),
- themedMap('Nebulosa','nebula','#df85ce',[
-  ...five.map((x,i)=>ring(x,81+[0,4,7,4,0][i],7,14)),
-  ...[62,131,200,269,338].map((x,i)=>ring(x,120+[-8,-5,0,5,8][i],i%2?6:7,14)),
-  ...five.map((x,i)=>ring(x,159-[0,4,7,4,0][i],7,14))
- ],[1,7,13],[4,5,10],[boost(20,137),boost(380,103)],['#492755','#252247','#41204f','#201b3f'],['#ef8dcf','#c4a0f8','#7bd6df']),
- themedMap('Circuito','circuit','#43c9cf',[
-  ...row(81,[50,110,170,230,290,350],[1,2,1,2,1,2],34,17),
-  ...row(120,[104,200,296],[6,3,6],43,20),
-  ...row(159,[50,110,170,230,290,350],[2,1,2,1,2,1],34,17)
- ],[2,7,12],[0,8,14],[boost(20,120),boost(380,120)],['#d7f8ef','#b8e3e6','#173d42','#10282f'],['#6cd6b7','#6bc6ed','#b3dc74'])
+ arena('Aurora','rainbow',['02468','123567','345','123567','02468'],['#ff769e','#ffbd62','#4fe3c7'],['#213957','#19213f','#182a46','#0f172e']),
+ arena('Prisma','diamond',['345','23456','012345678','23456','345'],['#ba8bff','#f780c4','#59dafa'],['#432864','#201c45','#321d51','#15132f'],1),
+ arena('Vettore','space',['01478','123567','345','123567','01478'],['#73daff','#6f94ff','#fda175'],['#112e50','#101833','#10203c','#090f26'],2),
+ arena('Bastione','castle',['02468','012568','048','023678','02468'],['#ffa05c','#ffda7c','#e87065'],['#532f3c','#251c30','#3a2231','#1c1729'],3),
+ arena('Onda','nebula',['01267','12378','23456','01567','12678'],['#ff87bd','#ac86ff','#62e9dd'],['#442355','#261843','#311b46','#19122e'],1),
+ arena('Circuito','circuit',['0125678','048','23456','048','0123678'],['#52e4c4','#6fbaff','#b5ed78'],['#103c47','#112737','#0d3036','#0a1c2a'],2)
 ];
-function brickMap(s){if(s?.mapV===4)return themedMaps[s.mapIndex]||themedMaps[0];if(s?.mapV===3)return maps[s.mapIndex]||maps[0];return s?.mapV===2?maps[(Math.max(1,s.level)-1)%maps.length]:{name:'Classica',accent:'#467dd8',objects:classic,boosters:[]}}
+function brickMap(s){if(s?.mapV===5)return themedMaps[s.mapIndex]||themedMaps[0];if(s?.mapV===3)return maps[s.mapIndex]||maps[0];return s?.mapV===2?maps[(Math.max(1,s.level)-1)%maps.length]:{name:'Classica',accent:'#467dd8',objects:classic,boosters:[]}}
 function brickRect(i,s){return brickMap(s).objects[i]||classic[i]}
 function paddleHalf(s,i){return s?.mapV>=3&&s.wideTime[i]>0?49:38}
 function paddleRect(center,i,s){const half=paddleHalf(s,i);return {x:center-half,y:brickPhysics.paddleY[i],w:half*2,h:12,corner:6}}
@@ -80,6 +65,10 @@ function brickWave(level){return brickMap({level,mapV:2}).objects.map((o,i)=>lev
 function normalMax(level){return Math.min(310,260+level*5)}
 function speedMax(s,b){return (s.mapV>=3?b?.boostTime:s.boostTime)>0?380:normalMax(s.level||1)}
 function boostHit(b,z,maxTime){
+ if(z.w){
+  const rect={...z,x:z.x-z.w/2,y:z.y-z.h/2};
+  return sweepCircleRect(b,rect,maxTime);
+ }
  const dx=b.x-z.x,dy=b.y-z.y,r=R+z.r,a=b.vx*b.vx+b.vy*b.vy,c=dx*dx+dy*dy-r*r;
  if(c<=0)return {t:0,nx:0,ny:0};if(a<EPS)return null;
  const h=dx*b.vx+dy*b.vy,d=h*h-a*c;if(h>=0||d<0)return null;
@@ -95,7 +84,7 @@ function botInput(s,botIndex,brain,dt){
    const t=Math.max(0,Math.min(1.1,(face-b.y)/b.vy)),w=386,phase=((b.x-7+b.vx*t)%(2*w)+2*w)%(2*w);
    const intercept=7+(phase>w?2*w-phase:phase);
    const objects=brickMap(s).objects,remaining=objects.filter((_,i)=>s.bricks[i]);
-   if(s.mapV===4&&remaining.length){
+   if(s.mapV===5&&remaining.length){
     const choices=remaining.map(o=>({angle:Math.atan2(o.x+o.w/2-intercept,Math.max(20,Math.abs(o.y+o.h/2-face))),o})).sort((a,b)=>Math.abs(a.angle)-Math.abs(b.angle));
     const choice=choices[Math.min(choices.length-1,Math.floor((s.rallyHits||0)/5)%3)];
     target=intercept-clamp(choice.angle/1.04*paddleHalf(s,botIndex),-30,30)+Math.sin(s.destroyed*.63+s.rallyHits*.27)*3.2;
@@ -144,6 +133,7 @@ function paddleBounce(b,center,i,velocity,hit,s){
   // The contact position aims the ball; paddle movement adds a small, bounded spin.
   const offset=clamp((b.x-center)/paddleHalf(s,i),-1,1);
   let angle=clamp(offset*1.04+clamp(velocity/1200,-1,1)*.18,-1.13,1.13);
+  if(s.mapV===5&&Math.abs(angle)<.095)angle=(angle||b.vx||1)<0?-.095:.095;
   if(Math.abs(angle)<.065)angle=(angle||b.vx||1)<0?-.065:.065;
   b.vx=speed*Math.sin(angle);b.vy=inward*speed*Math.cos(angle);
   if(b.vx*hit.nx+b.vy*hit.ny<0)reflect(b,hit.nx,hit.ny);
@@ -156,11 +146,11 @@ const powerNames=['Racchetta XL','Scudo','Doppia pallina'];
 function newBrickMatch(random=Math.random,previous=-1){
  const choices=themedMaps.map((_,i)=>i).filter(i=>i!==previous),index=choices[Math.min(choices.length-1,Math.max(0,Math.floor(random()*choices.length)))];
  const layout=themedMaps[index],ball=serve(1,index%2);ball.boostTime=0;ball.boostLock=0;ball.lastHit=index%2;
- return {id:ids[0],mapV:4,mapIndex:index,level:1,score:0,lives:6,playerLives:[3,3],over:false,won:false,seqE:0,seqA:0,ball,extraBall:null,extraTime:0,paddles:[200,200],bricks:layout.objects.map(o=>o.type),destroyed:0,rallyHits:0,wideTime:[0,0],shieldTime:[0,0],powerIndex:0,powerEvent:0,powerKind:-1,powerPlayer:-1,powerX:200,powerY:120,boostEvent:0,boostIndex:-1,boostTime:0,lastHit:index%2,missEvent:0,missPlayer:-1,shieldEvent:0,serveTime:0};
+ return {id:ids[0],mapV:5,mapIndex:index,level:1,score:0,lives:6,playerLives:[3,3],over:false,won:false,seqE:0,seqA:0,ball,extraBall:null,extraTime:0,paddles:[200,200],bricks:layout.objects.map(o=>o.type),destroyed:0,rallyHits:0,wideTime:[0,0],shieldTime:[0,0],powerIndex:0,powerEvent:0,powerKind:-1,powerPlayer:-1,powerX:200,powerY:120,boostEvent:0,boostIndex:-1,boostTime:0,lastHit:index%2,missEvent:0,missPlayer:-1,shieldEvent:0,serveTime:0};
 }
 function givePower(s,o,b){
  if(s.mapV<3||s.powerIndex>=3)return;
- const explicit=s.mapV===4;
+ const explicit=s.mapV===5;
  if(explicit?o.power<0:s.destroyed<Math.ceil(s.bricks.length*(s.powerIndex+1)/4))return;
  const kind=explicit?o.power:(s.mapIndex+s.powerIndex)%3,hitter=b.lastHit??s.lastHit;
  // XL rewards the player who aimed the shot; shield rescues the teammate
@@ -202,9 +192,14 @@ function stepBricks(s,inputs,dt){
   function advanceBall(b){
    const boostState=modern?b:s;
    if(boostState.boostTime>0)boostState.boostTime=Math.max(0,boostState.boostTime-slice);
+   if(s.mapV===5&&boostState.boostTime<=0&&b.cruise>0){
+    const speed=Math.hypot(b.vx,b.vy);
+    if(speed>b.cruise)capSpeed(b,Math.max(b.cruise,speed-420*slice));
+    if(speed<=b.cruise+EPS)b.cruise=0;
+   }
    const max=speedMax(s,b),current=Math.hypot(b.vx,b.vy);
    if(current>max&&current<=380.01)capSpeed(b,Math.max(max,current-150*slice));
-   if(boostState.boostLock){const z=zones[boostState.boostLock-1];if(!z||Math.hypot(b.x-z.x,b.y-z.y)>R+z.r+2)boostState.boostLock=0}
+   if(boostState.boostLock){const z=zones[boostState.boostLock-1];if(!z||(z.w?Math.abs(b.x-z.x)>z.w/2+R+2||Math.abs(b.y-z.y)>z.h/2+R+2:Math.hypot(b.x-z.x,b.y-z.y)>R+z.r+2))boostState.boostLock=0}
    let elapsed=0,remaining=slice;
    for(let n=0;n<16&&remaining>EPS;n++){
     let hits=[],first=remaining+1;
@@ -214,7 +209,10 @@ function stepBricks(s,inputs,dt){
     if(b.vy<0){const edge=modern&&s.shieldTime[0]>0?R:-R;add({t:b.y<=edge?0:(edge-b.y)/b.vy,nx:0,ny:1},edge===R?'shield':'miss',0)}
     if(b.vy>0){const edge=modern&&s.shieldTime[1]>0?240-R:240+R;add({t:b.y>=edge?0:(edge-b.y)/b.vy,nx:0,ny:-1},edge===240-R?'shield':'miss',1)}
     for(let i=0;i<2;i++){const center=start[i]+vel[i]*elapsed;add(sweepCircleRect(b,paddleRect(center,i,s),remaining,b.vx-vel[i]),'paddle',i)}
-    for(let i=0;i<s.bricks.length;i++)if(s.bricks[i]&&layout.objects[i])add(sweepCircleRect(b,layout.objects[i],remaining),'brick',i);
+    for(let i=0;i<s.bricks.length;i++)if(s.bricks[i]){
+     const o=layout.objects[i];if(!o||b.x+R+Math.max(0,b.vx*remaining)<o.x-EPS||b.x-R+Math.min(0,b.vx*remaining)>o.x+o.w+EPS||b.y+R+Math.max(0,b.vy*remaining)<o.y-EPS||b.y-R+Math.min(0,b.vy*remaining)>o.y+o.h+EPS)continue;
+     add(sweepCircleRect(b,o,remaining),'brick',i);
+    }
     for(let i=0;i<zones.length;i++)if(!boostState.boostLock)add(boostHit(b,zones[i],remaining),'boost',i);
     if(!hits.length){b.x+=b.vx*remaining;b.y+=b.vy*remaining;break}
     const t=Math.min(first,remaining);b.x+=b.vx*t;b.y+=b.vy*t;elapsed+=t;remaining-=t;
@@ -243,6 +241,7 @@ function stepBricks(s,inputs,dt){
      if(h.ny*(h.i===0?1:-1)>.05){if(modern){s.lastHit=h.i;b.lastHit=h.i;s.rallyHits=(s.rallyHits||0)+1}else s.score++}
     }
     for(const h of hits.filter(h=>h.type==='boost')){
+     if(s.mapV===5&&!b.cruise)b.cruise=Math.hypot(b.vx,b.vy);
      boostState.boostLock=h.i+1;boostState.boostTime=1.15;s.boostEvent=(s.boostEvent||0)+1;s.boostIndex=h.i;
      capSpeed(b,Math.min(380,Math.max(225,Math.hypot(b.vx,b.vy)*1.42)));
     }

@@ -132,7 +132,7 @@ test('only the player who missed loses a life; zero means game over',()=>{
  miss(1);assert.deepEqual(s.playerLives,[2,2]);miss(0);miss(0);assert.deepEqual(s.playerLives,[0,2]);assert(s.over&&!s.won);assert.equal(s.score,0);
 });
 test('clearing one random map wins immediately, never advances to another map or scores points',()=>{
- const s=E.newBrickMatch(()=>0);s.bricks=s.bricks.map((_,i)=>i===0?1:0);s.ball={x:65,y:65,vx:0,vy:200};const out=E.step(s,{},.1);assert(out.over&&out.won);assert.equal(out.mapIndex,0);assert.equal(out.score,0);assert.equal(out.level,1);
+ const s=E.newBrickMatch(()=>0);s.bricks=s.bricks.map((_,i)=>i===0?1:0);s.ball={x:56,y:60,vx:0,vy:200};const out=E.step(s,{},.1);assert(out.over&&out.won);assert.equal(out.mapIndex,0);assert.equal(out.score,0);assert.equal(out.level,1);
 });
 function getPower(kind,hitter=0){
  const s=E.newBrickMatch(()=>0),m=E.brickMap(s),i=m.objects.findIndex(o=>o.power===kind),o=m.objects[i];
@@ -168,8 +168,8 @@ test('new survival rules remain stable across every map and both bot players',()
 test('the six redesigned arenas have identical hit budgets, power blocks and turbo counts',()=>{
  const themes=new Set();
  for(let i=0;i<6;i++){
-  const s=E.newBrickMatch(()=>i/6),m=E.brickMap(s);assert.equal(s.mapV,4);themes.add(m.theme);
-  assert.equal(m.objects.length,15);assert.equal(m.objects.reduce((n,o)=>n+(o.type===4?2:1),0),18);
+  const s=E.newBrickMatch(()=>i/6),m=E.brickMap(s);assert.equal(s.mapV,5);themes.add(m.theme);
+  assert.equal(m.objects.length,25);assert.equal(m.objects.reduce((n,o)=>n+(o.type===4?2:1),0),28);
   assert.deepEqual(m.objects.filter(o=>o.power>=0).map(o=>o.power).sort(),[0,1,2]);assert(m.objects.filter(o=>o.power>=0).every(o=>o.type!==4));
   assert.equal(m.boosters.length,2);
   for(const [j,o] of m.objects.entries()){
@@ -196,5 +196,14 @@ test('all arenas can be cleared under the same bot controller and small input va
    s=E.step(s,{Emma:a,Andrea:b},1/120);
   }
   assert(s.won, E.brickMap(s).name+' insufficient completion under controlled simulation');
+ }
+});
+test('brick walls and side boosters use rectangular contact geometry on every arena',()=>{
+ for(let i=0;i<6;i++){
+  const s=E.newBrickMatch(()=>i/6),m=E.brickMap(s);
+  assert(m.objects.every(o=>o.w>o.h&&o.corner<=2));
+  for(const z of m.boosters)assert(z.h>z.w&&z.corner<=2);
+  const z=m.boosters[0];s.ball={x:z.x,y:z.y-30,vx:0,vy:150,boostLock:0,boostTime:0};E.step(s,{},.06);
+  assert.equal(s.boostEvent,1);assert(s.ball.vy>150);
  }
 });
