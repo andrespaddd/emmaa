@@ -80,6 +80,19 @@ service cloud.firestore {
         'fB9YZ3R9JWeOBGJVLDsKenztLlC3', 'NyahwFc5KlYothMZw0w020SAvlC2'
       ];
     }
+    // Temporary WebRTC signaling. Network descriptors must never be readable
+    // by anonymous Firebase users or by other authenticated accounts.
+    match /emmaCoopSignals_v2/{signalId} {
+      allow get: if widgetCouple();
+      allow list: if false;
+      allow create, update: if widgetCouple() &&
+        signalId.matches('emmaCoopSignal_v2_[a-zA-Z0-9_-]{20,300}_(offer|answer)') &&
+        request.resource.data.keys().hasOnly(['type', 'sdp', 'updatedAt']) &&
+        request.resource.data.type in ['offer', 'answer'] &&
+        request.resource.data.sdp is string && request.resource.data.sdp.size() <= 50000 &&
+        request.resource.data.updatedAt is int;
+      allow delete: if widgetCouple();
+    }
     function widgetOwn(id) {
       return (request.auth.uid == 'fB9YZ3R9JWeOBGJVLDsKenztLlC3' &&
           id.matches('emmaWidget_v1_(mood|photo|voice)_Andrea')) ||

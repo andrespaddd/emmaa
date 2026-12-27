@@ -22,7 +22,7 @@ function arrows(level){
 function brickWave(level){return Array.from({length:18},(_,i)=>1+((i+level)%3))}
 function initial(id,level=1){
  const base={id,level,score:0,lives:3,over:false,won:false,seqE:0,seqA:0};
- if(id===ids[0])return {...base,ball:{x:200,y:65,vx:76,vy:-94},paddles:[200,200],bricks:brickWave(level)};
+ if(id===ids[0]){const speed=Math.min(1.45,1+(level-1)*.025);return {...base,ball:{x:200,y:65,vx:76*speed,vy:-94*speed},paddles:[200,200],bricks:brickWave(level)}};
  if(id===ids[1])return {...base,...maze(level)};
  if(id===ids[2])return {...base,...arrows(level)};
  if(id===ids[3])return {...base,players:[{x:30,y:196,vy:0,ground:true},{x:58,y:196,vy:0,ground:true}],switchE:false,switchA:false};
@@ -34,7 +34,7 @@ function applyAction(s,role,input){
  if(!input||s.over)return s;const key=role==='Emma'?'seqE':'seqA',seq=Number(input.seq)||0;if(seq<=s[key])return s;s[key]=seq;if(input.action===null||input.action===undefined)return s;
  if(s.id===ids[1]){const d=Number(input.action);if(![-1,1].includes(d))return s;const n=s.n,x=s.pos%n,y=Math.floor(s.pos/n),nx=x+(role==='Emma'?d:0),ny=y+(role==='Andrea'?d:0),p=ny*n+nx;if(nx>=0&&ny>=0&&nx<n&&ny<n&&!s.cells[p]){s.pos=p;s.score++;if(p===s.goal)return next(s)}}
  if(s.id===ids[2]){const i=Number(input.action);if(!Number.isInteger(i)||i<0||i>=s.cells.length)return s;const v=s.cells[i];if(!v||Math.floor((v-1)/4)!==roles.indexOf(role))return s;const[dx,dy]=dirs[(v-1)%4];for(let x=i%s.n+dx,y=Math.floor(i/s.n)+dy;x>=0&&y>=0&&x<s.n&&y<s.n;x+=dx,y+=dy)if(s.cells[y*s.n+x]){lose(s);return s}s.cells[i]=0;s.score+=10;if(s.cells.every(v=>!v))return next(s)}
- if(s.id===ids[3]&&input.action==='jump'){const p=s.players[roles.indexOf(role)];if(p.ground){p.vy=-255;p.ground=false}}
+ if(s.id===ids[3]&&input.action==='jump'){const p=s.players[roles.indexOf(role)];if(p.ground||p.coyote>0){p.vy=-255;p.ground=false;p.coyote=0;p.jumpBuffer=0}else p.jumpBuffer=.12}
  return s;
 }
 function platforms(level){const d=Math.min(14,(level-1)*3);return [{x:0,y:210,w:133-d},{x:158+d/2,y:210,w:122-d/2},{x:310,y:210,w:90},{x:166,y:166,w:46},{x:243,y:139,w:40}]}
@@ -42,18 +42,18 @@ function step(s,inputs={},dt=1/30){
  if(s.over)return s;for(const role of roles)s=applyAction(s,role,inputs[role]);if(s.over)return s;
  if(s.id===ids[0]){
   for(let i=0;i<2;i++){const target=Number(inputs[roles[i]]?.target);if(Number.isFinite(target))s.paddles[i]=clamp(target,38,362)}
-  const b=s.ball,oldY=b.y;b.x+=b.vx*dt;b.y+=b.vy*dt;
+  const b=s.ball,oldY=b.y,oldX=b.x;b.x+=b.vx*dt;b.y+=b.vy*dt;
   if(b.x<7||b.x>393){b.x=clamp(b.x,7,393);b.vx*=-1}
   for(let i=0;i<2;i++){const y=i===0?18:222;if((i===0?b.vy<0&&oldY>=y+7&&b.y<=y+7:b.vy>0&&oldY<=y-7&&b.y>=y-7)&&Math.abs(b.x-s.paddles[i])<=45){b.y=i===0?y+7:y-7;b.vy=(i===0?1:-1)*Math.min(190,Math.abs(b.vy)*1.025);b.vx=clamp((b.x-s.paddles[i])*2.5,-150,150)||42;s.score++}}
-  for(let i=0;i<s.bricks.length;i++){if(!s.bricks[i])continue;const x=43+(i%6)*53,y=86+Math.floor(i/6)*20;if(b.x+7>=x&&b.x-7<=x+46&&b.y+7>=y&&b.y-7<=y+14){s.bricks[i]=0;b.vy*=-1;b.y=oldY;s.score+=10;break}}
+  for(let i=0;i<s.bricks.length;i++){if(!s.bricks[i])continue;const x=43+(i%6)*53,y=86+Math.floor(i/6)*20;if(b.x+7>=x&&b.x-7<=x+46&&b.y+7>=y&&b.y-7<=y+14){s.bricks[i]=0;if(oldX+7<=x||oldX-7>=x+46){b.vx*=-1;b.x=oldX}else{b.vy*=-1;b.y=oldY}s.score+=10;break}}
   if(s.bricks.every(v=>!v))return next(s);
   if(b.y<0||b.y>240){lose(s);s.ball={x:200,y:65,vx:76,vy:94}}
  }
  if(s.id===ids[3]){
   const ground=platforms(s.level);
   for(let i=0;i<2;i++){const p=s.players[i],raw=inputs[roles[i]]?.dir,dir=raw===-1?-1:raw===1?1:0,oldY=p.y;p.x=clamp(p.x+dir*110*dt,8,392);if(!(s.switchE&&s.switchA))p.x=Math.min(p.x,298);
-   p.vy+=620*dt;p.y+=p.vy*dt;p.ground=false;
-   for(const g of ground){if(p.vy>=0&&p.x+7>g.x&&p.x-7<g.x+g.w&&oldY+14<=g.y+1&&p.y+14>=g.y){p.y=g.y-14;p.vy=0;p.ground=true;break}}
+   p.coyote=p.ground?.09:Math.max(0,(p.coyote||0)-dt);p.jumpBuffer=Math.max(0,(p.jumpBuffer||0)-dt);p.vy+=620*dt;p.y+=p.vy*dt;p.ground=false;
+   for(const g of ground){if(p.vy>=0&&p.x+7>g.x&&p.x-7<g.x+g.w&&oldY+14<=g.y+1&&p.y+14>=g.y){p.y=g.y-14;p.vy=0;p.ground=true;if(p.jumpBuffer>0){p.vy=-255;p.ground=false;p.coyote=0;p.jumpBuffer=0}break}}
    if(i===0&&Math.abs(p.x-92)<13&&p.ground)s.switchE=true;
    if(i===1&&Math.abs(p.x-235)<13&&p.ground)s.switchA=true;
    if(p.y>260){lose(s);s.players=initial(s.id,s.level).players;s.switchE=s.switchA=false;return s}
