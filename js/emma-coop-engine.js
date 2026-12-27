@@ -398,11 +398,12 @@ function initial(id,level=1){
  if(id===ids[3])return {...base,players:[{x:30,y:196,vy:0,ground:true},{x:58,y:196,vy:0,ground:true}],switchE:false,switchA:false};
  throw Error('Gioco non valido');
 }
-function next(s){if(s.id===ids[1]&&s.level>=MAZE_MAX)return {...s,level:MAZE_MAX,score:s.score+100,won:true,over:true};return {...initial(s.id,s.level+1),score:s.score+100,lives:s.lives,seqE:s.seqE,seqA:s.seqA}}
+function next(s){if(s.id===ids[1]&&s.level>=MAZE_MAX)return {...s,level:MAZE_MAX,score:0,won:true,over:true};return {...initial(s.id,s.level+1),score:s.id===ids[1]?0:s.score+100,lives:s.lives,seqE:s.seqE,seqA:s.seqA}}
 function lose(s){s.lives--;if(s.lives<=0)s.over=true;return s}
 function applyAction(s,role,input){
+ if(s.id===ids[1])s.score=0; // keep the shared-state field, but Maze has no points
  if(!input||s.over)return s;const key=role==='Emma'?'seqE':'seqA',seq=Number(input.seq)||0;if(seq<=s[key])return s;s[key]=seq;if(input.action===null||input.action===undefined)return s;
- if(s.id===ids[1]){if(input.actionLevel!=null&&input.actionLevel!==s.level)return s;if(input.action==='wait'){if(s.mazeFeatures?.some(f=>f.kind==='moving'))s.mazeTurn=(s.mazeTurn||0)+1;return s}const d=Number(input.action);if(![-1,1].includes(d))return s;const n=s.n,x=s.pos%n,y=Math.floor(s.pos/n),nx=x+(role==='Emma'?d:0),ny=y+(role==='Andrea'?d:0),p=ny*n+nx;if(nx>=0&&ny>=0&&nx<n&&ny<n&&mazeCanEnter(s,p)){s.pos=p;s.moves=(s.moves||0)+1;s.score++;mazeVisit(s,p);if(p===s.goal)return next(s)}}
+ if(s.id===ids[1]){if(input.actionLevel!=null&&input.actionLevel!==s.level)return s;if(input.action==='wait'){if(s.mazeFeatures?.some(f=>f.kind==='moving'))s.mazeTurn=(s.mazeTurn||0)+1;return s}const d=Number(input.action);if(![-1,1].includes(d))return s;const n=s.n,x=s.pos%n,y=Math.floor(s.pos/n),nx=x+(role==='Emma'?d:0),ny=y+(role==='Andrea'?d:0),p=ny*n+nx;if(nx>=0&&ny>=0&&nx<n&&ny<n&&mazeCanEnter(s,p)){s.pos=p;s.moves=(s.moves||0)+1;mazeVisit(s,p);if(p===s.goal)return next(s)}}
  if(s.id===ids[2]){const i=Number(input.action);if(!Number.isInteger(i)||i<0||i>=s.cells.length)return s;const v=s.cells[i];if(!v||Math.floor((v-1)/4)!==roles.indexOf(role))return s;const[dx,dy]=dirs[(v-1)%4];for(let x=i%s.n+dx,y=Math.floor(i/s.n)+dy;x>=0&&y>=0&&x<s.n&&y<s.n;x+=dx,y+=dy)if(s.cells[y*s.n+x]){lose(s);return s}s.cells[i]=0;s.score+=10;if(s.cells.every(v=>!v))return next(s)}
  if(s.id===ids[3]&&input.action==='jump'){const p=s.players[roles.indexOf(role)];if(p.ground||p.coyote>0){p.vy=-255;p.ground=false;p.coyote=0;p.jumpBuffer=0}else p.jumpBuffer=.12}
  return s;

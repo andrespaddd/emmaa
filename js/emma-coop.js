@@ -55,11 +55,11 @@ function drawPowerIcon(ctx,kind,cx,cy,scale=1){
 // terrain is cached: no rebuilding textures while the camera moves.
 const MAZE_TILE=24,mazeArtCache=new Map(),mazeTileCache=new Map();
 const mazeWorlds=[
- {id:'temple',name:'Tempio del Sole',first:1,last:100,sample:20,floor:'#352618',wall:'#c39a61',light:'#f2d6a0',shadow:'#795332',edge:'#e6b86d',ambient:'#ffd580'},
- {id:'crystal',name:'Grotte di Cristallo',first:101,last:200,sample:120,floor:'#121c36',wall:'#448ab4',light:'#a1edff',shadow:'#29436f',edge:'#73d6f9',ambient:'#b0f3ff'},
- {id:'castle',name:'Castello antico',first:201,last:300,sample:240,floor:'#262930',wall:'#8b8995',light:'#d0c8b3',shadow:'#494b59',edge:'#b4aa9c',ambient:'#ffb66c'},
- {id:'forest',name:'Foresta incantata',first:301,last:400,sample:340,floor:'#19291c',wall:'#52834b',light:'#a9cf72',shadow:'#284934',edge:'#7fb369',ambient:'#e6f4a1'},
- {id:'lab',name:'Laboratorio futuristico',first:401,last:500,sample:450,floor:'#111c29',wall:'#557184',light:'#a2c6d6',shadow:'#253b4c',edge:'#69e2d9',ambient:'#5af5d9'}
+ {id:'temple',name:'Tempio del Sole',first:1,last:100,floor:'#352618',wall:'#c39a61',light:'#f2d6a0',shadow:'#795332',edge:'#e6b86d',ambient:'#ffd580'},
+ {id:'crystal',name:'Grotte di Cristallo',first:101,last:200,floor:'#121c36',wall:'#448ab4',light:'#a1edff',shadow:'#29436f',edge:'#73d6f9',ambient:'#b0f3ff'},
+ {id:'castle',name:'Castello antico',first:201,last:300,floor:'#262930',wall:'#8b8995',light:'#d0c8b3',shadow:'#494b59',edge:'#b4aa9c',ambient:'#ffb66c'},
+ {id:'forest',name:'Foresta incantata',first:301,last:400,floor:'#19291c',wall:'#52834b',light:'#a9cf72',shadow:'#284934',edge:'#7fb369',ambient:'#e6f4a1'},
+ {id:'lab',name:'Laboratorio futuristico',first:401,last:500,floor:'#111c29',wall:'#557184',light:'#a2c6d6',shadow:'#253b4c',edge:'#69e2d9',ambient:'#5af5d9'}
 ];
 const mazeWorld=level=>mazeWorlds[Math.max(0,Math.min(4,Math.floor((level-1)/100)))];
 const mazeHash=(x,y)=>((Math.imul(x+17,73856093)^Math.imul(y+31,19349663))>>>0);
@@ -469,14 +469,15 @@ function animateEffects(f,s,dt,reduced){
 
 function widgetPreview(game){const c=canvas('coop-mini-canvas'),s=game.id===E.ids[0]?E.newBrickMatch(()=>0):E.initial(game.id);if(game.id===E.ids[2])s.cells[2]=s.cells[6]=0;if(game.id===E.ids[3]){s.players[1].x=188;s.players[1].y=152;s.switchE=true}draw(c,s,true);return c}
 function mount(root,game){
- const brickGame=game.id===E.ids[0],mazeGame=game.id===E.ids[1];
+ const brickGame=game.id===E.ids[0],mazeGame=game.id===E.ids[1],hasScore=!brickGame&&!mazeGame;
+ const normalizeState=s=>mazeGame?{...s,score:0}:s;
  const validGameState=s=>s?.id===game.id&&(!brickGame||s.mapV===6)&&(!mazeGame||s.mazeV===3);
- const shell=el('section','coop-play coop-play-'+game.id), summary=el('div','coop-summary'), presence=el('div','coop-presence'), status=el('p','coop-status','Per giocare dovete entrare entrambi.'), c=canvas('coop-field',isPuzzle(game.id)), controls=el('div','coop-controls'), record=el('p','coop-record','Record di coppia: —'), info=el('p','coop-help',labels[game.id]), entry=button('Entra in partita',join,'coop-btn coop-primary');
- status.setAttribute('aria-live','polite');c.setAttribute('aria-label','Campo di gioco '+game.title);const stat=(label)=>{const card=el('div','coop-stat');const value=el('strong','','—');card.append(el('span','',label),value);summary.append(card);return value};const levelStat=brickGame?null:stat('Livello'),scoreStat=brickGame?null:stat('Punti'),mazeSizeStat=mazeGame?stat('Mappa'):null,lifeStat=brickGame||game.id===E.ids[1]?null:stat('Vite');shell.append(presence);if(!brickGame)shell.append(summary);shell.append(c,controls,status,entry,info);if(!brickGame)shell.append(record);root.append(shell);
+ const shell=el('section','coop-play coop-play-'+game.id), summary=el('div','coop-summary'), presence=el('div','coop-presence'), status=el('p','coop-status','Per giocare dovete entrare entrambi.'), c=canvas('coop-field',isPuzzle(game.id)), controls=el('div','coop-controls'), record=hasScore?el('p','coop-record','Record di coppia: —'):null, info=el('p','coop-help',labels[game.id]), entry=button('Entra in partita',join,'coop-btn coop-primary');
+ status.setAttribute('aria-live','polite');c.setAttribute('aria-label','Campo di gioco '+game.title);const stat=(label)=>{const card=el('div','coop-stat');const value=el('strong','','—');card.append(el('span','',label),value);summary.append(card);return value};const levelStat=brickGame?null:stat('Livello'),scoreStat=hasScore?stat('Punti'):null,mazeSizeStat=mazeGame?stat('Mappa'):null,lifeStat=brickGame||game.id===E.ids[1]?null:stat('Vite');shell.append(presence);if(!brickGame)shell.append(summary);shell.append(c,controls,status,entry,info);if(hasScore)shell.append(record);root.append(shell);
  const mapLine=brickGame?el('div','brick-map-line'):null,mapLabel=brickGame?el('span','brick-map-name'):null,turboLabel=brickGame?el('span','brick-turbo','⚡ Turbo'):null,practiceButton=brickGame?button('Gioca con il bot',togglePractice,'coop-btn brick-practice-btn'):null;
  if(brickGame){mapLine.append(mapLabel,turboLabel);shell.insertBefore(mapLine,c);const actions=el('div','brick-practice-actions');actions.append(practiceButton);shell.insertBefore(actions,info);c.tabIndex=0;c.setAttribute('aria-label','Campo di Brick Bounce: trascina o usa le frecce della tastiera')}
- // The camera and both kinds of preview are local; none writes to the room.
- let mainZoom=null,mazeWorldLabel=null,previewState=null,previewFx=null,previewPanel=null,previewTick=()=>{};
+ // The camera is local and never writes to the room.
+ let mainZoom=null,mazeWorldLabel=null;
  let mazeWaitButton=null,mazeMechanicLine=null;
  function mainCamera(){
   if(!fx.mazeCamera||fx.mazeCamera.level!==state.level||fx.mazeCamera.n!==state.n)fx.mazeCamera=makeMazeCamera(state);
@@ -488,47 +489,10 @@ function mount(root,game){
   mainZoom=mazeZoomBar(mainCamera,()=>{lastRenderKey='';mainZoom.update()},true);
   shell.insertBefore(mainZoom.row,controls);
   bindMazeGestures(c,mainCamera,()=>{lastRenderKey='';mainZoom.update()});
-  const toolbar=el('div','maze-tools'),previewToggle=button('Anteprima livelli',()=>openPreview('levels'),'coop-btn maze-preview-toggle'),worldToggle=button('Ambienti',()=>openPreview('worlds'),'coop-btn maze-world-toggle');
-  shell.insertBefore(toolbar,controls);toolbar.append(previewToggle,worldToggle);previewToggle.setAttribute('aria-expanded','false');worldToggle.setAttribute('aria-expanded','false');
+  const toolbar=el('div','maze-tools');toolbar.hidden=true;
+  shell.insertBefore(toolbar,controls);
   mazeWaitButton=button('Attendi un turno',()=>{mazeHeld=0;action('wait')},'coop-btn maze-wait-btn');mazeWaitButton.hidden=true;toolbar.append(mazeWaitButton);
   mazeMechanicLine=el('p','maze-mechanic-line');mazeMechanicLine.hidden=true;shell.insertBefore(mazeMechanicLine,controls);
-  previewPanel=el('section','maze-preview-panel');previewPanel.hidden=true;
-  const previewHead=el('div','maze-preview-head'),previewTitle=el('strong','','Anteprima livelli'),previewClose=button('Chiudi',closePreview,'coop-btn maze-preview-close');previewHead.append(previewTitle,previewClose);
-  const tabs=el('div','maze-preview-tabs'),worldTabs=el('div','maze-world-tabs'),previewStats=el('p','maze-preview-stats'),previewCanvas=canvas('coop-field maze-preview-canvas',true),hint=el('p','maze-preview-hint','Pizzica per zoomare, trascina la mappa o usa + e −. Oro: chiave; turchese: interruttore; viola: cancello mobile.');
-  let previewMode='levels',previewDirty=true;
-  const previewZoom=mazeZoomBar(()=>previewFx?.mazeCamera,()=>{previewDirty=true;previewZoom.update()});
-  const advanceButton=button('Simula passaggi mobili',()=>{if(previewState){previewState.mazeTurn++;previewDirty=true}},'coop-btn maze-preview-step');
-  for(const level of [200,400,500]){const tab=button(''+level,()=>selectPreview(level,false),'coop-btn maze-preview-level');tab.setAttribute('aria-label','Anteprima livello '+level);tabs.append(tab)}
-  for(const [i,world] of mazeWorlds.entries()){const tab=button(['Tempio','Cristallo','Castello','Foresta','Lab'][i],()=>selectPreview(world.sample,true),'coop-btn maze-preview-world');tab.style.setProperty('--world-color',world.edge);tab.setAttribute('aria-label','Anteprima '+world.name);worldTabs.append(tab)}
-  previewCanvas.setAttribute('aria-label','Anteprima del labirinto, ingrandisci con due dita o trascina');
-  bindMazeGestures(previewCanvas,()=>previewFx?.mazeCamera,()=>{previewDirty=true;previewZoom.update()});
-  const actions=el('div','maze-preview-actions');actions.append(advanceButton);
-  previewPanel.append(previewHead,tabs,worldTabs,previewStats,previewCanvas,previewZoom.row,actions,hint);shell.insertBefore(previewPanel,info);
-  function selectPreview(level,worldMode){
-   previewState=E.initial(E.ids[1],level);previewFx=makeEffects();previewFx.mazeCamera=makeMazeCamera(previewState,!worldMode,11);previewFx.mazeCamera.follow=false;
-   for(const [i,tab] of Array.from(tabs.children).entries()){const active=[200,400,500][i]===level;tab.classList.toggle('is-active',active);tab.setAttribute('aria-pressed',String(active))}
-   for(const [i,tab] of Array.from(worldTabs.children).entries()){const active=mazeWorld(level)===mazeWorlds[i];tab.classList.toggle('is-active',active);tab.setAttribute('aria-pressed',String(active))}
-   const feats=previewState.mazeFeatures,count=kind=>feats.filter(f=>f.kind===kind).length,world=mazeWorld(level);
-   previewStats.textContent=worldMode?world.name+' · Livelli '+world.first+'–'+world.last+' · Anteprima del livello '+level:world.name+' · '+previewState.n+' × '+previewState.n+' · '+previewState.requiredMoves+' passi (senza attese) · '+count('key')+' chiavi · '+count('switch')+' interruttori · '+count('moving')+' passaggi mobili';
-   previewDirty=true;advanceButton.hidden=!previewState.mazeFeatures.some(f=>f.kind==='moving');previewZoom.update();draw(previewCanvas,previewState,false,previewFx);
-  }
-  function closePreview(){previewPanel.hidden=true;previewToggle.setAttribute('aria-expanded','false');worldToggle.setAttribute('aria-expanded','false');(previewMode==='worlds'?worldToggle:previewToggle).scrollIntoView?.({block:'nearest',behavior:'smooth'})}
-  function openPreview(mode){
-   if(!previewPanel.hidden&&previewMode===mode){closePreview();return}
-   previewMode=mode;previewPanel.hidden=false;tabs.hidden=mode!=='levels';worldTabs.hidden=mode!=='worlds';
-   previewTitle.textContent=mode==='worlds'?'Anteprima ambienti':'Anteprima livelli';
-   previewToggle.setAttribute('aria-expanded',String(mode==='levels'));worldToggle.setAttribute('aria-expanded',String(mode==='worlds'));
-   selectPreview(mode==='worlds'?mazeWorld(state.level).sample:200,mode==='worlds');
-   previewPanel.scrollIntoView?.({block:'start',behavior:'smooth'});
-  }
-  previewTick=(dt,reduced)=>{
-   if(previewPanel.hidden||!previewState||!previewFx)return;
-   const cam=previewFx.mazeCamera;
-   if(previewDirty||cam.animating||previewFx.mazeGateAnimating||(!reduced&&cam.span<=32)){
-    animateEffects(previewFx,previewState,dt,reduced);stepMazeCamera(cam,dt,reduced,previewFx.mazeX,previewFx.mazeY);
-    draw(previewCanvas,previewState,false,previewFx);previewZoom.update();previewDirty=false;
-   }
-  };
  }
  const fresh=()=>brickGame?E.newBrickMatch():E.initial(game.id);
  const auth=window.LoveAuth,fx=makeEffects();let peer=null,peerKey='',peerRemote='',lastPeerTry=0,lastDirectInput=0,lastDirectState=0,lastReceivedRev=0,stateRev=Date.now()*1000,lastRemoteStateAt=0,accumulator=0;
@@ -574,9 +538,9 @@ function mount(root,game){
    showEntry('');if(!names.every(live)){say('In attesa dell’altro giocatore…');if(!isHost()&&Date.now()-prevRoomAt>60000)showEntry('Riapri la stanza')}
    else if(!room?.started)say('Entrambi presenti. Avvio della partita…');else say(state.duel?'Duello finale! Il turbo cresce ogni secondo.':'Tre vite a testa. Elimina il tuo avversario!');return;
   }
-  const v='Livello '+state.level+' · '+state.score+' punti'+(game.id===E.ids[1]?'':' · '+state.lives+' vite');if(v!==lastHud){lastHud=v;levelStat.textContent=mazeGame?state.level+' / '+E.MAZE_MAX:state.level;scoreStat.textContent=state.score;if(lifeStat)lifeStat.textContent=state.lives;if(mazeSizeStat)mazeSizeStat.textContent=state.n+' × '+state.n}
+  const v=mazeGame?'Livello '+state.level+' · '+state.n:'Livello '+state.level+' · '+state.score+' punti · '+state.lives+' vite';if(v!==lastHud){lastHud=v;levelStat.textContent=mazeGame?state.level+' / '+E.MAZE_MAX:state.level;if(scoreStat)scoreStat.textContent=state.score;if(lifeStat)lifeStat.textContent=state.lives;if(mazeSizeStat)mazeSizeStat.textContent=state.n+' × '+state.n}
   if(mazeWaitButton){const features=state.mazeFeatures||[],moving=features.some(f=>f.kind==='moving');
-   mazeWaitButton.hidden=!moving;mazeWaitButton.disabled=!canPlay();
+   mazeWaitButton.hidden=!moving;mazeWaitButton.parentElement.hidden=!moving;mazeWaitButton.disabled=!canPlay();
    if(features.length){
     const help=features.some(f=>f.kind==='moving')?'Raccogli le chiavi dorate e attiva le piastre turchesi. I cancelli viola si aprono e chiudono con le mosse: usa Attendi un turno se sono chiusi.':features.some(f=>f.kind==='switch')?'Raccogli le chiavi dorate e passa sulle piastre turchesi per aprire i rispettivi cancelli.':'Raccogli la chiave dorata per aprire il cancello dello stesso colore.';
     if(info.textContent!==help)info.textContent=help;
@@ -589,7 +553,7 @@ function mount(root,game){
   const p=names.map(r=>r+' '+(live(r)?'●':'○')).join('   ');if(p!==lastPlayers){lastPlayers=p;presence.replaceChildren(...names.map((r,i)=>{const item=el('span','coop-player',r+(r===role?' (tu)':'')+' '+(live(r)?'●':'○'));item.style.setProperty('--player',colors[i]);return item}))}
   if(!joined)return;
   if(!navigator.onLine||!direct()&&(!onlineSnap||!serverReady)){say('Connessione in attesa… la partita è in pausa.');return}
-  if(state.over){say(mazeGame&&state.won?'Avete completato tutti i 500 livelli!':'Partita conclusa! Punteggio di coppia: '+state.score);showEntry('Nuova partita');return}
+  if(state.over){say(mazeGame?(state.won?'Avete completato tutti i 500 livelli!':'Partita conclusa!'):'Partita conclusa! Punteggio di coppia: '+state.score);showEntry('Nuova partita');return}
   showEntry('');
   if(!names.every(live)){say('In attesa dell’altro giocatore…');if(!isHost()&&Date.now()-prevRoomAt>60000)showEntry('Riapri la stanza');}
   else if(!room?.started)say('Entrambi presenti. Avvio della partita…');
@@ -610,7 +574,7 @@ function mount(root,game){
  }
  function acceptState(msg){
   if(isHost()||!validGameState(msg?.state)||!Number.isSafeInteger(msg.rev)||msg.rev<=lastReceivedRev)return;
-  lastReceivedRev=msg.rev;lastRemoteStateAt=performance.now();state=msg.state;if(room)room.started=!!msg.started;
+  lastReceivedRev=msg.rev;lastRemoteStateAt=performance.now();state=normalizeState(msg.state);if(room)room.started=!!msg.started;
  }
  function ensurePeer(){
   if(!P||!active()||!room||!roomId||!navigator.onLine)return;const remote=otherRole(),rt=inputs[remote]?.peerToken;
@@ -673,12 +637,12 @@ function mount(root,game){
  }
  function detachRoom(){peer?.close();peer=null;peerKey='';peerRemote='';lastReceivedRev=0;lastRemoteStateAt=0;lastDirectInput=0;lastDirectState=0;accumulator=0;inputWrite=false;roomSubs.forEach(fn=>fn());roomSubs=[];room=null;roomId=null;roomRef=null;inputs={};mazeHeld=0;onlineSnap=false;serverReady=false;hostWrite=false;prevRoomAt=0;lastVisual=null;lastRenderKey='';Object.assign(fx,makeEffects())}
  function attach(id){if(stopped||roomId===id)return;detachRoom();roomId=id;roomRef=matchRef(id);state=fresh();input=newInput();queuedActions=[];lastRecord=0;recordPending=false;statePending=false;lastStateSend=0;
-  roomSubs.push(roomRef.onSnapshot({includeMetadataChanges:true},snap=>{if(stopped||id!==roomId)return;const d=snap.data();if(!d||d.game!==game.id||!names.includes(d.host)||!validGameState(d.state))return;const wasHost=isHost(),started=room?.started;room={...d,started:!!(d.started||started)};onlineSnap=!snap.metadata.fromCache;serverReady=onlineSnap;if(isHost()){if(!wasHost){state=d.state;stateRev=Math.max(Date.now()*1000,Number(d.rev)||0)}}else if(!d.rev&&!direct()||Number(d.rev)>lastReceivedRev){lastReceivedRev=Number(d.rev)||0;state=d.state;lastRemoteStateAt=performance.now()}prevRoomAt=d.updatedAt||0;hud()},fail));
+  roomSubs.push(roomRef.onSnapshot({includeMetadataChanges:true},snap=>{if(stopped||id!==roomId)return;const d=snap.data();if(!d||d.game!==game.id||!names.includes(d.host)||!validGameState(d.state))return;const wasHost=isHost(),started=room?.started;room={...d,started:!!(d.started||started)};onlineSnap=!snap.metadata.fromCache;serverReady=onlineSnap;if(isHost()){if(!wasHost){state=normalizeState(d.state);stateRev=Math.max(Date.now()*1000,Number(d.rev)||0)}}else if(!d.rev&&!direct()||Number(d.rev)>lastReceivedRev){lastReceivedRev=Number(d.rev)||0;state=normalizeState(d.state);lastRemoteStateAt=performance.now()}prevRoomAt=d.updatedAt||0;hud()},fail));
   for(const name of names)roomSubs.push(inputRef(name).onSnapshot({includeMetadataChanges:true},snap=>{if(stopped||id!==roomId)return;const v=snap.data();if(v&&!snap.metadata.fromCache&&name!==role)acceptInput(name,v);hud()},fail));
   queue();
  }
  async function createOrJoin(){const completedRoom=(brickGame||mazeGame)&&state.over?roomId:null;const id=await db.runTransaction(async tx=>{
-  const p=await tx.get(ptr),old=p.data()?.id;let previous=-1,mazeLevel=1,mazeScore=0,mazeLegacyState=null;
+  const p=await tx.get(ptr),old=p.data()?.id;let previous=-1,mazeLevel=1,mazeLegacyState=null;
   if(old){const r=await tx.get(matchRef(old)),d=r.data();if(brickGame&&d?.state?.mapV===6)previous=d.state.mapIndex;if(old!==completedRoom&&d&&d.game===game.id&&validGameState(d.state)&&(mazeGame||!d.state?.over&&Date.now()-d.updatedAt<60000))return old}
   // Migrate old progress to a separate versioned room, without mixing clients.
   if(mazeGame&&!old){
@@ -688,10 +652,10 @@ function mount(root,game){
     const previousRoom=(await tx.get(matchRef(legacyId))).data();
     if(previousRoom?.game!==game.id)continue;
     mazeLegacyState=previousRoom.state;
-    mazeLevel=Math.max(1,Math.min(E.MAZE_MAX,Math.floor(Number(mazeLegacyState?.level)||1)));mazeScore=Math.max(0,Math.min(1e9,Number(mazeLegacyState?.score)||0));break;
+    mazeLevel=Math.max(1,Math.min(E.MAZE_MAX,Math.floor(Number(mazeLegacyState?.level)||1)));break;
    }
   }
-  let mazeStart=mazeGame?{...E.initial(game.id,mazeLevel),score:mazeScore}:null;
+  let mazeStart=mazeGame?E.initial(game.id,mazeLevel):null;
   if(mazeStart&&mazeLegacyState?.mazeV===2&&!mazeStart.mazeFeatures.length&&mazeLegacyState.n===mazeStart.n&&!mazeStart.cells[mazeLegacyState.pos]){
    mazeStart.pos=mazeLegacyState.pos;mazeStart.moves=Math.max(0,Number(mazeLegacyState.moves)||0);
   }
@@ -702,13 +666,13 @@ function mount(root,game){
  async function join(){
   if(stopped||entry.disabled)return;if(practice){resetPractice();hud();return}entry.disabled=true;
   try{if(!auth||stopped)return;role=auth.role;db=auth.db;if(!active()){if(!(await auth.ensurePageAccess())||stopped)return;role=auth.role;db=auth.db;}if(!names.includes(role)||!active())throw Error('Profilo non valido');if(!navigator.onLine)throw Error('Offline');
-   if(!joined){joined=true;ptr=col().doc((brickGame?'emmaCoopRoom_v5_':mazeGame?'emmaCoopRoom_v3_':'emmaCoopRoom_v1_')+game.id);setControls();if(!brickGame)subs.push(recordRef().onSnapshot(snap=>{recordValue=Number(snap.data()?.score)||0;if(!practice&&joined)record.textContent='Record di coppia: '+(recordValue||'—')},()=>{}))}
+   if(!joined){joined=true;ptr=col().doc((brickGame?'emmaCoopRoom_v5_':mazeGame?'emmaCoopRoom_v3_':'emmaCoopRoom_v1_')+game.id);setControls();if(hasScore)subs.push(recordRef().onSnapshot(snap=>{recordValue=Number(snap.data()?.score)||0;if(!practice&&joined)record.textContent='Record di coppia: '+(recordValue||'—')},()=>{}))}
    say('Collegamento alla stanza…');await createOrJoin();if(!pointerListening&&!stopped){pointerListening=true;subs.push(ptr.onSnapshot(snap=>{if(joined&&!snap.metadata?.fromCache&&snap.data()?.id)attach(snap.data().id)},fail))}showEntry('');
 
   }catch(_){say('Impossibile collegarsi. Controlla la rete e riprova.');showEntry('Riprova')}
   finally{entry.disabled=false}
  }
- async function saveRecord(){if(brickGame||practice||!joined)return;const score=state.score;if(score<=Math.max(recordValue,lastRecord))return;lastRecord=score;try{await db.runTransaction(async tx=>{const r=await tx.get(recordRef());if(score>(r.data()?.score||0))tx.set(recordRef(),{score,updatedAt:Date.now()})})}catch(_){lastRecord=0}}
+ async function saveRecord(){if(!hasScore||practice||!joined)return;const score=state.score;if(score<=Math.max(recordValue,lastRecord))return;lastRecord=score;try{await db.runTransaction(async tx=>{const r=await tx.get(recordRef());if(score>(r.data()?.score||0))tx.set(recordRef(),{score,updatedAt:Date.now()})})}catch(_){lastRecord=0}}
  function sendDirectState(force=false){
   if(!isHost()||!direct()||!active())return;const now=Date.now();if(now-lastDirectState<(force?20:P.STATE_PERIOD))return;
   const msg={type:'state',state,started:room.started,rev:++stateRev};if(peer.send(msg))lastDirectState=now;
@@ -736,7 +700,7 @@ function mount(root,game){
     const oldLevel=state.level,wasOver=state.over,wasDuel=state.duel,oldSeq=state.seqE+state.seqA,motion=state.id===E.ids[0]||state.id===E.ids[3];
     if(motion){const tick=brickGame?1/120:1/60;accumulator=Math.min(.1,accumulator+dt);while(accumulator>=tick&&!state.over){state=E.step(state,inputs,tick);accumulator-=tick}}else state=E.step(state,inputs,dt);
     const changed=state.level!==oldLevel||state.over!==wasOver||state.duel!==wasDuel||state.seqE+state.seqA!==oldSeq;
-    if(!brickGame&&(state.level!==oldLevel||state.over!==wasOver))recordPending=true;
+    if(hasScore&&(state.level!==oldLevel||state.over!==wasOver))recordPending=true;
     if(changed)statePending=true;
     if(motion||changed||Date.now()-lastDirectState>300)sendDirectState(changed);
     if(statePending||motion)publish(statePending)
@@ -765,13 +729,13 @@ function mount(root,game){
   }
   const reduced=document.body.classList.contains('games-reduce-motion')||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const cam=mazeGame?mainCamera():null,moving=canPlay()&&(state.id===E.ids[0]||state.id===E.ids[3]),key=[state.level,state.score,state.lives,state.seqE,state.seqA,state.pos,document.documentElement.dataset.emmaTheme,state.over,state.duel,state.winner,Math.floor(state.duelTime||0),state.mazeOpened,state.mazeTurn,practice,state.boostEvent,state.mapIndex,state.destroyed,state.missEvent,state.powerEvent,state.shieldEvent].join(':');
-  const animating=fx.particles.length||fx.exits.length||fx.rings.length||fx.powerToast>0||fx.flash>0||mazeGame&&(fx.mazePath.length>0||fx.mazeGateAnimating||cam.animating||!reduced&&cam.span<=32&&(!previewPanel||previewPanel.hidden));
+  const animating=fx.particles.length||fx.exits.length||fx.rings.length||fx.powerToast>0||fx.flash>0||mazeGame&&(fx.mazePath.length>0||fx.mazeGateAnimating||cam.animating||!reduced&&cam.span<=32);
   if(moving||key!==lastRenderKey||animating){
    animateEffects(fx,visual,dt,reduced);
    if(cam)stepMazeCamera(cam,dt,reduced,fx.mazeX,fx.mazeY);
    draw(c,visual,false,fx);lastRenderKey=key;
   }
-  previewTick(dt,reduced);hud();raf=requestAnimationFrame(frame)
+  hud();raf=requestAnimationFrame(frame)
  }
 
  function leave(){if(stopped)return;signalDeparture();stopped=true;peer?.close();peer=null;clearInterval(timer);cancelAnimationFrame(raf);subs.forEach(f=>f());roomSubs.forEach(f=>f());window.removeEventListener('pagehide',leave);window.removeEventListener('blur',releaseControls)}

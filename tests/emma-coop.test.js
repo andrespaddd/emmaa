@@ -53,7 +53,7 @@ function solveMazeLevel(level){
   }
  }
  assert.equal(moves,original.requiredMoves,'level '+level+' planned movement count');
- assert(waits<=features.filter(f=>f.kind==='moving').length*6);
+ assert(waits<=features.filter(f=>f.kind==='moving').length*6);assert.equal(s.score,0);
  if(level===500){assert(s.over&&s.won);assert.equal(s.level,500);assert.equal(s.pos,s.goal);assert.equal(s.moves,moves)}
  else{assert.equal(s.level,level+1);assert(!s.over)}
  return {moves,waits};
@@ -76,7 +76,7 @@ test('new mechanics unlock one by one and all gates have a bounded, safe cycle',
 test('maze ignores an action queued for the previous level',()=>{
  let s=E.initial(E.ids[1],2),pos=s.pos;E.applyAction(s,'Emma',{seq:1,action:1,actionLevel:1});assert.equal(s.pos,pos);assert.equal(s.seqE,1);
 });
-test('maze UI previews advanced levels offline, resumes its room, holds to move and toggles overview',async()=>{
+test('maze UI contains only the game, resumes its room without points, holds to move and supports smooth zoom',async()=>{
  const vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
  let frame=null,time=0;
  const epoch=1740000000000,clock={now:()=>epoch+time};
@@ -96,7 +96,7 @@ test('maze UI previews advanced levels offline, resumes its room, holds to move 
  const root=new Element('root'),document={createElement:t=>new Element(t),documentElement:{dataset:{}},body:new Element('body')};
  const id=E.ids[1],s=E.initial(id,500),n=s.n;
  for(let i=0;i<s.cells.length;i++)if(i%n<n-5&&[0,1,2,3,4].every(k=>s.cells[i+k]===0)){s.pos=i;break}
- const initialPos=s.pos,roomId='existing-room',key='emmaCoopMatch_v1_'+roomId,ptr='emmaCoopRoom_v3_'+id;
+ s.score=987;const initialPos=s.pos,roomId='existing-room',key='emmaCoopMatch_v1_'+roomId,ptr='emmaCoopRoom_v3_'+id;
  const docs=new Map([[ptr,{id:roomId}],[key,{game:id,host:'Emma',state:s,started:true,updatedAt:epoch-86400000,rev:1}],['emmaCoopInput_v1_'+roomId+'_Andrea',{active:true,at:epoch,seq:0,action:null}]]),subs=new Map(),clone=x=>x==null?x:structuredClone(x);
  const snap=id=>({data:()=>clone(docs.get(id)),metadata:{fromCache:false}}),emit=id=>{for(const fn of subs.get(id)||[])fn(snap(id))};
  const get=id=>({id,get:async()=>snap(id),onSnapshot:(opt,fn)=>{if(typeof opt==='function')fn=opt;let set=subs.get(id);if(!set)subs.set(id,set=new Set());set.add(fn);fn(snap(id));return()=>set.delete(fn)},set:async d=>{docs.set(id,clone(d));emit(id)},update:async d=>{docs.set(id,{...docs.get(id),...clone(d)});emit(id)}});
@@ -107,46 +107,38 @@ test('maze UI previews advanced levels offline, resumes its room, holds to move 
  const mounted=window.EmmaCoop.mount(root,{id,title:'Co-op Maze'}),find=(cls,el=root)=>el.className?.split(' ').includes(cls)?el:el.children.map(e=>find(cls,e)).find(Boolean);
  async function advance(count){while(count--){frame(time+=1000/60);await Promise.resolve();await Promise.resolve()}}
  await advance(2);
- const preview=find('maze-preview-toggle');assert(preview);const beforePreview=structuredClone([...docs]);
- preview.emit('click');assert(!find('maze-preview-panel').hidden);
- const tabs=find('maze-preview-tabs');assert.equal(tabs.children.length,3);tabs.children[2].emit('click');assert.match(find('maze-preview-stats').textContent,/85 × 85/);
- find('maze-preview-step').emit('click');const previewPanel=find('maze-preview-panel'),previewCanvas=find('maze-preview-canvas'),previewOverview=find('maze-overview-btn',previewPanel),previewZoom=find('maze-zoom-value',previewPanel);
- const finger=(pointerId,clientX,clientY)=>({pointerId,clientX,clientY,button:0,preventDefault(){}});
- previewCanvas.emit('pointerdown',finger(1,200,200));previewCanvas.emit('pointerup',finger(1,200,200));await advance(30);
- assert(!previewOverview.disabled);assert(parseFloat(previewZoom.textContent)>1);
- previewOverview.emit('click');await advance(30);assert(previewOverview.disabled);assert.equal(previewZoom.textContent,'1×');
- previewCanvas.emit('pointerdown',finger(1,145,200));previewCanvas.emit('pointerdown',finger(2,255,200));
- previewCanvas.emit('pointermove',finger(1,90,200));previewCanvas.emit('pointermove',finger(2,310,200));
- await advance(30);assert(parseFloat(previewZoom.textContent)>1.8);
- previewCanvas.emit('pointermove',finger(1,145,200));previewCanvas.emit('pointermove',finger(2,255,200));
- previewCanvas.emit('pointerup',finger(1,145,200));previewCanvas.emit('pointerup',finger(2,255,200));await advance(30);assert.equal(previewZoom.textContent,'1×');
- find('maze-zoom-plus',previewPanel).emit('click');await advance(30);assert(parseFloat(previewZoom.textContent)>1);
- find('maze-zoom-minus',previewPanel).emit('click');await advance(30);assert.equal(previewZoom.textContent,'1×');
- previewCanvas.emit('wheel',{clientX:240,clientY:190,deltaY:-300,deltaMode:0,preventDefault(){}});await advance(30);assert(parseFloat(previewZoom.textContent)>1.3);
- const oldZoom=previewZoom.textContent;previewCanvas.emit('pointerdown',finger(1,180,185));previewCanvas.emit('pointermove',finger(1,260,230));previewCanvas.emit('pointerup',finger(1,260,230));await advance(30);assert.equal(previewZoom.textContent,oldZoom);
- previewOverview.emit('click');await advance(30);assert.equal(previewZoom.textContent,'1×');
- assert.deepEqual([...docs],beforePreview);
- preview.emit('click');assert(find('maze-preview-panel').hidden);
- const worlds=find('maze-world-toggle');worlds.emit('click');const worldTabs=find('maze-world-tabs');assert.equal(worldTabs.children.length,5);
- for(const [i,name] of ['Tempio del Sole','Grotte di Cristallo','Castello antico','Foresta incantata','Laboratorio futuristico'].entries()){
-  worldTabs.children[i].emit('click');assert(find('maze-preview-stats').textContent.includes(name));await advance(2);
- }
- assert.deepEqual([...docs],beforePreview);worlds.emit('click');assert(previewPanel.hidden);
+ const initialDocs=structuredClone([...docs]);
+ assert(!find('maze-preview-toggle'));assert(!find('maze-preview-panel'));assert(!find('maze-world-toggle'));assert(!find('coop-record'));
+ const stats=find('coop-summary');assert.deepEqual(stats.children.map(card=>card.children[0].textContent),['Livello','Mappa']);
+ assert.deepEqual([...docs],initialDocs);
  await find('coop-primary').emit('click');await advance(4);
  assert.equal(docs.get(ptr).id,roomId);assert.equal(docs.get(key).state.level,500);
  assert.match(find('coop-status').textContent,/Collegamento cloud/);assert(find('coop-primary').hidden);
- const overview=find('maze-overview-btn');assert(!overview.hidden);assert.equal(overview.textContent,'Mappa intera');overview.emit('click');await advance(1);assert.equal(overview.textContent,'Torna al percorso');overview.emit('click');
+ assert.equal(find('maze-world-label').textContent,'Laboratorio futuristico');
+ const overview=find('maze-overview-btn'),zoom=find('maze-zoom-value'),board=find('coop-field');
+ assert(!overview.hidden);assert.equal(overview.textContent,'Mappa intera');overview.emit('click');await advance(30);
+ assert.equal(overview.textContent,'Torna al percorso');assert.equal(zoom.textContent,'1×');
+ const finger=(pointerId,clientX,clientY)=>({pointerId,clientX,clientY,button:0,preventDefault(){}});
+ board.emit('pointerdown',finger(1,145,200));board.emit('pointerdown',finger(2,255,200));
+ board.emit('pointermove',finger(1,90,200));board.emit('pointermove',finger(2,310,200));await advance(30);assert(parseFloat(zoom.textContent)>1.8);
+ board.emit('pointermove',finger(1,145,200));board.emit('pointermove',finger(2,255,200));
+ board.emit('pointerup',finger(1,145,200));board.emit('pointerup',finger(2,255,200));await advance(30);assert.equal(zoom.textContent,'1×');
+ find('maze-zoom-plus').emit('click');await advance(30);assert(parseFloat(zoom.textContent)>1);
+ find('maze-zoom-minus').emit('click');await advance(30);assert.equal(zoom.textContent,'1×');
+ board.emit('wheel',{clientX:240,clientY:190,deltaY:-300,deltaMode:0,preventDefault(){}});await advance(30);assert(parseFloat(zoom.textContent)>1.3);
+ const oldZoom=zoom.textContent;board.emit('pointerdown',finger(1,180,185));board.emit('pointermove',finger(1,260,230));board.emit('pointerup',finger(1,260,230));await advance(30);assert.equal(zoom.textContent,oldZoom);
+ find('maze-follow-btn').emit('click');await advance(30);
  const right=find('maze-arrow-right');assert(right);assert(find('maze-arrow-left'));assert(!find('maze-arrow-up'));
  right.emit('pointerdown',{button:0,pointerId:1,preventDefault(){}});await advance(64);right.emit('pointerup');await advance(12);
- assert(docs.get(key).state.pos>=initialPos+3);const ended=docs.get(key).state.pos;await advance(30);assert.equal(docs.get(key).state.pos,ended);
+ assert(docs.get(key).state.pos>=initialPos+3);assert.equal(docs.get(key).state.score,0);assert(!docs.has('emmaCoopRecord_v1_'+id));const ended=docs.get(key).state.pos;await advance(30);assert.equal(docs.get(key).state.pos,ended);
  mounted.destroy();
- // An old v2 room migrates its level/score into a fresh v3 puzzle without
+ // An old v2 room migrates its level into a fresh v3 puzzle without
  // placing the token behind a newly inserted closed gate.
  root.replaceChildren();docs.delete(ptr);const legacy=E.initial(id,200);legacy.mazeV=2;legacy.score=12345;legacy.pos=legacy.goal;
  docs.set('emmaCoopRoom_v2_'+id,{id:'legacy'});docs.set('emmaCoopMatch_v1_legacy',{game:id,host:'Emma',state:legacy,started:true,updatedAt:epoch-86400000});
  const migratedUI=window.EmmaCoop.mount(root,{id,title:'Co-op Maze'});await advance(2);await find('coop-primary').emit('click');await advance(5);
  const migrated=docs.get('emmaCoopMatch_v1_'+docs.get(ptr).id).state;
- assert.equal(migrated.level,200);assert.equal(migrated.score,12345);assert.equal(migrated.mazeV,3);assert.equal(migrated.pos,migrated.start);assert(migrated.mazeFeatures.length>0);
+ assert.equal(migrated.level,200);assert.equal(migrated.score,0);assert.equal(migrated.mazeV,3);assert.equal(migrated.pos,migrated.start);assert(migrated.mazeFeatures.length>0);
  migratedUI.destroy();
 });
 
