@@ -134,10 +134,13 @@ test('only the player who missed loses a life; zero means game over',()=>{
 test('clearing one random map wins immediately, never advances to another map or scores points',()=>{
  const s=E.newBrickMatch(()=>0);s.bricks=s.bricks.map((_,i)=>i===0?1:0);s.ball={x:65,y:65,vx:0,vy:200};const out=E.step(s,{},.1);assert(out.over&&out.won);assert.equal(out.mapIndex,0);assert.equal(out.score,0);assert.equal(out.level,1);
 });
-function getPower(kind){
- const s=E.newBrickMatch(()=>0);s.powerIndex=kind;s.destroyed=Math.ceil(s.bricks.length*(kind+1)/4)-1;s.lastHit=0;s.playerLives=[2,3];s.ball={x:65,y:65,vx:0,vy:200};E.step(s,{},.1);assert.equal(s.powerKind,kind);assert.equal(s.powerIndex,kind+1);return s;
+function getPower(kind,hitter=0){
+ const s=E.newBrickMatch(()=>0),m=E.brickMap(s),i=m.objects.findIndex(o=>o.power===kind),o=m.objects[i];
+ s.bricks=s.bricks.map((v,j)=>j===i||j===1?v:0);s.lastHit=hitter;s.playerLives=[2,3];
+ s.ball={x:o.x+o.w/2,y:o.y-9,vx:0,vy:130,lastHit:hitter,boostTime:0,boostLock:0};
+ E.step(s,{},.025);assert.equal(s.powerKind,kind);assert.equal(s.powerIndex,1);return s;
 }
-test('XL is temporary, bounded and assigned to the player with fewer lives',()=>{
+test('XL is temporary, bounded and assigned to the player who hit the ball',()=>{
  const s=getPower(0);assert(s.wideTime[0]>8);assert.equal(s.wideTime[1],0);assert.equal(E.paddleRect(200,0,s).w,98);s.serveTime=20;for(let i=0;i<40;i++)E.step(s,{},.25);assert.equal(s.wideTime[0],0);assert.equal(E.paddleRect(200,0,s).w,76);
 });
 test('one-use shield reflects a missed ball without removing a life',()=>{
@@ -160,5 +163,38 @@ test('new survival rules remain stable across every map and both bot players',()
    assert(s.playerLives.every(l=>l>=0&&l<=3));assert(s.over||s.playerLives.every(l=>l>0));
   }
   assert(s.destroyed>0);
+ }
+});
+test('the six redesigned arenas have identical hit budgets, power blocks and turbo counts',()=>{
+ const themes=new Set();
+ for(let i=0;i<6;i++){
+  const s=E.newBrickMatch(()=>i/6),m=E.brickMap(s);assert.equal(s.mapV,4);themes.add(m.theme);
+  assert.equal(m.objects.length,15);assert.equal(m.objects.reduce((n,o)=>n+(o.type===4?2:1),0),18);
+  assert.deepEqual(m.objects.filter(o=>o.power>=0).map(o=>o.power).sort(),[0,1,2]);assert(m.objects.filter(o=>o.power>=0).every(o=>o.type!==4));
+  assert.equal(m.boosters.length,2);
+  for(const [j,o] of m.objects.entries()){
+   assert(o.x>=7&&o.x+o.w<=393&&o.y>=64&&o.y+o.h<=176);
+   for(const p of m.objects.slice(j+1))assert(o.x+o.w<=p.x||p.x+p.w<=o.x||o.y+o.h<=p.y||p.y+p.h<=o.y, m.name+' overlapping objects');
+  }
+ }
+ assert.equal(themes.size,6);
+});
+test('regular bricks never grant power, and marked XL belongs to the actual ball hitter',()=>{
+ const s=E.newBrickMatch(()=>0),m=E.brickMap(s);s.destroyed=13;const i=m.objects.findIndex(o=>o.power===-1&&o.type!==4),o=m.objects[i];
+ s.bricks=s.bricks.map((v,j)=>j===i||j===0?v:0);s.ball={x:o.x+o.w/2,y:o.y-9,vx:0,vy:130,lastHit:1};E.step(s,{},.025);assert.equal(s.powerIndex,0);
+ const xl=getPower(0,1);assert.equal(xl.wideTime[0],0);assert(xl.wideTime[1]>8);assert.equal(xl.powerPlayer,1);
+});
+test('shield is earned by destroying its own capsule and protects teammate with fewer lives',()=>{
+ const s=getPower(1,1);assert.equal(s.powerPlayer,0);assert(s.shieldTime[0]>11);assert.equal(s.shieldTime[1],0);
+});
+test('all arenas can be cleared under the same bot controller and small input variation',()=>{
+ for(let i=0;i<6;i++)for(let run=0;run<3;run++){
+  let s=E.newBrickMatch(()=>i/6),brains=[{},{}];
+  for(let n=0;n<120*45&&!s.over;n++){
+   const a=E.botInput(s,0,brains[0],1/120),b=E.botInput(s,1,brains[1],1/120);
+   if(run){a.target+=Math.sin(n*.019+run*2)*run*.6;b.target+=Math.cos(n*.023+run)*run*.6}
+   s=E.step(s,{Emma:a,Andrea:b},1/120);
+  }
+  assert(s.won, E.brickMap(s).name+' insufficient completion under controlled simulation');
  }
 });

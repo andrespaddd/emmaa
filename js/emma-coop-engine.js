@@ -37,13 +37,48 @@ const maps=[
  {name:'Nebulosa',accent:'#d15c9b',objects:[ring(62,90,7,13),ring(112,111,6,11),ring(162,132,7,13),ring(212,153,6,11),ring(338,90,7,13),ring(288,111,6,11),ring(238,132,7,13),ring(188,88,4,11),ring(262,163,3,10),ring(112,163,4,10)],boosters:[boost(35,150),boost(365,150),boost(200,119)]},
  {name:'Circuito',accent:'#267cd0',objects:[...row(82,[80,140,200,260,320],[4,6,4,6,4],44,15),...row(158,[80,140,200,260,320],[6,4,6,4,6],44,15),ring(48,120,7,12),ring(352,120,7,12),ring(200,120,7,15)],boosters:[boost(115,120),boost(285,120)]}
 ];
-function brickMap(s){if(s?.mapV===3)return maps[s.mapIndex]||maps[0];return s?.mapV===2?maps[(Math.max(1,s.level)-1)%maps.length]:{name:'Classica',accent:'#467dd8',objects:classic,boosters:[]}}
+// Production arenas: every design has 15 destructible objects, exactly
+// three reinforced objects and exactly one of each visible power capsule.
+// Equal hit budget, equal paddle/ball rules, and two side turbo lanes.
+function themedMap(name,theme,accent,objects,armor,powers,boosters,palette,colors){
+ return {name,theme,accent,objects:objects.map((o,i)=>({...o,type:armor.includes(i)?4:o.type,power:powers.indexOf(i)})),boosters,palette,colors};
+}
+const five=[58,129,200,271,342];
+const themedMaps=[
+ themedMap('Arcobaleno','rainbow','#658ee6',[
+  ...row(83,five,[1,2,3,1,2],40,17),...row(120,[72,136,200,264,328],[3,1,2,3,1],39,18),...row(157,five,[2,3,1,2,3],40,17)
+ ],[1,7,13],[0,9,14],[boost(20,120),boost(380,120)],['#f5eafa','#e5f7ff','#313450','#202a49'],['#ff9bba','#a79cf5','#65dccc']),
+ themedMap('Diamante','diamond','#9973e9',[
+  ...row(73,[200],[6],38,16),...row(96,[90,163,237,310],[2,6,6,2],38,17),...row(120,[54,127,200,273,346],[6,2,3,2,6],39,18),...row(144,[90,163,237,310],[2,6,6,2],38,17),...row(167,[200],[6],38,16)
+ ],[2,7,12],[0,9,14],[boost(22,108),boost(378,132)],['#f7eaff','#d9ddfa','#362655','#241e45'],['#a789f9','#cf9cff','#75d9f6']),
+ themedMap('Orbita','space','#67b9ee',[
+  ...[58,129,200,271,342].map((x,i)=>ring(x,83+(i%2)*5,7,14)),
+  ...[72,136,200,264,328].map((x,i)=>ring(x,120,7,i===2?16:14)),
+  ...[58,129,200,271,342].map((x,i)=>ring(x,157-(i%2)*5,7,14))
+ ],[1,7,13],[0,9,14],[boost(20,134),boost(380,106)],['#202e57','#111b38','#18234b','#0c142e'],['#75ccf2','#ae9af7','#ffb77d']),
+ themedMap('Fortezza','castle','#c99361',[
+  ...five.map((x,i)=>tile(x,79+(i%2)*7,41,18,1+i%3,3)),
+  ...row(120,[64,132,200,268,336],[2,1,6,1,2],43,20),
+  ...five.map((x,i)=>tile(x,161-(i%2)*7,41,18,1+(i+1)%3,3))
+ ],[1,7,13],[3,5,11],[boost(20,108),boost(380,132)],['#f5e6ca','#e8d0b4','#4c3b39','#322a35'],['#db9c69','#e9c78e','#b6a19a']),
+ themedMap('Nebulosa','nebula','#df85ce',[
+  ...five.map((x,i)=>ring(x,81+[0,4,7,4,0][i],7,14)),
+  ...[62,131,200,269,338].map((x,i)=>ring(x,120+[-8,-5,0,5,8][i],i%2?6:7,14)),
+  ...five.map((x,i)=>ring(x,159-[0,4,7,4,0][i],7,14))
+ ],[1,7,13],[4,5,10],[boost(20,137),boost(380,103)],['#492755','#252247','#41204f','#201b3f'],['#ef8dcf','#c4a0f8','#7bd6df']),
+ themedMap('Circuito','circuit','#43c9cf',[
+  ...row(81,[50,110,170,230,290,350],[1,2,1,2,1,2],34,17),
+  ...row(120,[104,200,296],[6,3,6],43,20),
+  ...row(159,[50,110,170,230,290,350],[2,1,2,1,2,1],34,17)
+ ],[2,7,12],[0,8,14],[boost(20,120),boost(380,120)],['#d7f8ef','#b8e3e6','#173d42','#10282f'],['#6cd6b7','#6bc6ed','#b3dc74'])
+];
+function brickMap(s){if(s?.mapV===4)return themedMaps[s.mapIndex]||themedMaps[0];if(s?.mapV===3)return maps[s.mapIndex]||maps[0];return s?.mapV===2?maps[(Math.max(1,s.level)-1)%maps.length]:{name:'Classica',accent:'#467dd8',objects:classic,boosters:[]}}
 function brickRect(i,s){return brickMap(s).objects[i]||classic[i]}
-function paddleHalf(s,i){return s?.mapV===3&&s.wideTime[i]>0?49:38}
+function paddleHalf(s,i){return s?.mapV>=3&&s.wideTime[i]>0?49:38}
 function paddleRect(center,i,s){const half=paddleHalf(s,i);return {x:center-half,y:brickPhysics.paddleY[i],w:half*2,h:12,corner:6}}
 function brickWave(level){return brickMap({level,mapV:2}).objects.map((o,i)=>level===1?1+((i+level)%3):o.type)}
 function normalMax(level){return Math.min(310,260+level*5)}
-function speedMax(s,b){return (s.mapV===3?b?.boostTime:s.boostTime)>0?380:normalMax(s.level||1)}
+function speedMax(s,b){return (s.mapV>=3?b?.boostTime:s.boostTime)>0?380:normalMax(s.level||1)}
 function boostHit(b,z,maxTime){
  const dx=b.x-z.x,dy=b.y-z.y,r=R+z.r,a=b.vx*b.vx+b.vy*b.vy,c=dx*dx+dy*dy-r*r;
  if(c<=0)return {t:0,nx:0,ny:0};if(a<EPS)return null;
@@ -60,8 +95,14 @@ function botInput(s,botIndex,brain,dt){
    const t=Math.max(0,Math.min(1.1,(face-b.y)/b.vy)),w=386,phase=((b.x-7+b.vx*t)%(2*w)+2*w)%(2*w);
    const intercept=7+(phase>w?2*w-phase:phase);
    const objects=brickMap(s).objects,remaining=objects.filter((_,i)=>s.bricks[i]);
-   const aim=remaining.length?remaining.reduce((best,o)=>Math.abs(o.x+o.w/2-intercept)<Math.abs(best.x+best.w/2-intercept)?o:best).x:200;
-   target=intercept-clamp((aim-intercept)*.13,-21,21)+Math.sin((s.mapV===3?s.destroyed:s.score)*.7+s.level)*7;
+   if(s.mapV===4&&remaining.length){
+    const choices=remaining.map(o=>({angle:Math.atan2(o.x+o.w/2-intercept,Math.max(20,Math.abs(o.y+o.h/2-face))),o})).sort((a,b)=>Math.abs(a.angle)-Math.abs(b.angle));
+    const choice=choices[Math.min(choices.length-1,Math.floor((s.rallyHits||0)/5)%3)];
+    target=intercept-clamp(choice.angle/1.04*paddleHalf(s,botIndex),-30,30)+Math.sin(s.destroyed*.63+s.rallyHits*.27)*3.2;
+   }else{
+    const aim=remaining.length?remaining.reduce((best,o)=>Math.abs(o.x+o.w/2-intercept)<Math.abs(best.x+best.w/2-intercept)?o:best).x:200;
+    target=intercept-clamp((aim-intercept)*.13,-21,21)+Math.sin((s.mapV>=3?s.destroyed:s.score)*.7+s.level)*7;
+   }
   }else target=200+(b.x-200)*.35;
   brain.target=clamp(target,38,362);
  }
@@ -113,32 +154,38 @@ function paddleBounce(b,center,i,velocity,hit,s){
 }
 const powerNames=['Racchetta XL','Scudo','Doppia pallina'];
 function newBrickMatch(random=Math.random,previous=-1){
- const choices=maps.map((_,i)=>i).filter(i=>i!==previous),index=choices[Math.min(choices.length-1,Math.max(0,Math.floor(random()*choices.length)))];
- const layout=maps[index],ball=serve(1,index%2);ball.boostTime=0;ball.boostLock=0;
- return {id:ids[0],mapV:3,mapIndex:index,level:1,score:0,lives:6,playerLives:[3,3],over:false,won:false,seqE:0,seqA:0,ball,extraBall:null,extraTime:0,paddles:[200,200],bricks:layout.objects.map(o=>o.type),destroyed:0,wideTime:[0,0],shieldTime:[0,0],powerIndex:0,powerEvent:0,powerKind:-1,powerPlayer:-1,powerX:200,powerY:120,boostEvent:0,boostIndex:-1,boostTime:0,lastHit:index%2,missEvent:0,missPlayer:-1,shieldEvent:0,serveTime:0};
+ const choices=themedMaps.map((_,i)=>i).filter(i=>i!==previous),index=choices[Math.min(choices.length-1,Math.max(0,Math.floor(random()*choices.length)))];
+ const layout=themedMaps[index],ball=serve(1,index%2);ball.boostTime=0;ball.boostLock=0;ball.lastHit=index%2;
+ return {id:ids[0],mapV:4,mapIndex:index,level:1,score:0,lives:6,playerLives:[3,3],over:false,won:false,seqE:0,seqA:0,ball,extraBall:null,extraTime:0,paddles:[200,200],bricks:layout.objects.map(o=>o.type),destroyed:0,rallyHits:0,wideTime:[0,0],shieldTime:[0,0],powerIndex:0,powerEvent:0,powerKind:-1,powerPlayer:-1,powerX:200,powerY:120,boostEvent:0,boostIndex:-1,boostTime:0,lastHit:index%2,missEvent:0,missPlayer:-1,shieldEvent:0,serveTime:0};
 }
-function givePower(s,x,y){
- if(s.mapV!==3||s.powerIndex>=3||s.destroyed<Math.ceil(s.bricks.length*(s.powerIndex+1)/4))return;
- const kind=(s.mapIndex+s.powerIndex)%3,player=s.playerLives[0]===s.playerLives[1]?s.lastHit:s.playerLives[0]<s.playerLives[1]?0:1;
+function givePower(s,o,b){
+ if(s.mapV<3||s.powerIndex>=3)return;
+ const explicit=s.mapV===4;
+ if(explicit?o.power<0:s.destroyed<Math.ceil(s.bricks.length*(s.powerIndex+1)/4))return;
+ const kind=explicit?o.power:(s.mapIndex+s.powerIndex)%3,hitter=b.lastHit??s.lastHit;
+ // XL rewards the player who aimed the shot; shield rescues the teammate
+ // with fewer lives (tie: hitter); double ball is a shared bonus.
+ const player=explicit&&kind===0?hitter:s.playerLives[0]===s.playerLives[1]?hitter:s.playerLives[0]<s.playerLives[1]?0:1;
+ const x=o.x+o.w/2,y=o.y+o.h/2;
  s.powerIndex++;s.powerEvent++;s.powerKind=kind;s.powerPlayer=kind===2?-1:player;s.powerX=x;s.powerY=y;
  if(kind===0)s.wideTime[player]=9;
  if(kind===1)s.shieldTime[player]=12;
  if(kind===2&&!s.extraBall){
   const side=player===0?1:0,angle=(s.mapIndex%2?1:-1)*.52,speed=164;
-  s.extraBall={x:200,y:side===0?55:185,vx:Math.sin(angle)*speed,vy:(side===0?1:-1)*Math.cos(angle)*speed,boostTime:0,boostLock:0};
+  s.extraBall={x:200,y:side===0?55:185,vx:Math.sin(angle)*speed,vy:(side===0?1:-1)*Math.cos(angle)*speed,boostTime:0,boostLock:0,lastHit:hitter};
   s.extraTime=8;
  }
 }
 function loseBrickLife(s,side){
- s.playerLives[side]=Math.max(0,s.playerLives[side]-1);s.lives=s.playerLives[0]+s.playerLives[1];s.missPlayer=side;s.missEvent++;
+ s.playerLives[side]=Math.max(0,s.playerLives[side]-1);s.lives=s.playerLives[0]+s.playerLives[1];s.missPlayer=side;s.missEvent++;s.rallyHits=0;
  if(!s.playerLives[side]){s.over=true;s.won=false;return}
  // Brief recovery, and a serve toward the player that still has the most lives.
  const nextSide=s.playerLives[0]===s.playerLives[1]?1-side:s.playerLives[0]>s.playerLives[1]?0:1;
- s.ball={...serve(1,nextSide),boostTime:0,boostLock:0};s.extraBall=null;s.extraTime=0;s.boostTime=0;s.serveTime=.6;
+ s.ball={...serve(1,nextSide),boostTime:0,boostLock:0,lastHit:nextSide};s.extraBall=null;s.extraTime=0;s.boostTime=0;s.serveTime=.6;
 }
 function stepBricks(s,inputs,dt){
  if(!Number.isFinite(dt)||dt<=0||s.over)return s;
- let total=Math.min(dt,.25);const layout=brickMap(s),zones=layout.boosters,modern=s.mapV===3;
+ let total=Math.min(dt,.25);const layout=brickMap(s),zones=layout.boosters,modern=s.mapV>=3;
  while(total>EPS&&!s.over){
   const slice=Math.min(total,1/120);total-=slice;
   if(modern){
@@ -174,11 +221,12 @@ function stepBricks(s,inputs,dt){
     const miss=hits.find(h=>h.type==='miss');if(miss)return miss.i;
     const speed=Math.hypot(b.vx,b.vy),solids=hits.filter(h=>['wall','brick','shield'].includes(h.type));
     for(const h of solids){
-     if(h.type==='shield'){s.shieldTime[h.i]=0;s.shieldEvent++;b.y=h.i===0?R+SKIN:240-R-SKIN}
+     if(h.type==='shield'){s.shieldTime[h.i]=0;s.shieldEvent++;b.lastHit=h.i;s.lastHit=h.i;b.y=h.i===0?R+SKIN:240-R-SKIN}
      if(h.type==='brick'&&s.bricks[h.i]){
       const kind=s.bricks[h.i];
+      if(modern)s.rallyHits=0;
       if(kind===4){s.bricks[h.i]=5;if(!modern)s.score+=5}
-      else{s.bricks[h.i]=0;if(modern){s.destroyed++;const o=layout.objects[h.i];givePower(s,o.x+o.w/2,o.y+o.h/2)}else s.score+=kind===6?25:kind===7?15:kind===5?20:10}
+      else{s.bricks[h.i]=0;if(modern){s.destroyed++;const o=layout.objects[h.i];givePower(s,o,b)}else s.score+=kind===6?25:kind===7?15:kind===5?20:10}
      }
     }
     if(solids.length){
@@ -192,7 +240,7 @@ function stepBricks(s,inputs,dt){
     }
     for(const h of hits.filter(h=>h.type==='paddle')){
      const center=start[h.i]+vel[h.i]*elapsed;paddleBounce(b,center,h.i,vel[h.i],h,s);
-     if(h.ny*(h.i===0?1:-1)>.05){if(modern)s.lastHit=h.i;else s.score++}
+     if(h.ny*(h.i===0?1:-1)>.05){if(modern){s.lastHit=h.i;b.lastHit=h.i;s.rallyHits=(s.rallyHits||0)+1}else s.score++}
     }
     for(const h of hits.filter(h=>h.type==='boost')){
      boostState.boostLock=h.i+1;boostState.boostTime=1.15;s.boostEvent=(s.boostEvent||0)+1;s.boostIndex=h.i;
@@ -221,7 +269,7 @@ function stepBricks(s,inputs,dt){
  return s;
 }
 // Guest prediction uses identical collisions and never changes the authoritative state.
-function predictBricks(s,inputs,dt){return stepBricks({...s,ball:{...s.ball},paddles:[...s.paddles],bricks:[...s.bricks],...(s.mapV===3?{extraBall:s.extraBall?{...s.extraBall}:null,playerLives:[...s.playerLives],wideTime:[...s.wideTime],shieldTime:[...s.shieldTime]}:{})},inputs,dt)}
+function predictBricks(s,inputs,dt){return stepBricks({...s,ball:{...s.ball},paddles:[...s.paddles],bricks:[...s.bricks],...(s.mapV>=3?{extraBall:s.extraBall?{...s.extraBall}:null,playerLives:[...s.playerLives],wideTime:[...s.wideTime],shieldTime:[...s.shieldTime]}:{})},inputs,dt)}
 function initial(id,level=1){
  const base={id,level,score:0,lives:3,over:false,won:false,seqE:0,seqA:0};
  if(id===ids[0])return {...base,ball:serve(level),paddles:[200,200],bricks:brickWave(level),mapV:2,boostTime:0,boostLock:0,boostEvent:0,boostIndex:-1};
