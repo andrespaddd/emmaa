@@ -51,45 +51,133 @@ function drawPowerIcon(ctx,kind,cx,cy,scale=1){
  else {ctx.font='800 10px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('×2',0,0)}
  ctx.restore();
 }
-// Continuous maze walls, pre-rendered once per level and theme.
-const MAZE_TILE=20,mazeArtCache=new Map(),mazePalettes=[
- ['#17213b','#8574c8','#b9aaf0','#4f4585'],
- ['#102d34','#4f9c9b','#9cdbd4','#32666c'],
- ['#362339','#ae709f','#e3b2d0','#74486d'],
- ['#302a25','#af9061','#e9d3a2','#796044'],
- ['#172b41','#648bbd','#aed1ed','#405e8e']
+// Each world uses a distinct tile atlas and ambient animation. Only the static
+// terrain is cached: no rebuilding textures while the camera moves.
+const MAZE_TILE=24,mazeArtCache=new Map(),mazeTileCache=new Map();
+const mazeWorlds=[
+ {id:'temple',name:'Tempio del Sole',first:1,last:100,sample:20,floor:'#352618',wall:'#c39a61',light:'#f2d6a0',shadow:'#795332',edge:'#e6b86d',ambient:'#ffd580'},
+ {id:'crystal',name:'Grotte di Cristallo',first:101,last:200,sample:120,floor:'#121c36',wall:'#448ab4',light:'#a1edff',shadow:'#29436f',edge:'#73d6f9',ambient:'#b0f3ff'},
+ {id:'castle',name:'Castello antico',first:201,last:300,sample:240,floor:'#262930',wall:'#8b8995',light:'#d0c8b3',shadow:'#494b59',edge:'#b4aa9c',ambient:'#ffb66c'},
+ {id:'forest',name:'Foresta incantata',first:301,last:400,sample:340,floor:'#19291c',wall:'#52834b',light:'#a9cf72',shadow:'#284934',edge:'#7fb369',ambient:'#e6f4a1'},
+ {id:'lab',name:'Laboratorio futuristico',first:401,last:500,sample:450,floor:'#111c29',wall:'#557184',light:'#a2c6d6',shadow:'#253b4c',edge:'#69e2d9',ambient:'#5af5d9'}
 ];
+const mazeWorld=level=>mazeWorlds[Math.max(0,Math.min(4,Math.floor((level-1)/100)))];
+const mazeHash=(x,y)=>((Math.imul(x+17,73856093)^Math.imul(y+31,19349663))>>>0);
+function mazePoly(g,points,color){g.fillStyle=color;g.beginPath();for(const [x,y] of points)g.lineTo(x,y);g.closePath();g.fill()}
+function mazeLine(g,points,color,w=1){g.strokeStyle=color;g.lineWidth=w;g.beginPath();for(const [x,y] of points)g.lineTo(x,y);g.stroke()}
+function mazeTile(world,solid,variant){
+ const key=world.id+':'+solid+':'+variant;if(mazeTileCache.has(key))return mazeTileCache.get(key);
+ const c=document.createElement('canvas');c.width=c.height=MAZE_TILE;const g=c.getContext('2d'),v=variant;
+ const grad=g.createLinearGradient(0,0,24,24),base=solid?world.wall:world.floor;grad.addColorStop(0,shade(base,.055+(v%3)*.035));grad.addColorStop(1,shade(base,-.15));g.fillStyle=grad;g.fillRect(0,0,24,24);
+ if(world.id==='temple'){
+  if(solid){
+   // Cut sandstone blocks, chipped edges and engraved golden inlay.
+   g.fillStyle='#75502f48';g.fillRect(0,11,24,1.3);g.fillRect(v%2?7:15,0,1.2,12);g.fillRect(v%2?15:7,12,1.1,12);
+   g.fillStyle='#fff0c52d';g.fillRect(0,12.4,24,1);g.fillRect(3,3,7,1);g.fillRect(13,17,7,1);
+   if(v%3===0){mazeLine(g,[[6,6],[12,3],[18,6]],'#f7e1af55');mazeLine(g,[[5,18],[12,15],[19,18]],'#71523466')}
+  }else{
+   g.strokeStyle='#c5885138';g.lineWidth=.8;g.strokeRect(2,2,20,20);mazePoly(g,[[12,5],[19,12],[12,19],[5,12]],'#b5824926');mazeLine(g,[[12,8],[16,12],[12,16],[8,12],[12,8]],'#d6a26244');
+   g.fillStyle='#e6b77745';g.fillRect((v*5)%17+3,(v*7)%17+3,1,1);
+  }
+ }else if(world.id==='crystal'){
+  if(solid){
+   mazePoly(g,[[0,0],[24,0],[13,10],[0,17]],'#9ae8ff40');mazePoly(g,[[13,10],[24,0],[24,24],[9,24]],'#17396370');mazePoly(g,[[0,17],[13,10],[9,24],[0,24]],'#78d7fb48');
+   if(v%3!==1){const x=4+v%3*3;mazePoly(g,[[x,20],[x-3,10],[x+3,3],[x+9,9],[x+7,20]],'#83c9e7');mazePoly(g,[[x+3,3],[x+9,9],[x+4,20],[x+2,11]],'#c4f7ff96');mazePoly(g,[[x-3,10],[x+2,11],[x+4,20],[x,20]],'#427ba9');}
+  }else{mazeLine(g,[[0,17],[6,14],[12,18],[18,9],[24,11]],'#4979a52d');mazePoly(g,[[4,4],[12,5],[8,10]],'#738ee12c');dot(g,18,19,1,'#77c6ee66')}
+ }else if(world.id==='castle'){
+  if(solid){
+   // Staggered granite masonry with recessed mortar and chipped corners.
+   g.fillStyle='#252b3766';g.fillRect(0,7,24,1.3);g.fillRect(0,16,24,1.3);
+   for(const [x,y,h] of [[v%2?8:15,0,8],[v%2?15:7,8,9],[v%2?9:17,17,7]])g.fillRect(x,y,1.3,h);
+   g.fillStyle='#e5ded32a';g.fillRect(1,2,8,1);g.fillRect(12,10,9,1);g.fillRect(2,18,10,1);
+   if(v%4===0){g.fillStyle='#657b4a66';g.fillRect(2,19,6,2);g.fillRect(7,21,5,1)}
+  }else{
+   g.strokeStyle='#77777b39';g.lineWidth=.8;for(let j=0;j<3;j++)g.strokeRect(j%2?2:0,j*8,22,7);mazeLine(g,[[4,0],[6,8],[3,12]],'#080f1c48');g.fillStyle='#b9b3a23b';g.fillRect(v%5+9,15,2,1);
+  }
+ }else if(world.id==='forest'){
+  if(solid){
+   // Organic layered leaf clusters and bark, rather than stone blocks.
+   for(let j=0;j<6;j++){const x=(j*7+v*3)%23,y=(j*11+v*5)%23;g.fillStyle=j%2?'#325f3e99':'#96c86470';g.beginPath();g.ellipse(x,y,6,3,(j%3)*.9,0,Math.PI*2);g.fill();mazeLine(g,[[x-3,y],[x+3,y]],'#254b3166',.7)}
+   mazeLine(g,[[1,22],[6,15],[12,16],[19,8],[24,5]],'#304f31a5',1.8);
+  }else{
+   for(let j=0;j<4;j++){const x=(j*7+v*3)%22+1,y=(j*9+v*4)%22+1;g.fillStyle=j%2?'#65774c43':'#b0a37526';g.beginPath();g.ellipse(x,y,2,1.3,j,0,Math.PI*2);g.fill()}
+   mazeLine(g,[[1,17],[5,15],[8,21]],'#72935236',.8)
+  }
+ }else{
+  if(solid){
+   // Brushed metal panels, inlaid circuits, bolts and caution markings.
+   g.fillStyle='#172c3b90';g.fillRect(2,2,20,20);g.fillStyle='#84a1b13d';g.fillRect(3,3,18,18);mazeLine(g,[[3,3],[21,3],[21,21]],'#c5e0e54c',.8);
+   for(const [x,y] of [[5,5],[19,5],[5,19],[19,19]])dot(g,x,y,1,'#0e223599');
+   mazeLine(g,[[4,12],[9,12],[9,8],[15,8],[15,15],[21,15]],'#57e5d0aa',.9);dot(g,15,15,1.4,'#a2fff1');
+   if(v%4===0){for(let j=0;j<3;j++)mazePoly(g,[[3+j*5,18],[5+j*5,18],[7+j*5,21],[5+j*5,21]],'#e4b85c93')}
+  }else{
+   g.strokeStyle='#53798a45';g.lineWidth=.9;g.strokeRect(1,1,22,22);mazeLine(g,[[0,12],[6,12],[8,10],[16,10],[18,12],[24,12]],'#4edcc02d');g.fillStyle='#77d9cf45';g.fillRect(11,11,2,2)
+  }
+ }
+ mazeTileCache.set(key,c);return c;
+}
 function mazeArt(s,dark){
- const key=s.mazeV+':'+s.level+':'+s.n+':'+dark;
- if(mazeArtCache.has(key))return mazeArtCache.get(key);
- const n=s.n,u=MAZE_TILE,c=document.createElement('canvas');c.width=c.height=n*u;
- const g=c.getContext('2d'),[floor,wall,light,shadow]=mazePalettes[Math.floor((s.level-1)/25)%mazePalettes.length];
- const ground=g.createLinearGradient(0,0,c.width,c.height);ground.addColorStop(0,shade(floor,.07));ground.addColorStop(1,shade(floor,-.24));g.fillStyle=ground;g.fillRect(0,0,c.width,c.height);
+ const world=mazeWorld(s.level),key=s.mazeV+':'+s.level+':'+s.n+':'+world.id+':'+dark;
+ if(mazeArtCache.has(key)){const cached=mazeArtCache.get(key);mazeArtCache.delete(key);mazeArtCache.set(key,cached);return cached}
+ const n=s.n,u=MAZE_TILE,c=document.createElement('canvas');c.width=c.height=n*u;const g=c.getContext('2d');
  const solid=(x,y)=>x>=0&&y>=0&&x<n&&y<n&&s.cells[y*n+x]===1;
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
-  const px=x*u,py=y*u;
-  if(!solid(x,y)){
-   g.fillStyle=(x+y)%2?'#ffffff05':'#ffffff09';g.fillRect(px,py,u,u);
-   g.fillStyle='#ffffff0b';g.fillRect(px+u/2-1,py+u/2-1,2,2);
-   if(x%2&&y%2){g.strokeStyle='#ffffff0d';g.lineWidth=.6;g.strokeRect(px+3,py+3,u-6,u-6)}
-   continue;
-  }
-  g.fillStyle=shade(wall,((x*11+y*7)%7-3)*.008);g.fillRect(px,py,u,u);
-  // Light and shadow only on exposed faces, so the walls stay connected.
-  if(!solid(x,y-1)){g.fillStyle=light;g.fillRect(px,py,u,2)}
-  if(!solid(x-1,y)){g.fillStyle=light;g.fillRect(px,py,2,u)}
-  if(!solid(x,y+1)){g.fillStyle=shadow;g.fillRect(px,py+u-3,u,3)}
-  if(!solid(x+1,y)){g.fillStyle=shadow;g.fillRect(px+u-2,py,2,u)}
-  if((x+y)%2===0){g.fillStyle='#ffffff1a';g.fillRect(px+4,py+5,u-9,1.5);g.fillStyle='#10182717';g.fillRect(px+5,py+u-6,u-10,1)}
-  if(x%2===0&&y%2===0){g.strokeStyle='#ffffff13';g.lineWidth=1;g.strokeRect(px+4,py+4,u-8,u-8)}
+  const px=x*u,py=y*u,wall=solid(x,y);g.drawImage(mazeTile(world,wall,mazeHash(x,y)%8),px,py);
+  if(!wall)continue;
+  if(!solid(x,y-1)){g.fillStyle=world.light;g.fillRect(px,py,u,1.8)}
+  if(!solid(x-1,y)){g.fillStyle=world.light;g.fillRect(px,py,1.8,u)}
+  if(!solid(x,y+1)){g.fillStyle=world.shadow;g.fillRect(px,py+u-2.8,u,2.8)}
+  if(!solid(x+1,y)){g.fillStyle=world.shadow;g.fillRect(px+u-2.5,py,2.5,u)}
  }
  const start=s.start??n+1,sx=(start%n+.5)*u,sy=(Math.floor(start/n)+.5)*u;
- g.strokeStyle='#b8f5d6';g.lineWidth=1.5;g.beginPath();g.roundRect(sx-4,sy-4,8,8,2);g.stroke();
- // Bake the exit into the static map; the marker remains apparent in overview.
+ g.strokeStyle='#b8f5d6';g.lineWidth=1.5;g.beginPath();g.roundRect(sx-5,sy-5,10,10,2);g.stroke();
  const gx=(s.goal%n+.5)*u,gy=(Math.floor(s.goal/n)+.5)*u;
- g.fillStyle='#ffc45d';g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?3:7;g.lineTo(gx+Math.cos(a)*r,gy+Math.sin(a)*r)}g.closePath();g.fill();
- if(mazeArtCache.size>=2)mazeArtCache.delete(mazeArtCache.keys().next().value);
- mazeArtCache.set(key,c);return c;
+ g.fillStyle='#ffd36d';g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?4:9;g.lineTo(gx+Math.cos(a)*r,gy+Math.sin(a)*r)}g.closePath();g.fill();
+ if(mazeArtCache.size>=2)mazeArtCache.delete(mazeArtCache.keys().next().value);mazeArtCache.set(key,c);return c;
+}
+const mazeOverviewCache=new Map();
+function mazeOverviewArt(s){
+ const world=mazeWorld(s.level),key=s.mazeV+':'+s.level+':'+s.n;
+ if(mazeOverviewCache.has(key))return mazeOverviewCache.get(key);
+ const n=s.n,u=4,c=document.createElement('canvas');c.width=c.height=n*u;const g=c.getContext('2d');
+ g.fillStyle=shade(world.floor,-.13);g.fillRect(0,0,c.width,c.height);
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(s.cells[y*n+x]){
+  g.fillStyle=world.wall;g.fillRect(x*u,y*u,u,u);
+  if(y===0||!s.cells[(y-1)*n+x]){g.fillStyle=world.light;g.fillRect(x*u,y*u,u,.75)}
+  if(y===n-1||!s.cells[(y+1)*n+x]){g.fillStyle=world.shadow;g.fillRect(x*u,y*u+3.3,u,.7)}
+ }
+ if(mazeOverviewCache.size>=3)mazeOverviewCache.delete(mazeOverviewCache.keys().next().value);mazeOverviewCache.set(key,c);return c;
+}
+// Deliberately light, world-specific animated details; no animated obstacle has
+// collision, and zoomed-out views omit small particles for mobile performance.
+function mazeAmbient(x,s,world,left,top,span,ox,oy,a,clock){
+ if(span>32)return;const n=s.n;
+ x.save();x.translate(ox-left*a,oy-top*a);x.scale(a,a);
+ let count=0;
+ for(let y=Math.max(1,Math.floor(top));y<Math.min(n-1,Math.ceil(top+span))&&count<46;y++)for(let xx=Math.max(1,Math.floor(left));xx<Math.min(n-1,Math.ceil(left+span))&&count<46;xx++){
+  const hash=mazeHash(xx,y),wall=s.cells[y*n+xx],phase=(hash%100)*.137,t=clock+phase,pulse=.5+.5*Math.sin(t*2.7);
+  if(hash%13!==0)continue;
+  if(world.id==='temple'&&!wall){
+   count++;const fx=xx+.27+.36*(.5+.5*Math.sin(t*.8)),fy=y+.8-((t*.21)%1+1)%1*.6;
+   x.globalAlpha=.22+.45*pulse;dot(x,fx,fy,.045,world.ambient);dot(x,fx+.17,fy+.11,.022,'#fff0b0');
+  }else if(world.id==='crystal'&&wall){
+   count++;const r=.10+pulse*.11,px=xx+.5,py=y+.35; x.globalAlpha=.2+pulse*.75;
+   mazeLine(x,[[px-r,py],[px+r,py]],'#e4fdff',.04);mazeLine(x,[[px,py-r],[px,py+r]],'#e4fdff',.04);dot(x,px,py,.035,'#ffffff');
+  }else if(world.id==='castle'&&wall){
+   count++;const px=xx+.5,py=y+.60,r=.11+.035*Math.sin(t*13);
+   x.globalAlpha=.25+.2*pulse;dot(x,px,py-.12,.33,'#f3a955');x.globalAlpha=1;
+   mazeLine(x,[[px-.10,py+.12],[px+.10,py+.12],[px+.05,py+.30]],'#34303c',.07);
+   mazePoly(x,[[px-r,py],[px-.10,py-.16],[px+Math.sin(t*9)*.055,py-.35],[px+r,py-.09],[px+.035,py+.05]],'#ffac56');
+   mazePoly(x,[[px-.045,py],[px,py-.21],[px+.06,py-.025]],'#fff0ae');
+  }else if(world.id==='forest'&&!wall){
+   count++;const px=xx+.5+.31*Math.sin(t*.9),py=y+.5+.29*Math.cos(t*1.25);
+   x.globalAlpha=.13+.22*pulse;dot(x,px,py,.18,'#d7f68b');x.globalAlpha=.5+.4*pulse;dot(x,px,py,.047,'#f5ffb2');
+  }else if(world.id==='lab'&&wall){
+   count++;const px=xx+.16+((t*.55)%1+1)%1*.68; x.globalAlpha=.25+.55*pulse;
+   rect(x,px-.065,y+.45,.13,.09,.015,'#9bfff2');mazeLine(x,[[xx+.12,y+.48],[px,y+.48]],'#4bead0',.032);
+  }
+ }
+ x.restore();
 }
 const mazeFeatureColors={key:'#ffd36d',switch:'#60e6d2',moving:'#a9a7ff'};
 function drawMazeFeature(x,s,f,i,a,left,top,ox,oy,full,fx){
@@ -123,16 +211,104 @@ function drawMazeFeature(x,s,f,i,a,left,top,ox,oy,full,fx){
   dot(x,tx+a*.35,ty-a*.35,a*.19,'#192137');x.fillStyle=tone;x.textAlign='center';x.textBaseline='middle';x.font='800 '+Math.max(3.2,a*.28)+'px system-ui';x.fillText(String(s.mazeFeatures.slice(0,i+1).filter(p=>p.kind===f.kind).length),tx+a*.35,ty-a*.35);
  }
 }
+// A local camera, independent of the authoritative maze state. All coordinates
+// use grid units; pinch, pan and wheel share the same anchored zoom math.
+const mazeClamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+function clampMazeCamera(cam,target=true){
+ const span=target?cam.ts:cam.span,x=target?'tx':'x',y=target?'ty':'y';
+ cam[x]=mazeClamp(cam[x],span/2,cam.n-span/2);cam[y]=mazeClamp(cam[y],span/2,cam.n-span/2);
+}
+function makeMazeCamera(s,full=false,detail=19){
+ const span=full?s.n:Math.min(s.n,detail),x=s.pos%s.n+.5,y=Math.floor(s.pos/s.n)+.5;
+ const cam={level:s.level,n:s.n,span,x,y,ts:span,tx:x,ty:y,follow:!full,animating:false};
+ clampMazeCamera(cam);clampMazeCamera(cam,false);return cam;
+}
+function setMazeCamera(cam,span,x,y,follow=false){
+ cam.ts=mazeClamp(span,Math.min(7,cam.n),cam.n);cam.tx=x;cam.ty=y;cam.follow=follow;clampMazeCamera(cam);cam.animating=true;
+}
+function zoomMazeCamera(cam,factor,u=.5,v=.5,follow=false){
+ const next=mazeClamp(cam.ts*factor,Math.min(7,cam.n),cam.n),x=cam.tx+(u-.5)*(cam.ts-next),y=cam.ty+(v-.5)*(cam.ts-next);
+ setMazeCamera(cam,next,x,y,follow);
+}
+function stepMazeCamera(cam,dt,reduced,playerX,playerY){
+ if(cam.follow){cam.tx=playerX+.5;cam.ty=playerY+.5;clampMazeCamera(cam)}
+ const f=reduced?1:1-Math.exp(-Math.max(0,dt)*20);
+ const diff=Math.abs(cam.ts-cam.span)+Math.abs(cam.tx-cam.x)+Math.abs(cam.ty-cam.y);
+ if(diff<.008||reduced){cam.span=cam.ts;cam.x=cam.tx;cam.y=cam.ty;cam.animating=false}
+ else{cam.span+=(cam.ts-cam.span)*f;cam.x+=(cam.tx-cam.x)*f;cam.y+=(cam.ty-cam.y)*f;cam.animating=true}
+ clampMazeCamera(cam,false);return diff>.008;
+}
+function bindMazeGestures(canvas,getCamera,changed){
+ const pointers=new Map();let gesture=null,moved=false;
+ const point=e=>{const b=canvas.getBoundingClientRect();return {u:((e.clientX-b.left)/b.width*240-12)/216,v:((e.clientY-b.top)/b.height*240-12)/216}};
+ const begin=()=>{
+  const cam=getCamera();if(!cam||!pointers.size){gesture=null;return}
+  const pts=Array.from(pointers.values()),a=pts[0],b=pts[1];
+  if(b){const u=(a.u+b.u)/2,v=(a.v+b.v)/2;gesture={pinch:true,d:Math.max(.015,Math.hypot(a.u-b.u,a.v-b.v)),span:cam.ts,ax:cam.tx+(u-.5)*cam.ts,ay:cam.ty+(v-.5)*cam.ts};moved=true}
+  else gesture={pinch:false,u:a.u,v:a.v,span:cam.ts,x:cam.tx,y:cam.ty};
+ };
+ canvas.addEventListener('pointerdown',e=>{
+  if(e.button>0||pointers.size>=2)return;const p=point(e);if(p.u<0||p.u>1||p.v<0||p.v>1)return;
+  if(!pointers.size)moved=false;e.preventDefault?.();pointers.set(e.pointerId,p);canvas.setPointerCapture?.(e.pointerId);begin();
+ });
+ canvas.addEventListener('pointermove',e=>{
+  if(!pointers.has(e.pointerId)||!gesture)return;const cam=getCamera();if(!cam)return;
+  pointers.set(e.pointerId,point(e));const pts=Array.from(pointers.values()),a=pts[0],b=pts[1];
+  if(gesture.pinch&&b){
+   const u=(a.u+b.u)/2,v=(a.v+b.v)/2,d=Math.max(.015,Math.hypot(a.u-b.u,a.v-b.v)),span=mazeClamp(gesture.span*gesture.d/d,Math.min(7,cam.n),cam.n);
+   setMazeCamera(cam,span,gesture.ax-(u-.5)*span,gesture.ay-(v-.5)*span);
+  }else if(!gesture.pinch){
+   const dx=a.u-gesture.u,dy=a.v-gesture.v;if(!moved&&Math.hypot(dx,dy)<.009)return;moved=true;
+   setMazeCamera(cam,gesture.span,gesture.x-dx*gesture.span,gesture.y-dy*gesture.span);
+  }
+  e.preventDefault?.();changed();
+ });
+ const end=(e,tap)=>{
+  if(!pointers.has(e.pointerId))return;const p=pointers.get(e.pointerId),cam=getCamera(),single=pointers.size===1;
+  pointers.delete(e.pointerId);
+  if(tap&&single&&!moved&&cam&&cam.ts>=cam.n-.01&&cam.n>7){
+   // A tap on the whole map focuses that location, not the player position.
+   const x=cam.tx+(p.u-.5)*cam.ts,y=cam.ty+(p.v-.5)*cam.ts;setMazeCamera(cam,Math.min(15,cam.n*.65),x,y);changed();
+  }
+  begin();
+ };
+ canvas.addEventListener('pointerup',e=>end(e,true));canvas.addEventListener('pointercancel',e=>end(e,false));canvas.addEventListener('lostpointercapture',e=>end(e,false));
+ canvas.addEventListener('wheel',e=>{
+  const cam=getCamera();if(!cam)return;const p=point(e);e.preventDefault?.();
+  const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?120:1);
+  zoomMazeCamera(cam,Math.exp(mazeClamp(delta,-400,400)*.0018),mazeClamp(p.u,0,1),mazeClamp(p.v,0,1));changed();
+ },{passive:false});
+}
+function mazeZoomBar(getCamera,changed,main=false){
+ const row=el('div','maze-zoom-bar'),value=el('span','maze-zoom-value','1×');
+ const minus=button('−',()=>{const cam=getCamera();if(cam){zoomMazeCamera(cam,1.35,.5,.5,cam.follow);changed()}},'coop-btn maze-zoom-minus');
+ const plus=button('+',()=>{const cam=getCamera();if(cam){zoomMazeCamera(cam,1/1.35,.5,.5,cam.follow);changed()}},'coop-btn maze-zoom-plus');
+ minus.setAttribute('aria-label','Rimpicciolisci mappa');plus.setAttribute('aria-label','Ingrandisci mappa');
+ const overview=button('Mappa intera',()=>{const cam=getCamera();if(!cam)return;if(main&&cam.ts>=cam.n-.01&&cam.n>19){setMazeCamera(cam,Math.min(19,cam.n),cam.tx,cam.ty,true)}else setMazeCamera(cam,cam.n,cam.n/2,cam.n/2,false);changed()},'coop-btn maze-overview-btn');
+ const follow=main?button('Segui pallina',()=>{const cam=getCamera();if(cam){setMazeCamera(cam,Math.min(cam.ts,19),cam.tx,cam.ty,true);changed()}},'coop-btn maze-follow-btn'):null;
+ row.append(minus,value,plus,overview);if(follow)row.append(follow);let lastFull=null,lastFollow=null;
+ return {row,value,minus,plus,overview,follow,update(){
+  const cam=getCamera();if(!cam)return;
+  const full=cam.ts>=cam.n-.01,txt=(cam.n/cam.span).toFixed(1).replace('.0','')+'×';if(value.textContent!==txt)value.textContent=txt;
+  const min=cam.ts<=Math.min(7,cam.n)+.01;if(minus.disabled!==full)minus.disabled=full;if(plus.disabled!==min)plus.disabled=min;
+  const label=main&&full&&cam.n>19?'Torna al percorso':'Mappa intera';if(overview.textContent!==label)overview.textContent=label;
+  if(lastFull!==full){overview.setAttribute('aria-pressed',String(full));lastFull=full}const disabled=full&&(!main||cam.n<=19);if(overview.disabled!==disabled)overview.disabled=disabled;
+  if(follow){if(lastFollow!==cam.follow){follow.setAttribute('aria-pressed',String(cam.follow));lastFollow=cam.follow}const active=cam.follow&&cam.ts<=19;if(follow.disabled!==active)follow.disabled=active}
+ }};
+}
 function drawMaze(x,s,preview,fx,dark){
- const n=s.n,full=preview||fx?.mazeOverview||n<=19,span=full?n:19,a=216/span,ox=92,oy=12;
+ const n=s.n,world=mazeWorld(s.level),cam=fx?.mazeCamera,span=preview?n:cam?.span??(fx?.mazeOverview||n<=19?n:19),distant=span>30,a=216/span,ox=92,oy=12;
  const mx=fx?.mazeX??s.pos%n,my=fx?.mazeY??Math.floor(s.pos/n);
- const cameraX=fx?.mazeViewX??mx,cameraY=fx?.mazeViewY??my;
- const left=full?0:Math.max(0,Math.min(n-span,cameraX+.5-span/2)),top=full?0:Math.max(0,Math.min(n-span,cameraY+.5-span/2));
- rect(x,87,7,226,226,10,'#19152e');rect(x,89,9,222,222,8,'#8076b5');x.save();x.beginPath();x.rect(ox,oy,216,216);x.clip();
- const art=mazeArt(s,dark);x.drawImage(art,left*MAZE_TILE,top*MAZE_TILE,span*MAZE_TILE,span*MAZE_TILE,ox,oy,216,216);
- for(const [i,f] of (s.mazeFeatures||[]).entries())drawMazeFeature(x,s,f,i,a,left,top,ox,oy,full,fx);
- if(full&&n>19){const gx=ox+(s.goal%n+.5)*a,gy=oy+(Math.floor(s.goal/n)+.5)*a;dot(x,gx,gy,Math.max(2.1,a*.35),'#ffcd70')}
- const px=ox+(mx+.5-left)*a,py=oy+(my+.5-top)*a,r=Math.max(full?1.8:0,a*.33);
+ const cameraX=cam?.x??((fx?.mazeViewX??mx)+.5),cameraY=cam?.y??((fx?.mazeViewY??my)+.5);
+ const left=Math.max(0,Math.min(n-span,cameraX-span/2)),top=Math.max(0,Math.min(n-span,cameraY-span/2));
+ rect(x,87,7,226,226,10,world.shadow);rect(x,89,9,222,222,8,world.edge);x.save();x.beginPath();x.rect(ox,oy,216,216);x.clip();
+ const blend=mazeClamp((span-30)/16,0,1);
+ if(blend<1){const art=mazeArt(s,dark);x.drawImage(art,left*MAZE_TILE,top*MAZE_TILE,span*MAZE_TILE,span*MAZE_TILE,ox,oy,216,216)}
+ if(blend>0){const art=mazeOverviewArt(s);x.save();x.globalAlpha=blend;x.drawImage(art,left*4,top*4,span*4,span*4,ox,oy,216,216);x.restore()}
+ if(!preview)mazeAmbient(x,s,world,left,top,span,ox,oy,a,fx?.clock||0);
+ for(const [i,f] of (s.mazeFeatures||[]).entries())drawMazeFeature(x,s,f,i,a,left,top,ox,oy,distant,fx);
+ if(distant){const gx=ox+(s.goal%n+.5)*a,gy=oy+(Math.floor(s.goal/n)+.5)*a;dot(x,gx,gy,Math.max(2.1,a*.35),'#ffcd70')}
+ const px=ox+(mx+.5-left)*a,py=oy+(my+.5-top)*a,r=Math.max(distant?1.8:0,a*.33);
  if(px>=ox&&px<=ox+216&&py>=oy&&py<=oy+216){
   dot(x,px,py,r+Math.max(.7,a*.13),'#ffd0ed65');
   const g=x.createRadialGradient(px-r*.35,py-r*.35,0,px,py,r);g.addColorStop(0,'#fff0f8');g.addColorStop(.32,'#ffb0d7');g.addColorStop(.75,'#ef5ca3');g.addColorStop(1,'#9b286f');dot(x,px,py,r,g);
@@ -246,7 +422,7 @@ function draw(c,s,preview=false,fx=null){
  }
  if(fx&&!preview){for(const p of fx.particles){x.globalAlpha=Math.max(0,p.life/p.max);s.id===E.ids[0]?rect(x,p.x,p.y,p.r*2,p.r,0,p.color):dot(x,p.x,p.y,p.r,p.color)}x.globalAlpha=1;if(fx.flash>0){x.globalAlpha=fx.flash*.12;rect(x,0,0,400,240,0,'#ef4e82');x.globalAlpha=1}}
 }
-function makeEffects(){return {level:0,lives:0,cells:[],bricks:[],trail:[],particles:[],exits:[],mazeX:null,mazeY:null,mazePath:[],mazeTarget:null,mazeOverview:false,mazeGateSlide:[],mazeGateAnimating:false,flash:0,players:[],clock:0,trailTick:0,damage:[],rings:[],paddleHit:[0,0],prevBall:null,boostEvent:0,powerEvent:0,shieldEvent:0,powerToast:0}}
+function makeEffects(){return {level:0,lives:0,cells:[],bricks:[],trail:[],particles:[],exits:[],mazeX:null,mazeY:null,mazePath:[],mazeTarget:null,mazeOverview:false,mazeCamera:null,mazeGateSlide:[],mazeGateAnimating:false,flash:0,players:[],clock:0,trailTick:0,damage:[],rings:[],paddleHit:[0,0],prevBall:null,boostEvent:0,powerEvent:0,shieldEvent:0,powerToast:0}}
 function animateEffects(f,s,dt,reduced){
  f.clock=reduced?0:f.clock+dt;const reset=f.level!==s.level;if(reset){f.level=s.level;f.cells=[];f.bricks=[];f.trail=[];f.exits=[];f.mazeX=null;f.mazeY=null;f.mazePath=[];f.mazeTarget=null;f.mazeOverview=false;f.mazeGateSlide=[];f.mazeGateAnimating=false;f.players=[];f.damage=[];f.rings=[];f.paddleHit=[0,0];f.prevBall=null;f.boostEvent=0;f.trailTick=0;f.powerToast=0;f.powerEvent=0;f.shieldEvent=0}
  function burst(px,py,color,n=8){if(reduced)return;for(let i=0;i<n;i++){const angle=i/n*Math.PI*2,v=25+Math.random()*40;f.particles.push({x:px,y:py,vx:Math.cos(angle)*v,vy:Math.sin(angle)*v,r:1.5+Math.random()*1.7,color,life:.36,max:.36})}}
@@ -299,44 +475,60 @@ function mount(root,game){
  status.setAttribute('aria-live','polite');c.setAttribute('aria-label','Campo di gioco '+game.title);const stat=(label)=>{const card=el('div','coop-stat');const value=el('strong','','—');card.append(el('span','',label),value);summary.append(card);return value};const levelStat=brickGame?null:stat('Livello'),scoreStat=brickGame?null:stat('Punti'),mazeSizeStat=mazeGame?stat('Mappa'):null,lifeStat=brickGame||game.id===E.ids[1]?null:stat('Vite');shell.append(presence);if(!brickGame)shell.append(summary);shell.append(c,controls,status,entry,info);if(!brickGame)shell.append(record);root.append(shell);
  const mapLine=brickGame?el('div','brick-map-line'):null,mapLabel=brickGame?el('span','brick-map-name'):null,turboLabel=brickGame?el('span','brick-turbo','⚡ Turbo'):null,practiceButton=brickGame?button('Gioca con il bot',togglePractice,'coop-btn brick-practice-btn'):null;
  if(brickGame){mapLine.append(mapLabel,turboLabel);shell.insertBefore(mapLine,c);const actions=el('div','brick-practice-actions');actions.append(practiceButton);shell.insertBefore(actions,info);c.tabIndex=0;c.setAttribute('aria-label','Campo di Brick Bounce: trascina o usa le frecce della tastiera')}
- const overviewButton=mazeGame?button('Mappa intera',()=>{fx.mazeOverview=!fx.mazeOverview;lastRenderKey='';hud()},'coop-btn maze-overview-btn'):null;
- if(mazeGame){overviewButton.hidden=true;overviewButton.setAttribute('aria-pressed','false');c.tabIndex=0}
- // The preview has its own canvas/state and never sends actions or writes records.
- let previewState=null,previewFx={mazeOverview:true,particles:[]},previewPanel=null;
+ // The camera and both kinds of preview are local; none writes to the room.
+ let mainZoom=null,mazeWorldLabel=null,previewState=null,previewFx=null,previewPanel=null,previewTick=()=>{};
  let mazeWaitButton=null,mazeMechanicLine=null;
+ function mainCamera(){
+  if(!fx.mazeCamera||fx.mazeCamera.level!==state.level||fx.mazeCamera.n!==state.n)fx.mazeCamera=makeMazeCamera(state);
+  return fx.mazeCamera;
+ }
  if(mazeGame){
-  const toolbar=el('div','maze-tools'),previewToggle=button('Anteprima livelli',toggleMazePreview,'coop-btn maze-preview-toggle');
-  shell.insertBefore(toolbar,controls);toolbar.append(overviewButton,previewToggle);
+  c.tabIndex=0;
+  mazeWorldLabel=el('div','maze-world-label');shell.insertBefore(mazeWorldLabel,c);
+  mainZoom=mazeZoomBar(mainCamera,()=>{lastRenderKey='';mainZoom.update()},true);
+  shell.insertBefore(mainZoom.row,controls);
+  bindMazeGestures(c,mainCamera,()=>{lastRenderKey='';mainZoom.update()});
+  const toolbar=el('div','maze-tools'),previewToggle=button('Anteprima livelli',()=>openPreview('levels'),'coop-btn maze-preview-toggle'),worldToggle=button('Ambienti',()=>openPreview('worlds'),'coop-btn maze-world-toggle');
+  shell.insertBefore(toolbar,controls);toolbar.append(previewToggle,worldToggle);previewToggle.setAttribute('aria-expanded','false');worldToggle.setAttribute('aria-expanded','false');
   mazeWaitButton=button('Attendi un turno',()=>{mazeHeld=0;action('wait')},'coop-btn maze-wait-btn');mazeWaitButton.hidden=true;toolbar.append(mazeWaitButton);
   mazeMechanicLine=el('p','maze-mechanic-line');mazeMechanicLine.hidden=true;shell.insertBefore(mazeMechanicLine,controls);
   previewPanel=el('section','maze-preview-panel');previewPanel.hidden=true;
-  const previewHead=el('div','maze-preview-head'),previewClose=button('Chiudi',toggleMazePreview,'coop-btn maze-preview-close');previewHead.append(el('strong','','Anteprima livelli'),previewClose);
-  const tabs=el('div','maze-preview-tabs'),previewStats=el('p','maze-preview-stats'),previewCanvas=canvas('coop-field maze-preview-canvas',true),hint=el('p','maze-preview-hint','Tocca una zona per ingrandirla. Oro: chiave; turchese: interruttore; viola: cancello mobile.');
-  const fullButton=button('Mappa intera',()=>{previewFx.mazeOverview=true;renderPreview()},'coop-btn maze-overview-btn');
-  const advanceButton=button('Simula passaggi mobili',()=>{previewState.mazeTurn++;renderPreview()},'coop-btn maze-preview-step');
-  for(const level of [200,400,500]){const tab=button(''+level,()=>selectPreview(level),'coop-btn maze-preview-level');tab.setAttribute('aria-label','Anteprima livello '+level);tabs.append(tab)}
-  previewCanvas.setAttribute('aria-label','Anteprima del labirinto');
-  previewCanvas.addEventListener('pointerdown',e=>{
-   if(!previewState||!previewFx.mazeOverview)return;
-   const b=previewCanvas.getBoundingClientRect(),px=fieldX((e.clientX-b.left)/b.width,true),py=(e.clientY-b.top)/b.height*240;
-   if(px<92||px>308||py<12||py>228)return;
-   previewFx.mazeViewX=Math.floor((px-92)*previewState.n/216);previewFx.mazeViewY=Math.floor((py-12)*previewState.n/216);
-   previewFx.mazeOverview=false;renderPreview();
-  });
-  const actions=el('div','maze-preview-actions');actions.append(fullButton,advanceButton);
-  previewPanel.append(previewHead,tabs,previewStats,previewCanvas,actions,hint);shell.insertBefore(previewPanel,info);
-  function selectPreview(level){
-   previewState=E.initial(E.ids[1],level);previewFx={mazeOverview:true,particles:[]};
+  const previewHead=el('div','maze-preview-head'),previewTitle=el('strong','','Anteprima livelli'),previewClose=button('Chiudi',closePreview,'coop-btn maze-preview-close');previewHead.append(previewTitle,previewClose);
+  const tabs=el('div','maze-preview-tabs'),worldTabs=el('div','maze-world-tabs'),previewStats=el('p','maze-preview-stats'),previewCanvas=canvas('coop-field maze-preview-canvas',true),hint=el('p','maze-preview-hint','Pizzica per zoomare, trascina la mappa o usa + e −. Oro: chiave; turchese: interruttore; viola: cancello mobile.');
+  let previewMode='levels',previewDirty=true;
+  const previewZoom=mazeZoomBar(()=>previewFx?.mazeCamera,()=>{previewDirty=true;previewZoom.update()});
+  const advanceButton=button('Simula passaggi mobili',()=>{if(previewState){previewState.mazeTurn++;previewDirty=true}},'coop-btn maze-preview-step');
+  for(const level of [200,400,500]){const tab=button(''+level,()=>selectPreview(level,false),'coop-btn maze-preview-level');tab.setAttribute('aria-label','Anteprima livello '+level);tabs.append(tab)}
+  for(const [i,world] of mazeWorlds.entries()){const tab=button(['Tempio','Cristallo','Castello','Foresta','Lab'][i],()=>selectPreview(world.sample,true),'coop-btn maze-preview-world');tab.style.setProperty('--world-color',world.edge);tab.setAttribute('aria-label','Anteprima '+world.name);worldTabs.append(tab)}
+  previewCanvas.setAttribute('aria-label','Anteprima del labirinto, ingrandisci con due dita o trascina');
+  bindMazeGestures(previewCanvas,()=>previewFx?.mazeCamera,()=>{previewDirty=true;previewZoom.update()});
+  const actions=el('div','maze-preview-actions');actions.append(advanceButton);
+  previewPanel.append(previewHead,tabs,worldTabs,previewStats,previewCanvas,previewZoom.row,actions,hint);shell.insertBefore(previewPanel,info);
+  function selectPreview(level,worldMode){
+   previewState=E.initial(E.ids[1],level);previewFx=makeEffects();previewFx.mazeCamera=makeMazeCamera(previewState,!worldMode,11);previewFx.mazeCamera.follow=false;
    for(const [i,tab] of Array.from(tabs.children).entries()){const active=[200,400,500][i]===level;tab.classList.toggle('is-active',active);tab.setAttribute('aria-pressed',String(active))}
-   const feats=previewState.mazeFeatures,count=kind=>feats.filter(f=>f.kind===kind).length;
-   previewStats.textContent=previewState.n+' × '+previewState.n+' · '+previewState.requiredMoves+' passi (senza attese) · '+count('key')+' chiavi · '+count('switch')+' interruttori · '+count('moving')+' passaggi mobili';
-   renderPreview();
+   for(const [i,tab] of Array.from(worldTabs.children).entries()){const active=mazeWorld(level)===mazeWorlds[i];tab.classList.toggle('is-active',active);tab.setAttribute('aria-pressed',String(active))}
+   const feats=previewState.mazeFeatures,count=kind=>feats.filter(f=>f.kind===kind).length,world=mazeWorld(level);
+   previewStats.textContent=worldMode?world.name+' · Livelli '+world.first+'–'+world.last+' · Anteprima del livello '+level:world.name+' · '+previewState.n+' × '+previewState.n+' · '+previewState.requiredMoves+' passi (senza attese) · '+count('key')+' chiavi · '+count('switch')+' interruttori · '+count('moving')+' passaggi mobili';
+   previewDirty=true;advanceButton.hidden=!previewState.mazeFeatures.some(f=>f.kind==='moving');previewZoom.update();draw(previewCanvas,previewState,false,previewFx);
   }
-  function renderPreview(){if(!previewState)return;draw(previewCanvas,previewState,false,previewFx);fullButton.hidden=previewFx.mazeOverview;advanceButton.hidden=!previewState.mazeFeatures.some(f=>f.kind==='moving')}
-  function toggleMazePreview(){
-   previewPanel.hidden=!previewPanel.hidden;previewToggle.setAttribute('aria-expanded',String(!previewPanel.hidden));previewToggle.textContent=previewPanel.hidden?'Anteprima livelli':'Chiudi anteprima';
-   if(!previewPanel.hidden){if(!previewState)selectPreview(200);else renderPreview();previewPanel.scrollIntoView?.({block:'start',behavior:'smooth'})}else previewToggle.scrollIntoView?.({block:'nearest',behavior:'smooth'})
+  function closePreview(){previewPanel.hidden=true;previewToggle.setAttribute('aria-expanded','false');worldToggle.setAttribute('aria-expanded','false');(previewMode==='worlds'?worldToggle:previewToggle).scrollIntoView?.({block:'nearest',behavior:'smooth'})}
+  function openPreview(mode){
+   if(!previewPanel.hidden&&previewMode===mode){closePreview();return}
+   previewMode=mode;previewPanel.hidden=false;tabs.hidden=mode!=='levels';worldTabs.hidden=mode!=='worlds';
+   previewTitle.textContent=mode==='worlds'?'Anteprima ambienti':'Anteprima livelli';
+   previewToggle.setAttribute('aria-expanded',String(mode==='levels'));worldToggle.setAttribute('aria-expanded',String(mode==='worlds'));
+   selectPreview(mode==='worlds'?mazeWorld(state.level).sample:200,mode==='worlds');
+   previewPanel.scrollIntoView?.({block:'start',behavior:'smooth'});
   }
+  previewTick=(dt,reduced)=>{
+   if(previewPanel.hidden||!previewState||!previewFx)return;
+   const cam=previewFx.mazeCamera;
+   if(previewDirty||cam.animating||previewFx.mazeGateAnimating||(!reduced&&cam.span<=32)){
+    animateEffects(previewFx,previewState,dt,reduced);stepMazeCamera(cam,dt,reduced,previewFx.mazeX,previewFx.mazeY);
+    draw(previewCanvas,previewState,false,previewFx);previewZoom.update();previewDirty=false;
+   }
+  };
  }
  const fresh=()=>brickGame?E.newBrickMatch():E.initial(game.id);
  const auth=window.LoveAuth,fx=makeEffects();let peer=null,peerKey='',peerRemote='',lastPeerTry=0,lastDirectInput=0,lastDirectState=0,lastReceivedRev=0,stateRev=Date.now()*1000,lastRemoteStateAt=0,accumulator=0;
@@ -393,7 +585,7 @@ function mount(root,game){
     const text=labels.join(' · ');if(mazeMechanicLine.textContent!==text)mazeMechanicLine.textContent=text;mazeMechanicLine.hidden=false;
    }else{mazeMechanicLine.hidden=true;if(info.textContent!==labels[game.id])info.textContent=labels[game.id]}
   }
-  if(overviewButton){overviewButton.hidden=state.n<=19;const label=fx.mazeOverview?'Torna al percorso':'Mappa intera';if(overviewButton.textContent!==label){overviewButton.textContent=label;overviewButton.setAttribute('aria-pressed',String(fx.mazeOverview))}}
+  if(mainZoom){mainZoom.update();const world=mazeWorld(state.level),label=world.name;if(mazeWorldLabel.textContent!==label){mazeWorldLabel.textContent=label;mazeWorldLabel.style.setProperty('--maze-world',world.edge);mazeWorldLabel.style.setProperty('--maze-shadow',world.shadow)}}
   const p=names.map(r=>r+' '+(live(r)?'●':'○')).join('   ');if(p!==lastPlayers){lastPlayers=p;presence.replaceChildren(...names.map((r,i)=>{const item=el('span','coop-player',r+(r===role?' (tu)':'')+' '+(live(r)?'●':'○'));item.style.setProperty('--player',colors[i]);return item}))}
   if(!joined)return;
   if(!navigator.onLine||!direct()&&(!onlineSnap||!serverReady)){say('Connessione in attesa… la partita è in pausa.');return}
@@ -461,7 +653,7 @@ function mount(root,game){
   if(brickGame)movePaddle(px);
   if(game.id===E.ids[2]&&e.type==='pointerdown'){const a=216/state.n,x=Math.floor((px-92)/a),y=Math.floor((py-12)/a);if(x>=0&&y>=0&&x<state.n&&y<state.n)action(y*state.n+x)}
  }
- c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);fieldInput(e)});c.addEventListener('pointermove',e=>{if(brickGame&&c.hasPointerCapture(e.pointerId))fieldInput(e)});
+ if(!mazeGame){c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);fieldInput(e)});c.addEventListener('pointermove',e=>{if(brickGame&&c.hasPointerCapture(e.pointerId))fieldInput(e)})}
  if(mazeGame)c.addEventListener('keydown',e=>{const key=role==='Emma'?['ArrowLeft','ArrowRight']:['ArrowUp','ArrowDown'],i=key.indexOf(e.key);if(i>=0){e.preventDefault();action(i===0?-1:1)}});
  if(brickGame)c.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();movePaddle(input.target+(e.key==='ArrowLeft'?-1:1)*22)}});
  function signalDeparture(){
@@ -571,7 +763,15 @@ function mount(root,game){
    }
    visual={...state,...(state.id===E.ids[0]?{ball:lastVisual.ball,extraBall:lastVisual.extraBall,paddles:lastVisual.paddles}:{players:lastVisual.players})}
   }
-  const reduced=document.body.classList.contains('games-reduce-motion')||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;const moving=canPlay()&&(state.id===E.ids[0]||state.id===E.ids[3]),key=[state.level,state.score,state.lives,state.seqE,state.seqA,state.pos,document.documentElement.dataset.emmaTheme,state.over,state.duel,state.winner,Math.floor(state.duelTime||0),fx.mazeOverview,state.mazeOpened,state.mazeTurn,practice,state.boostEvent,state.mapIndex,state.destroyed,state.missEvent,state.powerEvent,state.shieldEvent].join(':');const animating=fx.particles.length||fx.exits.length||fx.rings.length||fx.powerToast>0||fx.flash>0||mazeGame&&(fx.mazePath.length>0||fx.mazeGateAnimating);if(moving||key!==lastRenderKey||animating){animateEffects(fx,visual,dt,reduced);draw(c,visual,false,fx);lastRenderKey=key}hud();raf=requestAnimationFrame(frame)
+  const reduced=document.body.classList.contains('games-reduce-motion')||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const cam=mazeGame?mainCamera():null,moving=canPlay()&&(state.id===E.ids[0]||state.id===E.ids[3]),key=[state.level,state.score,state.lives,state.seqE,state.seqA,state.pos,document.documentElement.dataset.emmaTheme,state.over,state.duel,state.winner,Math.floor(state.duelTime||0),state.mazeOpened,state.mazeTurn,practice,state.boostEvent,state.mapIndex,state.destroyed,state.missEvent,state.powerEvent,state.shieldEvent].join(':');
+  const animating=fx.particles.length||fx.exits.length||fx.rings.length||fx.powerToast>0||fx.flash>0||mazeGame&&(fx.mazePath.length>0||fx.mazeGateAnimating||cam.animating||!reduced&&cam.span<=32&&(!previewPanel||previewPanel.hidden));
+  if(moving||key!==lastRenderKey||animating){
+   animateEffects(fx,visual,dt,reduced);
+   if(cam)stepMazeCamera(cam,dt,reduced,fx.mazeX,fx.mazeY);
+   draw(c,visual,false,fx);lastRenderKey=key;
+  }
+  previewTick(dt,reduced);hud();raf=requestAnimationFrame(frame)
  }
 
  function leave(){if(stopped)return;signalDeparture();stopped=true;peer?.close();peer=null;clearInterval(timer);cancelAnimationFrame(raf);subs.forEach(f=>f());roomSubs.forEach(f=>f());window.removeEventListener('pagehide',leave);window.removeEventListener('blur',releaseControls)}
@@ -580,5 +780,5 @@ function mount(root,game){
  window.addEventListener('pagehide',leave);window.addEventListener('blur',releaseControls);raf=requestAnimationFrame(frame);
  return {destroy:leave,refreshRecord(){}};
 }
-window.EmmaCoop={mount,widgetPreview,drawFrame:draw};
+window.EmmaCoop={mount,widgetPreview,drawFrame:draw,mazeWorlds,mazeWorld,makeMazeCamera,setMazeCamera,zoomMazeCamera,stepMazeCamera};
 })();

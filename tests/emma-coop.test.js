@@ -110,10 +110,28 @@ test('maze UI previews advanced levels offline, resumes its room, holds to move 
  const preview=find('maze-preview-toggle');assert(preview);const beforePreview=structuredClone([...docs]);
  preview.emit('click');assert(!find('maze-preview-panel').hidden);
  const tabs=find('maze-preview-tabs');assert.equal(tabs.children.length,3);tabs.children[2].emit('click');assert.match(find('maze-preview-stats').textContent,/85 × 85/);
- find('maze-preview-step').emit('click');find('maze-preview-canvas').emit('pointerdown',{clientX:200,clientY:200});
- const previewActions=find('maze-preview-actions');assert(!previewActions.children[0].hidden);previewActions.children[0].emit('click');assert(previewActions.children[0].hidden);
+ find('maze-preview-step').emit('click');const previewPanel=find('maze-preview-panel'),previewCanvas=find('maze-preview-canvas'),previewOverview=find('maze-overview-btn',previewPanel),previewZoom=find('maze-zoom-value',previewPanel);
+ const finger=(pointerId,clientX,clientY)=>({pointerId,clientX,clientY,button:0,preventDefault(){}});
+ previewCanvas.emit('pointerdown',finger(1,200,200));previewCanvas.emit('pointerup',finger(1,200,200));await advance(30);
+ assert(!previewOverview.disabled);assert(parseFloat(previewZoom.textContent)>1);
+ previewOverview.emit('click');await advance(30);assert(previewOverview.disabled);assert.equal(previewZoom.textContent,'1×');
+ previewCanvas.emit('pointerdown',finger(1,145,200));previewCanvas.emit('pointerdown',finger(2,255,200));
+ previewCanvas.emit('pointermove',finger(1,90,200));previewCanvas.emit('pointermove',finger(2,310,200));
+ await advance(30);assert(parseFloat(previewZoom.textContent)>1.8);
+ previewCanvas.emit('pointermove',finger(1,145,200));previewCanvas.emit('pointermove',finger(2,255,200));
+ previewCanvas.emit('pointerup',finger(1,145,200));previewCanvas.emit('pointerup',finger(2,255,200));await advance(30);assert.equal(previewZoom.textContent,'1×');
+ find('maze-zoom-plus',previewPanel).emit('click');await advance(30);assert(parseFloat(previewZoom.textContent)>1);
+ find('maze-zoom-minus',previewPanel).emit('click');await advance(30);assert.equal(previewZoom.textContent,'1×');
+ previewCanvas.emit('wheel',{clientX:240,clientY:190,deltaY:-300,deltaMode:0,preventDefault(){}});await advance(30);assert(parseFloat(previewZoom.textContent)>1.3);
+ const oldZoom=previewZoom.textContent;previewCanvas.emit('pointerdown',finger(1,180,185));previewCanvas.emit('pointermove',finger(1,260,230));previewCanvas.emit('pointerup',finger(1,260,230));await advance(30);assert.equal(previewZoom.textContent,oldZoom);
+ previewOverview.emit('click');await advance(30);assert.equal(previewZoom.textContent,'1×');
  assert.deepEqual([...docs],beforePreview);
  preview.emit('click');assert(find('maze-preview-panel').hidden);
+ const worlds=find('maze-world-toggle');worlds.emit('click');const worldTabs=find('maze-world-tabs');assert.equal(worldTabs.children.length,5);
+ for(const [i,name] of ['Tempio del Sole','Grotte di Cristallo','Castello antico','Foresta incantata','Laboratorio futuristico'].entries()){
+  worldTabs.children[i].emit('click');assert(find('maze-preview-stats').textContent.includes(name));await advance(2);
+ }
+ assert.deepEqual([...docs],beforePreview);worlds.emit('click');assert(previewPanel.hidden);
  await find('coop-primary').emit('click');await advance(4);
  assert.equal(docs.get(ptr).id,roomId);assert.equal(docs.get(key).state.level,500);
  assert.match(find('coop-status').textContent,/Collegamento cloud/);assert(find('coop-primary').hidden);
@@ -130,4 +148,23 @@ test('maze UI previews advanced levels offline, resumes its room, holds to move 
  const migrated=docs.get('emmaCoopMatch_v1_'+docs.get(ptr).id).state;
  assert.equal(migrated.level,200);assert.equal(migrated.score,12345);assert.equal(migrated.mazeV,3);assert.equal(migrated.pos,migrated.start);assert(migrated.mazeFeatures.length>0);
  migratedUI.destroy();
+});
+
+test('maze world chapters cover all levels and smooth zoom remains anchored and bounded',()=>{
+ const vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
+ const window={EmmaCoopEngine:E};vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../js/emma-coop.js'),'utf8'),{window,Math,Number,Date,JSON});
+ const A=window.EmmaCoop,s=E.initial(E.ids[1],500),cam=A.makeMazeCamera(s,true);
+ for(let l=1;l<=500;l++){const w=A.mazeWorld(l);assert(l>=w.first&&l<=w.last)}
+ assert.equal(new Set(A.mazeWorlds.map(w=>w.id)).size,5);
+ A.setMazeCamera(cam,40,42.5,42.5,false);A.stepMazeCamera(cam,1,true,1,1);
+ const anchor=cam.tx+(.75-.5)*cam.ts,oldSpan=cam.span;
+ A.zoomMazeCamera(cam,.5,.75,.6);
+ assert(Math.abs(cam.tx+(.75-.5)*cam.ts-anchor)<1e-8);
+ A.stepMazeCamera(cam,1/60,false,1,1);assert(cam.span<oldSpan&&cam.span>cam.ts);
+ for(let i=0;i<60;i++)A.stepMazeCamera(cam,1/60,false,1,1);
+ assert.equal(cam.span,cam.ts);
+ for(let i=0;i<20;i++)A.zoomMazeCamera(cam,.3,.2,.3);A.stepMazeCamera(cam,1,true,1,1);assert.equal(cam.span,7);
+ A.setMazeCamera(cam,7,-500,999);A.stepMazeCamera(cam,1,true,1,1);assert.equal(cam.x,3.5);assert.equal(cam.y,81.5);
+ A.setMazeCamera(cam,1000,0,0);A.stepMazeCamera(cam,1,true,1,1);assert.equal(cam.span,85);assert.equal(cam.x,42.5);assert.equal(cam.y,42.5);
+ A.setMazeCamera(cam,19,0,0,true);A.stepMazeCamera(cam,1,true,40,50);assert.equal(cam.x,40.5);assert.equal(cam.y,50.5);
 });

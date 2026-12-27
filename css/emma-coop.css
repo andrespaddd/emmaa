@@ -153,3 +153,20 @@
 .maze-preview-panel[hidden],.maze-mechanic-line[hidden],.maze-tools .coop-btn[hidden],.maze-preview-actions .coop-btn[hidden]{display:none}
 .maze-preview-head{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--emma-text);font-size:.87rem}
 .maze-preview-close{min-height:32px;padding:5px 11px;font-size:.73rem;border-radius:20px}
+
+/* Maze world chapters and smooth camera tools, shared by live and preview boards. */
+.maze-world-label{justify-self:center;max-width:100%;padding:5px 12px;border-radius:20px;border:1px solid color-mix(in srgb,var(--maze-world,#bda7df) 58%,transparent);background:linear-gradient(145deg,color-mix(in srgb,var(--maze-world,#bda7df) 19%,var(--emma-layer-solid)),color-mix(in srgb,var(--maze-shadow,#5d4d7b) 12%,var(--emma-layer-solid)));color:var(--emma-text);font-size:.77rem;font-weight:780;line-height:1.15;text-align:center}
+.maze-zoom-bar{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px;width:100%;min-width:0}
+.maze-zoom-bar .coop-btn{min-height:34px;padding:5px 10px;border-radius:18px;font-size:.73rem;font-weight:750}
+.maze-zoom-bar .maze-zoom-minus,.maze-zoom-bar .maze-zoom-plus{min-width:36px;font-size:1.15rem;line-height:1;padding:2px 6px}
+.maze-zoom-value{min-width:34px;text-align:center;font-size:.76rem;font-weight:800;font-variant-numeric:tabular-nums;color:var(--emma-text)}
+.maze-zoom-bar .coop-btn:disabled{opacity:.42}
+.maze-follow-btn[aria-pressed=true]{background:color-mix(in srgb,var(--coop-accent) 21%,var(--emma-layer-solid));border-color:var(--coop-accent)}
+.coop-play-labirinto-duo canvas{touch-action:none;overscroll-behavior:contain;cursor:grab}
+.coop-play-labirinto-duo canvas:active{cursor:grabbing}
+.maze-world-toggle{background:linear-gradient(145deg,#8c704a,#674a36);border-color:#c1a47d;color:#fff}
+.maze-world-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.maze-world-tabs .coop-btn{min-height:34px;min-width:0;padding:5px 4px;font-size:.7rem;border-radius:10px;border-color:color-mix(in srgb,var(--world-color) 45%,var(--emma-outline));background:color-mix(in srgb,var(--world-color) 10%,var(--emma-layer-solid));overflow-wrap:anywhere}
+.maze-world-tabs .is-active{background:var(--world-color);color:#182330;border-color:var(--world-color);box-shadow:inset 0 1px 0 #ffffff60}
+.maze-world-tabs[hidden],.maze-preview-tabs[hidden]{display:none}
+@media(max-width:350px){.maze-zoom-bar{gap:4px}.maze-zoom-bar .coop-btn{padding:5px 7px;font-size:.67rem}.maze-zoom-bar .maze-zoom-plus,.maze-zoom-bar .maze-zoom-minus{min-width:30px;font-size:1rem}}

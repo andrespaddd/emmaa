@@ -27,7 +27,7 @@ test('Giochi: sezioni accessibili, record autentici, cache sincronizzata',()=>{
  assert.match(js,/content.replaceChildren\(\.\.\.rankingSections\(game\)/);
  assert.match(css,/\.games-panel\[hidden\]\{display:none\}/);
  assert.match(css,/prefers-reduced-motion:reduce/);
- for(const resource of ['css/giochiapp.css?v=2','css/emma-arcade.css?v=49','js/emma-arcade-engine.js?v=14','js/emma-arcade-records.js?v=6','js/emma-arcade-extra.js?v=33','js/emma-arrows.js?v=5','js/emma-arcade-play.js?v=30','js/emma-solo-icons.js?v=2','js/emma-games.js?v=34','js/emma-coop-engine.js?v=10','js/emma-coop-peer.js?v=1','js/emma-coop.js?v=11','css/emma-coop.css?v=9']){assert.ok(html.includes(resource));assert.ok(sw.includes(resource));}
+ for(const resource of ['css/giochiapp.css?v=2','css/emma-arcade.css?v=49','js/emma-arcade-engine.js?v=14','js/emma-arcade-records.js?v=6','js/emma-arcade-extra.js?v=33','js/emma-arrows.js?v=5','js/emma-arcade-play.js?v=30','js/emma-solo-icons.js?v=2','js/emma-games.js?v=35','js/emma-coop-engine.js?v=10','js/emma-coop-peer.js?v=1','js/emma-coop.js?v=12','css/emma-coop.css?v=10']){assert.ok(html.includes(resource));assert.ok(sw.includes(resource));}
 });
 test('Blocchi: posizionamento valido, riga e colonna insieme, combo e pezzi utilizzati',()=>{
  const s=unitGarden();s.board[0].fill(1);s.board[0][0]=0;for(let y=1;y<8;y++)s.board[y][0]=2;
