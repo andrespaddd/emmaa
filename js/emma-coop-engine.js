@@ -12,7 +12,7 @@ const MAZE_MAX=500;
 function maze(level){
  level=clamp(Math.floor(Number(level)||1),1,MAZE_MAX);
  const n=15+2*Math.floor((level-1)/14),start=n+1,target=12+level-1;
- let best=null;
+ let best=null,bestBalanced=null;
  for(let attempt=0;attempt<24;attempt++){
   let seed=(Math.imul(level,0x9e3779b9)^Math.imul(attempt+1,0x85ebca6b))>>>0;
   const r=()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return (seed>>>0)/4294967296};
@@ -31,11 +31,80 @@ function maze(level){
    if(d>maxDepth){maxDepth=d;if(goalSpread<0)goal=q}
    if(d===target&&spread>goalSpread){goal=q;goalSpread=spread}
   }
-  const candidate={mazeV:2,n,cells,start,pos:start,goal,routeLength:2*Math.min(target,maxDepth),moves:0};
+  const candidate={mazeV:3,n,cells,start,pos:start,goal,routeLength:2*Math.min(target,maxDepth),moves:0};
   if(!best||maxDepth>best.maxDepth)best={candidate,maxDepth};
-  if(goalSpread>=0)return candidate;
+  if(goalSpread>=0){
+   const decorated=decorateMaze(candidate,level),locks=decorated.mazeFeatures.filter(f=>f.trigger>=0),branches=locks.filter(f=>f.detour>0).length;
+   if(level<20||branches===locks.length)return decorated;
+   const quality=branches*100+locks.reduce((n,f)=>n+f.detour,0);
+   if(!bestBalanced||quality>bestBalanced.quality)bestBalanced={quality,decorated};
+  }
  }
- return best.candidate;
+ return bestBalanced?.decorated||decorateMaze(best.candidate,level);
+}
+// Mechanics are deliberately placed in order along the unique route. Each key
+// or switch is reachable on the entrance side of its own gate; no random
+// lock/key dependencies or permanently trapping moving doors are possible.
+function mazeNeighbours(s,p){
+ const n=s.n,x=p%n,y=Math.floor(p/n),out=[];
+ for(const [dx,dy] of dirs){const nx=x+dx,ny=y+dy,v=ny*n+nx;if(nx>=0&&ny>=0&&nx<n&&ny<n&&!s.cells[v])out.push(v)}
+ return out;
+}
+function mazeRoute(s,from,to){
+ const parents=new Int32Array(s.cells.length).fill(-1),q=[from];parents[from]=from;
+ for(let k=0;k<q.length&&parents[to]===-1;k++)for(const p of mazeNeighbours(s,q[k]))if(parents[p]===-1){parents[p]=q[k];q.push(p)}
+ if(parents[to]===-1)return [];
+ const path=[to];for(let p=to;p!==from;){p=parents[p];path.push(p)}return path.reverse();
+}
+function decorateMaze(s,level){
+ // New mechanics arrive one at a time, then combine in larger arenas.
+ const kinds=[];
+ if(level>=8)kinds.push('key');
+ if(level>=20)kinds.push('switch');
+ if(level>=40)kinds.push('moving');
+ if(level>=100)kinds.push('key');
+ if(level>=180)kinds.push('switch');
+ if(level>=260)kinds.push('moving');
+ if(level>=340)kinds.push('key');
+ if(level>=420)kinds.push('switch');
+ if(level>=460)kinds.push('moving');
+ s.mazeFeatures=[];s.mazeOpened=0;s.mazeTurn=0;s.requiredMoves=s.routeLength;
+ if(!kinds.length)return s;
+ const path=mazeRoute(s,s.start,s.goal),n=s.n;
+ let previous=0;
+ for(let i=0;i<kinds.length;i++){
+  const kind=kinds[i],step=2*Math.floor(((i+1)*(path.length-1)/(kinds.length+1))/2)+1,gate=path[step];
+  const feature={kind,gate,trigger:-1,detour:0,phase:(level+i*3)%6,period:6,openTurns:level<100?4:3};
+  if(kind!=='moving'){
+   const limit=2+2*Math.min(4,Math.floor(level/100)),candidates=[],seen=new Set(path);
+   // Multi-source traversal of branches within this unlocked route segment.
+   const q=[];for(let j=previous+1;j<step-1;j++)if(j%2===0)q.push([path[j],0,j]);
+   for(let k=0;k<q.length;k++){
+    const [p,d,anchor]=q[k];if(d>=limit)continue;
+    for(const v of mazeNeighbours(s,p))if(!seen.has(v)){
+     seen.add(v);q.push([v,d+1,anchor]);if(v%n%2===1&&Math.floor(v/n)%2===1)candidates.push({v,d:d+1,anchor});
+    }
+   }
+   candidates.sort((a,b)=>b.d-a.d||Math.abs(a.anchor-(previous+step)/2)-Math.abs(b.anchor-(previous+step)/2)||a.v-b.v);
+   if(candidates.length){feature.trigger=candidates[0].v;feature.detour=candidates[0].d}
+   else{const j=Math.max(previous+1,step-3);feature.trigger=path[j]}
+   s.requiredMoves+=2*feature.detour;
+  }
+  s.mazeFeatures.push(feature);previous=step;
+ }
+ return s;
+}
+function mazeFeatureOpen(s,f,i){
+ return f.kind==='moving'?((s.mazeTurn||0)+f.phase)%f.period<f.openTurns:!!((s.mazeOpened||0)&(1<<i));
+}
+function mazeCanEnter(s,p){
+ if(!Number.isInteger(p)||p<0||p>=s.cells.length||s.cells[p])return false;
+ const features=s.mazeFeatures||[];
+ return features.every((f,i)=>f.gate!==p||mazeFeatureOpen(s,f,i));
+}
+function mazeVisit(s,p){
+ s.mazeTurn=(s.mazeTurn||0)+1;
+ for(const [i,f] of (s.mazeFeatures||[]).entries())if(f.trigger===p)s.mazeOpened=(s.mazeOpened||0)|(1<<i);
 }
 function arrows(level){
  const n=Math.min(9,4+Math.floor((level-1)/2)),r=rng(level*9571+33),remaining=Array(n*n).fill(true),cells=Array(n*n).fill(0);
@@ -333,7 +402,7 @@ function next(s){if(s.id===ids[1]&&s.level>=MAZE_MAX)return {...s,level:MAZE_MAX
 function lose(s){s.lives--;if(s.lives<=0)s.over=true;return s}
 function applyAction(s,role,input){
  if(!input||s.over)return s;const key=role==='Emma'?'seqE':'seqA',seq=Number(input.seq)||0;if(seq<=s[key])return s;s[key]=seq;if(input.action===null||input.action===undefined)return s;
- if(s.id===ids[1]){if(input.actionLevel!=null&&input.actionLevel!==s.level)return s;const d=Number(input.action);if(![-1,1].includes(d))return s;const n=s.n,x=s.pos%n,y=Math.floor(s.pos/n),nx=x+(role==='Emma'?d:0),ny=y+(role==='Andrea'?d:0),p=ny*n+nx;if(nx>=0&&ny>=0&&nx<n&&ny<n&&!s.cells[p]){s.pos=p;s.moves=(s.moves||0)+1;s.score++;if(p===s.goal)return next(s)}}
+ if(s.id===ids[1]){if(input.actionLevel!=null&&input.actionLevel!==s.level)return s;if(input.action==='wait'){if(s.mazeFeatures?.some(f=>f.kind==='moving'))s.mazeTurn=(s.mazeTurn||0)+1;return s}const d=Number(input.action);if(![-1,1].includes(d))return s;const n=s.n,x=s.pos%n,y=Math.floor(s.pos/n),nx=x+(role==='Emma'?d:0),ny=y+(role==='Andrea'?d:0),p=ny*n+nx;if(nx>=0&&ny>=0&&nx<n&&ny<n&&mazeCanEnter(s,p)){s.pos=p;s.moves=(s.moves||0)+1;s.score++;mazeVisit(s,p);if(p===s.goal)return next(s)}}
  if(s.id===ids[2]){const i=Number(input.action);if(!Number.isInteger(i)||i<0||i>=s.cells.length)return s;const v=s.cells[i];if(!v||Math.floor((v-1)/4)!==roles.indexOf(role))return s;const[dx,dy]=dirs[(v-1)%4];for(let x=i%s.n+dx,y=Math.floor(i/s.n)+dy;x>=0&&y>=0&&x<s.n&&y<s.n;x+=dx,y+=dy)if(s.cells[y*s.n+x]){lose(s);return s}s.cells[i]=0;s.score+=10;if(s.cells.every(v=>!v))return next(s)}
  if(s.id===ids[3]&&input.action==='jump'){const p=s.players[roles.indexOf(role)];if(p.ground||p.coyote>0){p.vy=-255;p.ground=false;p.coyote=0;p.jumpBuffer=0}else p.jumpBuffer=.12}
  return s;
@@ -355,5 +424,5 @@ function step(s,inputs={},dt=1/30){
  }
  return s;
 }
-return {ids,roles,initial,step,maze,MAZE_MAX,arrows,platforms,applyAction,brickPhysics,brickRect,paddleRect,predictBricks,brickMap,brickBoosters,botInput,newBrickMatch,powerNames};
+return {ids,roles,initial,step,maze,MAZE_MAX,mazeRoute,mazeFeatureOpen,mazeCanEnter,arrows,platforms,applyAction,brickPhysics,brickRect,paddleRect,predictBricks,brickMap,brickBoosters,botInput,newBrickMatch,powerNames};
 });

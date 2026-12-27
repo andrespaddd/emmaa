@@ -135,3 +135,21 @@
 .maze-overview-btn[aria-pressed=true]{background:var(--coop-accent);color:#fff}
 @media(max-height:680px){.coop-play-labirinto-duo .coop-field-square{width:min(100%,265px)}.coop-play-labirinto-duo .coop-controls .maze-arrow{min-height:48px}}
 @media(prefers-reduced-motion:reduce){.coop-play-labirinto-duo .coop-controls .maze-arrow{transition:none}}
+
+/* Advanced maze tools and isolated level inspector. */
+.maze-tools,.maze-preview-actions{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px}
+.maze-tools .coop-btn,.maze-preview-actions .coop-btn{min-height:34px;padding:6px 12px;border-radius:20px;font-size:.73rem;font-weight:750}
+.maze-preview-toggle{background:linear-gradient(145deg,#8b68c9,#63479c);border-color:#bca2ed;color:#fff}
+.maze-wait-btn{background:color-mix(in srgb,#9e91ff 25%,var(--emma-layer-solid));border-color:#9288d3}
+.maze-wait-btn:disabled{opacity:.55}
+.maze-mechanic-line{margin:0;text-align:center;padding:6px 8px;font-size:.72rem;line-height:1.35;font-weight:700;color:var(--emma-text);background:color-mix(in srgb,var(--coop-accent) 9%,var(--emma-layer-solid));border-radius:11px}
+.maze-preview-panel{display:grid;gap:9px;padding:10px;border-radius:17px;border:1px solid color-mix(in srgb,var(--coop-accent) 35%,var(--emma-outline));background:color-mix(in srgb,var(--coop-accent) 8%,var(--emma-layer-solid));justify-items:stretch}
+.maze-preview-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.maze-preview-tabs .coop-btn{min-height:36px;border-radius:12px;padding:6px;font-size:.85rem}
+.maze-preview-tabs .is-active{background:linear-gradient(145deg,#9b7ddf,#6f50b1);color:#fff;border-color:#b99ee8}
+.maze-preview-stats,.maze-preview-hint{margin:0;text-align:center;font-size:.72rem;line-height:1.4;color:var(--emma-muted)}
+.maze-preview-stats{color:var(--emma-text);font-weight:700}
+.maze-preview-canvas{width:100%!important;max-width:330px}
+.maze-preview-panel[hidden],.maze-mechanic-line[hidden],.maze-tools .coop-btn[hidden],.maze-preview-actions .coop-btn[hidden]{display:none}
+.maze-preview-head{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--emma-text);font-size:.87rem}
+.maze-preview-close{min-height:32px;padding:5px 11px;font-size:.73rem;border-radius:20px}

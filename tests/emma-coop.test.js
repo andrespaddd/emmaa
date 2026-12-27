@@ -23,7 +23,8 @@ test('all 500 mazes are unique, connected, have solid borders, dead ends and str
  const crypto=require('node:crypto'),seen=new Set();let previousSize=0,previousDistance=0;
  for(let level=1;level<=E.MAZE_MAX;level++){
   const s=E.initial(E.ids[1],level),{dist,q,edges,deadEnds}=mazeDistances(s);
-  assert.equal(s.mazeV,2);assert(s.n>=previousSize);assert.equal(s.n%2,1);
+  if(level>=100)assert(s.mazeFeatures.filter(f=>f.trigger>=0).every(f=>f.detour>=2&&f.detour<=10),'advanced mechanism detour quality at '+level);
+  assert.equal(s.mazeV,3);assert(s.n>=previousSize);assert.equal(s.n%2,1);
   assert.equal(q.length,s.cells.filter(v=>!v).length);assert.equal(edges,q.length-1);assert(deadEnds>=3);
   assert.equal(dist[s.goal],s.routeLength);assert.equal(dist[s.goal],24+2*(level-1));assert(dist[s.goal]>previousDistance);
   for(let i=0;i<s.n;i++){assert.equal(s.cells[i],1);assert.equal(s.cells[(s.n-1)*s.n+i],1);assert.equal(s.cells[i*s.n],1);assert.equal(s.cells[i*s.n+s.n-1],1)}
@@ -32,17 +33,50 @@ test('all 500 mazes are unique, connected, have solid borders, dead ends and str
  }
  assert.equal(seen.size,500);assert.equal(previousSize,85);assert.equal(previousDistance,1022);
 });
-test('maze uses legal cooperative moves to complete every final-level step and ends at 500, never 501',()=>{
- let s=E.initial(E.ids[1],500),seq=1;const {parent}=mazeDistances(s),path=[];
- for(let p=s.goal;p!==s.start;p=parent[p])path.push(p);
- for(const p of path.reverse()){const delta=p-s.pos,role=Math.abs(delta)===1?'Emma':'Andrea';s=E.applyAction(s,role,{seq:seq++,action:Math.sign(delta),actionLevel:500})}
- assert.equal(s.level,500);assert(s.over&&s.won);assert.equal(s.pos,s.goal);assert.equal(s.moves,1022);
- assert.equal(E.initial(E.ids[1],501).level,500);
+function solveMazeLevel(level){
+ let s=E.initial(E.ids[1],level),seq=1,waits=0,moves=0;
+ const original=s,features=structuredClone(s.mazeFeatures);
+ const targets=[...features.filter(f=>f.trigger>=0).map(f=>f.trigger),s.goal];
+ for(const target of targets){
+  const path=E.mazeRoute(s,s.pos,target).slice(1);
+  for(const p of path){
+   const delta=p-s.pos,role=Math.abs(delta)===1?'Emma':'Andrea';
+   let waitsHere=0;
+   while(!E.mazeCanEnter(s,p)){
+    const gate=s.mazeFeatures.find(f=>f.gate===p);
+    assert.equal(gate?.kind,'moving','level '+level+' gate inaccessible before trigger');
+    assert(waitsHere++<6,'moving gate did not open');
+    s=E.applyAction(s,role,{seq:seq++,action:'wait',actionLevel:level});waits++;
+   }
+   const before=s.pos;s=E.applyAction(s,role,{seq:seq++,action:Math.sign(delta),actionLevel:level});moves++;
+   assert(s.level!==level||s.over||s.pos!==before,'level '+level+' motion blocked');
+  }
+ }
+ assert.equal(moves,original.requiredMoves,'level '+level+' planned movement count');
+ assert(waits<=features.filter(f=>f.kind==='moving').length*6);
+ if(level===500){assert(s.over&&s.won);assert.equal(s.level,500);assert.equal(s.pos,s.goal);assert.equal(s.moves,moves)}
+ else{assert.equal(s.level,level+1);assert(!s.over)}
+ return {moves,waits};
+}
+test('all 500 levels are actually solvable with real keys, switches, timed passages and legal moves',()=>{
+ for(let level=1;level<=E.MAZE_MAX;level++)solveMazeLevel(level);
+});
+test('new mechanics unlock one by one and all gates have a bounded, safe cycle',()=>{
+ for(const [level,kinds] of [[7,[]],[8,['key']],[19,['key']],[20,['key','switch']],[39,['key','switch']],[40,['key','switch','moving']],[500,['key','switch','moving','key','switch','moving','key','switch','moving']]]){
+  const s=E.initial(E.ids[1],level);assert.deepEqual(s.mazeFeatures.map(f=>f.kind),kinds);
+  const gates=new Set(),triggers=new Set();for(const [i,f] of s.mazeFeatures.entries()){
+   assert(!gates.has(f.gate));gates.add(f.gate);assert.equal(s.cells[f.gate],0);
+   if(f.kind==='moving'){
+    const states=[];for(let t=0;t<f.period;t++){s.mazeTurn=t;states.push(E.mazeFeatureOpen(s,f,i))}
+    assert(states.includes(true)&&states.includes(false));assert(f.openTurns>=3);
+   }else{assert(!triggers.has(f.trigger));triggers.add(f.trigger);assert.equal(s.cells[f.trigger],0);assert(!E.mazeCanEnter(s,f.gate));s.mazeOpened|=1<<i;assert(E.mazeCanEnter(s,f.gate));assert(f.detour<=10)}
+  }
+ }
 });
 test('maze ignores an action queued for the previous level',()=>{
  let s=E.initial(E.ids[1],2),pos=s.pos;E.applyAction(s,'Emma',{seq:1,action:1,actionLevel:1});assert.equal(s.pos,pos);assert.equal(s.seqE,1);
 });
-test('maze UI resumes an old room, supports hold-to-move and toggles the overview',async()=>{
+test('maze UI previews advanced levels offline, resumes its room, holds to move and toggles overview',async()=>{
  const vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
  let frame=null,time=0;
  const epoch=1740000000000,clock={now:()=>epoch+time};
@@ -55,13 +89,14 @@ test('maze UI resumes an old room, supports hold-to-move and toggles the overvie
   setAttribute(){}
   addEventListener(type,fn){this.events[type]=fn}
   getContext(){return ctx}
+  getBoundingClientRect(){return {left:0,top:0,width:400,height:400}}
   setPointerCapture(){}
   emit(k,event={}){return this.events[k]?.(event)}
  }
  const root=new Element('root'),document={createElement:t=>new Element(t),documentElement:{dataset:{}},body:new Element('body')};
  const id=E.ids[1],s=E.initial(id,500),n=s.n;
  for(let i=0;i<s.cells.length;i++)if(i%n<n-5&&[0,1,2,3,4].every(k=>s.cells[i+k]===0)){s.pos=i;break}
- const initialPos=s.pos,roomId='existing-room',key='emmaCoopMatch_v1_'+roomId,ptr='emmaCoopRoom_v2_'+id;
+ const initialPos=s.pos,roomId='existing-room',key='emmaCoopMatch_v1_'+roomId,ptr='emmaCoopRoom_v3_'+id;
  const docs=new Map([[ptr,{id:roomId}],[key,{game:id,host:'Emma',state:s,started:true,updatedAt:epoch-86400000,rev:1}],['emmaCoopInput_v1_'+roomId+'_Andrea',{active:true,at:epoch,seq:0,action:null}]]),subs=new Map(),clone=x=>x==null?x:structuredClone(x);
  const snap=id=>({data:()=>clone(docs.get(id)),metadata:{fromCache:false}}),emit=id=>{for(const fn of subs.get(id)||[])fn(snap(id))};
  const get=id=>({id,get:async()=>snap(id),onSnapshot:(opt,fn)=>{if(typeof opt==='function')fn=opt;let set=subs.get(id);if(!set)subs.set(id,set=new Set());set.add(fn);fn(snap(id));return()=>set.delete(fn)},set:async d=>{docs.set(id,clone(d));emit(id)},update:async d=>{docs.set(id,{...docs.get(id),...clone(d)});emit(id)}});
@@ -71,7 +106,15 @@ test('maze UI resumes an old room, supports hold-to-move and toggles the overvie
  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../js/emma-coop.js'),'utf8'),sandbox);
  const mounted=window.EmmaCoop.mount(root,{id,title:'Co-op Maze'}),find=(cls,el=root)=>el.className?.split(' ').includes(cls)?el:el.children.map(e=>find(cls,e)).find(Boolean);
  async function advance(count){while(count--){frame(time+=1000/60);await Promise.resolve();await Promise.resolve()}}
- await advance(2);await find('coop-primary').emit('click');await advance(4);
+ await advance(2);
+ const preview=find('maze-preview-toggle');assert(preview);const beforePreview=structuredClone([...docs]);
+ preview.emit('click');assert(!find('maze-preview-panel').hidden);
+ const tabs=find('maze-preview-tabs');assert.equal(tabs.children.length,3);tabs.children[2].emit('click');assert.match(find('maze-preview-stats').textContent,/85 × 85/);
+ find('maze-preview-step').emit('click');find('maze-preview-canvas').emit('pointerdown',{clientX:200,clientY:200});
+ const previewActions=find('maze-preview-actions');assert(!previewActions.children[0].hidden);previewActions.children[0].emit('click');assert(previewActions.children[0].hidden);
+ assert.deepEqual([...docs],beforePreview);
+ preview.emit('click');assert(find('maze-preview-panel').hidden);
+ await find('coop-primary').emit('click');await advance(4);
  assert.equal(docs.get(ptr).id,roomId);assert.equal(docs.get(key).state.level,500);
  assert.match(find('coop-status').textContent,/Collegamento cloud/);assert(find('coop-primary').hidden);
  const overview=find('maze-overview-btn');assert(!overview.hidden);assert.equal(overview.textContent,'Mappa intera');overview.emit('click');await advance(1);assert.equal(overview.textContent,'Torna al percorso');overview.emit('click');
@@ -79,4 +122,12 @@ test('maze UI resumes an old room, supports hold-to-move and toggles the overvie
  right.emit('pointerdown',{button:0,pointerId:1,preventDefault(){}});await advance(64);right.emit('pointerup');await advance(12);
  assert(docs.get(key).state.pos>=initialPos+3);const ended=docs.get(key).state.pos;await advance(30);assert.equal(docs.get(key).state.pos,ended);
  mounted.destroy();
+ // An old v2 room migrates its level/score into a fresh v3 puzzle without
+ // placing the token behind a newly inserted closed gate.
+ root.replaceChildren();docs.delete(ptr);const legacy=E.initial(id,200);legacy.mazeV=2;legacy.score=12345;legacy.pos=legacy.goal;
+ docs.set('emmaCoopRoom_v2_'+id,{id:'legacy'});docs.set('emmaCoopMatch_v1_legacy',{game:id,host:'Emma',state:legacy,started:true,updatedAt:epoch-86400000});
+ const migratedUI=window.EmmaCoop.mount(root,{id,title:'Co-op Maze'});await advance(2);await find('coop-primary').emit('click');await advance(5);
+ const migrated=docs.get('emmaCoopMatch_v1_'+docs.get(ptr).id).state;
+ assert.equal(migrated.level,200);assert.equal(migrated.score,12345);assert.equal(migrated.mazeV,3);assert.equal(migrated.pos,migrated.start);assert(migrated.mazeFeatures.length>0);
+ migratedUI.destroy();
 });
