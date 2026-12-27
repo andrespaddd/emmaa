@@ -116,7 +116,7 @@ test('practice UI starts offline, selects a random map, draws frames and returns
  const find=(cls,el=root)=>el.className?.split(' ').includes(cls)?el:el.children.map(e=>find(cls,e)).find(Boolean);
  let time=0;function advance(n=1){while(n--)frame(time+=1000/60)}
  advance(2);const btn=find('brick-practice-btn'),status=find('coop-status');assert.equal(btn.textContent,'Gioca con il bot');assert(!find('brick-practice-select'));assert(!find('coop-summary'));assert(!find('coop-record'));
- btn.emit('click');advance(30);assert(steps>0);assert.match(status.textContent,/Allenamento con il bot/);assert(find('brick-hearts'));const firstMap=find('brick-map-name').textContent;
+ btn.emit('click');advance(30);assert(steps>0);assert.match(status.textContent,/Sfida contro il bot/);assert(find('brick-hearts'));const firstMap=find('brick-map-name').textContent;
  find('coop-field').emit('pointerdown',{clientX:240,clientY:120,pointerId:1,type:'pointerdown'});
  advance(30);assert.equal(dbAccess,0);
  btn.emit('click');advance(2);assert.equal(btn.textContent,'Gioca con il bot');assert.equal(status.textContent,'Per giocare dovete entrare entrambi.');assert.equal(dbAccess,0);
@@ -129,10 +129,10 @@ test('only the player who missed loses a life; zero means game over',()=>{
  const s=E.newBrickMatch(()=>0);
  const miss=side=>{s.serveTime=0;s.ball={x:20,y:side===0?-6:246,vx:0,vy:side===0?-180:180};E.step(s,{},.025)};
  miss(0);assert.deepEqual(s.playerLives,[2,3]);assert(s.serveTime>0);assert(!s.over);
- miss(1);assert.deepEqual(s.playerLives,[2,2]);miss(0);miss(0);assert.deepEqual(s.playerLives,[0,2]);assert(s.over&&!s.won);assert.equal(s.score,0);
+ miss(1);assert.deepEqual(s.playerLives,[2,2]);miss(0);miss(0);assert.deepEqual(s.playerLives,[0,2]);assert(s.over&&!s.won);assert.equal(s.winner,1);assert.equal(s.score,0);
 });
-test('clearing one random map wins immediately, never advances to another map or scores points',()=>{
- const s=E.newBrickMatch(()=>0);s.bricks=s.bricks.map((_,i)=>i===0?1:0);s.ball={x:56,y:60,vx:0,vy:200};const out=E.step(s,{},.1);assert(out.over&&out.won);assert.equal(out.mapIndex,0);assert.equal(out.score,0);assert.equal(out.level,1);
+test('clearing one random map starts a duel without awarding victory or resetting lives',()=>{
+ const s=E.newBrickMatch(()=>0);s.bricks=s.bricks.map((_,i)=>i===0?1:0);s.ball={x:56,y:60,vx:0,vy:200};const out=E.step(s,{},.1);assert(out.duel&&!out.over&&!out.won);assert.equal(out.winner,-1);assert.deepEqual(out.playerLives,[3,3]);assert.equal(out.mapIndex,0);assert.equal(out.score,0);assert.equal(out.level,1);
 });
 function getPower(kind,hitter=0){
  const s=E.newBrickMatch(()=>0),m=E.brickMap(s),i=m.objects.findIndex(o=>o.power===kind),o=m.objects[i];
@@ -159,7 +159,7 @@ test('new survival rules remain stable across every map and both bot players',()
   for(let n=0;n<5500&&!s.over;n++){
    s=E.step(s,{Emma:E.botInput(s,0,brains[0],1/120),Andrea:E.botInput(s,1,brains[1],1/120)},1/120);
    assert.equal(s.mapIndex,i);assert.equal(s.score,0);assert(s.powerIndex<=3);
-   for(const b of [s.ball,s.extraBall].filter(Boolean)){assert(Number.isFinite(b.x+b.y+b.vx+b.vy));assert(Math.hypot(b.vx,b.vy)<=380.01)}
+   for(const b of [s.ball,s.extraBall].filter(Boolean)){assert(Number.isFinite(b.x+b.y+b.vx+b.vy));assert(Math.hypot(b.vx,b.vy)<=(s.duel?950.01:380.01))}
    assert(s.playerLives.every(l=>l>=0&&l<=3));assert(s.over||s.playerLives.every(l=>l>0));
   }
   assert(s.destroyed>0);
@@ -168,7 +168,7 @@ test('new survival rules remain stable across every map and both bot players',()
 test('the six redesigned arenas have identical hit budgets, power blocks and turbo counts',()=>{
  const themes=new Set();
  for(let i=0;i<6;i++){
-  const s=E.newBrickMatch(()=>i/6),m=E.brickMap(s);assert.equal(s.mapV,5);themes.add(m.theme);
+  const s=E.newBrickMatch(()=>i/6),m=E.brickMap(s);assert.equal(s.mapV,6);themes.add(m.theme);
   assert.equal(m.objects.length,25);assert.equal(m.objects.reduce((n,o)=>n+(o.type===4?2:1),0),28);
   assert.deepEqual(m.objects.filter(o=>o.power>=0).map(o=>o.power).sort(),[0,1,2]);assert(m.objects.filter(o=>o.power>=0).every(o=>o.type!==4));
   assert.equal(m.boosters.length,2);
@@ -184,18 +184,18 @@ test('regular bricks never grant power, and marked XL belongs to the actual ball
  s.bricks=s.bricks.map((v,j)=>j===i||j===0?v:0);s.ball={x:o.x+o.w/2,y:o.y-9,vx:0,vy:130,lastHit:1};E.step(s,{},.025);assert.equal(s.powerIndex,0);
  const xl=getPower(0,1);assert.equal(xl.wideTime[0],0);assert(xl.wideTime[1]>8);assert.equal(xl.powerPlayer,1);
 });
-test('shield is earned by destroying its own capsule and protects teammate with fewer lives',()=>{
- const s=getPower(1,1);assert.equal(s.powerPlayer,0);assert(s.shieldTime[0]>11);assert.equal(s.shieldTime[1],0);
+test('shield is earned by the player who destroys its own capsule',()=>{
+ const s=getPower(1,1);assert.equal(s.powerPlayer,1);assert(s.shieldTime[1]>11);assert.equal(s.shieldTime[0],0);
 });
 test('all arenas can be cleared under the same bot controller and small input variation',()=>{
  for(let i=0;i<6;i++)for(let run=0;run<3;run++){
   let s=E.newBrickMatch(()=>i/6),brains=[{},{}];
-  for(let n=0;n<120*45&&!s.over;n++){
+  for(let n=0;n<120*45&&!s.over&&!s.duel;n++){
    const a=E.botInput(s,0,brains[0],1/120),b=E.botInput(s,1,brains[1],1/120);
    if(run){a.target+=Math.sin(n*.019+run*2)*run*.6;b.target+=Math.cos(n*.023+run)*run*.6}
    s=E.step(s,{Emma:a,Andrea:b},1/120);
   }
-  assert(s.won, E.brickMap(s).name+' insufficient completion under controlled simulation');
+  assert(s.duel, E.brickMap(s).name+' insufficient completion under controlled simulation');
  }
 });
 test('brick walls and side boosters use rectangular contact geometry on every arena',()=>{
@@ -205,5 +205,38 @@ test('brick walls and side boosters use rectangular contact geometry on every ar
   for(const z of m.boosters)assert(z.h>z.w&&z.corner<=2);
   const z=m.boosters[0];s.ball={x:z.x,y:z.y-30,vx:0,vy:150,boostLock:0,boostTime:0};E.step(s,{},.06);
   assert.equal(s.boostEvent,1);assert(s.ball.vy>150);
+ }
+});
+
+test('final duel widens both actual turbo collision zones every second and bounds them to the court',()=>{
+ for(let i=0;i<6;i++){
+  const s=E.newBrickMatch(()=>i/6);s.bricks.fill(0);s.duel=true;
+  const base=E.brickBoosters(s);
+  s.duelTime=1;const first=E.brickBoosters(s);s.duelTime=2;const second=E.brickBoosters(s);
+  for(let j=0;j<2;j++){assert(first[j].w>base[j].w);assert(second[j].w>first[j].w);assert(second[j].h>first[j].h)}
+  s.duelTime=100;const full=E.brickBoosters(s);assert.deepEqual(full.map(z=>[z.x,z.y,z.w,z.h]),[[100,120,200,240],[300,120,200,240]]);
+  s.duelTime=10;s.ball={x:100,y:120,vx:0,vy:200,boostTime:0,boostLock:0};
+  E.step(s,{},.025);assert(s.boostEvent>0);assert(s.duelTime>10);
+ }
+});
+test('both possible winners are recorded after the final brick and play stops only at zero lives',()=>{
+ for(const side of [0,1]){
+  const s=E.newBrickMatch(()=>0);s.bricks.fill(0);s.duel=true;s.duelTime=6;
+  for(let k=0;k<3;k++){
+   s.serveTime=0;s.ball={x:20,y:side===0?-6:246,vx:0,vy:side===0?-180:180};
+   E.step(s,{},.025);assert.equal(s.playerLives[side],2-k);assert.equal(s.over,k===2);assert.equal(s.winner,k===2?1-side:-1);
+  }
+  assert.equal(s.playerLives[1-side],3);
+ }
+});
+test('duel speed pressure grows even away from strips, and prediction preserves duel state',()=>{
+ const s=E.newBrickMatch(()=>0);s.bricks.fill(0);s.duel=true;s.duelTime=15;s.ball={x:200,y:90,vx:1,vy:180,boostTime:0,boostLock:0};
+ const copy=structuredClone(s),predicted=E.predictBricks(s,{},.05);assert.deepEqual(s,copy);assert(predicted.duelTime>15);assert(Math.hypot(predicted.ball.vx,predicted.ball.vy)>180);
+});
+test('the competitive duel finishes on all six arenas with the same two attacking bots',()=>{
+ for(let i=0;i<6;i++){
+  const s=E.newBrickMatch(()=>i/6),brains=[{},{}];
+  for(let n=0;n<120*90&&!s.over;n++)E.step(s,{Emma:E.botInput(s,0,brains[0],1/120),Andrea:E.botInput(s,1,brains[1],1/120)},1/120);
+  assert(s.duel&&s.over,E.brickMap(s).name);assert([0,1].includes(s.winner));assert.equal(s.playerLives[1-s.winner],0);assert(s.playerLives[s.winner]>0);
  }
 });

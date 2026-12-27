@@ -57,16 +57,31 @@ const themedMaps=[
  arena('Onda','nebula',['01267','12378','23456','01567','12678'],['#ff87bd','#ac86ff','#62e9dd'],['#442355','#261843','#311b46','#19122e'],1),
  arena('Circuito','circuit',['0125678','048','23456','048','0123678'],['#52e4c4','#6fbaff','#b5ed78'],['#103c47','#112737','#0d3036','#0a1c2a'],2)
 ];
-function brickMap(s){if(s?.mapV===5)return themedMaps[s.mapIndex]||themedMaps[0];if(s?.mapV===3)return maps[s.mapIndex]||maps[0];return s?.mapV===2?maps[(Math.max(1,s.level)-1)%maps.length]:{name:'Classica',accent:'#467dd8',objects:classic,boosters:[]}}
+function brickMap(s){if(s?.mapV>=5)return themedMaps[s.mapIndex]||themedMaps[0];if(s?.mapV===3)return maps[s.mapIndex]||maps[0];return s?.mapV===2?maps[(Math.max(1,s.level)-1)%maps.length]:{name:'Classica',accent:'#467dd8',objects:classic,boosters:[]}}
+// In the final duel the two strips grow inward, symmetrically, once per second.
+function brickBoosters(s){
+ const zones=brickMap(s).boosters;
+ if(s.mapV<6||!s.duel)return zones;
+ const seconds=Math.max(0,Math.floor((s.duelTime||0)+1e-7));
+ return zones.map((z,i)=>{
+  const w=Math.min(200,z.w+10*seconds),h=Math.min(240,z.h+8*seconds);
+  return {...z,w,h,x:i?Math.max(300,Math.min(z.x+z.w/2,400)-w/2):Math.min(100,z.x-z.w/2+w/2),y:clamp(z.y,h/2,240-h/2)}
+ });
+}
 function brickRect(i,s){return brickMap(s).objects[i]||classic[i]}
 function paddleHalf(s,i){return s?.mapV>=3&&s.wideTime[i]>0?49:38}
 function paddleRect(center,i,s){const half=paddleHalf(s,i);return {x:center-half,y:brickPhysics.paddleY[i],w:half*2,h:12,corner:6}}
 function brickWave(level){return brickMap({level,mapV:2}).objects.map((o,i)=>level===1?1+((i+level)%3):o.type)}
 function normalMax(level){return Math.min(310,260+level*5)}
-function speedMax(s,b){return (s.mapV>=3?b?.boostTime:s.boostTime)>0?380:normalMax(s.level||1)}
+function duelFloor(s){return s.mapV>=6&&s.duel?Math.min(850,180+15*(s.duelTime||0)):142}
+function turboMax(s){return s.mapV>=6&&s.duel?Math.min(950,380+15*(s.duelTime||0)):380}
+function speedMax(s,b){return (s.mapV>=3?b?.boostTime:s.boostTime)>0?turboMax(s):Math.max(duelFloor(s),normalMax(s.level||1))}
 function boostHit(b,z,maxTime){
  if(z.w){
   const rect={...z,x:z.x-z.w/2,y:z.y-z.h/2};
+  // A growing zone may envelop a moving ball without an entry-face collision.
+  const corner=z.corner||0,dx=Math.max(0,Math.abs(b.x-z.x)-(z.w/2-corner)),dy=Math.max(0,Math.abs(b.y-z.y)-(z.h/2-corner));
+  if(Math.hypot(dx,dy)<=R+corner)return {t:0,nx:0,ny:0};
   return sweepCircleRect(b,rect,maxTime);
  }
  const dx=b.x-z.x,dy=b.y-z.y,r=R+z.r,a=b.vx*b.vx+b.vy*b.vy,c=dx*dx+dy*dy-r*r;
@@ -84,10 +99,14 @@ function botInput(s,botIndex,brain,dt){
    const t=Math.max(0,Math.min(1.1,(face-b.y)/b.vy)),w=386,phase=((b.x-7+b.vx*t)%(2*w)+2*w)%(2*w);
    const intercept=7+(phase>w?2*w-phase:phase);
    const objects=brickMap(s).objects,remaining=objects.filter((_,i)=>s.bricks[i]);
-   if(s.mapV===5&&remaining.length){
+   if(s.mapV>=5&&remaining.length){
     const choices=remaining.map(o=>({angle:Math.atan2(o.x+o.w/2-intercept,Math.max(20,Math.abs(o.y+o.h/2-face))),o})).sort((a,b)=>Math.abs(a.angle)-Math.abs(b.angle));
     const choice=choices[Math.min(choices.length-1,Math.floor((s.rallyHits||0)/5)%3)];
     target=intercept-clamp(choice.angle/1.04*paddleHalf(s,botIndex),-30,30)+Math.sin(s.destroyed*.63+s.rallyHits*.27)*3.2;
+   }else if(s.mapV>=6&&s.duel){
+    const opponent=s.paddles[1-botIndex],aim=opponent>200?32:368;
+    const angle=Math.atan2(aim-intercept,178);
+    target=intercept-clamp(angle/1.04*paddleHalf(s,botIndex),-30,30)+Math.sin(s.rallyHits*.7)*3;
    }else{
     const aim=remaining.length?remaining.reduce((best,o)=>Math.abs(o.x+o.w/2-intercept)<Math.abs(best.x+best.w/2-intercept)?o:best).x:200;
     target=intercept-clamp((aim-intercept)*.13,-21,21)+Math.sin((s.mapV>=3?s.destroyed:s.score)*.7+s.level)*7;
@@ -133,7 +152,7 @@ function paddleBounce(b,center,i,velocity,hit,s){
   // The contact position aims the ball; paddle movement adds a small, bounded spin.
   const offset=clamp((b.x-center)/paddleHalf(s,i),-1,1);
   let angle=clamp(offset*1.04+clamp(velocity/1200,-1,1)*.18,-1.13,1.13);
-  if(s.mapV===5&&Math.abs(angle)<.095)angle=(angle||b.vx||1)<0?-.095:.095;
+  if(s.mapV>=5&&Math.abs(angle)<.095)angle=(angle||b.vx||1)<0?-.095:.095;
   if(Math.abs(angle)<.065)angle=(angle||b.vx||1)<0?-.065:.065;
   b.vx=speed*Math.sin(angle);b.vy=inward*speed*Math.cos(angle);
   if(b.vx*hit.nx+b.vy*hit.ny<0)reflect(b,hit.nx,hit.ny);
@@ -146,16 +165,15 @@ const powerNames=['Racchetta XL','Scudo','Doppia pallina'];
 function newBrickMatch(random=Math.random,previous=-1){
  const choices=themedMaps.map((_,i)=>i).filter(i=>i!==previous),index=choices[Math.min(choices.length-1,Math.max(0,Math.floor(random()*choices.length)))];
  const layout=themedMaps[index],ball=serve(1,index%2);ball.boostTime=0;ball.boostLock=0;ball.lastHit=index%2;
- return {id:ids[0],mapV:5,mapIndex:index,level:1,score:0,lives:6,playerLives:[3,3],over:false,won:false,seqE:0,seqA:0,ball,extraBall:null,extraTime:0,paddles:[200,200],bricks:layout.objects.map(o=>o.type),destroyed:0,rallyHits:0,wideTime:[0,0],shieldTime:[0,0],powerIndex:0,powerEvent:0,powerKind:-1,powerPlayer:-1,powerX:200,powerY:120,boostEvent:0,boostIndex:-1,boostTime:0,lastHit:index%2,missEvent:0,missPlayer:-1,shieldEvent:0,serveTime:0};
+ return {id:ids[0],mapV:6,duel:false,duelTime:0,winner:-1,mapIndex:index,level:1,score:0,lives:6,playerLives:[3,3],over:false,won:false,seqE:0,seqA:0,ball,extraBall:null,extraTime:0,paddles:[200,200],bricks:layout.objects.map(o=>o.type),destroyed:0,rallyHits:0,wideTime:[0,0],shieldTime:[0,0],powerIndex:0,powerEvent:0,powerKind:-1,powerPlayer:-1,powerX:200,powerY:120,boostEvent:0,boostIndex:-1,boostTime:0,lastHit:index%2,missEvent:0,missPlayer:-1,shieldEvent:0,serveTime:0};
 }
 function givePower(s,o,b){
  if(s.mapV<3||s.powerIndex>=3)return;
- const explicit=s.mapV===5;
+ const explicit=s.mapV>=5;
  if(explicit?o.power<0:s.destroyed<Math.ceil(s.bricks.length*(s.powerIndex+1)/4))return;
  const kind=explicit?o.power:(s.mapIndex+s.powerIndex)%3,hitter=b.lastHit??s.lastHit;
- // XL rewards the player who aimed the shot; shield rescues the teammate
- // with fewer lives (tie: hitter); double ball is a shared bonus.
- const player=explicit&&kind===0?hitter:s.playerLives[0]===s.playerLives[1]?hitter:s.playerLives[0]<s.playerLives[1]?0:1;
+ // In competitive matches, XL and shield reward the hitter; double ball stays shared.
+ const player=(s.mapV>=6||explicit&&kind===0)?hitter:s.playerLives[0]===s.playerLives[1]?hitter:s.playerLives[0]<s.playerLives[1]?0:1;
  const x=o.x+o.w/2,y=o.y+o.h/2;
  s.powerIndex++;s.powerEvent++;s.powerKind=kind;s.powerPlayer=kind===2?-1:player;s.powerX=x;s.powerY=y;
  if(kind===0)s.wideTime[player]=9;
@@ -168,14 +186,14 @@ function givePower(s,o,b){
 }
 function loseBrickLife(s,side){
  s.playerLives[side]=Math.max(0,s.playerLives[side]-1);s.lives=s.playerLives[0]+s.playerLives[1];s.missPlayer=side;s.missEvent++;s.rallyHits=0;
- if(!s.playerLives[side]){s.over=true;s.won=false;return}
+ if(!s.playerLives[side]){s.over=true;s.won=false;if(s.mapV>=6)s.winner=1-side;return}
  // Brief recovery, and a serve toward the player that still has the most lives.
  const nextSide=s.playerLives[0]===s.playerLives[1]?1-side:s.playerLives[0]>s.playerLives[1]?0:1;
  s.ball={...serve(1,nextSide),boostTime:0,boostLock:0,lastHit:nextSide};s.extraBall=null;s.extraTime=0;s.boostTime=0;s.serveTime=.6;
 }
 function stepBricks(s,inputs,dt){
  if(!Number.isFinite(dt)||dt<=0||s.over)return s;
- let total=Math.min(dt,.25);const layout=brickMap(s),zones=layout.boosters,modern=s.mapV>=3;
+ let total=Math.min(dt,.25);const layout=brickMap(s),modern=s.mapV>=3;
  while(total>EPS&&!s.over){
   const slice=Math.min(total,1/120);total-=slice;
   if(modern){
@@ -189,16 +207,22 @@ function stepBricks(s,inputs,dt){
   });
   const finishPaddles=()=>{s.paddles=start.map((p,i)=>clamp(p+vel[i]*slice,paddleHalf(s,i),400-paddleHalf(s,i)))};
   if(modern&&s.serveTime>0){finishPaddles();continue}
+  if(s.mapV>=6){
+   if(!s.duel&&s.bricks.every(v=>!v)){s.duel=true;s.duelTime=0}
+   if(s.duel)s.duelTime+=slice;
+  }
+  const zones=brickBoosters(s);
   function advanceBall(b){
    const boostState=modern?b:s;
    if(boostState.boostTime>0)boostState.boostTime=Math.max(0,boostState.boostTime-slice);
-   if(s.mapV===5&&boostState.boostTime<=0&&b.cruise>0){
+   if(s.mapV>=5&&boostState.boostTime<=0&&b.cruise>0){
     const speed=Math.hypot(b.vx,b.vy);
-    if(speed>b.cruise)capSpeed(b,Math.max(b.cruise,speed-420*slice));
+    if(speed>b.cruise)capSpeed(b,Math.max(duelFloor(s),b.cruise,speed-420*slice));
     if(speed<=b.cruise+EPS)b.cruise=0;
    }
    const max=speedMax(s,b),current=Math.hypot(b.vx,b.vy);
-   if(current>max&&current<=380.01)capSpeed(b,Math.max(max,current-150*slice));
+   if(current>max)capSpeed(b,Math.max(max,current-150*slice));
+   if(s.mapV>=6&&s.duel&&current<duelFloor(s))capSpeed(b,Math.min(duelFloor(s),current+260*slice));
    if(boostState.boostLock){const z=zones[boostState.boostLock-1];if(!z||(z.w?Math.abs(b.x-z.x)>z.w/2+R+2||Math.abs(b.y-z.y)>z.h/2+R+2:Math.hypot(b.x-z.x,b.y-z.y)>R+z.r+2))boostState.boostLock=0}
    let elapsed=0,remaining=slice;
    for(let n=0;n<16&&remaining>EPS;n++){
@@ -241,13 +265,16 @@ function stepBricks(s,inputs,dt){
      if(h.ny*(h.i===0?1:-1)>.05){if(modern){s.lastHit=h.i;b.lastHit=h.i;s.rallyHits=(s.rallyHits||0)+1}else s.score++}
     }
     for(const h of hits.filter(h=>h.type==='boost')){
-     if(s.mapV===5&&!b.cruise)b.cruise=Math.hypot(b.vx,b.vy);
+     if(s.mapV>=5&&!b.cruise)b.cruise=Math.hypot(b.vx,b.vy);
      boostState.boostLock=h.i+1;boostState.boostTime=1.15;s.boostEvent=(s.boostEvent||0)+1;s.boostIndex=h.i;
-     capSpeed(b,Math.min(380,Math.max(225,Math.hypot(b.vx,b.vy)*1.42)));
+     capSpeed(b,Math.min(turboMax(s),Math.max(225,Math.hypot(b.vx,b.vy)*1.42)));
     }
     for(const h of hits.filter(h=>h.type!=='boost')){const push=(h.penetration||0)+SKIN;b.x+=h.nx*push;b.y+=h.ny*push}
     b.x=clamp(b.x,R,400-R);
-    if(s.bricks.every(v=>!v)){if(modern){s.won=true;s.over=true}return -2}
+    if(s.bricks.every(v=>!v)){
+     if(s.mapV>=6){if(!s.duel){s.duel=true;s.duelTime=0}}
+     else{if(modern){s.won=true;s.over=true}return -2}
+    }
    }
    return -1;
   }
@@ -303,5 +330,5 @@ function step(s,inputs={},dt=1/30){
  }
  return s;
 }
-return {ids,roles,initial,step,maze,arrows,platforms,applyAction,brickPhysics,brickRect,paddleRect,predictBricks,brickMap,botInput,newBrickMatch,powerNames};
+return {ids,roles,initial,step,maze,arrows,platforms,applyAction,brickPhysics,brickRect,paddleRect,predictBricks,brickMap,brickBoosters,botInput,newBrickMatch,powerNames};
 });
