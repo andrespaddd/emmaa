@@ -157,10 +157,64 @@
 @media(max-width:350px){.maze-zoom-bar{gap:4px}.maze-zoom-bar .coop-btn{padding:5px 7px;font-size:.67rem}.maze-zoom-bar .maze-zoom-plus,.maze-zoom-bar .maze-zoom-minus{min-width:30px;font-size:1rem}}
 .coop-play-frecce-duo .coop-field-square{width:min(100%,390px,49dvh);aspect-ratio:360/384;touch-action:none;border-radius:18px}
 .coop-play-frecce-duo .coop-controls .coop-btn{min-height:44px;max-width:100px}
-.coop-play-doppio-salto .coop-controls{display:grid;grid-template-columns:1fr 1fr 1.45fr;gap:8px;touch-action:none}
-.coop-play-doppio-salto .coop-controls .coop-btn{min-height:58px;max-width:none;padding:6px;touch-action:none;-webkit-touch-callout:none;user-select:none}
-.coop-play-doppio-salto .coop-controls .coop-btn:not(.coop-primary){font-size:1.55rem}
-.coop-play-doppio-salto .coop-controls .coop-btn:active{transform:translateY(2px);box-shadow:inset 0 2px 6px #40244933}
-.coop-play-doppio-salto .coop-stat:last-child strong{color:#d84974;letter-spacing:3px}
-.coop-play-doppio-salto .coop-field{border-radius:18px}
-@media(max-height:700px){.coop-play-doppio-salto{gap:5px}.coop-play-doppio-salto .coop-stat{min-height:38px}.coop-play-doppio-salto .coop-controls .coop-btn{min-height:48px}}
+/* Platform Duo uses the entire playable viewport, including the space behind the controls. */
+#gamesDetail.arc-game-dialog[data-arc-game="doppio-salto"][open]{
+ --left:max(12px,env(safe-area-inset-left,0px));--right:max(12px,env(safe-area-inset-right,0px));
+ --top:max(8px,env(safe-area-inset-top,0px));--bottom:max(8px,env(safe-area-inset-bottom,0px));
+ --key:min(17dvh,12vw,92px);--ink-game:#382b46;--glass-game:#30253fe8;
+ position:fixed;inset:0;width:100%;height:100vh;height:100dvh;min-height:0;max-height:none;max-width:none;box-sizing:border-box;
+ margin:0;padding:0;overflow:hidden;border:0;border-radius:0;background:#201b34;box-shadow:none;isolation:isolate;touch-action:none;overscroll-behavior:none;animation:none
+}
+#gamesDetail[data-arc-game="doppio-salto"].arc-game-dialog .games-dialog-heading{position:absolute;inset:var(--top) var(--right) auto auto;z-index:15;display:block;padding:0;margin:0}
+#gamesDetail[data-arc-game="doppio-salto"] #gamesDetailTitle{display:none}
+#gamesDetail[data-arc-game="doppio-salto"] #gamesDetailClose{background:var(--glass-game);color:#fff;border:1px solid #ffffff50;width:clamp(38px,11dvh,48px);height:clamp(38px,11dvh,48px);border-radius:50%;font:600 24px/1 system-ui;box-shadow:0 3px 8px #311b3633}
+#gamesDetail[data-arc-game="doppio-salto"] #gamesDetailContent,#gamesDetail .coop-play-doppio-salto{display:block;position:absolute;inset:0;width:100%;height:100%;max-height:none;max-width:none;margin:0;padding:0;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#gamesDetail .coop-play-doppio-salto .coop-field{width:100%;height:100%;position:absolute;inset:0;border:0;border-radius:0;box-shadow:none;aspect-ratio:auto}
+.coop-play-doppio-salto .coop-controls,.coop-play-doppio-salto .coop-summary,.coop-play-doppio-salto .coop-presence,.coop-play-doppio-salto .coop-status,.coop-play-doppio-salto .coop-help,.coop-play-doppio-salto .brick-practice-actions,.coop-play-doppio-salto>.coop-btn{position:absolute;z-index:3}
+.coop-play-doppio-salto .coop-controls{inset:auto var(--right) var(--bottom) var(--left);display:flex;justify-content:flex-start;align-items:end;gap:clamp(8px,1.5vw,22px);pointer-events:none}
+#gamesDetail .coop-play-doppio-salto .coop-controls .coop-btn{
+ width:var(--key);height:var(--key);min-width:0;min-height:0;max-width:none;flex:none;display:grid;place-items:center;
+ padding:0;border:2px solid #fff9;border-radius:34%;background:linear-gradient(#544669ee,#312640f7);color:white;
+ box-shadow:inset 0 2px #fff3,0 4px #251634bf,0 6px 12px #29173333;touch-action:none;pointer-events:auto;
+ font:900 calc(var(--key)*.54)/1 system-ui;transition:transform .08s,box-shadow .08s
+}
+#gamesDetail .coop-play-doppio-salto .coop-controls .coop-btn:last-child{margin-left:auto;border-radius:999px;background:linear-gradient(#feab56,#dd512d);width:calc(var(--key)*1.6);font-size:clamp(15px,4.6dvh,24px);text-shadow:0 1px 3px #973518}
+#gamesDetail .coop-play-doppio-salto .coop-controls .coop-btn:active{transform:translateY(3px) scale(.96);box-shadow:inset 0 3px 6px #16093460,0 1px #251634bf}
+.coop-play-doppio-salto .coop-summary,.coop-play-doppio-salto .coop-presence,.coop-play-doppio-salto .coop-status,.coop-play-doppio-salto .coop-help{background:var(--glass-game);border:1px solid #ffffff45;border-radius:18px;color:#fff;box-shadow:0 3px 9px #25153520;font-size:clamp(11px,3.3dvh,16px);font-weight:750;line-height:1.2;opacity:1}
+.coop-play-doppio-salto .coop-summary{left:var(--left);top:var(--top);gap:10px;padding:8px 12px}
+.coop-play-doppio-salto .coop-stat{min-height:0;flex:auto;padding:0;background:none;border:0;box-shadow:none;white-space:nowrap}
+.coop-play-doppio-salto .coop-stat span{display:none}
+.coop-play-doppio-salto .coop-stat strong{font:inherit;color:#fff}
+.coop-play-doppio-salto .coop-stat:last-child strong{color:#ff96b9;letter-spacing:1px}
+.coop-play-doppio-salto .coop-presence{right:calc(var(--right) + 56px);top:var(--top);display:flex;gap:10px;padding:8px 12px}
+.coop-play-doppio-salto .coop-player{border:0;background:none;box-shadow:none;padding:0;font:inherit;color:var(--player);white-space:nowrap}
+.coop-play-doppio-salto .coop-help,.coop-play-doppio-salto .coop-status{left:50%;transform:translateX(-50%);padding:8px 14px;text-align:center;max-width:38vw;width:max-content;box-sizing:border-box}
+.coop-play-doppio-salto .coop-help{top:var(--top);color:#ffe0a2}
+.coop-play-doppio-salto .coop-status{bottom:calc(var(--bottom) + var(--key)*.2);max-width:36vw}
+.coop-play-doppio-salto.platform-active .brick-practice-actions{left:var(--left);top:calc(var(--top) + 42px)}
+.coop-play-doppio-salto.platform-active .brick-practice-btn{color:#fff;background:var(--glass-game);border:1px solid #fff5;font-size:11px;min-height:32px;padding:6px 10px}
+.coop-play-doppio-salto>.coop-btn{bottom:28%;left:50%;transform:translateX(-50%);white-space:nowrap}
+.coop-play-doppio-salto:not(.platform-active)::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#29183844,#291838a8);z-index:1}
+.coop-play-doppio-salto:not(.platform-active) :is(.coop-controls,.coop-presence,.coop-summary){display:none}
+.coop-play-doppio-salto:not(.platform-active) .coop-help{top:19%;max-width:90%;font:900 clamp(24px,8dvh,56px)/1.2 system-ui;background:none;border:0;box-shadow:none;text-shadow:0 2px 6px #22143066;color:white;padding:0}
+.coop-play-doppio-salto:not(.platform-active) .coop-help::before{display:block;content:'AVVENTURA IN DUE';font-size:clamp(10px,3dvh,15px);letter-spacing:.25em;color:#fff1c8;margin-bottom:6px}
+.coop-play-doppio-salto:not(.platform-active) .coop-status{top:43%;bottom:auto;max-width:90%;background:none;box-shadow:none;border:0;font-size:clamp(13px,4dvh,19px);text-shadow:0 1px 4px #2b133b}
+.coop-play-doppio-salto:not(.platform-active) .brick-practice-actions,.coop-play-doppio-salto:not(.platform-active)>.coop-btn{top:61%;bottom:auto;left:calc(50% + 6px);width:min(38vw,216px);min-height:clamp(46px,15dvh,68px);font-size:clamp(14px,4dvh,20px)}
+.coop-play-doppio-salto:not(.platform-active)>.coop-btn{left:calc(50% - 6px);transform:translateX(-100%);background:linear-gradient(#ffab53,#dd532e);border:1px solid #ffffffe0;color:white}
+.coop-play-doppio-salto:not(.platform-active) .brick-practice-btn{background:var(--glass-game);border:1px solid #fffc;color:white;font-size:inherit}
+.platform-rotate{display:none}
+@media (max-aspect-ratio: 17/10),(max-width:700px){
+ .coop-play-doppio-salto.platform-active .coop-help{display:none}
+ .coop-play-doppio-salto .coop-presence{gap:6px;font-size:11px;padding:8px}
+ .coop-play-doppio-salto .coop-status{max-width:39vw;padding:6px 9px}
+}
+@media (orientation:portrait){
+ #gamesDetail .coop-play-doppio-salto>:not(.platform-rotate){display:none}
+ .platform-rotate{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:12px;background:radial-gradient(circle at 50% 40%,#63486f,#261f3c 75%);z-index:8;color:white;text-align:center;padding:24px}
+ .platform-rotate strong{font-size:clamp(22px,6vw,34px);font-weight:850}
+ .platform-rotate span{font-size:15px;color:#ffe1ca}
+ .turn-device{width:42px;height:76px;border:4px solid #ffcc8b;border-radius:12px;box-shadow:0 0 32px #ffa86430;position:relative;margin:0 0 24px;transform:rotate(90deg)}
+ .turn-device::before{content:'';position:absolute;bottom:5px;left:30%;width:40%;height:3px;border-radius:8px;background:#ffcc8b}
+}
+@media (prefers-reduced-motion:no-preference){body:not(.games-reduce-motion) .turn-device{animation:platform-turn 2.8s ease-in-out infinite}}
+@keyframes platform-turn{0%,15%{transform:rotate(0)}55%,90%{transform:rotate(90deg)}}

@@ -53,19 +53,19 @@ function mockRoom(){
  }
  const root=new Element('root'),document={createElement:t=>new Element(t),documentElement:{dataset:{}},body:new Element('body')};
  const A=require("../js/emma-arrows.js"),id=E.ids[3],s=E.initial(id);
- const roomId='existing-room',key='emmaCoopMatch_v1_'+roomId,ptr='emmaCoopRoom_v2_'+id;
+ const roomId='existing-room',key='emmaCoopMatch_v1_'+roomId,ptr='emmaCoopRoom_v3_'+id;
  const docs=new Map([[ptr,{id:roomId}],[key,{game:id,host:'Emma',state:s,started:true,updatedAt:epoch-86400000,rev:1}],['emmaCoopInput_v1_'+roomId+'_Andrea',{active:true,at:epoch,seq:0,action:null}]]),subs=new Map(),clone=x=>x==null?x:structuredClone(x);
  const snap=id=>({data:()=>clone(docs.get(id)),metadata:{fromCache:false}}),emit=id=>{for(const fn of subs.get(id)||[])fn(snap(id))};
  const get=id=>({id,get:async()=>snap(id),onSnapshot:(opt,fn)=>{if(typeof opt==='function')fn=opt;let set=subs.get(id);if(!set)subs.set(id,set=new Set());set.add(fn);fn(snap(id));return()=>set.delete(fn)},set:async d=>{docs.set(id,clone(d));emit(id)},update:async d=>{docs.set(id,{...docs.get(id),...clone(d)});emit(id)}});
  const db={collection:()=>({doc:get}),runTransaction:async fn=>fn({get:r=>r.get(),set:(r,d)=>r.set(d)})};
- const window={EmmaArrows:A,EmmaCoopEngine:E,LoveAuth:{role:'Emma',uidByRole:{Emma:'1',Andrea:'2'},auth:{currentUser:{uid:'1',isAnonymous:false}},db},addEventListener(){},removeEventListener(){},matchMedia:()=>({matches:false})};
+ const listeners={},window={innerWidth:844,innerHeight:390,EmmaArrows:A,EmmaCoopEngine:E,LoveAuth:{role:'Emma',uidByRole:{Emma:'1',Andrea:'2'},auth:{currentUser:{uid:'1',isAnonymous:false}},db},addEventListener(k,f){listeners[k]=f},removeEventListener(k){delete listeners[k]},matchMedia:()=>({matches:false})};
  const storage=new Map(),sandbox={localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},window,document,navigator:{onLine:true},setInterval:()=>1,clearInterval(){},requestAnimationFrame:fn=>{frame=fn;return 1},cancelAnimationFrame(){},performance:{now:()=>time},Date:clock,Math,Number,JSON,crypto:{randomUUID:()=> 'new-room'}};
  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../js/emma-coop.js'),'utf8'),sandbox);
  const mounted=window.EmmaCoop.mount(root,{id,title:'Platform Duo'}),find=(cls,el=root)=>el.className?.split(' ').includes(cls)?el:el.children.map(e=>find(cls,e)).find(Boolean);
  async function advance(count){while(count--){frame(time+=1000/60);await Promise.resolve();await Promise.resolve()}}
 
  const entry=root.children[0].children.find(el=>el.textContent==='Entra in partita');
- return {advance,docs,find,entry,storage,mounted,key,ptr,emit,clock};
+ return {advance,docs,find,entry,storage,mounted,key,ptr,emit,clock,resize:(w,h)=>{window.innerWidth=w;window.innerHeight=h;listeners.resize()}};
 }
 test('single phone practice: touch jump, local progress, no shared writes, return to co-op',async()=>{
  const {advance,docs,find,storage,mounted}=mockRoom(),before=structuredClone([...docs]);
@@ -89,5 +89,37 @@ test('stale remote movement pauses until fresh input without draining lives',asy
  await entry.emit('click');await advance(400);
  assert.match(find('coop-status').textContent,/pausa/);assert(docs.get(key).state.lives>=2);
  docs.set(remote,{active:true,at:clock.now(),seq:2,dir:0});emit(remote);await advance(8);
- assert.match(find('coop-status').textContent,/Cloud/);mounted.destroy();
+ assert.match(find('coop-status').textContent,/pedana/);mounted.destroy();
+});
+test('the first ten missions introduce different rules and preserve gate animation timing',()=>{
+ const maps=Array.from({length:10},(_,i)=>E.course(i+1));
+ assert.equal(new Set(maps.map(m=>m.title)).size,10);
+ assert.equal(maps[1].gates.length,0);
+ assert(maps[2].plates.every(b=>b.gem));
+ assert(maps[3].ground.some(g=>g.spring));
+ assert(maps[4].ground.some(g=>g.amp));
+ assert(maps[5].gates.some(g=>g.meet));
+ assert(maps[6].ground.some(g=>g.beam));
+ assert(maps[7].moon);
+ assert(maps[8].ground.some(g=>g.warp));
+ assert(maps[9].plates.some(g=>g.gem)&&maps[9].ground.some(g=>g.spring));
+ const s=E.initial(game);s.players[0].x=92;s.players[1].x=235;
+ E.step(s,{},dt);assert.equal(s.opened[0],dt);E.step(s,{},dt);assert.equal(s.opened[0],dt);
+ const meeting=E.initial(game,6),g=maps[5].ground[1];
+ Object.assign(meeting.players[0],{x:g.x+35,y:g.y-14,tile:1});
+ E.step(meeting,{},dt);assert.equal(E.lockedTile(meeting),1);
+ Object.assign(meeting.players[1],{x:g.x+60,y:g.y-14,tile:1});
+ E.step(meeting,{},dt);assert.notEqual(E.lockedTile(meeting),1);
+});
+test('portrait prevents starting, pauses active input, and resize keeps canvas aspect',async()=>{
+ const {find,resize,advance,storage,mounted}=mockRoom();
+ const c=find('coop-field'),b=find('brick-practice-btn');
+ resize(390,844);await advance(5);b.emit('click');await advance(3);assert.equal(storage.size,0);
+ for(const [w,h] of [[568,320],[844,390],[932,430],[1024,768]]){
+  resize(w,h);await advance(2);assert.equal(c.width/c.height,w/h);
+ }
+ b.emit('click');await advance(3);const r=find('coop-controls').children[1];
+ r.emit('pointerdown',{button:0,pointerId:1,preventDefault(){}});await advance(10);
+ resize(390,844);await advance(500);resize(844,390);await advance(120);
+ assert.equal(find('coop-summary').children[1].children[1].textContent,'♥♥♥');mounted.destroy();
 });
