@@ -527,13 +527,20 @@ function draw(c,s,preview=false,fx=null){
    dot(x,a,b,1+j%2*.6,m.world===1?'#ffd0e1':'#fffde9b3');
   }
   if(!preview&&s.time<1.6){
-   x.save();x.globalAlpha=fx?.still?1:Math.min(1,(1.6-s.time)*3);
+   x.save();x.globalAlpha=fx?.still?1:Math.min(1,s.time*7,(1.6-s.time)*3);
+   if(!fx?.still)x.translate(0,-12*Math.max(0,1-s.time/.32)**3);
    rect(x,W/2-116,41,232,24,10,'#322441db');x.fillStyle='#ffecab';x.font='bold 12px system-ui';x.textAlign='center';
    x.fillText('Mondo '+(m.world+1)+' · '+m.title,W/2,57);x.restore()
   }
   if(s.chamber){
    const q=s.chamber,kind=q.type,leader=q.pilot,actors=q.actors;
-   const z=Math.min(1.16,W/412),focus=actors[me],pan=clampRoom((152-focus.y)*.33,0,45);
+   const z=Math.min(1.16,W/412),focus=actors[me],targetPan=clampRoom((152-focus.y)*.33,0,45);
+   let pan=targetPan;
+   if(fx&&!fx.still){
+    const old=fx.roomPan,elapsed=q.age-(old?.time??-1);
+    if(old?.key===q.k&&old.phase===q.phase&&elapsed>=0&&elapsed<.18)pan=old.y+(targetPan-old.y)*(1-Math.exp(-elapsed*13));
+    fx.roomPan={key:q.k,phase:q.phase,time:q.age,y:pan};
+   }
    function clampRoom(v,a,b){return Math.max(a,Math.min(v,b))}
    x.save();x.fillStyle=kind===2?'#101733de':'#17254465';x.fillRect(0,0,W,H);
    x.translate(W/2-200*z,Math.max(0,H*.5-136*z)+pan*z);x.scale(z,z);
@@ -554,7 +561,20 @@ function draw(c,s,preview=false,fx=null){
    }
    for(const b of q.stages){
     const y=E.roomFloor(q,b);
-    if(b.hit&&q.age-b.hit>1.18||kind===2&&actors[1-leader].step>=2&&b.y<209||kind===0&&!q.power&&b.y===117)continue;
+    if(b.hit&&q.age-b.hit>1.18){
+     const f=(q.age-b.hit-1.18)/.42;
+     if(!fx?.still&&f<1){
+      x.save();x.globalAlpha=1-f;
+      for(let piece=0;piece<6;piece++){
+       const side=piece-2.5;
+       x.save();x.translate(b.x+side*(b.w/6+7*f),y+5+52*f*f-8*f*(piece%3));
+       x.rotate(side*f);rect(x,-b.w/14,-4,b.w/7,9,2,piece%2?'#ffbf76':'#da754d');x.restore()
+      }
+      x.restore()
+     }
+     continue;
+    }
+    if(kind===2&&actors[1-leader].step>=2&&b.y<209||kind===0&&!q.power&&b.y===117)continue;
     const a=b.x-b.w/2,tint=b.owner>=0?colors[b.owner]:b.kind==='car'?'#ffbf57':kind===3?'#90ebff':b.kind==='fragile'?'#e98a55':grass;
     if(b.y===209&&b.kind!=='car'&&b.kind!=='scale')rect(x,a,y,b.w,104,5,shade(soil,-.27));
     glossy(a,y,b.w,13,4,tint);
@@ -610,7 +630,19 @@ function draw(c,s,preview=false,fx=null){
    }
    if(kind===9&&q.armed){rect(x,170,101,60,24,9,'#422246');tag(q.clock.toFixed(1)+' s',200,118,'#ffe085')}
    x.restore();
-   if(q.win||q.age<.5){rect(x,W/2-86,H*.45,172,26,10,'#34243de6');tag(q.win?'Insieme!':E.puzzles[kind],W/2,H*.45+17)}
+   if(q.win||q.age<.5){
+    const f=clampRoom(q.win?(s.time-q.win)/.48:q.age/.5,0,1);
+    x.save();x.translate(W/2,H*.45+13);
+    if(!fx?.still){
+     x.globalAlpha=Math.min(1,f*7,(1-f)*6);x.translate(0,8*(1-f)**3);
+     if(q.win)for(let k=0;k<16;k++){
+      const side=k%2?-1:1;
+      x.save();x.translate(side*(83+f*(24+k*2)),f*(80*f-48-k%4*22));x.rotate(f*k);
+      rect(x,-2,-4,4,8,1,['#ffde81','#ff96bf','#88e5ff'][k%3]);x.restore()
+     }
+    }
+    rect(x,-86,-13,172,26,10,'#34243de6');tag(q.win?'Insieme!':E.puzzles[kind],0,4);x.restore()
+   }
    return;
   }
   x.save();x.translate(-cam,0);
@@ -765,6 +797,10 @@ function draw(c,s,preview=false,fx=null){
    x.save();x.translate(p.x,p.y+14-bob);x.scale(size,size);x.rotate(walk*.08);
    if(!fx?.still){
     const landing=p.ground&&p.landed?Math.max(0,1-(s.time-p.landed)/.16):0;
+    if(landing>0){
+     const f=1-landing;
+     for(const side of [-1,1])dot(x,side*(7+11*f),-1-Math.sin(f*Math.PI)*4,2.4*landing,'#fff2ce');
+    }
     if(!p.ground)x.scale(.94,1.09);else if(landing)x.scale(1+landing*.16,1-landing*.17);
    }
    for(const side of [-1,1])rect(x,side*5-3,-3+walk*side*2,6,4,2,shade(colors[i],-.4));
@@ -931,8 +967,12 @@ function mount(root,game){
    else if(!room?.started)say('Entrambi presenti. Avvio della partita…');else say(state.duel?'Duello finale! Il turbo cresce ogni secondo.':'Tre vite a testa. Elimina il tuo avversario!');return;
   }
   if(platformGame){
-   pickButton.hidden=joined||entry.disabled;
-   pickButton.textContent=trial?'Prova · Livelli':'Prova livelli';
+   const pickerHidden=joined||entry.disabled;
+   if(pickButton.hidden!==pickerHidden)pickButton.hidden=pickerHidden;
+   const pickText=trial?'Prova · Livelli':'Prova livelli';
+   if(pickButton.textContent!==pickText)pickButton.textContent=pickText;
+   if(previousLives>state.lives)glide(lifeStat,[{transform:'scale(1)'},{transform:'scale(1.22)',offset:.4},{transform:'scale(1)'}],280);
+   previousLives=state.lives;
    const mine=practice?practiceRole:role,who=names.indexOf(mine),m=E.course(state.level);
    shell.classList.toggle('platform-active',!!(practice||joined)&&!state.over);
    shell.classList.toggle('platform-end',state.over);
@@ -945,9 +985,11 @@ function mount(root,game){
      item.style.setProperty('--player',colors[i]);return item;
     }));
    }
-   practiceButton.hidden=joined&&canPlay();practiceButton.parentElement.hidden=practiceButton.hidden;
-   practiceButton.disabled=entry.disabled;practiceButton.textContent=practice?'Torna al co-op':'Gioca con il bot';
-   if(!practice&&!joined){info.textContent='Platform Duo';say('Scegli come giocare');return;}
+   const hidePractice=joined&&canPlay(),text=practice?'Torna al co-op':'Gioca con il bot';
+   if(practiceButton.hidden!==hidePractice)practiceButton.hidden=practiceButton.parentElement.hidden=hidePractice;
+   if(practiceButton.disabled!==entry.disabled)practiceButton.disabled=entry.disabled;
+   if(practiceButton.textContent!==text)practiceButton.textContent=text;
+   if(!practice&&!joined){if(info.textContent!=='Platform Duo')info.textContent='Platform Duo';say('Scegli come giocare');return;}
    if(state.over){say(state.won?'Avete completato tutti i 500 livelli!':'Vite esaurite. Ripartite da questo livello.');showEntry(trial?'Riprova livello':state.won?'Nuova partita':'Riprova');return}
    showEntry('');
    if(!practice&&!canPlay()){
@@ -1109,19 +1151,72 @@ function mount(root,game){
  function release(v){if(v){if(input.dir===v)direction(0)}else if(input.held){input.held=false;queue()}}
  const keys={ArrowLeft:-1,ArrowRight:1,Space:0,ArrowUp:0};
  function keyboard(e){if(!canPlay()||!(e.code in keys)||e.repeat)return;e.preventDefault();if(e.type==='keydown')press(keys[e.code]);else release(keys[e.code])}
+ // UI animations use the compositor clock, never the multiplayer simulation clock.
+ const effects=new Map(),motionPreference=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+ const minimalMotion=()=>document.body.classList.contains('games-reduce-motion')||motionPreference?.matches;
+ let chosenWorld=-1,previousScene='',previousLives=3,cover=null;
+ function stopEffect(node){
+  const old=effects.get(node);
+  if(old){effects.delete(node);old.animation.cancel();old.finish?.()}
+ }
+ function glide(node,frames,duration,finish){
+  stopEffect(node);
+  if(!node?.animate||minimalMotion()){finish?.();return}
+  const animation=node.animate(frames,{duration,easing:'cubic-bezier(.22,.76,.25,1)'});
+  effects.set(node,{animation,finish});
+  animation.onfinish=animation.oncancel=()=>{
+   if(effects.get(node)?.animation!==animation)return;
+   effects.delete(node);finish?.();
+  };
+ }
+ function blendScene(reduced){
+  const q=state.chamber;
+  const scene=[practice,joined,state.level,q?.k,q?.phase].join('/');
+  const changed=previousScene&&previousScene!==scene;
+  previousScene=scene;
+  if(!changed||reduced||portrait||!c.animate||!c.width||!c.height)return;
+  // A single, capped snapshot fades away over the live canvas.
+  if(!cover){
+   cover=el('canvas','platform-cover');cover.setAttribute('aria-hidden','true');shell.append(cover);
+  }
+  stopEffect(cover);
+  const fraction=Math.min(1,1024/c.width);
+  cover.width=Math.round(c.width*fraction);cover.height=Math.round(c.height*fraction);
+  cover.getContext('2d').drawImage(c,0,0,cover.width,cover.height);
+  cover.hidden=false;
+  glide(cover,[{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(1.035)'}],210,()=>{
+   cover.hidden=true;cover.width=cover.height=1;
+  });
+ }
  // A local preview cannot advance either the saved bot game or the shared room.
  function setPicker(open){
   if(open&&(portrait||joined||entry.disabled||stopped))return;
-  picking=open;picker.hidden=!open;releaseControls();accumulator=0;lastFrame=0;
+  if(open===picking)return;
+  stopEffect(picker);
+  picking=open;picker.inert=!open;
+  if(open){
+   picker.hidden=false;
+   glide(picker,[{opacity:0,transform:'translateY(14px) scale(.97)'},{opacity:1,transform:'none'}],230);
+  }else{
+   glide(picker,[{opacity:1,transform:'none'},{opacity:0,transform:'translateY(9px) scale(.985)'}],145,()=>{picker.hidden=true});
+  }
+  releaseControls();accumulator=0;lastFrame=0;
   for(const node of [entry,practiceButton,pickButton,controls])node.inert=open;
   if(open){
    let level=state.level;
    if(!practice)try{level=Number(localStorage.getItem('emmaPlatformBot_v2_'+(names.includes(auth?.role)?auth.role:'Andrea')))||1}catch(_){}
-   showWorld(Math.max(0,Math.min(9,Math.floor((level-1)/50))));
+   chosenWorld=-1;showWorld(Math.max(0,Math.min(9,Math.floor((level-1)/50))));
    pickerClose.focus?.();
   }else if(!portrait)pickButton.focus?.();
  }
  function showWorld(world){
+  if(chosenWorld===world)return;
+  if(chosenWorld>=0){
+   const dx=world>chosenWorld?24:-24;
+   glide(levelGrid,[{opacity:.15,transform:'translateX('+dx+'px)'},{opacity:1,transform:'none'}],190);
+   glide(pickerTitle,[{opacity:.2,transform:'translateY(5px)'},{opacity:1,transform:'none'}],175);
+  }
+  chosenWorld=world;
   pickerTitle.textContent=(world+1)+' · '+E.worlds[world];
   for(const [w,b] of [...worldGrid.children].entries())b.setAttribute('aria-pressed',String(w===world));
   levelGrid.replaceChildren();
@@ -1157,13 +1252,27 @@ function mount(root,game){
   if(!vertical)forced=false;
   const wasTurned=turned;turned=vertical&&forced;
   const rotated=portrait!==(vertical&&!turned)||turned!==wasTurned;portrait=vertical&&!turned;
+  if(rotated){stopEffect(dialog);stopEffect(cover);previousScene=''}
   dialog?.classList.toggle('platform-forced',turned);
+  if(turned&&!wasTurned){
+   const scale=Math.min(.74,screenW/screenH*.88);
+   glide(dialog,[
+    {transform:'translate(-50%,-50%) rotate(0deg) scale('+scale+')',opacity:.45},
+    {transform:'translate(-50%,-50%) rotate(90deg) scale(1)',opacity:1}
+   ],430);
+  }else if(wasTurned&&portrait){
+   glide(dialog,[{transform:'rotate(-90deg) scale(.84)',opacity:.42},{transform:'rotate(0deg) scale(1)',opacity:1}],345);
+  }
   restoreButton.hidden=!turned;
   const w=turned?screenH:screenW,h=turned?screenW:screenH;
   if(portrait&&picking)setPicker(false);
   if(rotated){releaseControls();accumulator=0;lastFrame=0}
   const ratio=Math.min(2,window.devicePixelRatio||1,2400/Math.max(w,h));
-  c.width=Math.round(w*ratio);c.height=Math.round(h*ratio);lastRenderKey='';
+  const width=Math.round(w*ratio),height=Math.round(h*ratio);
+  if(c.width!==width||c.height!==height){
+   c.width=width;c.height=height;previousScene='';lastRenderKey='';
+  }
+  if(rotated)lastRenderKey='';
  }
  if(platformGame){
   const turn=el('div','platform-rotate');
@@ -1400,19 +1509,20 @@ function mount(root,game){
    }
    visual={...state,...(platformGame?{time:visualTime,chamber:lastVisual.chamber}:{}),...(state.id===E.ids[0]?{ball:lastVisual.ball,extraBall:lastVisual.extraBall,paddles:lastVisual.paddles}:{players:lastVisual.players})}
   }
-  const reduced=document.body.classList.contains('games-reduce-motion')||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const reduced=minimalMotion();
+  if(reduced&&effects.size)for(const node of [...effects.keys()])stopEffect(node);
   const cam=mazeGame?mainCamera():null,moving=canPlay()&&(state.id===E.ids[0]||state.id===E.ids[3]),key=[state.level,state.score,state.lives,state.seqE,state.seqA,state.pos,document.documentElement.dataset.emmaTheme,state.over,state.duel,state.winner,Math.floor(state.duelTime||0),state.mazeOpened,state.mazeTurn,practice,state.boostEvent,state.mapIndex,state.destroyed,state.missEvent,state.powerEvent,state.shieldEvent].join(':');
   const animating=fx.particles.length||fx.exits.length||fx.rings.length||fx.powerToast>0||fx.flash>0||mazeGame&&(fx.mazePath.length>0||fx.mazeGateAnimating||cam.animating||!reduced&&cam.span<=32);
   if(moving||key!==lastRenderKey||animating){
    animateEffects(fx,visual,dt,reduced);
    if(cam)stepMazeCamera(cam,dt,reduced,fx.mazeX,fx.mazeY);
-   if(platformGame){fx.focus=Math.max(0,names.indexOf(practice?practiceRole:role));fx.still=reduced}
+   if(platformGame){blendScene(reduced);fx.focus=Math.max(0,names.indexOf(practice?practiceRole:role));fx.still=reduced}
    draw(c,visual,false,fx);lastRenderKey=key;
   }
   hud();raf=requestAnimationFrame(frame)
  }
 
- function leave(){if(stopped)return;if(platformGame){dialog?.classList.toggle('platform-forced',false);dialog?.removeEventListener('cancel',cancelPicker);observer?.disconnect();window.removeEventListener('resize',fitPlatform)}if(platformGame)for(const t of ['keydown','keyup'])window.removeEventListener(t,keyboard);signalDeparture();stopped=true;peer?.close();peer=null;clearInterval(timer);cancelAnimationFrame(raf);subs.forEach(f=>f());roomSubs.forEach(f=>f());window.removeEventListener('pagehide',leave);window.removeEventListener('blur',releaseControls)}
+ function leave(){if(stopped)return;for(const node of [...effects.keys()])stopEffect(node);if(platformGame){dialog?.classList.toggle('platform-forced',false);dialog?.removeEventListener('cancel',cancelPicker);observer?.disconnect();window.removeEventListener('resize',fitPlatform)}if(platformGame)for(const t of ['keydown','keyup'])window.removeEventListener(t,keyboard);signalDeparture();stopped=true;peer?.close();peer=null;clearInterval(timer);cancelAnimationFrame(raf);subs.forEach(f=>f());roomSubs.forEach(f=>f());window.removeEventListener('pagehide',leave);window.removeEventListener('blur',releaseControls)}
  function clearTouches(){
   fingersHeld.clear();
   for(const btn of controls.children)btn.classList.toggle('is-held',false);

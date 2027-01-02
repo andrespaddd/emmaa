@@ -42,7 +42,7 @@ test('short and long jump, missed heartbeat and retry isolation',()=>{
  const x=s.players[1].x;E.step(s,{},dt);assert.equal(s.lives,2);assert.equal(s.players[1].x,x);assert.equal(s.players[0].tile,3);assert(s.lit[1]);
  E.step(s,{Andrea:{action:'jump',seq:1,actionLevel:49}},dt);assert.equal(s.players[1].vy,0);
 });
-function mockRoom(){
+function mockRoom(animations=null,reduced=false){
  const vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
  let frame=null,time=0;
  const epoch=1740000000000,clock={now:()=>epoch+time};
@@ -59,6 +59,10 @@ function mockRoom(){
   setPointerCapture(){}
   emit(k,event={}){return this.events[k]?.(event)}
  }
+ if(animations)Element.prototype.animate=function(frames,options){
+  const effect={node:this,frames,options,cancel(){this.cancelled=true;this.oncancel?.()}};
+  animations.push(effect);return effect;
+ };
  const root=new Element('root'),document={createElement:t=>new Element(t),documentElement:{dataset:{}},body:new Element('body')};
  const dialog=new Element('dialog'),dialogClasses=new Set();
  dialog.classList.toggle=(k,on)=>on?dialogClasses.add(k):dialogClasses.delete(k);
@@ -69,7 +73,7 @@ function mockRoom(){
  const snap=id=>({data:()=>clone(docs.get(id)),metadata:{fromCache:false}}),emit=id=>{for(const fn of subs.get(id)||[])fn(snap(id))};
  const get=id=>({id,get:async()=>snap(id),onSnapshot:(opt,fn)=>{if(typeof opt==='function')fn=opt;let set=subs.get(id);if(!set)subs.set(id,set=new Set());set.add(fn);fn(snap(id));return()=>set.delete(fn)},set:async d=>{docs.set(id,clone(d));emit(id)},update:async d=>{docs.set(id,{...docs.get(id),...clone(d)});emit(id)}});
  const db={collection:()=>({doc:get}),runTransaction:async fn=>fn({get:r=>r.get(),set:(r,d)=>r.set(d)})};
- const listeners={},window={innerWidth:844,innerHeight:390,EmmaArrows:A,EmmaCoopEngine:E,LoveAuth:{role:'Emma',uidByRole:{Emma:'1',Andrea:'2'},auth:{currentUser:{uid:'1',isAnonymous:false}},db},addEventListener(k,f){listeners[k]=f},removeEventListener(k){delete listeners[k]},matchMedia:()=>({matches:false})};
+ const listeners={},window={innerWidth:844,innerHeight:390,EmmaArrows:A,EmmaCoopEngine:E,LoveAuth:{role:'Emma',uidByRole:{Emma:'1',Andrea:'2'},auth:{currentUser:{uid:'1',isAnonymous:false}},db},addEventListener(k,f){listeners[k]=f},removeEventListener(k){delete listeners[k]},matchMedia:()=>({matches:reduced})};
  const storage=new Map(),sandbox={localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},window,document,navigator:{onLine:true},setInterval:()=>1,clearInterval(){},requestAnimationFrame:fn=>{frame=fn;return 1},cancelAnimationFrame(){},performance:{now:()=>time},Date:clock,Math,Number,JSON,crypto:{randomUUID:()=> 'new-room'}};
  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../js/emma-coop.js'),'utf8'),sandbox);
  const mounted=window.EmmaCoop.mount(root,{id,title:'Platform Duo'}),find=(cls,el=root)=>el.className?.split(' ').includes(cls)?el:el.children.map(e=>find(cls,e)).find(Boolean);
@@ -293,4 +297,27 @@ test('locked portrait can rotate locally, use touch controls, and return without
  turn.emit('click');resize(844,390);assert(!dialogClasses.has('platform-forced'));
  resize(390,844);turn.emit('click');mounted.destroy();assert(!dialogClasses.has('platform-forced'));
  assert.equal(storage.size,0);
+});
+test('rotation and picker effects can reverse mid-animation and release on close',async()=>{
+ const animations=[],{find,resize,advance,mounted,dialog}=mockRoom(animations);
+ resize(390,844);await advance(1);
+ const turn=find('platform-turn-btn'),back=find('platform-restore'),open=find('platform-picker-open');
+ turn.emit('click');const first=animations.at(-1);
+ assert.equal(first.node,dialog);assert.match(first.frames[1].transform,/90deg/);
+ back.emit('click');assert(first.cancelled);assert.match(animations.at(-1).frames[0].transform,/-90deg/);
+ turn.emit('click');await advance(2);open.emit('click');find('platform-worlds').children[9].emit('click');
+ assert(animations.some(a=>a.node===find('platform-levels')));
+ find('platform-back').emit('click');const exit=animations.at(-1);
+ open.emit('click');exit.onfinish();assert(!find('platform-picker').hidden);
+ find('platform-levels').children[3].emit('click');animations.at(-1).onfinish();
+ assert(find('platform-picker').hidden);await advance(4);
+ assert(animations.some(a=>a.node===find('platform-cover')));
+ mounted.destroy();assert(animations.at(-1).cancelled);
+});
+test('reduced motion skips effects and still allows selection and rotation',async()=>{
+ const animations=[],{find,resize,advance,mounted}=mockRoom(animations,true);
+ resize(390,844);find('platform-turn-btn').emit('click');find('platform-picker-open').emit('click');
+ find('platform-worlds').children[9].emit('click');find('platform-levels').children[49].emit('click');
+ await advance(5);assert.equal(animations.length,0);assert(find('platform-picker').hidden);
+ assert.equal(find('coop-summary').children[0].children[1].textContent,'500 / 500');mounted.destroy();
 });

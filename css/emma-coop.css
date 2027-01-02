@@ -239,9 +239,9 @@
  body:not(.games-reduce-motion) #gamesDetail:not(.platform-forced).arc-game-dialog[data-arc-game="doppio-salto"][open]{animation:games-dialog-in .23s ease both}
 }
 @media (orientation:landscape) and (prefers-reduced-motion:no-preference){
- body:not(.games-reduce-motion) #gamesDetail .coop-play-doppio-salto .coop-field{animation:platform-expand .32s ease-out}
+ body:not(.games-reduce-motion) #gamesDetail .coop-play-doppio-salto .coop-field{animation:platform-expand .36s cubic-bezier(.22,.76,.25,1)}
 }
-@keyframes platform-expand{from{opacity:.55;transform:scale(.97)}to{opacity:1;transform:none}}
+@keyframes platform-expand{from{opacity:.48;transform:scale(.92)}to{opacity:1;transform:none}}
 @media (orientation:landscape){
  .coop-play-doppio-salto{--key:clamp(45px,min(17dvh,12vw),88px)}
  #gamesDetail .coop-play-doppio-salto .coop-controls .coop-btn.is-held{transform:translateY(3px) scale(.96);box-shadow:inset 0 3px 6px #16093460,0 1px #251634bf}
@@ -260,8 +260,8 @@
 
 /* Turn the entire dialog, including its close control, inside a locked viewport. */
 #gamesDetail.platform-forced.arc-game-dialog[data-arc-game="doppio-salto"][open]{
- inset:0 auto auto 0;width:100vh;width:100dvh;height:100vw;margin:0;
- transform-origin:0 0;transform:translateX(100vw) rotate(90deg);animation:none;
+ inset:50% auto auto 50%;width:100vh;width:100dvh;height:100vw;margin:0;
+ transform-origin:center;transform:translate(-50%,-50%) rotate(90deg);animation:none;
  --left:max(12px,env(safe-area-inset-top,0px));--right:max(12px,env(safe-area-inset-bottom,0px));
  --top:max(8px,env(safe-area-inset-right,0px));--bottom:max(8px,env(safe-area-inset-left,0px));
  --key:clamp(44px,min(17vw,12dvh),88px)
@@ -307,4 +307,15 @@
 @media (max-width:350px) and (orientation:portrait){
  #gamesDetail .platform-rotate{gap:7px;padding:12px}
  #gamesDetail .turn-device{margin-bottom:10px}
+}
+/* Only the previous frame is composited over the live field, below the controls. */
+.coop-play-doppio-salto .platform-cover{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+.coop-play-doppio-salto .coop-stat:last-child strong{display:inline-block}
+@keyframes platform-controls-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes platform-hud-in{from{opacity:0;transform:translateY(-9px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:no-preference){
+ body:not(.games-reduce-motion) .coop-play-doppio-salto.platform-active .coop-controls{animation:platform-controls-in .26s cubic-bezier(.22,.76,.25,1)}
+ body:not(.games-reduce-motion) .coop-play-doppio-salto.platform-active :is(.coop-summary,.coop-presence){animation:platform-hud-in .23s ease-out}
+ body:not(.games-reduce-motion) .coop-play-doppio-salto :is(.platform-picker button,.platform-turn-btn,.platform-picker-open,.platform-restore){transition:transform .11s ease-out,background-color .15s ease-out}
+ body:not(.games-reduce-motion) .coop-play-doppio-salto :is(.platform-picker button,.platform-turn-btn,.platform-picker-open,.platform-restore):active{transform:scale(.94)}
 }
