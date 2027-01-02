@@ -20,8 +20,11 @@ test('switches require contact, unlocked portal requires entry and partner',()=>
  const s=E.initial(game);s.players[1].x=244;s.players[1].y=125;s.players[1].ground=false;
  E.step(s,{},dt);assert(!s.switchA);
  Object.assign(s.players[1],{x:235,y:196,ground:true});s.players[0].x=92;E.step(s,{},dt);assert(s.switchE&&s.switchA);
+ for(let n=0;n<31;n++){E.step(s,{},dt);assert.equal(E.lockedTile(s),1)}
+ E.step(s,{},dt);assert.equal(E.lockedTile(s),-1);
  s.players[0].x=361;s.players[1].x=380;E.step(s,{},dt);assert(!s.players[0].finished&&s.players[1].finished);
- s.players[0].x=380;assert.equal(E.step(s,{},dt).level,2);
+ s.players[0].x=380;E.step(s,{},dt);assert(s.players.every(p=>p.finished));
+ let next=s;for(let i=0;i<36;i++)next=E.step(next,{},dt);assert.equal(next.level,2);
 });
 test('short and long jump, missed heartbeat and retry isolation',()=>{
  const heights=[false,true].map(held=>{
@@ -53,7 +56,7 @@ function mockRoom(){
  }
  const root=new Element('root'),document={createElement:t=>new Element(t),documentElement:{dataset:{}},body:new Element('body')};
  const A=require("../js/emma-arrows.js"),id=E.ids[3],s=E.initial(id);
- const roomId='existing-room',key='emmaCoopMatch_v1_'+roomId,ptr='emmaCoopRoom_v3_'+id;
+ const roomId='existing-room',key='emmaCoopMatch_v1_'+roomId,ptr='emmaCoopRoom_v4_'+id;
  const docs=new Map([[ptr,{id:roomId}],[key,{game:id,host:'Emma',state:s,started:true,updatedAt:epoch-86400000,rev:1}],['emmaCoopInput_v1_'+roomId+'_Andrea',{active:true,at:epoch,seq:0,action:null}]]),subs=new Map(),clone=x=>x==null?x:structuredClone(x);
  const snap=id=>({data:()=>clone(docs.get(id)),metadata:{fromCache:false}}),emit=id=>{for(const fn of subs.get(id)||[])fn(snap(id))};
  const get=id=>({id,get:async()=>snap(id),onSnapshot:(opt,fn)=>{if(typeof opt==='function')fn=opt;let set=subs.get(id);if(!set)subs.set(id,set=new Set());set.add(fn);fn(snap(id));return()=>set.delete(fn)},set:async d=>{docs.set(id,clone(d));emit(id)},update:async d=>{docs.set(id,{...docs.get(id),...clone(d)});emit(id)}});
@@ -73,9 +76,9 @@ test('single phone practice: touch jump, local progress, no shared writes, retur
  assert.equal(button.textContent,'Torna al co-op');assert.equal(storage.get('emmaPlatformBot_v2_Emma'),'1');
  const [,right,jump]=find('coop-controls').children,down={button:0,pointerId:1,preventDefault(){}};
  right.emit('pointerdown',down);await advance(41);
- jump.emit('pointerdown',{...down,pointerId:2});await advance(51);jump.emit('pointerup');
- await advance(27);jump.emit('pointerdown',{...down,pointerId:2});await advance(61);
- right.emit('pointerup');jump.emit('pointerup');await advance(10);
+ jump.emit('pointerdown',{...down,pointerId:2});await advance(51);jump.emit('pointerup',{pointerId:2});
+ await advance(44);jump.emit('pointerdown',{...down,pointerId:2});await advance(70);
+ right.emit('pointerup',down);jump.emit('pointerup',{pointerId:2});await advance(54);
  assert.equal(storage.get('emmaPlatformBot_v2_Emma'),'2');
  button.emit('click');await advance(2);assert.deepEqual([...docs],before);
  assert.equal(button.textContent,'Gioca con il bot');
@@ -109,7 +112,9 @@ test('the first ten missions introduce different rules and preserve gate animati
  Object.assign(meeting.players[0],{x:g.x+35,y:g.y-14,tile:1});
  E.step(meeting,{},dt);assert.equal(E.lockedTile(meeting),1);
  Object.assign(meeting.players[1],{x:g.x+60,y:g.y-14,tile:1});
- E.step(meeting,{},dt);assert.notEqual(E.lockedTile(meeting),1);
+ E.step(meeting,{},dt);assert.equal(E.lockedTile(meeting),1);
+ for(let i=0;i<33;i++)E.step(meeting,{},dt);
+ assert.notEqual(E.lockedTile(meeting),1);
 });
 test('portrait prevents starting, pauses active input, and resize keeps canvas aspect',async()=>{
  const {find,resize,advance,storage,mounted}=mockRoom();
@@ -122,4 +127,44 @@ test('portrait prevents starting, pauses active input, and resize keeps canvas a
  r.emit('pointerdown',{button:0,pointerId:1,preventDefault(){}});await advance(10);
  resize(390,844);await advance(500);resize(844,390);await advance(120);
  assert.equal(find('coop-summary').children[1].children[1].textContent,'♥♥♥');mounted.destroy();
+});
+test('wide camera draws all visible terrain at spawn, midway and at the exit',()=>{
+ const vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
+ const window={EmmaCoopEngine:E},document={documentElement:{dataset:{}}};
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../js/emma-coop.js'),'utf8'),{window,document});
+ const grass=new Set(),noop=()=>{};
+ const ctx=new Proxy({roundRect(x,y,w,h){if(h===9)grass.add(x)},createLinearGradient:()=>({addColorStop:noop})},{get:(o,k)=>k in o?o[k]:noop});
+ for(let level=1;level<=500;level++){
+  const m=E.course(level),s=E.initial(game,level);
+  for(const g of m.gates){
+   const tile=m.ground[g.index];assert(!tile.warp&&!tile.spring&&!tile.beam,'gate conflict at '+level);
+  }
+  for(const [width,height] of [[568,320],[844,390],[932,430],[1024,768]]){
+   const span=Math.max(300*width/height,400);
+   for(const pos of [30,m.width/2,m.exit]){
+    const left=m.width<span?(m.width-span)/2:Math.max(0,Math.min(m.width-span,pos-span*.36));
+    grass.clear();s.players[0].x=pos;window.EmmaCoop.drawFrame({width,height,getContext:()=>ctx},s);
+    for(const g of m.ground)if(g.x<left+span-1e-6&&g.x+g.w>left)assert( grass.has(g.x),'missing island at '+level+' / '+width);
+   }
+  }
+ }
+});
+test('gate is physically solid until the end of the animation',()=>{
+ const s=E.initial(game);
+ s.players[0].x=92;s.players[1].x=235;E.step(s,{},dt);
+ s.players[0].x=272;
+ for(let f=0;f<31;f++){
+  E.step(s,{Emma:{dir:1}},dt);
+  assert(E.gateProgress(s,0)<1);assert.equal(s.players[0].x,272);
+ }
+ E.step(s,{Emma:{dir:1}},dt);assert.equal(E.gateProgress(s,0),1);assert(s.players[0].x>272);
+});
+test('peer rotation pauses both simulation and movement until landscape resumes',async()=>{
+ const {advance,docs,entry,key,emit,clock,mounted,find}=mockRoom();
+ await advance(2);await entry.emit('click');await advance(5);
+ const remote='emmaCoopInput_v1_existing-room_Andrea';
+ docs.set(remote,{active:true,portrait:true,at:clock.now(),seq:5,dir:1});emit(remote);await advance(24);
+ assert.match(find('coop-status').textContent,/ruotare/);assert.equal(docs.get(key).state.players[1].x,58);
+ docs.set(remote,{active:true,portrait:false,at:clock.now(),seq:6,dir:1});emit(remote);await advance(14);
+ assert(docs.get(key).state.players[1].x>58);mounted.destroy();
 });
