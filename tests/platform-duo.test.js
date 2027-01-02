@@ -6,8 +6,13 @@ test('500 distinct courses, both bot roles can wait and finish without a lost li
   const m=E.course(level);layouts.add(JSON.stringify(m.ground));
   for(let idle=0;idle<2;idle++){
    let s=E.initial(game,level);
-   for(let f=0;f<6600&&!s.over&&s.level===level;f++){
+   for(let f=0;f<12000&&!s.over&&s.level===level;f++){
+    s.practicePilot=1-idle;
     const inputs=E.roles.map((_,i)=>idle===i&&f<240?{}:E.platformBot(s,i));
+    const p=s.players[idle];
+    if(f>=240&&!s.chamber&&p.ground&&m.gates.some((g,k)=>g.jump&&!s.secured[k]&&p.tile===g.index&&s.players[1-idle].tile===g.index)){
+     inputs[idle]={action:'jump',held:true,seq:(idle?s.seqA:s.seqE)+1,dir:0};
+    }
     s=E.step(s,{Emma:inputs[0],Andrea:inputs[1]},dt);
     assert.equal(s.lives,3,'fall at '+level);
    }
@@ -33,7 +38,7 @@ test('short and long jump, missed heartbeat and retry isolation',()=>{
   return min;
  });
  assert(heights[0]>heights[1]+15);
- const s=E.initial(game,50);s.players[0].y=250;s.players[0].checkpoint=3;s.lit[1]=true;
+ const s=E.initial(game,3);s.players[0].y=250;s.players[0].checkpoint=3;s.lit[1]=true;
  const x=s.players[1].x;E.step(s,{},dt);assert.equal(s.lives,2);assert.equal(s.players[1].x,x);assert.equal(s.players[0].tile,3);assert(s.lit[1]);
  E.step(s,{Andrea:{action:'jump',seq:1,actionLevel:49}},dt);assert.equal(s.players[1].vy,0);
 });
@@ -114,17 +119,17 @@ test('doors and bridges retract when released and lock only after a safe crossin
   assert.equal(b.bridge,level===4);
   place(s,b.owner,j,pad.x);place(s,1-b.owner,j);
   for(let n=0;n<35;n++)E.step(s,{},dt);
-  assert.equal(E.lockedTile(s,b.owner),j);assert.equal(E.lockedTile(s,1-b.owner),-1);
+  assert.equal(E.lockedTile(s,b.owner),j);assert.equal(E.lockedTile(s,1-b.owner),m.gates[1]?.index??-1);
   const runner=s.players[1-b.owner];runner.x=g.x+g.w+16;runner.ground=false;runner.y-=8;
   s.players[b.owner].x+=21;E.step(s,{},dt);
-  assert(!s.lit[b.k]);assert.equal(E.lockedTile(s),j);assert(runner.x<g.x+g.w);
+  assert(!s.lit[b.k]);assert.equal(E.lockedTile(s),j);assert.equal(runner.x,g.x+g.w+16,'closing must not teleport the runner');
   for(let n=0;n<21;n++)E.step(s,{},dt);
   assert.equal(E.gateProgress(s,0),0);
   place(s,b.owner,j,pad.x);
   for(let n=0;n<35;n++)E.step(s,{},dt);
   place(s,1-b.owner,j+1);E.step(s,{},dt);
   s.players[b.owner].x+=22;E.step(s,{},dt);
-  assert(s.secured[0]);assert.equal(E.lockedTile(s,b.owner),-1);
+  assert(s.secured[0]);assert.equal(E.lockedTile(s,b.owner),m.gates[1]?.index??-1);
  }
 });
 test('simultaneous plates and jump cannot be solved individually',()=>{
@@ -192,4 +197,56 @@ test('peer rotation pauses both simulation and movement until landscape resumes'
  assert.match(find('coop-status').textContent,/ruotare/);assert.equal(docs.get(key).state.players[1].x,58);
  docs.set(remote,{active:true,portrait:false,at:clock.now(),seq:6,dir:1});emit(remote);await advance(14);
  assert(docs.get(key).state.players[1].x>58);mounted.destroy();
+});
+
+test('10 worlds, 50 challenges and cooperative rooms use serializable state',()=>{
+ const worlds=Array(10).fill(0),seen=new Set();let trials=0;
+ for(let l=1;l<=500;l++){
+  const m=E.course(l);worlds[m.world]++;
+  if(m.challenge){trials++;assert(m.gates.some(g=>g.rooms?.length>1))}
+  for(const g of m.gates)for(const kind of g.rooms||[])seen.add(kind);
+ }
+ assert.deepEqual(worlds,Array(10).fill(50));assert.equal(trials,50);assert.equal(seen.size,10);
+});
+function enter(l){
+ const s=E.initial(game,l),m=E.course(l),k=m.gates.findIndex(g=>g.rooms),j=m.gates[k].index;
+ for(let t=0;t<k;t++){s.secured[t]=true;s.opened[t]=0}
+ s.time=1;place(s,0,j);place(s,1,j);E.step(s,{},dt);
+ assert(s.chamber);return JSON.parse(JSON.stringify(s));
+}
+test('lava costs a life, expired doors reset both lanes, retry remains solvable',()=>{
+ for(const level of [401,451]){
+  let s=enter(level);
+  const k=s.chamber.k;
+  for(let n=0;n<600&&s.chamber.age<9;n++){
+   const prev=s.chamber.age;s=E.step(s,{Emma:E.platformBot(s,0)},dt);
+   if(s.chamber.age<prev)break;
+  }
+  assert.equal(s.lives,level===401?2:3);assert.equal(s.chamber.age,0);
+  for(let f=0;f<600&&!s.secured[k];f++)s=E.step(s,{Emma:E.platformBot(s,0),Andrea:E.platformBot(s,1)},dt);
+  assert(s.secured[k]);
+ }
+});
+test('bot waits for human before synced jumps and before starting lava or timer',()=>{
+ for(const l of [401,451]){
+  const s=enter(l);s.practicePilot=1;
+  for(let n=0;n<600;n++)E.step(s,{Andrea:E.platformBot(s,1)},dt);
+  assert(!s.chamber.armed);assert.equal(s.lives,3);
+ }
+ const s=E.initial(game,8),j=E.course(8).gates[0].index;s.practicePilot=0;
+ place(s,0,j);place(s,1,j);
+ for(let n=0;n<600;n++){const a=E.platformBot(s,0);assert(!a.action);E.step(s,{Emma:a},dt)}
+});
+test('touch practice in the mirrored warehouse: partner pushes while Emma climbs',async()=>{
+ const {find,storage,mounted,advance}=mockRoom();
+ await advance(3);storage.set('emmaPlatformBot_v2_Emma','3');
+ find('brick-practice-btn').emit('click');await advance(45);
+ const [left,right,jump]=find('coop-controls').children;
+ const down=(b,id)=>b.emit('pointerdown',{button:0,pointerId:id,preventDefault(){}});
+ const up=(b,id)=>b.emit('pointerup',{pointerId:id});
+ assert.match(find('coop-status').textContent,/Sali/);
+ down(right,1);await advance(32);up(right,1);down(jump,2);await advance(52);up(jump,2);
+ down(jump,3);down(left,4);await advance(34);up(left,4);up(jump,3);await advance(80);
+ assert.match(find('coop-status').textContent,/Salta verso destra/);
+ mounted.destroy();
 });
