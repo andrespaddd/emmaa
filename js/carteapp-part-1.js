@@ -21,247 +21,6 @@ const STORAGE_KEYS = {
         }
 
         // =========================================================
-        // MAZZO 1: DOMANDE (Curate + Generative)
-        // =========================================================
-        const CURATED_QUESTIONS = [
-            { mood: 'dolci', cat: 'Dolci', q: 'Qual è stato il momento esatto in cui hai capito che tra noi stava nascendo qualcosa di speciale?' },
-            { mood: 'dolci', cat: 'Dolci', q: 'Qual è il gesto più semplice che faccio e che ti fa sentire davvero amato/a?' },
-            { mood: 'dolci', cat: 'Dolci', q: 'Qual è il complimento più bello che ti ho fatto e che porti ancora nel cuore?' },
-            { mood: 'dolci', cat: 'Dolci', q: 'Qual è la foto che abbiamo insieme che preferisci in assoluto e perché?' },
-            { mood: 'dolci', cat: 'Dolci', q: 'In quale momento della tua giornata senti più forte la mia mancanza?' },
-            { mood: 'dolci', cat: 'Dolci', q: 'Qual è la canzone, il film o il posto che ormai associ automaticamente a noi due?' },
-            { mood: 'dolci', cat: 'Dolci', q: 'Se potessimo rivivere un solo giorno passato insieme dall’inizio alla fine, quale sceglieresti?' },
-            { mood: 'dolci', cat: 'Dolci', q: 'Qual è una tradizione tutta nostra che vorresti mantenere per sempre?' },
-
-            { mood: 'divertenti', cat: 'Divertenti', q: 'Qual è il ricordo più buffo o imbarazzante che abbiamo insieme e che ti fa ancora ridere?' },
-            { mood: 'divertenti', cat: 'Divertenti', q: 'Qual è una piccola abitudine che ho io e che ti fa sorridere senza che io me ne accorga?' },
-            { mood: 'divertenti', cat: 'Divertenti', q: 'Se fossimo i protagonisti di un film, che genere sarebbe e chi ci interpreterebbe?' },
-            { mood: 'divertenti', cat: 'Divertenti', q: 'Qual è stata la tua primissima impressione su di me la prima volta che ci siamo visti?' },
-            { mood: 'divertenti', cat: 'Divertenti', q: 'Chi di noi due sopravviverebbe più a lungo in un’isola deserta e perché?' },
-            { mood: 'divertenti', cat: 'Divertenti', q: 'Qual è la scusa più assurda che useresti per farci saltare un impegno e restare insieme?' },
-            { mood: 'divertenti', cat: 'Divertenti', q: 'Qual è il mio tic o modo di dire che ormai hai iniziato a copiare anche tu?' },
-            { mood: 'divertenti', cat: 'Divertenti', q: 'Se dovessimo aprire un’attività insieme domani, che cosa sarebbe?' },
-
-            { mood: 'profonde', cat: 'Profonde', q: 'Dove ci immagini tra cinque anni in una domenica mattina qualunque?' },
-            { mood: 'profonde', cat: 'Profonde', q: 'Qual è una cosa che hai imparato sull’amore stando insieme a me?' },
-            { mood: 'profonde', cat: 'Profonde', q: 'Cosa ti fa sentire completamente al sicuro quando sei con me?' },
-            { mood: 'profonde', cat: 'Profonde', q: 'C’è qualcosa che non mi hai mai raccontato della tua infanzia e che vorresti farmi conoscere?' },
-            { mood: 'profonde', cat: 'Profonde', q: 'In cosa pensi che ci assomigliamo di più, e in cosa invece ci completiamo?' },
-            { mood: 'profonde', cat: 'Profonde', q: 'Qual è la qualità mia che ammiri di più quando siamo in mezzo ad altre persone?' },
-            { mood: 'profonde', cat: 'Profonde', q: 'Se dovessi descrivere la nostra storia con tre sole parole, quali useresti?' },
-            { mood: 'profonde', cat: 'Profonde', q: 'Qual è un sogno nel cassetto che non hai ancora realizzato ma che vorresti condividere con me?' },
-
-            { mood: 'piccanti', cat: 'Senza filtri', q: 'Qual è la cosa più folle o spontanea che vorresti fare insieme almeno una volta nella vita?' },
-            { mood: 'piccanti', cat: 'Senza filtri', q: 'Qual è il dettaglio fisico o il modo di guardarti che ti fa perdere la testa?' },
-            { mood: 'piccanti', cat: 'Senza filtri', q: 'C’è una domanda che avresti sempre voluto farmi ma non hai mai trovato il momento giusto?' },
-            { mood: 'piccanti', cat: 'Senza filtri', q: 'Qual è stato il momento in cui hai provato più attrazione per me in assoluto?' },
-            { mood: 'piccanti', cat: 'Senza filtri', q: 'Se avessimo una notte intera senza regole né orari, come vorresti che iniziasse?' },
-            { mood: 'piccanti', cat: 'Senza filtri', q: 'Qual è un segreto o una curiosità su di me che vorresti scoprire proprio adesso?' },
-            { mood: 'piccanti', cat: 'Senza filtri', q: 'Qual è il posto più insolito in cui vorresti scappare con me all’improvviso?' },
-            { mood: 'piccanti', cat: 'Senza filtri', q: 'Prova a indovinare qual è in questo momento il mio pensiero fisso su di noi.' }
-        ];
-
-        const GENERATIVE_POOLS = {
-            dolci: {
-                cat: 'Dolci',
-                templates: [
-                    'Se potessimo fermare il tempo durante {situazione}, cosa vorresti dirmi in quell’istante?',
-                    'Qual è il dettaglio di {momento} che ti fa pensare subito a me?',
-                    'Che cosa ti piacerebbe ricordare tra dieci anni di {situazione}?',
-                    'Qual è il modo più dolce in cui potremmo trascorrere {momento} insieme?'
-                ],
-                slots: {
-                    situazione: [
-                        'un tramonto in riva al mare solo noi due',
-                        'un abbraccio lungo dopo una giornata pesante',
-                        'un viaggio improvvisato senza meta',
-                        'una serata di pioggia sotto le coperte',
-                        'il nostro prossimo anniversario',
-                        'una passeggiata notturna mano nella mano'
-                    ],
-                    momento: [
-                        'una domenica mattina lenta',
-                        'il momento prima di addormentarci',
-                        'quando ci salutiamo dopo esserci visti',
-                        'una cena preparata insieme',
-                        'un pomeriggio libero senza telefoni'
-                    ]
-                }
-            },
-            divertenti: {
-                cat: 'Divertenti',
-                templates: [
-                    'Se dovessimo partecipare insieme a {sfida}, quale sarebbe il nostro punto debole?',
-                    'Chi di noi due farebbe prima a {azione} e perché?',
-                    'Immagina di dovermi descrivere a uno sconosciuto usando solo {vincolo}: cosa diresti?'
-                ],
-                slots: {
-                    sfida: [
-                        'un reality show di sopravvivenza',
-                        'una gara di cucina al buio',
-                        'un viaggio in camper di un mese',
-                        'una gara di ballo improvvisata'
-                    ],
-                    azione: [
-                        'perdersi in una città straniera senza mappa',
-                        'adottare un animale randagio per strada',
-                        'ridere in un momento in cui bisognerebbe restare seri',
-                        'cambiare completamente programma all’ultimo secondo'
-                    ],
-                    vincolo: [
-                        'tre aggettivi esagerati',
-                        'il titolo di un film famoso',
-                        'un piatto tipico o un dolce',
-                        'una canzone che conosciamo entrambi'
-                    ]
-                }
-            },
-            profonde: {
-                cat: 'Profonde',
-                templates: [
-                    'In che modo pensi che siamo cambiati da quando abbiamo iniziato a condividere {esperienza}?',
-                    'Qual è la cosa più importante che vorresti proteggere nel nostro rapporto quando affrontiamo {esperienza}?',
-                    'Cosa significa per te sentirti davvero capito/a da me durante {esperienza}?'
-                ],
-                slots: {
-                    esperienza: [
-                        'le scelte importanti del futuro',
-                        'i momenti di silenzio e di calma',
-                        'le giornate più frenetiche e piene di impegni',
-                        'i nostri progetti più ambiziosi',
-                        'le piccole sfide di ogni giorno'
-                    ]
-                }
-            },
-            piccanti: {
-                cat: 'Senza filtri',
-                templates: [
-                    'Senza pensarci troppo: qual è la prima cosa che ti viene in mente se ti dico "{spunto}"?',
-                    'Se potessi chiedermi di fare qualsiasi cosa insieme {contesto}, cosa sceglieresti?',
-                    'Qual è una cosa che non hai ancora osato propormi per {contesto}?'
-                ],
-                slots: {
-                    spunto: [
-                        'stanotte solo io e te',
-                        'nessun limite per 24 ore',
-                        'una fuga segreta questo weekend',
-                        'dimmi tutta la verità'
-                    ],
-                    contesto: [
-                        'stasera stessa',
-                        'durante la nostra prossima vacanza',
-                        'in una notte d’estate senza orari',
-                        'lontano da tutti e da tutto'
-                    ]
-                }
-            }
-        };
-
-        // =========================================================
-        // MAZZO 2: CHI TRA NOI DUE? (Andrea vs Emma)
-        // =========================================================
-        const MLT_CARDS = [
-            'Chi tra noi due piange per primo guardando un film commovente?',
-            'Chi tra noi due ci mette più tempo a prepararsi prima di uscire?',
-            'Chi tra noi due farebbe prima a perdersi anche con il navigatore acceso?',
-            'Chi tra noi due si addormenta per primo durante un film la sera?',
-            'Chi tra noi due è più geloso/a anche se cerca di non darlo a vedere?',
-            'Chi tra noi due chiederebbe subito scusa dopo una piccola discussione?',
-            'Chi tra noi due spenderebbe tutto lo stipendio in viaggi improvvisati?',
-            'Chi tra noi due riderebbe in una situazione in cui bisogna restare serissimi?',
-            'Chi tra noi due è più romantico/a nei piccoli gesti quotidiani?',
-            'Chi tra noi due sopravviverebbe meno giorni su un’isola deserta?',
-            'Chi tra noi due lascia sempre il telefono scarico all’1%?',
-            'Chi tra noi due ha avuto per primo un debole per l’altro?',
-            'Chi tra noi due cucina meglio quando bisogna improvvisare con quello che c’è in frigo?',
-            'Chi tra noi due è più testardo/a quando è convinto/a di avere ragione?',
-            'Chi tra noi due farebbe amicizia con tutti in una festa in cui non conosce nessuno?',
-            'Chi tra noi due guarda più volte le nostre foto insieme durante la giornata?',
-            'Chi tra noi due è più disordinato/a in camera o in macchina?',
-            'Chi tra noi due pianifica tutto nei minimi dettagli prima di partire?',
-            'Chi tra noi due si emoziona di più per una sorpresa inaspettata?',
-            'Chi tra noi due vince più spesso quando discutiamo su cosa mangiare?'
-        ];
-
-        const MLT_GENERATIVE_TEMPLATES = [
-            'Chi tra noi due farebbe prima a {azione}?',
-            'Chi tra noi due è più probabile che {situazione}?'
-        ];
-        const MLT_GENERATIVE_SLOTS = {
-            azione: [
-                'adottare un cagnolino o un gattino senza avvisare',
-                'organizzare una fuga romantica all’ultimo minuto',
-                'dimenticare dove ha parcheggiato la macchina',
-                'mangiare l’ultimo pezzo di dolce rimasto in frigo',
-                'addormentarsi sul divano alle dieci di sera'
-            ],
-            situazione: [
-                'si commuova rivedendo i nostri primi messaggi',
-                'cambi programma cinque minuti prima di uscire',
-                'faccia una figuraccia epica davanti a degli sconosciuti',
-                'mandi un messaggio dolce nel bel mezzo della notte'
-            ]
-        };
-
-        // =========================================================
-        // MAZZO 3: SÌ O NO?
-        // =========================================================
-        const YES_NO_CARDS = [
-            'Ti sei innamorato/a di me molto prima di dirmelo ad alta voce?',
-            'C’è una mia piccola abitudine che all’inizio ti straniva e adesso invece adori?',
-            'Hai mai riletto le nostre prime chat sorridendo da solo/a?',
-            'Partiresti con me domani mattina senza sapere dove stiamo andando?',
-            'Ti ricordi esattamente com’ero vestito/a la prima volta che siamo usciti insieme?',
-            'C’è una canzone che ascolti spesso solo perché ti ricorda me?',
-            'Hai mai finto di essere d’accordo con me solo per farmi contento/a?',
-            'Tra cinque anni ci vedi già a vivere nella nostra casa ideale?',
-            'Hai almeno una mia foto preferita nel telefono che guardi quando ti manco?',
-            'Sei mai stato/a un po’ geloso/a senza mai farmelo capire?',
-            'Rifaresti esattamente tutto quello che ci ha portato fino a qui oggi?',
-            'C’è qualcosa che non hai ancora avuto il coraggio di chiedermi?',
-            'Ti accorgi subito dal mio tono di voce se ho avuto una giornata storta?',
-            'Secondo te siamo molto più simili di quanto pensassimo all’inizio?',
-            'Hai già immaginato almeno una volta come sarà un nostro viaggio futuro insieme?',
-            'Ti basta un mio abbraccio per farti passare il nervoso?',
-            'C’è un momento nostro che vorresti poter mettere in pausa per sempre?',
-            'Hai mai raccontato di noi a qualcuno con gli occhi che brillavano?'
-        ];
-
-        const YN_GENERATIVE_TEMPLATES = [
-            'Quando siamo lontani, controlli spesso se ti ho scritto un messaggio?',
-            'Hai un ricordo preciso di un nostro bacio che non dimenticherai mai?',
-            'Ti piace più ascoltarmi parlare che parlare tu?',
-            'Hai già pensato a un posto speciale dove portarmi presto?',
-            'Ti senti completamente te stesso/a quando sei con me?',
-            'Hai salvato almeno un mio messaggio speciale tra i preferiti?',
-            'Diresti subito di sì se ti proponessi una fuga improvvisata questo weekend?',
-            'Pensi che la nostra complicità sia cresciuta tantissimo negli ultimi mesi?',
-            'C’è un film o una serie che vuoi assolutamente guardare abbracciati sul divano?',
-            'Hai mai sorriso guardando lo schermo del telefono appena hai visto il mio nome?'
-        ];
-
-        const FLAG_QUESTION_TEMPLATES = [
-'La persona con cui stai frequentando mantiene un rapporto molto stretto con un ex: come la valuti?',
-'Ti presenta spontaneamente ai suoi amici più importanti dopo poco tempo: che segnale è?',
-'Durante una discussione preferisce prendersi una pausa e parlarne quando siete più tranquilli: come la interpreti?',
-'Controlla spesso il tuo telefono o ti chiede di mostrargli le chat: che segnale ti dà?',
-'Ricorda piccoli dettagli che gli racconti e li riprende giorni dopo: come la consideri?',
-'Anche quando è arrabbiato/a evita insulti e cerca di ascoltare il tuo punto di vista: che ne pensi?',
-'Vuole sapere sempre dove sei e con chi, anche quando non rispondi subito: come la valuti?',
-'Ti incoraggia a coltivare amicizie, passioni e momenti tutti tuoi: che segnale è?',
-'Fa battute su di te davanti agli altri anche dopo che gli hai detto che ti danno fastidio: come la interpreti?',
-'Ammette di aver sbagliato e si scusa senza cercare scuse: che valore dai a questo comportamento?',
-'Cambia atteggiamento quando siete soli rispetto a quando siete in compagnia: come la leggi?',
-'Parla apertamente dei propri limiti e di ciò che si aspetta dalla relazione: che segnale ti sembra?',
-'Si aspetta che tu sia sempre disponibile e si offende se hai altri impegni: come la valuti?',
-'Rispetta un tuo no senza insistere e senza farti sentire in colpa: che segnale è?',
-'Pubblica spesso contenuti della vostra relazione, ma nella vita privata è poco presente: come la interpreti?',
-'Quando qualcosa lo/la infastidisce te lo dice con calma invece di sparire: come la valuti?',
-'Fa complimenti agli altri per provocare gelosia: come consideri questo comportamento?',
-'È felice dei tuoi successi anche quando non lo/la riguardano direttamente: che segnale è?',
-'Vuole decidere da solo/a come dovreste gestire il tempo libero di coppia: come la valuti?',
-'Ti chiede scusa, ma poi ripete più volte lo stesso comportamento: come la interpreti?'
-];
         let activeTab = 1;
         let pillStretchTimeout = null;
         let selectedMood = 'tutte';
@@ -376,13 +135,10 @@ const STORAGE_KEYS = {
         }
 
         async function buildRandomPartyCard(indexNumber, usedTexts = []) {
-            const usedSet = new Set(usedTexts);
-            const modes = ['domande', 'chitranoi', 'siono', 'flags'];
-            const chosenMode = modes[(indexNumber - 1) % modes.length];
-            const modePrompt = {domande:'domanda generica e naturale, senza nomi propri, a cui entrambi possano rispondere; alterna relazione e curiosità su interessi, viaggi, musica, cinema, cibo, sport, scuola, tecnologia e vita quotidiana',chitranoi:'domanda di confronto che inizi obbligatoriamente con Chi tra i due... oppure Chi dei due..., così la risposta è Andrea o Emma; senza nomi propri nel testo',siono:'domanda chiusa che inizi con Ti..., Hai..., Sei..., Preferisci..., Vorresti..., Pensi... o Sai..., e a cui si possa rispondere soltanto Sì oppure No; non iniziare con quale, come, dove, quando o perché',flags:'descrivi una situazione concreta iniziando con Se... o Quando..., senza nomi propri, da valutare con Red Flag, Green Flag o Neutrale; termina con Per te è Red Flag, Green Flag o Neutrale?'}[chosenMode];
-            const question = await pickAiCardQuestion('party', usedSet, modePrompt);
-            if (!question) throw new Error('Cloudflare AI non disponibile: impossibile creare/avanzare il Party.');
-            return {index:indexNumber,mode:chosenMode,modeLabel:{domande:'Domanda',chitranoi:'Chi tra noi due?',siono:'Sì o No?',flags:'Red flag · Green flag · Neutrale'}[chosenMode],question,generatedBy:'cloudflare-ai'};
+            const chosenMode = ['domande','chitranoi','siono','flags'][(indexNumber-1)%4];
+            const question=await pickAiCardQuestion({domande:'all',chitranoi:'chi',siono:'si',flags:'flag'}[chosenMode],usedTexts);
+            if(!question)return null;
+            return {index:indexNumber,mode:chosenMode,modeLabel:{domande:'Domanda',chitranoi:'Chi tra noi due?',siono:'Sì o No?',flags:'Red flag · Green flag · Neutrale'}[chosenMode],question,generatedBy:sourceFor(question)};
         }
 
         // Elementi DOM
@@ -551,6 +307,7 @@ const STORAGE_KEYS = {
             // Nessun party attivo -> Crea un nuovo Party
             if (!currentPartyState || currentPartyState.status === 'closed' || currentPartyState.status === 'finished') {
                 const firstCard = await buildRandomPartyCard(1, []);
+                if(!firstCard)return;
                 const newParty = {
                     partyId: 'party_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
                     createdAt: Date.now(),
@@ -627,13 +384,13 @@ const STORAGE_KEYS = {
 
             // Se entrambi hanno premuto Next -> avanza subito alla carta successiva e salva in Answered
             if (updatedNext.andrea && updatedNext.emma) {
-                archiveCompletedPartyCard(currentPartyState);
-                const completedCards = [...(currentPartyState.completedCards || []), { question: currentPartyState.card.question, answers: { ...(currentPartyState.answers || {}) } }];
-
+                const previous=currentPartyState;
                 const nextIdx = (currentPartyState.cardIndex || 1) + 1;
                 const used = Array.isArray(currentPartyState.usedQuestions) ? currentPartyState.usedQuestions : [];
                 const nextCard = await buildRandomPartyCard(nextIdx, used);
 
+                if(!nextCard||currentPartyState?.partyId!==previous.partyId||currentPartyState?.cardIndex!==previous.cardIndex||currentPartyState.status!==previous.status)return;
+                archiveCompletedPartyCard(previous);
                 const advancedParty = {
                     ...currentPartyState,
                     completedCards: [...(currentPartyState.completedCards || []), { question: currentPartyState.card.question, mode: currentPartyState.card.mode, modeLabel: currentPartyState.card.modeLabel, answers: { ...(currentPartyState.answers || {}) } }],
@@ -834,7 +591,7 @@ const STORAGE_KEYS = {
                 partyCardModeLabel.textContent = card.modeLabel;
                 partyCardIndexLabel.textContent = `Carta #${card.index}`;
                 partyCardQuestionText.textContent = card.question;
-                if (card.generatedBy === 'cloudflare-ai') markGeminiCloud(partyCardQuestionText);
+                markGeminiCloud(partyCardQuestionText,card.generatedBy || 'unknown');
 
                 // Mostra il controllo di risposta giusto in base al tipo di carta
                 partyMltChoices.style.display = card.mode === 'chitranoi' ? 'grid' : 'none';
@@ -902,39 +659,6 @@ const STORAGE_KEYS = {
         // STORAGE UNIFICATO PER TUTTE E 3 LE SEZIONI
         // =========================================================
         const EMMA_AI_ENDPOINT='https://emma-ai.qyrorivolution.workers.dev';
-const emmaAiPendingRequests=new Map();
-function getAiQuestionFallback(mode,history=[]){
- const m=String(mode||'').toLocaleLowerCase('it');
- let pool=null;
- if(/chi tra noi due|chi tra i due|chi dei due/.test(m))pool=[
-  'Chi tra i due, secondo te, si orienterebbe meglio in una città sconosciuta?',
-  'Chi tra i due, secondo te, proverebbe per primo un’attività completamente nuova?',
-  'Chi tra i due, secondo te, sceglierebbe più facilmente la meta di un viaggio?',
-  'Chi tra i due, secondo te, ricorderebbe meglio le indicazioni dopo averle ascoltate?',
-  'Chi tra i due, secondo te, inizierebbe più facilmente una conversazione con uno sconosciuto?'
- ];
- else if(/sì o no|si o no/.test(m))pool=[
-  'Ti piacerebbe vivere per un anno in un altro Paese?',
-  'Hai mai provato uno sport completamente nuovo?',
-  'Preferisci organizzare un viaggio nei minimi dettagli?',
-  'Vorresti imparare una lingua nuova nei prossimi mesi?',
-  'Pensi che riusciresti a stare una settimana senza social?'
- ];
- else if(/red flag|green flag|situazione red flag/.test(m))pool=[
-  'Se una persona ascolta con attenzione il partner quando racconta una giornata difficile, per te è Red Flag, Green Flag o Neutrale?',
-  'Se qualcuno controlla di nascosto il telefono del partner senza permesso, per te è Red Flag, Green Flag o Neutrale?',
-  'Se una persona annulla spesso gli impegni all’ultimo momento senza avvisare, per te è Red Flag, Green Flag o Neutrale?',
-  'Se qualcuno incoraggia il partner a coltivare i propri interessi e le proprie amicizie, per te è Red Flag, Green Flag o Neutrale?'
- ];
- if(!pool&&/categoria dolci/.test(m))pool=['Ti ricordi un piccolo gesto che ti ha fatto sentire davvero speciale?','Quale momento insieme ti piacerebbe rivivere con calma?','Che cosa ti fa sentire più apprezzato/a nella quotidianità?'];
- else if(!pool&&/categoria divertenti/.test(m))pool=['Quale talento assurdo ti piacerebbe avere per un giorno?','Quale posto vorresti visitare anche solo per un weekend?','Quale cibo potresti mangiare per un’intera settimana?'];
- else if(!pool&&/categoria profonde/.test(m))pool=['Quale scelta ti ha insegnato di più su te stesso/a?','Che cosa vorresti avere il coraggio di provare?','Quale aspetto di te vorresti migliorare nei prossimi mesi?'];
- else if(!pool&&/categoria senza filtri|categoria piccanti/.test(m))pool=['C’è qualcosa che vorresti confidare ma non hai ancora trovato il momento?','Quale dettaglio ti colpisce subito in una persona?','Quale desiderio ti piacerebbe condividere apertamente?'];
- else if(!pool&&/domande/.test(m))pool=['Ti è mai capitato di cambiare idea su qualcosa dopo averne parlato con qualcuno?','Quale esperienza nuova ti piacerebbe provare nei prossimi mesi?','Quale argomento ti incuriosisce sempre anche quando non lo conosci bene?','C’è una cosa che vorresti imparare solo per soddisfare una tua curiosità?'];
- if(!pool)return '';
- const used=new Set(Array.from(history||[]).map(x=>String(x).trim().toLocaleLowerCase('it')));
- return pool.find(q=>!used.has(q.toLocaleLowerCase('it')))||pool[Math.floor(Math.random()*pool.length)];
-}
 async function requestEmmaAiQuestion(section,history,mode='',signal){
  if(!window.firebase||!firebase.auth)throw Error('Firebase Auth non disponibile.');const auth=firebase.auth();
  if(typeof auth.authStateReady==='function'){try{await auth.authStateReady();}catch(_){}}
@@ -947,41 +671,41 @@ async function requestEmmaAiQuestion(section,history,mode='',signal){
   const suffix=detail?(' — '+detail):'';
   const err=new Error((d.error||'Generazione Cloudflare AI non disponibile.')+suffix);err.status=r.status;err.retryAfter=r.headers.get('Retry-After');throw err;
  }
- const question=d.question.trim();
- const forbiddenQuestion=/(carte|carta|schede|mazz[oi]|giocator[ei]|poker|tavolo da gioco|marito|moglie|coniugi|spos[oi]|fidanzat[oaie]|vostro|vostra|(^|[^a-z])voi([^a-z]|$))/i;
- const hasNames=/(^|[^a-z])(andrea|emma)([^a-z]|$)/i.test(question);
- const m=String(mode||'').toLocaleLowerCase('it');
- const isMlt=/chi tra noi due|chi tra i due|chi dei due/.test(m);
- const isYesNo=/sì o no|si o no/.test(m);
- const isFlag=/red flag|green flag|situazione red flag/.test(m);
- const validMlt=/^chi (tra i due|dei due)\b/i.test(question);
- const validYesNo=/^(ti |hai |sei |sai |conosci |preferisci |vorresti |pensi |credi |saresti |avresti |è |e' |e\s)/i.test(question);
- const validFlag=/^(se |quando )/i.test(question)&&/red flag/i.test(question)&&/green flag/i.test(question)&&/neutrale/i.test(question);
- if(forbiddenQuestion.test(question)||!question.includes('?')||hasNames||(isMlt&&!validMlt)||(isYesNo&&!validYesNo)||(isFlag&&!validFlag)){const fallback=getAiQuestionFallback(mode,history);if(fallback)return fallback;throw new Error('La domanda generata non rispetta il tipo di risposta previsto. Riprova.');}
- return question;
+ return d.question.trim();
 }
-async function pickAiCardQuestion(section,used,mode=''){
- const key=section+'|'+mode;
- if(emmaAiPendingRequests.has(key))return emmaAiPendingRequests.get(key);
- const pending=(async()=>{
-  try{
-   // Nessun timeout e nessuna domanda locale: si attende sempre la risposta dell'AI.
-   return await requestEmmaAiQuestion(section,Array.from(used||[]),mode);
-  }catch(e){
-   console.error('Generazione Cloudflare AI non riuscita:',e);
-   const msg=e.status===429
-    ?'Cloudflare AI ha raggiunto il limite di richieste. '+(e.message||'')+'\\n\\nAttendi e riprova.'
-    :'Cloudflare AI non è disponibile: '+(e.message||'Riprova tra poco.');
-   alert(msg);return '';
-  }finally{
-   emmaAiPendingRequests.delete(key);
-  }
- })();
- emmaAiPendingRequests.set(key,pending);return pending;
+const sources=new Map();
+const sourceFor=q=>sources.get(q)||'editorial';
+function historyForCards(used=[]){
+ const party=currentPartyState||{};
+ const previous=[...(party.partyHistory||[]),party.summary,party.lastPartySummary].flatMap(p=>(p?.cards||[]).map(c=>c.question));
+ return [...new Set([...used.slice().reverse(),...getSavedCards().map(c=>c.q),...(party.usedQuestions||[]).slice().reverse(),...previous.reverse()].filter(q=>typeof q==='string'&&q.trim()))];
 }
-function markGeminiCloud(element){
+async function askCard(section,history,mode){
+ const controller=new AbortController();
+ const timeout=setTimeout(()=>controller.abort(),9000);
+ try{return await requestEmmaAiQuestion(section,history,mode,controller.signal);}
+ finally{clearTimeout(timeout);}
+}
+let deck;
+async function pickAiCardQuestion(kind,used=[]){
+ try{
+  await partySyncReady;
+  if(!partyFirestore)throw Error('Connessione assente');
+  deck ||= window.EmmaCardDeck.create(partyFirestore,askCard);
+  const {q,source}=await deck.draw(kind,historyForCards(used));
+  sources.set(q,source);
+  if(sources.size>16)sources.delete(sources.keys().next().value);
+  return q;
+ }catch(error){
+  console.warn('Estrazione carte:',error);
+  alert(error.message.startsWith('Nessuna domanda')?error.message:'Non riesco a verificare le domande già uscite. Controlla la connessione e riprova.');
+  return '';
+ }
+}
+function markGeminiCloud(element,source=sourceFor(element.textContent)){
  if(!element||!element.parentElement)return;
  element.parentElement.querySelectorAll('.cloudflare-ai-check').forEach(n=>n.remove());
+ if(source!=='cloudflare-ai')return;
  const badge=document.createElement('span');badge.className='cloudflare-ai-check';badge.textContent='✓';badge.title='Generata da Cloudflare Workers AI';badge.setAttribute('aria-label','Generata da Cloudflare Workers AI');
  badge.style.cssText='display:inline-flex;align-items:center;justify-content:center;margin-left:6px;width:13px;height:13px;border-radius:50%;background:#20a464;color:#fff;font-size:9px;font-weight:900;line-height:1;vertical-align:middle;flex:0 0 auto;';
  element.insertAdjacentElement('afterend',badge);
@@ -1091,52 +815,14 @@ function getSavedCards() {
         // =========================================================
         // 1. LOGICA DOMANDE
         // =========================================================
-        function generateFreshDynamicQuestion(moodKey) {
-            const keys = moodKey === 'tutte' ? Object.keys(GENERATIVE_POOLS) : [moodKey];
-            const chosenKey = keys[Math.floor(Math.random() * keys.length)];
-            const pool = GENERATIVE_POOLS[chosenKey];
-            const tpl = pool.templates[Math.floor(Math.random() * pool.templates.length)];
-
-            const filled = tpl.replace(/\{(\w+)\}/g, (_, slotName) => {
-                const options = pool.slots[slotName] || ['questo momento'];
-                return options[Math.floor(Math.random() * options.length)];
-            });
-
-            return { mood: chosenKey, cat: pool.cat, q: filled };
-        }
-
-        function pickNeverRepeatedQuestion(moodKey, askedTexts) {
-            const curatedPool = CURATED_QUESTIONS.filter(
-                item => (moodKey === 'tutte' || item.mood === moodKey) && !askedTexts.has(item.q)
-            );
-
-            const useCurated = curatedPool.length > 0 && (Math.random() < 0.65 || curatedPool.length > 4);
-            if (useCurated) {
-                return curatedPool[Math.floor(Math.random() * curatedPool.length)];
-            }
-
-            for (let attempt = 0; attempt < 30; attempt++) {
-                const candidate = generateFreshDynamicQuestion(moodKey);
-                if (!askedTexts.has(candidate.q)) {
-                    return candidate;
-                }
-            }
-
-            const fallback = generateFreshDynamicQuestion(moodKey);
-            return {
-                ...fallback,
-                q: `${fallback.q} (Round #${askedTexts.size + 1})`
-            };
-        }
-
         async function drawNewQuestionCard() {
             softVibrate(18);
             const saved = getSavedCards();
             const domandeSaved = saved.filter(c => c.gameType === 'domande');
-            const askedTexts = new Set(saved.map(item => item.q).filter(Boolean));
-            const categoryGuidance = {dolci:'categoria dolci: domande generiche e tenere su affetto, gesti e momenti della relazione, senza nomi propri e adatte a entrambi',divertenti:'categoria divertenti: domande generiche e leggere su hobby, viaggi, cibo, musica, film, sport, animali e curiosità; senza nomi propri e adatte a entrambi',profonde:'categoria profonde: domande generiche su pensieri, personalità, sogni, paure, scelte ed esperienze; senza nomi propri e adatte a entrambi',piccanti:'categoria senza filtri: domande generiche e dirette su attrazione e desideri, con linguaggio naturale e non volgare, senza nomi propri'}; const aiQuestion = await pickAiCardQuestion('carte', askedTexts, selectedMood === 'tutte' ? 'domande di tutte le categorie: alterna dolci, divertenti, profonde e senza filtri; includi anche argomenti generali come hobby, viaggi, musica, cinema, cibo, sport, scuola e tecnologia' : categoryGuidance[selectedMood] || ('categoria ' + selectedMood));
+            const mood=selectedMood;
+            const aiQuestion=await pickAiCardQuestion(mood==='tutte'?'all':mood);
             if (!aiQuestion) return;
-            const chosen = {mood:selectedMood,cat:selectedMood === 'tutte' ? 'Domande' : selectedMood,q:aiQuestion};
+            const chosen = {mood,cat:mood === 'tutte' ? 'Domande' : mood,q:aiQuestion};
 
             const entry = {
                 id: 'dom_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
@@ -1160,7 +846,7 @@ function getSavedCards() {
             markGeminiCloud(vignetteQuestionText);
             questionVignetteWrap.classList.add('is-open');
 
-            const updated = [entry, ...saved];
+            const updated = [entry, ...getSavedCards()];
             saveCardsList(updated);
             syncAllCurrentFavButtons();
             renderAnsweredList();
@@ -1201,30 +887,11 @@ function getSavedCards() {
             }
         }
 
-        function pickFreshMltCard(askedTexts) {
-            const avail = MLT_CARDS.filter(q => !askedTexts.has(q));
-            if (avail.length > 0 && Math.random() < 0.72) {
-                return avail[Math.floor(Math.random() * avail.length)];
-            }
-            for (let i = 0; i < 25; i++) {
-                const tpl = MLT_GENERATIVE_TEMPLATES[Math.floor(Math.random() * MLT_GENERATIVE_TEMPLATES.length)];
-                const text = tpl.replace(/\{(\w+)\}/g, (_, key) => {
-                    const arr = MLT_GENERATIVE_SLOTS[key] || [''];
-                    return arr[Math.floor(Math.random() * arr.length)];
-                });
-                if (!askedTexts.has(text)) {
-                    return text;
-                }
-            }
-            return MLT_CARDS[Math.floor(Math.random() * MLT_CARDS.length)];
-        }
-
         async function drawNewMltCard() {
             softVibrate(18);
             const saved = getSavedCards();
             const mltSaved = saved.filter(c => c.gameType === 'chitranoi');
-            const askedTexts = new Set(saved.map(item => item.q).filter(Boolean));
-            const text = await pickAiCardQuestion('carte', askedTexts, 'Chi tra noi due');
+            const text=await pickAiCardQuestion('chi');
             if (!text) return;
             mltCurrentVote = 0;
             updateMltVoteUI();
@@ -1249,7 +916,7 @@ function getSavedCards() {
             markGeminiCloud(mltQuestionText);
             mltVignetteWrap.classList.add('is-open');
 
-            const updated = [entry, ...saved];
+            const updated = [entry, ...getSavedCards()];
             saveCardsList(updated);
             syncAllCurrentFavButtons();
             renderAnsweredList();
@@ -1304,24 +971,11 @@ function getSavedCards() {
         // =========================================================
         // 3. LOGICA SÌ O NO?
         // =========================================================
-        function pickFreshYnCard(askedTexts) {
-            const avail = YES_NO_CARDS.filter(q => !askedTexts.has(q));
-            if (avail.length > 0 && Math.random() < 0.72) {
-                return avail[Math.floor(Math.random() * avail.length)];
-            }
-            const genAvail = YN_GENERATIVE_TEMPLATES.filter(q => !askedTexts.has(q));
-            if (genAvail.length > 0) {
-                return genAvail[Math.floor(Math.random() * genAvail.length)];
-            }
-            return YES_NO_CARDS[Math.floor(Math.random() * YES_NO_CARDS.length)];
-        }
-
         async function drawNewTfCard() {
             softVibrate(18);
             const saved = getSavedCards();
             const tfSaved = saved.filter(c => c.gameType === 'verofalso');
-            const askedTexts = new Set(saved.map(item => item.q).filter(Boolean));
-            const text = await pickAiCardQuestion('carte', askedTexts, 'Sì o No');
+            const text=await pickAiCardQuestion('si');
             if (!text) return;
 
             tfBtnSi.classList.remove('is-selected');
@@ -1349,7 +1003,7 @@ function getSavedCards() {
             markGeminiCloud(tfQuestionText);
             tfVignetteWrap.classList.add('is-open');
 
-            const updated = [entry, ...saved];
+            const updated = [entry, ...getSavedCards()];
             saveCardsList(updated);
             syncAllCurrentFavButtons();
             renderAnsweredList();
@@ -1372,14 +1026,14 @@ function getSavedCards() {
 
         // =========================================================
         async function drawNewFlagsCard(){
-            softVibrate(18);const saved=getSavedCards(),old=saved.filter(c=>c.gameType==='flags'),used=new Set(saved.map(item=>item.q).filter(Boolean));
-            const q=await pickAiCardQuestion('carte',used,'situazione Red Flag Green Flag Neutrale');
+            softVibrate(18);const saved=getSavedCards(),old=saved.filter(c=>c.gameType==='flags');
+            const q=await pickAiCardQuestion('flag');
             if(!q)return;
             if(!/^(se |quando )/i.test(q)||/(^|[^a-z])(andrea|emma)([^a-z]|$)/i.test(q)||!/red flag/i.test(q)||!/green flag/i.test(q)||!/neutrale/i.test(q)){alert('La situazione generata non è adatta a queste risposte. Riprova.');return;}
             const entry={id:'flag_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),gameType:'flags',cat:'Red flag / Green flag',q,outcome:'',note:'',fav:false,createdAt:Date.now()};
             currentFlagsCardId=entry.id;[flagRedBtn,flagGreenBtn,flagNeutralBtn].forEach(b=>b.classList.remove('is-selected'));flagsVerdictBanner.classList.remove('is-visible');flagsVerdictBanner.textContent='';
             flagsVignetteWrap.classList.remove('is-open');void flagsVignetteWrap.offsetWidth;flagsCardCount.textContent='#'+(old.length+1);flagsQuestionText.textContent=q;markGeminiCloud(flagsQuestionText);flagsVignetteWrap.classList.add('is-open');
-            saveCardsList([entry,...saved]);syncAllCurrentFavButtons();renderAnsweredList();
+            saveCardsList([entry,...getSavedCards()]);syncAllCurrentFavButtons();renderAnsweredList();
         }
         function answerFlags(choice){
             if(!currentFlagsCardId)return;softVibrate(16);const labels={red:'🚩 Red flag',green:'💚 Green flag',neutral:'Neutrale'},label=labels[choice];if(!label)return;
@@ -1904,6 +1558,11 @@ function getSavedCards() {
                 console.error("Accesso/sincronizzazione Party non riusciti:", error);
                 return false;
             });
+        partySyncReady.then(ready=>{
+            if(!ready||!partyFirestore)return;
+            deck ||= window.EmmaCardDeck.create(partyFirestore,askCard);
+            return deck.migrate(historyForCards());
+        }).catch(e=>console.warn('Importazione carte da riprovare',e));
         renderPartyUI();
         saveMltScores();
         updateMltVoteUI();
