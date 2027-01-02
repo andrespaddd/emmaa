@@ -9,11 +9,11 @@ function database(){
  batch:()=>({set:(r,v)=>docs.set(r.key,v),commit:async()=>{}}),
  runTransaction(f){return lock=lock.then(()=>f({get:async r=>read(r.key),set:(r,v)=>docs.set(r.key,v)}));}};
 }
-test('140 unique Italian reserve cards match their response types',()=>{
+test('1000 unique Italian reserve cards match their response types',()=>{
  const seen=new Set();
  for(const k of D.kinds)for(let i=0;i<D.count;i++){
- const q=D.card(i,k);assert.ok(D.valid(q,k),q);seen.add(D.norm(q));}
- assert.equal(seen.size,140);
+ const q=D.card(i,k);if(!q)continue;assert.ok(D.valid(q,k),q);seen.add(D.norm(q));}
+ assert.equal(seen.size,1000);
 });
 test('AI continuously repeats the same question, 15 consecutive draws per category, reload between draws',async()=>{
  for(const k of D.kinds){
@@ -48,8 +48,9 @@ test('rewriting, common prefixes, same theme and wrong formats',async()=>{
 test('AI offline: deck exhaustion never causes a recycle',async()=>{
  const db=database(),deck=D.create(db,async()=>{throw Error('offline')});
  const seen=new Set();
- for(let i=0;i<20;i++){const {q}=await deck.draw('chi',[]);assert.ok(!seen.has(q));seen.add(q);}
- await assert.rejects(deck.draw('chi',[]),/Nessuna domanda/);
+ for(const kind of D.kinds){for(let i=0;i<(kind==='flag'?142:143);i++){const {q}=await deck.draw(kind,[]);assert.ok(!seen.has(q));seen.add(q);}
+ await assert.rejects(deck.draw(kind,[]),/Nessuna domanda/);}
+ assert.equal(seen.size,1000);
 });
 test('Carte UI and Party share a deck, correct modes and name-only buttons',async()=>{
  const fs=require('node:fs'),vm=require('node:vm');

@@ -349,5 +349,5 @@ function mount(c){
  c.localRecord?.(()=>{refreshCollection();return best||null},()=>ID);if(best)c.saveBest?.(best,ID);
  load(s);
 }
-return {ID,MAX,arrowColors,arrowStyles,arrowUnlocked,arrowStyle,arrowPalette,arrowColor,difficulty,generate,newRound,blockers,traceEscape,move,collisionMotion,collisionPose,restore,serialize,view,zoomAt,clampPan,hit,widgetPreview,mount};
+return {ID,MAX,arrowColors,arrowStyles,arrowUnlocked,arrowStyle,arrowPalette,arrowColor,difficulty,generate,newRound,blockers,traceEscape,move,collisionMotion,collisionPose,restore,serialize,view,zoomAt,clampPan,hit,drawPath,widgetPreview,mount};
 });

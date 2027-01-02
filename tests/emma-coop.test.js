@@ -1,7 +1,29 @@
 const test=require('node:test'),assert=require('node:assert/strict'),E=require('../js/emma-coop-engine.js');
 test('catalog contains four cooperative game IDs, separate from solo',()=>{const C=require('../js/emma-games.js');assert.deepEqual(C.byMode('coop').map(g=>g.id),E.ids);assert.equal(C.byMode('solo').length,10)});
 test('every tested maze is solvable and only assigned axis moves',()=>{for(let level=1;level<=30;level++){let s=E.initial(E.ids[1],level),seen=new Set([s.pos]),q=[s.pos];while(q.length){const p=q.shift();for(const d of [1,-1,s.n,-s.n])if(s.cells[p+d]===0&&!seen.has(p+d)){seen.add(p+d);q.push(p+d)}}assert(seen.has(s.goal))}let s=E.initial(E.ids[1]);const p=s.pos;E.applyAction(s,'Emma',{seq:1,action:-1});assert.equal(s.pos,p)});
-test('arrows can be solved from each generated board with ownership constraints',()=>{const ds=[[1,0],[0,1],[-1,0],[0,-1]];for(let level=1;level<=25;level++){let s=E.initial(E.ids[2],level),seq=1;while(s.level===level){const i=s.cells.findIndex((v,i)=>{if(!v)return false;const[dx,dy]=ds[(v-1)%4];for(let x=i%s.n+dx,y=Math.floor(i/s.n)+dy;x>=0&&y>=0&&x<s.n&&y<s.n;x+=dx,y+=dy)if(s.cells[y*s.n+x])return false;return true});assert(i>=0);const role=E.roles[Math.floor((s.cells[i]-1)/4)];s=E.applyAction(s,role,{seq:seq++,action:i})}assert(s.score>0);assert.equal(s.lives,3)}});
+test('Arrow Duo: all 500 solo layouts solve with both owners and no points',()=>{
+ for(let level=1;level<=E.ARROW_MAX;level++){
+  let s=E.initial(E.ids[2],level),seq=0;
+  const {solution}=E.arrowBoard(s),owners=new Set();
+  for(const action of solution){
+   const role=E.arrowOwner(level,action),other=E.roles.find(r=>r!==role);owners.add(role);
+   const count=s.remaining.length;
+   s=E.applyAction(s,other,{seq:++seq,action,actionLevel:level});
+   assert.equal(s.remaining.length,count);
+   s=E.applyAction(s,role,{seq:++seq,action,actionLevel:level});
+   assert.equal(s.lives,3);assert.equal(s.score,0);
+   if(count>1)assert.equal(s.remaining.length,count-1);
+  }
+  assert.equal(owners.size,2);assert.equal(s.level,Math.min(500,level+1));assert.equal(s.won,level===500);
+ }
+});
+test('Arrow Duo: collisions, retries and stale input',()=>{
+ const A=require('../js/emma-arrows.js'),s=E.initial(E.ids[2],50),b=E.arrowBoard(s);
+ const action=s.remaining.find(i=>A.blockers(b,i).length),role=E.arrowOwner(50,action);
+ E.applyAction(s,role,{seq:1,action,actionLevel:49});assert.equal(s.lives,3);
+ for(let seq=2;seq<=4;seq++){const tap={seq,action,actionLevel:50};E.applyAction(s,role,tap);E.applyAction(s,role,tap);assert.equal(s.lives,4-seq)}
+ assert.ok(s.over&&!s.won);assert.equal(E.initial(s.id,s.level).lives,3);
+});
 test('paddles rebound, missed balls lose lives',()=>{let s=E.initial(E.ids[0]);s.ball={x:200,y:26,vx:0,vy:-100};s=E.step(s,{},.033);assert(s.ball.vy>0);s.ball={x:15,y:-6,vx:0,vy:-100};s=E.step(s,{},.033);assert.equal(s.lives,2)});
 test('platform requires both assigned switches and both players at exit',()=>{let s=E.initial(E.ids[3]);s.players[0].x=92;s.players[1].x=235;s=E.step(s,{},.033);assert(s.switchE&&s.switchA);s.players.forEach(p=>{p.x=380;p.y=196;p.vy=0});s=E.step(s,{},.033);assert.equal(s.level,2)});
 
@@ -159,4 +181,48 @@ test('maze world chapters cover all levels and smooth zoom remains anchored and 
  A.setMazeCamera(cam,7,-500,999);A.stepMazeCamera(cam,1,true,1,1);assert.equal(cam.x,3.5);assert.equal(cam.y,81.5);
  A.setMazeCamera(cam,1000,0,0);A.stepMazeCamera(cam,1,true,1,1);assert.equal(cam.span,85);assert.equal(cam.x,42.5);assert.equal(cam.y,42.5);
  A.setMazeCamera(cam,19,0,0,true);A.stepMazeCamera(cam,1,true,40,50);assert.equal(cam.x,40.5);assert.equal(cam.y,50.5);
+});
+test('Arrow Duo touch: wrong owner and zoom ignored, own tap synced',async()=>{
+ const vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
+ let frame=null,time=0;
+ const epoch=1740000000000,clock={now:()=>epoch+time};
+ const gradient={addColorStop(){}},ctx=new Proxy({}, {get:(o,k)=>k in o?o[k]:String(k).includes('Gradient')?()=>gradient:()=>{}});
+ class Element{
+  constructor(tag){this.tagName=tag;this.children=[];this.events={};this.hidden=false;this.disabled=false;this.textContent='';this.style={setProperty(){}};this.classList={toggle(){},contains(){return false}}}
+  append(...els){for(const e of els){e.parentElement=this;this.children.push(e)}}
+  insertBefore(el,anchor){el.parentElement=this;this.children.splice(this.children.indexOf(anchor),0,el)}
+  replaceChildren(...els){this.children=[];this.append(...els)}
+  setAttribute(){}
+  addEventListener(type,fn){this.events[type]=fn}
+  getContext(){return ctx}
+  getBoundingClientRect(){return {left:0,top:0,width:400,height:400}}
+  setPointerCapture(){}
+  emit(k,event={}){return this.events[k]?.(event)}
+ }
+ const root=new Element('root'),document={createElement:t=>new Element(t),documentElement:{dataset:{}},body:new Element('body')};
+ const A=require("../js/emma-arrows.js"),id=E.ids[2],s=E.initial(id);
+ const roomId='existing-room',key='emmaCoopMatch_v1_'+roomId,ptr='emmaCoopRoom_v2_'+id;
+ const docs=new Map([[ptr,{id:roomId}],[key,{game:id,host:'Emma',state:s,started:true,updatedAt:epoch-86400000,rev:1}],['emmaCoopInput_v1_'+roomId+'_Andrea',{active:true,at:epoch,seq:0,action:null}]]),subs=new Map(),clone=x=>x==null?x:structuredClone(x);
+ const snap=id=>({data:()=>clone(docs.get(id)),metadata:{fromCache:false}}),emit=id=>{for(const fn of subs.get(id)||[])fn(snap(id))};
+ const get=id=>({id,get:async()=>snap(id),onSnapshot:(opt,fn)=>{if(typeof opt==='function')fn=opt;let set=subs.get(id);if(!set)subs.set(id,set=new Set());set.add(fn);fn(snap(id));return()=>set.delete(fn)},set:async d=>{docs.set(id,clone(d));emit(id)},update:async d=>{docs.set(id,{...docs.get(id),...clone(d)});emit(id)}});
+ const db={collection:()=>({doc:get}),runTransaction:async fn=>fn({get:r=>r.get(),set:(r,d)=>r.set(d)})};
+ const window={EmmaArrows:A,EmmaCoopEngine:E,LoveAuth:{role:'Emma',uidByRole:{Emma:'1',Andrea:'2'},auth:{currentUser:{uid:'1',isAnonymous:false}},db},addEventListener(){},removeEventListener(){},matchMedia:()=>({matches:false})};
+ const sandbox={window,document,navigator:{onLine:true},setInterval:()=>1,clearInterval(){},requestAnimationFrame:fn=>{frame=fn;return 1},cancelAnimationFrame(){},performance:{now:()=>time},Date:clock,Math,Number,JSON,crypto:{randomUUID:()=> 'new-room'}};
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../js/emma-coop.js'),'utf8'),sandbox);
+ const mounted=window.EmmaCoop.mount(root,{id,title:'Arrow Duo'}),find=(cls,el=root)=>el.className?.split(' ').includes(cls)?el:el.children.map(e=>find(cls,e)).find(Boolean);
+ async function advance(count){while(count--){frame(time+=1000/60);await Promise.resolve();await Promise.resolve()}}
+ await advance(2);
+
+ await find('coop-primary').emit('click');await advance(5);
+ assert(!find('coop-record'));
+ assert.deepEqual(find('coop-summary').children.map(card=>card.children[0].textContent),['Livello','Vite']);
+ const c=find('coop-field'),b=E.arrowBoard(s),v=A.view(b.size);
+ const tap=(id,pointerId=1)=>{const [x,y]=b.paths[id].points[0];return {pointerId,clientX:(v.x+v.scale*x)*400/360,clientY:(v.y+v.scale*y)*400/384,button:0}};
+ const other=tap(1),mine=tap(0,2);
+ c.emit('pointerdown',other);c.emit('pointerup',other);
+ c.emit('pointerdown',mine);c.emit('pointerdown',other);c.emit('pointerup',other);c.emit('pointerup',mine);
+ await advance(12);assert.deepEqual(docs.get(key).state.remaining,s.remaining);
+ c.emit('pointerdown',mine);c.emit('pointerup',mine);await advance(36);
+ assert.deepEqual(docs.get(key).state.remaining,s.remaining.slice(1));assert.equal(docs.get(key).state.lives,3);
+ mounted.destroy();
 });

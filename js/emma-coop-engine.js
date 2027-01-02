@@ -106,11 +106,28 @@ function mazeVisit(s,p){
  s.mazeTurn=(s.mazeTurn||0)+1;
  for(const [i,f] of (s.mazeFeatures||[]).entries())if(f.trigger===p)s.mazeOpened=(s.mazeOpened||0)|(1<<i);
 }
+const A=typeof module==='object'&&module.exports?require('./emma-arrows.js'):globalThis.EmmaArrows;
+const ARROW_MAX=500,layouts=new Map();
 function arrows(level){
- const n=Math.min(9,4+Math.floor((level-1)/2)),r=rng(level*9571+33),remaining=Array(n*n).fill(true),cells=Array(n*n).fill(0);
- function clear(i,d){const [dx,dy]=dirs[d];for(let x=i%n+dx,y=Math.floor(i/n)+dy;x>=0&&y>=0&&x<n&&y<n;x+=dx,y+=dy)if(remaining[y*n+x])return false;return true}
- for(let k=0;k<cells.length;k++){const options=[];remaining.forEach((v,i)=>{if(v)dirs.forEach((_,d)=>{if(clear(i,d))options.push({i,d})})});const {i,d}=options[Math.floor(r()*options.length)];cells[i]=1+d+4*(k%2);remaining[i]=false}
- return {n,cells};
+ if(!layouts.has(level)){
+  if(layouts.size>=3)layouts.delete(layouts.keys().next().value);
+  layouts.set(level,A.generate(level));
+ }
+ return layouts.get(level);
+}
+function arrowBoard(s){return {...arrows(s.level),remaining:s.remaining,lives:s.lives}}
+function arrowOwner(level,id){return roles[(id+level-1)%2]}
+function arrowMove(s,role,input){
+ const id=input.action;
+ if(input.actionLevel!==s.level||!Number.isInteger(id)||arrowOwner(s.level,id)!==role||!s.remaining.includes(id))return s;
+ const board=arrowBoard(s),result=A.move(board,id);
+ s.lives=board.lives;s.remaining=board.remaining;s.over=!s.lives;
+ s.events=[...s.events,{rev:++s.rev,id,contact:result.contact??null}].slice(-8);
+ if(result.type==='complete'){
+  if(s.level===ARROW_MAX){s.won=s.over=true;return s}
+  return {...initial(s.id,s.level+1),seqE:s.seqE,seqA:s.seqA};
+ }
+ return s;
 }
 // Logical field units match the canvas; velocities are units/second.
 const brickPhysics=Object.freeze({width:400,height:240,radius:7,paddleWidth:76,paddleHeight:12,paddleY:Object.freeze([12,216]),paddleSpeed:1200});
@@ -394,7 +411,10 @@ function initial(id,level=1){
  const base={id,level,score:0,lives:3,over:false,won:false,seqE:0,seqA:0};
  if(id===ids[0])return {...base,ball:serve(level),paddles:[200,200],bricks:brickWave(level),mapV:2,boostTime:0,boostLock:0,boostEvent:0,boostIndex:-1};
  if(id===ids[1])return {...base,...maze(level)};
- if(id===ids[2])return {...base,...arrows(level)};
+ if(id===ids[2]){
+  level=clamp(Math.floor(Number(level)||1),1,ARROW_MAX);
+  return {...base,level,arrowV:2,remaining:[...arrows(level).solution],events:[],rev:0};
+ }
  if(id===ids[3])return {...base,players:[{x:30,y:196,vy:0,ground:true},{x:58,y:196,vy:0,ground:true}],switchE:false,switchA:false};
  throw Error('Gioco non valido');
 }
@@ -404,7 +424,7 @@ function applyAction(s,role,input){
  if(s.id===ids[1])s.score=0; // keep the shared-state field, but Maze has no points
  if(!input||s.over)return s;const key=role==='Emma'?'seqE':'seqA',seq=Number(input.seq)||0;if(seq<=s[key])return s;s[key]=seq;if(input.action===null||input.action===undefined)return s;
  if(s.id===ids[1]){if(input.actionLevel!=null&&input.actionLevel!==s.level)return s;if(input.action==='wait'){if(s.mazeFeatures?.some(f=>f.kind==='moving'))s.mazeTurn=(s.mazeTurn||0)+1;return s}const d=Number(input.action);if(![-1,1].includes(d))return s;const n=s.n,x=s.pos%n,y=Math.floor(s.pos/n),nx=x+(role==='Emma'?d:0),ny=y+(role==='Andrea'?d:0),p=ny*n+nx;if(nx>=0&&ny>=0&&nx<n&&ny<n&&mazeCanEnter(s,p)){s.pos=p;s.moves=(s.moves||0)+1;mazeVisit(s,p);if(p===s.goal)return next(s)}}
- if(s.id===ids[2]){const i=Number(input.action);if(!Number.isInteger(i)||i<0||i>=s.cells.length)return s;const v=s.cells[i];if(!v||Math.floor((v-1)/4)!==roles.indexOf(role))return s;const[dx,dy]=dirs[(v-1)%4];for(let x=i%s.n+dx,y=Math.floor(i/s.n)+dy;x>=0&&y>=0&&x<s.n&&y<s.n;x+=dx,y+=dy)if(s.cells[y*s.n+x]){lose(s);return s}s.cells[i]=0;s.score+=10;if(s.cells.every(v=>!v))return next(s)}
+ if(s.id===ids[2])return arrowMove(s,role,input);
  if(s.id===ids[3]&&input.action==='jump'){const p=s.players[roles.indexOf(role)];if(p.ground||p.coyote>0){p.vy=-255;p.ground=false;p.coyote=0;p.jumpBuffer=0}else p.jumpBuffer=.12}
  return s;
 }
@@ -425,5 +445,5 @@ function step(s,inputs={},dt=1/30){
  }
  return s;
 }
-return {ids,roles,initial,step,maze,MAZE_MAX,mazeRoute,mazeFeatureOpen,mazeCanEnter,arrows,platforms,applyAction,brickPhysics,brickRect,paddleRect,predictBricks,brickMap,brickBoosters,botInput,newBrickMatch,powerNames};
+return {ids,roles,initial,step,maze,MAZE_MAX,mazeRoute,mazeFeatureOpen,mazeCanEnter,arrows,arrowOwner,arrowBoard,ARROW_MAX,platforms,applyAction,brickPhysics,brickRect,paddleRect,predictBricks,brickMap,brickBoosters,botInput,newBrickMatch,powerNames};
 });
