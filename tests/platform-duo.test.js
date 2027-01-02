@@ -6,12 +6,12 @@ test('500 distinct courses, both bot roles can wait and finish without a lost li
   const m=E.course(level);layouts.add(JSON.stringify(m.ground));
   for(let idle=0;idle<2;idle++){
    let s=E.initial(game,level);
-   for(let f=0;f<3000&&!s.over&&s.level===level;f++){
+   for(let f=0;f<6600&&!s.over&&s.level===level;f++){
     const inputs=E.roles.map((_,i)=>idle===i&&f<240?{}:E.platformBot(s,i));
     s=E.step(s,{Emma:inputs[0],Andrea:inputs[1]},dt);
     assert.equal(s.lives,3,'fall at '+level);
    }
-   assert.equal(s.level,Math.min(500,level+1));assert.equal(s.won,level===500);assert.equal(s.over,s.won);
+   assert.equal(s.level,Math.min(500,level+1),level+" "+m.route+" "+JSON.stringify(s.players));assert.equal(s.won,level===500);assert.equal(s.over,s.won);
   }
  }
  assert.equal(layouts.size,500);
@@ -33,8 +33,8 @@ test('short and long jump, missed heartbeat and retry isolation',()=>{
   return min;
  });
  assert(heights[0]>heights[1]+15);
- const s=E.initial(game,50);s.players[0].y=250;s.players[0].checkpoint=3;s.lit[0]=true;
- const x=s.players[1].x;E.step(s,{},dt);assert.equal(s.lives,2);assert.equal(s.players[1].x,x);assert.equal(s.players[0].tile,3);assert(s.lit[0]);
+ const s=E.initial(game,50);s.players[0].y=250;s.players[0].checkpoint=3;s.lit[1]=true;
+ const x=s.players[1].x;E.step(s,{},dt);assert.equal(s.lives,2);assert.equal(s.players[1].x,x);assert.equal(s.players[0].tile,3);assert(s.lit[1]);
  E.step(s,{Andrea:{action:'jump',seq:1,actionLevel:49}},dt);assert.equal(s.players[1].vy,0);
 });
 function mockRoom(){
@@ -94,27 +94,52 @@ test('stale remote movement pauses until fresh input without draining lives',asy
  docs.set(remote,{active:true,at:clock.now(),seq:2,dir:0});emit(remote);await advance(8);
  assert.match(find('coop-status').textContent,/pedana/);mounted.destroy();
 });
-test('the first ten missions introduce different rules and preserve gate animation timing',()=>{
- const maps=Array.from({length:10},(_,i)=>E.course(i+1));
- assert.equal(new Set(maps.map(m=>m.title)).size,10);
- assert.equal(maps[1].gates.length,0);
- assert(maps[2].plates.every(b=>b.gem));
- assert(maps[3].ground.some(g=>g.spring));
- assert(maps[4].ground.some(g=>g.amp));
- assert(maps[5].gates.some(g=>g.meet));
- assert(maps[6].ground.some(g=>g.beam));
- assert(maps[7].moon);
- assert(maps[8].ground.some(g=>g.warp));
- assert(maps[9].plates.some(g=>g.gem)&&maps[9].ground.some(g=>g.spring));
- const s=E.initial(game);s.players[0].x=92;s.players[1].x=235;
- E.step(s,{},dt);assert.equal(s.opened[0],dt);E.step(s,{},dt);assert.equal(s.opened[0],dt);
- const meeting=E.initial(game,6),g=maps[5].ground[1];
- Object.assign(meeting.players[0],{x:g.x+35,y:g.y-14,tile:1});
- E.step(meeting,{},dt);assert.equal(E.lockedTile(meeting),1);
- Object.assign(meeting.players[1],{x:g.x+60,y:g.y-14,tile:1});
- E.step(meeting,{},dt);assert.equal(E.lockedTile(meeting),1);
- for(let i=0;i<33;i++)E.step(meeting,{},dt);
- assert.notEqual(E.lockedTile(meeting),1);
+test('500 increasingly long routes have different sequences and alternate the keeper',()=>{
+ const seen=new Set();let width=0;
+ for(let l=1;l<=500;l++){
+  const m=E.course(l);assert(m.width>width);width=m.width;
+  assert(!seen.has(m.route));seen.add(m.route);
+  const holds=m.gates.filter(b=>b.hold);
+  for(let j=1;j<holds.length;j++)assert.notEqual(holds[j].owner,holds[j-1].owner);
+  if(l>20)assert(m.gates.length>=2);
+ }
+});
+function place(s,i,index,x){
+ const g=E.course(s.level).ground[index];
+ Object.assign(s.players[i],{tile:index,x:x??g.x+20,y:g.y-14,ground:true,vx:0,vy:0});
+}
+test('doors and bridges retract when released and lock only after a safe crossing',()=>{
+ for(const level of [2,4]){
+  const m=E.course(level),s=E.initial(game,level),b=m.gates[0],pad=m.plates[b.k],j=b.index,g=m.ground[j];
+  assert.equal(b.bridge,level===4);
+  place(s,b.owner,j,pad.x);place(s,1-b.owner,j);
+  for(let n=0;n<35;n++)E.step(s,{},dt);
+  assert.equal(E.lockedTile(s,b.owner),j);assert.equal(E.lockedTile(s,1-b.owner),-1);
+  const runner=s.players[1-b.owner];runner.x=g.x+g.w+16;runner.ground=false;runner.y-=8;
+  s.players[b.owner].x+=21;E.step(s,{},dt);
+  assert(!s.lit[b.k]);assert.equal(E.lockedTile(s),j);assert(runner.x<g.x+g.w);
+  for(let n=0;n<21;n++)E.step(s,{},dt);
+  assert.equal(E.gateProgress(s,0),0);
+  place(s,b.owner,j,pad.x);
+  for(let n=0;n<35;n++)E.step(s,{},dt);
+  place(s,1-b.owner,j+1);E.step(s,{},dt);
+  s.players[b.owner].x+=22;E.step(s,{},dt);
+  assert(s.secured[0]);assert.equal(E.lockedTile(s,b.owner),-1);
+ }
+});
+test('simultaneous plates and jump cannot be solved individually',()=>{
+ const s=E.initial(game,5),m=E.course(5);
+ const [a,b]=m.plates;
+ place(s,a.owner,a.index,a.x);E.step(s,{},dt);
+ s.players[a.owner].x+=20;place(s,b.owner,b.index,b.x);E.step(s,{},dt);assert(!s.secured[0]);
+ place(s,a.owner,a.index,a.x);E.step(s,{},dt);assert(s.secured[0]);
+ const u=E.initial(game,8),j=E.course(8).gates[0].index;
+ place(u,0,j);place(u,1,j);
+ const jump={seq:1,action:'jump',held:true};
+ for(let f=0;f<6;f++)E.step(u,{Emma:jump},dt);
+ assert(!u.secured[0]);
+ for(let f=0;f<6;f++)E.step(u,{Andrea:jump},dt);
+ assert(u.secured[0]);
 });
 test('portrait prevents starting, pauses active input, and resize keeps canvas aspect',async()=>{
  const {find,resize,advance,storage,mounted}=mockRoom();

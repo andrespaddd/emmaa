@@ -433,48 +433,74 @@ function applyAction(s,role,input){
 const PLATFORM_MAX=500, courses=new Map();
 function course(level){
  if(courses.has(level))return courses.get(level);
- const r=rng(Math.imul(level,796237)+78),difficulty=(level-1)/499;
- const ground=[{x:0,y:210,w:133}],count=level===1?3:5+Math.floor(difficulty*10)+level%3;
- const traps=[],plates=[];
- const chapter=Math.floor((level-1)/10);
- const mode=((level-1)*[1,3,7,9][chapter%4]+chapter*2)%10;
- const title=['Due chiavi','La scalinata','Cristalli in volo','Salti a molla','I montacarichi','Punto d’incontro','Passaggi a tempo','Passeggiata lunare','Varchi gemelli','Staffetta'][mode];
- const moon=mode===7,springs=mode===3||mode===9,relay=mode===5;
-
- const pairs=[0,2,9].includes(mode)?Math.min(Math.floor((count-1)/2),level<12?1:level<90?2:level<240?3:4):0;
- // Reserve gate sites before spacing islands. Never leave a spring-sized gap without a spring.
- const sites=new Set(Array.from({length:pairs},(_,n)=>n===pairs-1?count-2:Math.floor((2*n+1)*(count-1)/(pairs*2))));
- const rendezvous=relay||chapter>=2&&[1,4,6,8].includes(mode)&&chapter%3!==0;
- if(rendezvous)for(let j=relay?1:2;j<count-1;j+=relay?3:5)sites.add(j);
- for(let j=1;j<count;j++){
-  const prev=ground[j-1];
-  if(springs&&!sites.has(j-1)&&(j===1||j%3===1))prev.spring=true;
-  const gap=prev.spring?76+Math.floor(19*r()):moon?62+Math.floor(21*r()):Math.round(23+13*difficulty+r()*14);
-  const x=prev.x+prev.w+gap,w=j===count-1?100:Math.round(99-32*difficulty+22*r());
-  let y=clamp(prev.y+Math.round(r()*54-30),114,210);
-  if(mode===1)y=210-26*(3-Math.abs(3-j%6));
-  if(prev.spring)y=Math.max(138,prev.y-35);
-  if(moon)y=clamp(y,156,210);
-  const lift=j<count-1&&(mode===4?j%2===1:level>=16&&!moon&&!springs&&j%3===level%3&&mode!==6&&mode!==8);
-  ground.push({x,y,w,amp:lift?6+Math.floor(difficulty*6):0,phase:Math.round(6*r())});
-  if(level>=5&&mode!==8&&!prev.spring&&(j===1||r()<.32+difficulty*.45))traps.push({x:x-gap/2,y:Math.max(prev.y,y)+1,moving:level>=40&&j%2===0});
+ // Each symbol is one stretch of the route. Introduce roles separately before combining them.
+ const lessons=['','UH','SCU','UBU','LDU','URSU','TCHU','LJUU','WBLS','SCUHD',
+ 'BTUJS','DSWLC','HLSTH','UJBWC','TDSULH','WHCLJB','BSUTDC','JWLHSB','DCTJBLS','HSBDWJH'];
+ const d=Math.sqrt((level-1)/499),r=rng(Math.imul(level,796237)+78);
+ const n=level<=20?lessons[level-1].length:8+Math.floor((level-21)*22/479);
+ let route=lessons[level-1]||'';
+ if(level>20){
+  // Alternate cooperation and traversal, with progressively shorter breaks.
+  let pool='',until=level%3;
+  while(route.length<n){
+   if(until<=0||route.length===n-1){
+    if(!pool)pool='HBJDCHB';
+    let k=Math.floor(r()*pool.length);
+    if(pool[k]===route.at(-1))k=(k+1)%pool.length;
+    route+=pool[k];pool=pool.slice(0,k)+pool.slice(k+1);
+    until=1+Math.floor(r()*(3.3-1.6*d));
+   }else{
+    const options='SWTLUTSL'.replaceAll(route.at(-1)||' ','');
+    route+=options[Math.floor(r()*options.length)];until--;
+   }
+  }
  }
- if(level===1)ground.splice(1,2,{x:158,y:210,w:122},{x:310,y:210,w:90});
- for(let j=0;j<pairs*2;j++){
-  const index=level===1?j:Math.floor(j*(count-1)/(pairs*2)),g=ground[index];
-  plates.push({index,gem:mode===2||mode===9&&j%2===1,x:level===1?[92,235][j]:g.x+Math.round(g.w*(.38+.20*r())),owner:(j+(level===1?0:level%2))%2});
+ const chapter=Math.floor((level-1)/10),mode=(level-1)%10,moon=level===8||level>20&&level%9===0;
+ const themes={H:'Tieni la porta',B:'Ponte retrattile',D:'Doppia pressione',J:'Salto in coppia',C:'Cristalli gemelli',R:'Ritrovo'};
+ const title=['Due chiavi','Tienimi la porta','Cristalli a molla','Ponte sospeso','In equilibrio','Appuntamento','Semaforo','Salto lunare','Varchi sul fiume','La doppia serratura','Ponte a tempo','Ascensore viola','Cambio di guardia','Salto nel varco','La torre','Due sponde','Staffetta','Orbita doppia','In sincronia','Il primo circuito'][level-1]||themes[[...route].find(c=>themes[c])];
+ const ground=[{x:0,y:210,w:133}],plates=[],gates=[],traps=[];
+ let owner=level%2;
+ if(level===1){
+  ground.push({x:158,y:210,w:122},{x:310,y:210,w:90});
+  plates.push({index:0,x:92,owner:0},{index:1,x:235,owner:1});gates.push({index:1,k:1});
  }
- const gates=[];
- for(let k=1;k<plates.length;k+=2)gates.push({index:k===plates.length-1?count-2:plates[k].index,k});
- if(rendezvous)for(const index of sites)gates.push({index,meet:true});
- for(let j=0;j<count-1;j++){
-  const g=ground[j];
-  if(sites.has(j)||g.spring)continue;
-  if((mode===6||chapter>=2&&mode===1||chapter>=4&&mode===4)&&j%3===1&&!g.amp)g.beam=true;
-  if((mode===8||chapter>=1&&mode===9||chapter>=5&&mode===5)&&j%4===1&&j<count-2&&!g.amp&&!g.beam&&!plates.some(p=>p.index===j))g.warp=true;
+ for(let index=0;index<route.length;index++){
+  const g=ground[index],c=route[index],last=index===route.length-1;
+  g.kind=c;
+  if(c==='S')g.spring=true;
+  if(c==='T')g.beam=true;
+  if(c==='W')g.warp=true;
+  if(c==='L'&&(!index||route[index-1]==='B'))g.beam=true;
+  if(c==='L'&&index&&route[index-1]!=='B'){g.amp=7+Math.floor(6*d);g.phase=r()*6}
+  const hold=c==='H'||c==='B';
+  if(hold){
+   plates.push({index,x:g.x+Math.round(.42*g.w),owner,hold:true});
+   gates.push({index,hold:true,owner,k:plates.length-1,bridge:c==='B'});owner=1-owner;
+  }else if(c==='D'||c==='C'){
+   for(let i=0;i<2;i++)plates.push({index,x:g.x+(i?g.w-35:32),owner:(owner+i)%2,gem:c==='C',dual:c==='D'});
+   gates.push({index,k:plates.length-1,dual:c==='D'});
+  }else if(c==='R'||c==='J')gates.push({index,meet:c==='R',jump:c==='J'});
+  const gap=c==='B'?148+Math.round(30*d):g.spring?85+Math.floor(r()*14):Math.floor((moon?55:23)+d*18+r()*10);
+  let y=clamp(g.y+Math.round(r()*44-24),125,210);
+  if(c==='U')y=g.y<150?g.y+29:g.y-27;
+  if(c==='B')y=g.y;
+  if(g.spring)y=Math.max(151,g.y-18);
+  if(moon)y=Math.max(151,y);
+  const x=g.x+g.w+gap,w=last?104:'CD'.includes(route[index+1])?126:Math.round(117-34*d+r()*10);
+  ground.push({x,y,w});
+  if(level>=6&&!hold&&!g.spring&&!g.warp&&r()<.2+d*.62)traps.push({x:x-gap/2,y:Math.max(g.y,y)+4,moving:level>35&&r()<d});
+ }
+ // Spread the extra distance over the approaches without changing jump distances.
+ if(level>1){
+  const target=level<=20?500+(level-2)*66:1720+(level-21)*9;
+  const extra=Math.max(0,target-ground.at(-1).x-ground.at(-1).w);
+  const shift=j=>Math.round(extra*j/route.length);
+  for(const trap of traps)trap.x+=shift(ground.findIndex(g=>g.x>trap.x));
+  for(const b of plates)b.x+=shift(b.index)+(b.x-ground[b.index].x>ground[b.index].w*.5?shift(b.index+1)-shift(b.index):0);
+  ground.forEach((g,j)=>{g.x+=shift(j);if(j<route.length)g.w+=shift(j+1)-shift(j)});
  }
  const end=ground.at(-1),exit=end.x+end.w-22;
- const map={ground,traps,plates,exit,gates,moon,mode,title,width:end.x+end.w,world:(mode+chapter)%5};
+ const map={route,ground,traps,plates,exit,gates,moon,mode,title,width:end.x+end.w,world:(mode+chapter)%5};
  if(courses.size>5)courses.delete(courses.keys().next().value);
  courses.set(level,map);return map;
 }
@@ -483,18 +509,18 @@ function spikeY(trap,t){return trap.y-(trap.moving?7+7*Math.sin(t*3+trap.x):0)}
 function spawn(g,i){return {x:g.x+(g.x?g.w*.36:30+i*28),y:g.y-14,vx:0,vy:0,ground:true,tile:0,checkpoint:0,falls:0,coyote:0,jumpBuffer:0}}
 function platformState(base){
  const level=clamp(Math.floor(Number(base.level)||1),1,PLATFORM_MAX),map=course(level);
- return {...base,level,platformV:4,opened:map.gates.map(()=>-1),picked:map.plates.map(()=>-1),players:[0,1].map(i=>spawn(map.ground[0],i)),time:0,lit:map.plates.map(()=>false),switchE:false,switchA:false};
+ return {...base,level,platformV:5,secured:map.gates.map(()=>false),closing:map.gates.map(()=>-1),opened:map.gates.map(()=>-1),picked:map.plates.map(()=>-1),players:[0,1].map(i=>spawn(map.ground[0],i)),time:0,lit:map.plates.map(()=>false),switchE:false,switchA:false};
 }
 function platformJump(p){p.vy=-284;p.ground=false;p.coyote=0;p.jumpBuffer=0}
 const GATE_DURATION=.53;
 function gateProgress(s,k){
- if(s.opened[k]<0)return 0;
+ if(s.opened[k]<0)return s.closing[k]<0?0:clamp((s.closing[k]-s.time)/.32,0,1);
  const t=clamp((s.time-s.opened[k]-.08)/(GATE_DURATION-.08),0,1);
  return t*t*(3-2*t);
 }
-function lockedTile(s){
+function lockedTile(s,player){
  const m=course(s.level);
- return m.gates.find((g,k)=>gateProgress(s,k)<1)?.index??-1;
+ return m.gates.find((g,k)=>s.opened[k]<0||gateProgress(s,k)<1||g.hold&&!s.secured[k]&&player===g.owner)?.index??-1;
 }
 function beamOn(t,j){return (t+j*.37)%3.4<1.6}
 function warpPlayer(p,target,j,time){
@@ -507,10 +533,13 @@ function platformStep(s,inputs,dt){
   const p=s.players[i],input=inputs[roles[i]]||{},dir=input.dir===1||input.dir===-1?input.dir:0;
   if(p.finished)continue;
   if(p.ground)p.y+=ground[p.tile].y-old[p.tile].y;
+  if(input.syncJump&&p.vy<0)p.syncJump=true;
   if(input.gemJump&&p.vy<0)p.gemJump=true;
   const oldY=p.y,accel=(dir?1100:1550)*dt;
   p.vx+=clamp(dir*120-p.vx,-accel,accel);p.x=clamp(p.x+p.vx*dt,8,map.width-8);
-  const gate=ground[lockedTile(s)],closed=!!gate;
+  const stop=lockedTile(s,i),gate=ground[stop],closed=!!gate;
+  const span=map.gates.findIndex(b=>b.bridge&&p.x>=ground[b.index].x+ground[b.index].w&&p.x<ground[b.index+1].x);
+  const bank=span>=0?map.gates[span].index:-1;
   if(closed&&p.x>gate.x+gate.w-8){p.x=gate.x+gate.w-8;p.vx=0}
   p.coyote=p.ground?.09:Math.max(0,p.coyote-dt);p.jumpBuffer=Math.max(0,p.jumpBuffer-dt);
   if(input.held===false&&p.vy<-150&&!p.boost)p.vy=-150;
@@ -522,6 +551,9 @@ function platformStep(s,inputs,dt){
    p.x=from.x+from.w-26;p.vx=0;
   }
   p.vy+=(map.moon?435:640)*dt;p.y+=p.vy*dt;p.ground=false;
+  if(span>=0&&gateProgress(s,span)>=1&&stop!==bank&&p.vy>=0&&oldY+14<=ground[bank].y+1&&p.y+14>=ground[bank].y){
+   p.tile=bank;p.y=ground[bank].y-14;p.vy=0;p.ground=true;
+  }
   map.plates.forEach((b,k)=>{
    if(!s.lit[k]&&b.gem&&b.owner===i&&Math.abs(p.x-b.x)<=18&&Math.abs(p.y+6-(ground[b.index].y-43))<16){s.lit[k]=true;s.picked[k]=s.time}
   });
@@ -529,9 +561,9 @@ function platformStep(s,inputs,dt){
    const g=ground[j];
    if(p.vy>=0&&p.x+6>g.x&&p.x-6<g.x+g.w&&oldY+14<=Math.max(old[j].y,g.y)+1&&p.y+14>=g.y){
     if(!p.ground&&p.vy>75)p.landed=s.time;
-    p.y=g.y-14;p.vy=0;p.ground=true;p.boost=false;p.gemJump=false;p.tile=j;
+    p.y=g.y-14;p.vy=0;p.ground=true;p.boost=false;p.gemJump=false;p.syncJump=false;p.tile=j;
     map.plates.forEach((plate,k)=>{
-     if(!plate.gem&&!s.lit[k]&&plate.owner===i&&plate.index===j&&Math.abs(p.x-plate.x)<=14){s.lit[k]=true;s.picked[k]=s.time}
+     if(!plate.hold&&!plate.dual&&!plate.gem&&!s.lit[k]&&plate.owner===i&&plate.index===j&&Math.abs(p.x-plate.x)<=14){s.lit[k]=true;s.picked[k]=s.time}
     });
     const first=map.plates.find((b,k)=>b.owner===i&&!s.lit[k]);
     if(j%3===0&&(!first||j<=first.index))p.checkpoint=j;
@@ -550,7 +582,30 @@ function platformStep(s,inputs,dt){
  }
  for(let k=0;k<map.gates.length;k++){
   const g=map.gates[k];
-  if(s.opened[k]<0&&(g.meet?s.players.every(p=>p.ground&&p.tile===g.index):s.lit[g.k-1]&&s.lit[g.k]))s.opened[k]=s.time;
+  if(s.secured[k])continue;
+  const onTile=p=>p.ground&&p.tile===g.index;
+  const press=j=>{
+   const b=map.plates[j],p=s.players[b.owner],down=onTile(p)&&Math.abs(p.x-b.x)<=14;
+   if(down&&!s.lit[j])s.picked[j]=s.time;
+   return s.lit[j]=down;
+  };
+  if(g.hold){
+   const runner=s.players[1-g.owner];
+   if(press(g.k)){
+    if(s.opened[k]<0)s.opened[k]=s.time;
+    if(gateProgress(s,k)>=1&&runner.ground&&runner.tile>g.index)s.secured[k]=true;
+   }else if(s.opened[k]>=0){
+    // A premature release retracts the passage. Return the runner safely to the lip.
+    s.closing[k]=s.time+.32*gateProgress(s,k);s.opened[k]=-1;
+    const edge=ground[g.index];
+    if(runner.x>edge.x+edge.w-8)Object.assign(runner,{tile:g.index,x:edge.x+edge.w-12,y:edge.y-14,vx:0,vy:0,ground:true});
+   }
+   continue;
+  }
+  if(g.dual){press(g.k-1);press(g.k)}
+  const ready=g.jump?s.players.every(p=>p.tile===g.index&&!p.ground&&p.y<ground[g.index].y-22):
+   g.meet?s.players.every(onTile):s.lit[g.k-1]&&s.lit[g.k];
+  if(ready){s.opened[k]=s.time;s.secured[k]=true}
  }
  for(let i=0;i<2;i++)s[i?'switchA':'switchE']=map.plates.every((b,k)=>b.owner!==i||s.lit[k]);
  if(s.players.every(p=>p.finished&&s.time-p.arrived>=.56)){
@@ -561,19 +616,21 @@ function platformStep(s,inputs,dt){
 }
 function platformBot(s,i){
  const p=s.players[i],map=course(s.level),j=p.tile,g=map.ground[j],next=map.ground[j+1];
- const plate=map.plates.find((b,k)=>b.owner===i&&!s.lit[k]&&b.index===j);
+ const stage=map.gates.findIndex(b=>b.index===j),task=map.gates[stage];
+ const plate=map.plates.find((b,k)=>b.owner===i&&b.index===j&&(!s.lit[k]||((b.hold||b.dual)&&!s.secured[stage])));
  const seq=i?s.seqA:s.seqE,walk=x=>Math.abs(x-p.x)<3?0:Math.sign(x-p.x);
  if(p.finished)return {dir:0};
- if(!p.ground&&p.gemJump)return {dir:0,held:true};
+ if(!p.ground&&(p.gemJump||task?.jump&&p.syncJump))return {dir:0,held:true};
  if(!p.ground)return {dir:plate?walk(plate.x):next?walk(next.x+next.w*.34):0,held:true};
  if(plate?.gem&&Math.abs(p.x-plate.x)<4)return {gemJump:true,dir:0,held:true,seq:seq+1,action:'jump',actionLevel:s.level};
  if(plate)return {dir:walk(plate.x)};
  if(!next)return {dir:walk(map.exit)};
  // Wait on stable ground, close enough to stay visible but clear of the partner's landing.
  const partner=s.players[1-i];
- if(j===lockedTile(s))return {dir:walk(g.x+g.w-(i?23:41))};
+ if(task?.jump&&!s.secured[stage]&&partner.tile===j)return {syncJump:true,dir:0,held:true,seq:seq+1,action:'jump',actionLevel:s.level};
+ if(j===lockedTile(s,i))return {dir:walk(g.x+g.w-(i?23:41))};
  if(!partner.finished&&j>partner.tile+1&&!g.spring&&!g.warp&&!g.beam)return {dir:walk(g.x+g.w*.55)};
- if(g.spring||g.warp)return {dir:1};
+ if(task?.bridge||g.spring||g.warp)return {dir:1};
  if(g.beam&&p.x>=g.x+g.w-32&&beamOn(s.time,j))return {dir:0};
  if(p.x>=g.x+g.w-18)return {dir:1,held:true,seq:seq+1,action:'jump',actionLevel:s.level};
  return {dir:1};

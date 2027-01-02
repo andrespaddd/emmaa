@@ -574,6 +574,11 @@ function draw(c,s,preview=false,fx=null){
     if(lit)sparks(b.x,py,age,colors[b.owner]);
     return
    }
+   if(b.hold||b.dual){
+    x.save();x.textAlign='center';x.font='bold 11px sans-serif';x.fillStyle='#fffbec';
+    rect(x,b.x-20,y+10,40,15,5,'#493852');
+    x.fillStyle='#fffbec';x.fillText(b.dual?'× 2':'TIENI',b.x,y+21);x.restore();
+   }
    const press=lit?Math.min(1,age*7):0;
    glossy(b.x-13,y-7+press*4,26,8-press*4,3,lit?'#60d6a4':colors[b.owner]);
    const dy=y-21+(lit?press*4:Math.sin(t*4)*2);
@@ -582,12 +587,37 @@ function draw(c,s,preview=false,fx=null){
   });
   m.gates.forEach((b,k)=>{
    const gate=tiles[b.index],gx=gate.x+gate.w,age=s.time-s.opened[k],done=s.opened[k]>=0;
-   if(done&&E.gateProgress(s,k)>=1)return;
+   const travel=E.gateProgress(s,k);
+   if(b.bridge){
+    const length=tiles[b.index+1].x-gx;
+    rect(x,gx,gate.y+4,length,3,1,'#56356155');
+    for(let n=0;n<length*travel;n+=13){
+     const w=Math.min(12,length*travel-n);
+     if(w<5)break;
+     glossy(gx+n,gate.y,w,10,2,s.secured[k]?'#47bc96':'#eda54a');
+     dot(x,gx+n+w*.5,gate.y+4,1.2,'#fff6ca');
+    }
+   }
+   if(b.hold&&!s.secured[k]){
+    const a=tiles[b.index+1];
+    glossy(a.x+2,a.y-5,24,5,2,'#ffb744');
+    x.save();x.fillStyle='#633951';x.textAlign='center';x.font='bold 16px sans-serif';
+    x.fillText('↓',a.x+14,a.y-10+Math.sin(t*4)*2);x.restore();
+   }
+   if(done&&travel>=1)return;
+   if(b.jump){
+    x.save();x.textAlign='center';x.font='bold 16px sans-serif';
+    for(let i=0;i<2;i++){
+     const a=gate.x+gate.w*.5+(i?12:-12);
+     rect(x,a-10,gate.y-48,20,20,5,colors[i]);x.fillStyle='#fff';x.fillText('↑',a,gate.y-33+2*Math.sin(t*4))
+    }
+    x.restore();
+   }
    if(b.meet){
     const a=gate.x+gate.w*.5;glossy(a-22,gate.y-5,44,7,3,'#54759a');
     for(let i=0;i<2;i++)dot(x,a-8+i*16,gate.y-16,6,s.players[i].ground&&s.players[i].tile===b.index?'#72ffd5':colors[i])
    }
-   const ease=fx?.still?0:E.gateProgress(s,k),h=94*(1-ease);
+   const ease=travel,h=94*(1-ease);
    if(done)sparks(gx,gate.y-43,age,'#ebffd0');
    x.save();x.globalAlpha=1-ease;
    rect(x,gx-2,gate.y-h,4,h,2,done?'#69edbb':'#ec5778');
@@ -712,7 +742,7 @@ function widgetPreview(game){const c=canvas('coop-mini-canvas'),s=game.id===E.id
 function mount(root,game){
  const brickGame=game.id===E.ids[0],mazeGame=game.id===E.ids[1],arrowGame=game.id===E.ids[2],platformGame=game.id===E.ids[3],hasScore=!brickGame&&!mazeGame&&!arrowGame&&!platformGame;
  const normalizeState=s=>mazeGame?{...s,score:0}:s;
- const validGameState=s=>s?.id===game.id&&(!brickGame||s.mapV===6)&&(!mazeGame||s.mazeV===3)&&(!arrowGame||s.arrowV===2)&&(!platformGame||s.platformV===4);
+ const validGameState=s=>s?.id===game.id&&(!brickGame||s.mapV===6)&&(!mazeGame||s.mazeV===3)&&(!arrowGame||s.arrowV===2)&&(!platformGame||s.platformV===5);
  const shell=el('section','coop-play coop-play-'+game.id), summary=el('div','coop-summary'), presence=el('div','coop-presence'), status=el('p','coop-status','Per giocare dovete entrare entrambi.'), c=canvas('coop-field',isPuzzle(game.id)), controls=el('div','coop-controls'), record=hasScore?el('p','coop-record','Record di coppia: —'):null, info=el('p','coop-help',labels[game.id]), entry=button('Entra in partita',join,'coop-btn coop-primary');
  status.setAttribute('aria-live','polite');c.setAttribute('aria-label','Campo di gioco '+game.title);const stat=(label)=>{const card=el('div','coop-stat');const value=el('strong','','—');card.append(el('span','',label),value);summary.append(card);return value};const levelStat=brickGame?null:stat('Livello'),scoreStat=hasScore?stat('Punti'):null,mazeSizeStat=mazeGame?stat('Mappa'):null,lifeStat=brickGame||game.id===E.ids[1]?null:stat('Vite');shell.append(presence);if(!brickGame)shell.append(summary);shell.append(c,controls,status,entry,info);if(hasScore)shell.append(record);root.append(shell);
  const mapLine=brickGame?el('div','brick-map-line'):null,mapLabel=brickGame?el('span','brick-map-name'):null,turboLabel=brickGame?el('span','brick-turbo','⚡ Turbo'):null,practiceButton=brickGame||platformGame?button('Gioca con il bot',togglePractice,'coop-btn brick-practice-btn'):null;
@@ -813,17 +843,27 @@ function mount(root,game){
    const next=m.plates.find((b,k)=>b.owner===who&&!state.lit[k]);
    const p=state.players[who],gate=E.lockedTile(state);
    const g=m.ground[p.tile],near=next&&next.index<=gate;
-   let hint=['Attivate le pedane','Raggiungete la cima','Salta verso il tuo cristallo','Corri sulla molla senza saltare','Segui le piattaforme mobili','Riunitevi sul ponte','Salta quando è verde','Gravità ridotta · salti lunghi','Entra nel varco viola','Alternate pedane e cristalli'][m.mode];
+   const k=m.gates.findIndex(b=>b.index===p.tile),task=m.gates[k];
+   let hint=m.moon?'Gravità ridotta · salto lungo':'Salta verso destra →';
    if(p.finished)hint='Aspetta il compagno';
-   else if(m.gates.some((b,k)=>b.index===gate&&state.opened[k]>=0))hint='Si apre il cancello…';
-   else if(m.gates.some(b=>b.index===gate&&b.meet)&&gate>=p.tile)hint=p.tile===gate?'Aspetta il compagno':'Riunitevi al cancello →';
-   else if(near&&next.x<p.x-15)hint=next.gem?'← Recupera il cristallo':'← Torna alla pedana';
-   else if(gate===p.tile&&!near)hint='Aspetta il compagno';
+   else if(g.spring)hint='Corri sulla molla →';
    else if(g.warp)hint='Corri nel varco →';
-   else if(g.spring&&(!near||next.index>p.tile))hint='Corri sulla molla →';
-   else if(near)hint=next.gem?'Salta sul cristallo':'Tocca la tua pedana';
-   else if(gate<0&&m.gates.length)hint='Portale aperto →';
-   else if(!m.gates.length&&p.tile>=m.ground.length-2)hint='Raggiungi il portale →';
+   else if(g.beam)hint=E.beamOn(state.time,p.tile)?'Aspetta il verde':'Verde · salta ora →';
+   else if(task?.hold&&!state.secured[k]){
+    const pad=m.plates[task.k];
+    if(task.owner===who)hint=state.lit[task.k]?'Resta qui finché passa':p.x>pad.x+14?'← Torna sulla pedana':'Fermati sulla tua pedana';
+    else hint=E.gateProgress(state,k)<1||state.opened[k]<0?'Aspetta la pedana':task.bridge?'Attraversa il ponte →':'Salta sull’altra sponda →';
+   }
+   else if(task&&state.opened[k]>=0&&E.gateProgress(state,k)<1)hint='Si apre il cancello…';
+   else if(task?.bridge)hint='Ponte fissato · corri →';
+   else if(task?.jump&&!state.secured[k])hint='Saltate insieme sul posto ↑';
+   else if(task?.dual&&!state.secured[k])hint=next?.index===p.tile?'Ognuno sulla sua pedana':'Resta sulla pedana';
+   else if(task?.meet&&!state.secured[k])hint='Riunitevi al cancello';
+   else if(near&&next.x<p.x-15)hint=next.gem?'← Recupera il cristallo':'← Torna alla pedana';
+   else if(near&&next.index===p.tile)hint=next.gem?'Salta sul cristallo':'Tocca la tua pedana';
+   else if(gate===p.tile)hint='Aspetta il compagno';
+   else if(g.amp)hint='Segui il montacarichi';
+   else if(p.tile===m.ground.length-1)hint='Entra nel portale →';
    say(hint);return;
   }
   const v=mazeGame?'Livello '+state.level+' · '+state.n:'Livello '+state.level+' · '+state.score+' punti · '+state.lives+' vite';if(v!==lastHud){lastHud=v;levelStat.textContent=arrowGame?state.level+' / '+E.ARROW_MAX:mazeGame?state.level+' / '+E.MAZE_MAX:state.level;if(scoreStat)scoreStat.textContent=state.score;if(lifeStat)lifeStat.textContent=state.lives;if(mazeSizeStat)mazeSizeStat.textContent=state.n+' × '+state.n}
@@ -1123,7 +1163,7 @@ function mount(root,game){
      lastVisual.paddles=(valid?estimate.paddles:state.paddles).slice()
     }else{
      // Only predict the local avatar. Resolve landings and switches with the host's physics.
-     const mine=names.indexOf(role),estimate={...state,players:state.players.map(p=>({...p})),lit:state.lit.slice(),opened:state.opened.slice(),picked:state.picked.slice()};
+     const mine=names.indexOf(role),estimate={...state,players:state.players.map(p=>({...p})),secured:state.secured.slice(),closing:state.closing.slice(),lit:state.lit.slice(),opened:state.opened.slice(),picked:state.picked.slice()};
      if(canPlay())for(let j=0;j<Math.ceil(age*60);j++)E.step(estimate,{[role]:input},1/60);
      state.players.forEach((p,i)=>{
       const target=i===mine&&estimate.lives===state.lives?estimate.players[i]:p;
