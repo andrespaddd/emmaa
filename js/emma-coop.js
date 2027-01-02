@@ -1,7 +1,7 @@
 /* Emma Co-op: two-device rooms, shared state and mobile controls. */
 (()=>{
 'use strict';
-const E=window.EmmaCoopEngine,P=window.EmmaCoopPeer, colors=['#ff8ab9','#80dcff'], names=E.roles, labels={ 'rimbalzo-duo':'Tre vite a testa: elimina il tuo avversario. XL e scudo a chi rompe il blocco speciale, ×2 per due palline. Nel duello finale le zone turbo si allargano ogni secondo.', 'labirinto-duo':'Emma controlla sinistra e destra, Andrea su e giù. Raggiungete la stella insieme. Tenete premute le frecce per avanzare.', 'frecce-duo':'Emma muove le frecce rosa, Andrea quelle azzurre. Tre vite in comune.', 'doppio-salto':'Attivate entrambi gli interruttori del vostro colore, poi raggiungete il portale.'};
+const E=window.EmmaCoopEngine,P=window.EmmaCoopPeer, colors=['#ff8ab9','#80dcff'], names=E.roles, labels={ 'rimbalzo-duo':'Tre vite a testa: elimina il tuo avversario. XL e scudo a chi rompe il blocco speciale, ×2 per due palline. Nel duello finale le zone turbo si allargano ogni secondo.', 'labirinto-duo':'Emma controlla sinistra e destra, Andrea su e giù. Raggiungete la stella insieme. Tenete premute le frecce per avanzare.', 'frecce-duo':'Emma muove le frecce rosa, Andrea quelle azzurre. Tre vite in comune.', 'doppio-salto':'Rosa E · Azzurro A. Attivate le pedane del vostro colore e raggiungete il portale. Tieni premuto Salta per andare più lontano.'};
 const el=(tag,cls,txt)=>{const a=document.createElement(tag);if(cls)a.className=cls;if(txt!==undefined)a.textContent=txt;return a};
 const button=(txt,fn,cls='coop-btn')=>{const b=el('button',cls,txt);b.type='button';b.addEventListener('click',fn);return b};
 const isPuzzle=id=>id===E.ids[1]||id===E.ids[2];
@@ -431,11 +431,104 @@ function draw(c,s,preview=false,fx=null){
  }
  if(s.id===E.ids[1])drawMaze(x,s,preview,fx,dark);
  if(s.id===E.ids[3]){
-  if(!preview){dot(x,324,49,22,dark?'#ffcb7666':'#ffce87');x.fillStyle=dark?'#ffffff12':'#fff6e3';x.beginPath();x.moveTo(0,190);x.quadraticCurveTo(55,121,120,190);x.quadraticCurveTo(200,114,267,190);x.quadraticCurveTo(336,118,400,190);x.lineTo(400,240);x.lineTo(0,240);x.fill()}
-  if(!preview){const cloud=dark?'#ffffff14':'#fff9e9';for(const [cx,cy] of [[54,42],[156,69],[252,24]]){dot(x,cx,cy,12,cloud);dot(x,cx+14,cy+3,9,cloud);dot(x,cx-12,cy+4,8,cloud);rect(x,cx-18,cy+4,42,7,5,cloud)}}
-  E.platforms(s.level).forEach(g=>{const h=g.y>=210?240-g.y+5:13;rect(x,g.x,g.y,g.w,h,4,preview?'#586b9b':dark?'#80564e':'#c88a5c');rect(x,g.x,g.y,g.w,5,2,preview?'#a2bbdc':dark?'#bacd85':'#8bd29b');if(!preview)for(let i=8;i<g.w-4;i+=18)rect(x,g.x+i,g.y+8,10,2,1,'#ffffff29')});
-  glossy(84,202,16,8,3,s.switchE?'#d8ffb0':colors[0]);glossy(227,202,16,8,3,s.switchA?'#d8ffb0':colors[1]);rect(x,298,140,8,70,3,s.switchE&&s.switchA?'#76d4b0':'#e4889e');rect(x,370,172,23,38,10,'#b68ced');if(!preview){rect(x,375,177,13,31,7,'#efe0ff');rect(x,379,181,5,23,3,s.switchE&&s.switchA?'#8beac6':'#b59bfd')}
-  s.players.forEach((p,i)=>{if(!preview&&p.ground)rect(x,p.x-8,p.y+13,16,3,2,'#33243c26');glossy(p.x-8,p.y,16,14,5,colors[i]);dot(x,p.x-3,p.y+5,1.4,'#28334b');dot(x,p.x+3,p.y+5,1.4,'#28334b');if(!preview){dot(x,p.x-5,p.y+8,1.5,'#ffb1b8');dot(x,p.x+5,p.y+8,1.5,'#ffb1b8');rect(x,p.x-2,p.y+9,4,1.5,1,'#684c6e')}});
+  const m=E.course(s.level),tiles=E.platforms(s.level,s.time),me=fx?.focus||0;
+  const cam=Math.max(0,Math.min(m.width-400,s.players[me].x-145)),t=fx?.still?0:s.time;
+  const [sky,haze,mountain,grass,soil]=[
+   ['#ffedcb','#ffcba9','#e09d86','#8bd497','#bc7858'],
+   ['#bee8ff','#ffe6f4','#ad9ad6','#ffb7d0','#967097'],
+   ['#9de2ed','#fff0c6','#68b7b1','#c4dc84','#8d796f'],
+   ['#b2caff','#ede4ff','#848fca','#c7f5ff','#7277a0'],
+   ['#fca8a3','#ffdb9a','#bb7699','#f7bd65','#985468']
+  ][m.world];
+  const grad=x.createLinearGradient(0,0,0,240);grad.addColorStop(0,dark?'#212847':sky);grad.addColorStop(1,dark?shade(mountain,-.32):haze);
+  x.fillStyle=grad;x.fillRect(0,0,400,240);
+  for(const r of [36,26,19])dot(x,317,44,r,r===19?'#fff5cd':'#fff7da39');
+  for(let j=0;j<4;j++){
+   const cx=((j*132+40+t*3-cam*.09+530)%530)-44,cy=33+j%3*15;
+   const cloud=dark?'#ffffff22':'#fffaf0';dot(x,cx,cy,11,cloud);dot(x,cx+13,cy+3,8,cloud);dot(x,cx-11,cy+3,7,cloud);rect(x,cx-20,cy+3,42,7,4,cloud)
+  }
+  // Overlapping hills scroll more slowly than the playable foreground.
+  for(let layer=0;layer<2;layer++){
+   const shift=cam*(layer?.38:.14),start=Math.floor(shift/110);
+   x.fillStyle=shade(mountain,dark?-.44+layer*.15:.25-layer*.2);
+   x.beginPath();x.moveTo(-110,245);
+   for(let j=start-1;j<start+6;j++){
+    const a=110*j-shift,b=110+layer*38+21*Math.sin(j*17+s.level);
+    if(m.world===3){x.lineTo(a,b);x.lineTo(a+48,b+46)}
+    else x.quadraticCurveTo(a,b-41,a+55,b+33);
+   }
+   x.lineTo(500,245);x.fill();
+  }
+  for(let j=0;j<12;j++){
+   const a=(j*49+600-cam*.52%600)%600-50,b=171+Math.sin(j*41)*16;
+   rect(x,a,b,4,85,2,shade(soil,-.26));
+   const leaves=shade(grass,dark?-.46:-.19);
+   if(m.world===2||m.world===3){
+    x.fillStyle=leaves;x.beginPath();x.moveTo(a-12,b+6);x.lineTo(a+2,b-31);x.lineTo(a+16,b+6);x.fill();
+   }else{dot(x,a,b,12,leaves);dot(x,a+6,b-10,9,leaves);dot(x,a-8,b-6,7,leaves)}
+  }
+  for(let j=0;j<15;j++){
+   const a=(j*117+Math.sin(t+j)*8+510)%460-30,b=(j*43+t*(m.world===3?15:5))%210;
+   dot(x,a,b,1+j%2*.6,m.world===1?'#ffd0e1':'#fffde9b3');
+  }
+  x.save();x.translate(-cam,0);
+  tiles.forEach((g,j)=>{
+   if(g.x+g.w<cam||g.x>cam+400)return;
+   const h=g.amp?18:254-g.y;
+   glossy(g.x,g.y,g.w,h,6,dark?shade(soil,-.28):soil);
+   if(!g.amp)for(let k=0;k<8;k++)rect(x,g.x+5+(17*k)%(g.w-18),g.y+14+13*k,11,4,2,'#613c4833');
+   glossy(g.x,g.y,g.w,9,4,grass);
+   for(let k=6;k<g.w-6;k+=13)rect(x,g.x+k,g.y+4,6,5+(k%6),3,shade(grass,-.1));
+   if(g.amp){x.fillStyle='#fff';x.font='bold 11px sans-serif';x.fillText('↕',g.x+g.w/2-3,g.y+15)}
+   if(j&&j%3===0&&j<tiles.length-1){
+    rect(x,g.x+9,g.y-24,2,24,1,'#75556b');rect(x,g.x+11,g.y-24,12,8,2,s.players[me].checkpoint>=j?'#75f2b1':'#fff7dc')
+   }
+  });
+  for(const h of m.traps){
+   const y=E.spikeY(h,s.time);
+   x.fillStyle='#bb3d59';x.beginPath();x.moveTo(h.x-7,y+5);x.lineTo(h.x,y-10);x.lineTo(h.x+7,y+5);x.fill();
+   dot(x,h.x,y,2,'#ffb592')
+  }
+  m.plates.forEach((b,k)=>{
+   const y=tiles[b.index].y,lit=s.lit[k];
+   glossy(b.x-13,y-(lit?4:7),26,lit?5:8,3,lit?'#60d6a4':colors[b.owner]);
+   const dy=y-21+(lit?0:Math.sin(t*4)*2);
+   dot(x,b.x,dy,8,'#513955');x.fillStyle=lit?'#92ffd5':colors[b.owner];x.font='bold 11px sans-serif';x.textAlign='center';x.fillText(lit?'✓':b.owner?'A':'E',b.x,dy+4);
+  });
+  const gate=tiles[E.lockedTile(s)];
+  if(gate){const gx=gate.x+gate.w;
+   rect(x,gx-1,gate.y-94,3,94,1,'#fff9ec99');for(let y=gate.y-8;y>gate.y-94;y-=13)rect(x,gx-2,y,5,8,2,'#d95172');
+   rect(x,gx-6,gate.y-55,12,13,5,'#863953');rect(x,gx-3,gate.y-52,6,9,3,'#ffdea7');glossy(gx-8,gate.y-49,17,16,4,'#a34364');dot(x,gx,gate.y-42,2.4,'#fff')
+  }
+  const py=tiles.at(-1).y,open=s.switchE&&s.switchA;
+  glossy(m.exit-18,py-48,36,48,15,open?'#55ddaf':'#a789cc');
+  rect(x,m.exit-12,py-41,24,41,11,open?'#d7fff1':'#e4d8ff');
+  if(open)for(let j=0;j<6;j++)dot(x,m.exit+Math.sin(j*2.7+t)*9,py-4-(t*22+j*7)%34,1.9,'#52bda4');
+  for(const i of [1-me,me]){
+   const p=s.players[i],walk=p.ground&&Math.abs(p.vx)>8?Math.sin(t*19):0;
+   const bob=Math.abs(walk)*1.8;
+   if(p.ground)rect(x,p.x-9,p.y+13,18,3,2,'#342b4930');
+   x.save();x.translate(p.x,p.y+14-bob);x.rotate(walk*.08);
+   if(!fx?.still){
+    const landing=p.ground&&p.landed?Math.max(0,1-(s.time-p.landed)/.16):0;
+    if(!p.ground)x.scale(.94,1.09);else if(landing)x.scale(1+landing*.16,1-landing*.17);
+   }
+   for(const side of [-1,1])rect(x,side*5-3,-3+walk*side*2,6,4,2,shade(colors[i],-.4));
+   glossy(-8,-15,16,14,5,colors[i]);
+   for(const side of [-1,1]){
+    dot(x,side*3+(p.vx>0?1:0),-10,1.35,'#312945');dot(x,side*5,-7,1.5,'#ff95af')
+   }
+   rect(x,-2,-6,4,p.ground?1.4:3,1,'#62394b');
+   if(i===me&&!preview){x.fillStyle='#493555';x.beginPath();x.moveTo(-4,-24);x.lineTo(4,-24);x.lineTo(0,-19);x.fill()}
+   x.restore();
+  }
+  x.restore();
+  if(!preview&&s.time<1.6){
+   x.save();x.globalAlpha=fx?.still?1:Math.min(1,(1.6-s.time)*3);
+   rect(x,145,10,110,23,11,'#3b304bdb');x.fillStyle='#fff7e6';x.font='bold 12px sans-serif';x.textAlign='center';x.fillText('Livello '+s.level,200,26);x.restore()
+  }
+  const friend=s.players[1-me].x-cam;
+  if(friend<0||friend>400){const edge=friend<0?14:386;dot(x,edge,94,11,colors[1-me]);x.fillStyle='#322b4a';x.font='bold 14px sans-serif';x.textAlign='center';x.fillText(friend<0?'‹':'›',edge,99)}
  }
  if(fx&&!preview){for(const p of fx.particles){x.globalAlpha=Math.max(0,p.life/p.max);s.id===E.ids[0]?rect(x,p.x,p.y,p.r*2,p.r,0,p.color):dot(x,p.x,p.y,p.r,p.color)}x.globalAlpha=1;if(fx.flash>0){x.globalAlpha=fx.flash*.12;rect(x,0,0,400,240,0,'#ef4e82');x.globalAlpha=1}}
 }
@@ -493,15 +586,19 @@ function animateEffects(f,s,dt,reduced){
  f.particles=f.particles.slice(-80).filter(p=>(p.life-=dt)>0);f.particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=50*dt});f.exits=f.exits.slice(-18).filter(e=>(e.life-=dt)>0);
 }
 
-function widgetPreview(game){const c=canvas('coop-mini-canvas'),s=game.id===E.ids[0]?E.newBrickMatch(()=>0):E.initial(game.id);if(game.id===E.ids[3]){s.players[1].x=188;s.players[1].y=152;s.switchE=true}draw(c,s,true);return c}
+function widgetPreview(game){const c=canvas('coop-mini-canvas'),s=game.id===E.ids[0]?E.newBrickMatch(()=>0):E.initial(game.id);if(game.id===E.ids[3]){s.players[1].x=188;s.players[1].y=152;s.players[1].ground=false;s.switchE=true;s.lit[0]=true}draw(c,s,true);return c}
 function mount(root,game){
- const brickGame=game.id===E.ids[0],mazeGame=game.id===E.ids[1],arrowGame=game.id===E.ids[2],hasScore=!brickGame&&!mazeGame&&!arrowGame;
+ const brickGame=game.id===E.ids[0],mazeGame=game.id===E.ids[1],arrowGame=game.id===E.ids[2],platformGame=game.id===E.ids[3],hasScore=!brickGame&&!mazeGame&&!arrowGame&&!platformGame;
  const normalizeState=s=>mazeGame?{...s,score:0}:s;
- const validGameState=s=>s?.id===game.id&&(!brickGame||s.mapV===6)&&(!mazeGame||s.mazeV===3)&&(!arrowGame||s.arrowV===2);
+ const validGameState=s=>s?.id===game.id&&(!brickGame||s.mapV===6)&&(!mazeGame||s.mazeV===3)&&(!arrowGame||s.arrowV===2)&&(!platformGame||s.platformV===2);
  const shell=el('section','coop-play coop-play-'+game.id), summary=el('div','coop-summary'), presence=el('div','coop-presence'), status=el('p','coop-status','Per giocare dovete entrare entrambi.'), c=canvas('coop-field',isPuzzle(game.id)), controls=el('div','coop-controls'), record=hasScore?el('p','coop-record','Record di coppia: —'):null, info=el('p','coop-help',labels[game.id]), entry=button('Entra in partita',join,'coop-btn coop-primary');
  status.setAttribute('aria-live','polite');c.setAttribute('aria-label','Campo di gioco '+game.title);const stat=(label)=>{const card=el('div','coop-stat');const value=el('strong','','—');card.append(el('span','',label),value);summary.append(card);return value};const levelStat=brickGame?null:stat('Livello'),scoreStat=hasScore?stat('Punti'):null,mazeSizeStat=mazeGame?stat('Mappa'):null,lifeStat=brickGame||game.id===E.ids[1]?null:stat('Vite');shell.append(presence);if(!brickGame)shell.append(summary);shell.append(c,controls,status,entry,info);if(hasScore)shell.append(record);root.append(shell);
- const mapLine=brickGame?el('div','brick-map-line'):null,mapLabel=brickGame?el('span','brick-map-name'):null,turboLabel=brickGame?el('span','brick-turbo','⚡ Turbo'):null,practiceButton=brickGame?button('Gioca con il bot',togglePractice,'coop-btn brick-practice-btn'):null;
+ const mapLine=brickGame?el('div','brick-map-line'):null,mapLabel=brickGame?el('span','brick-map-name'):null,turboLabel=brickGame?el('span','brick-turbo','⚡ Turbo'):null,practiceButton=brickGame||platformGame?button('Gioca con il bot',togglePractice,'coop-btn brick-practice-btn'):null;
  if(brickGame){mapLine.append(mapLabel,turboLabel);shell.insertBefore(mapLine,c);const actions=el('div','brick-practice-actions');actions.append(practiceButton);shell.insertBefore(actions,info);c.tabIndex=0;c.setAttribute('aria-label','Campo di Brick Bounce: trascina o usa le frecce della tastiera')}
+ if(platformGame){
+  const actions=el('div','brick-practice-actions');actions.append(practiceButton);shell.insertBefore(actions,entry);
+  c.setAttribute('aria-label','Platform Duo. Usa le frecce e la barra spaziatrice oppure i pulsanti sotto il campo.');
+ }
  // The camera is local and never writes to the room.
  let mainZoom=null,mazeWorldLabel=null;
  let mazeWaitButton=null,mazeMechanicLine=null;
@@ -527,13 +624,16 @@ function mount(root,game){
  let mazeHeld=0,mazeHeldLevel=0,mazeRepeatAt=0;
  let input=newInput(),queuedActions=[],practice=false,botBrain={},practiceRole=null,lastPracticeMap=-1;
  let statusText='', lastHud='', lastPlayers='', lastEntry=null, lastVisual=null, prevRoomAt=0,pointerListening=false,lastRenderKey='';
- const meKey=()=>role==='Emma'?'seqE':'seqA';
+ const botKey=()=>'emmaPlatformBot_v2_'+practiceRole;
+ let savedBotLevel=0,lastPacket=0,localLevel=0,localFalls=0;
+ const meKey=()=>(practice?practiceRole:role)==='Emma'?'seqE':'seqA';
  const isHost=()=>!!room&&room.host===role;
  const active=()=>!stopped&&role&&auth.auth.currentUser?.uid===auth.uidByRole[role]&&!auth.auth.currentUser.isAnonymous;
  const live=r=>{const v=inputs[r];return v?.active===true&&Date.now()-v.at<13000&&Date.now()-v.at>-15000};
  const direct=()=>!!peer?.ready;
  const together=()=>active()&&navigator.onLine&&(direct()||onlineSnap&&serverReady)&&names.every(live);
- const canPlay=()=>practice?!state.over:joined&&room?.started&&!state.over&&together();
+ const healthy=()=>!platformGame||Date.now()-lastPacket<(direct()?450:inputs[names.find(r=>r!==role)]?.dir?660:1400);
+ const canPlay=()=>practice?!state.over:joined&&room?.started&&!state.over&&together()&&healthy();
  const col=()=>db.collection('loveAppShared');
  const inputRef=r=>col().doc('emmaCoopInput_v1_'+roomId+'_'+r);
  const matchRef=id=>col().doc('emmaCoopMatch_v1_'+id);
@@ -563,6 +663,32 @@ function mount(root,game){
    if(!navigator.onLine||!direct()&&(!onlineSnap||!serverReady)){say('Connessione in attesa… la partita è in pausa.');return}
    showEntry('');if(!names.every(live)){say('In attesa dell’altro giocatore…');if(!isHost()&&Date.now()-prevRoomAt>60000)showEntry('Riapri la stanza')}
    else if(!room?.started)say('Entrambi presenti. Avvio della partita…');else say(state.duel?'Duello finale! Il turbo cresce ogni secondo.':'Tre vite a testa. Elimina il tuo avversario!');return;
+  }
+  if(platformGame){
+   const mine=practice?practiceRole:role,who=names.indexOf(mine),m=E.course(state.level);
+   const v=[state.level,state.lives,practice,mine,state.lit.join('')].join(':');
+   if(lastHud!==v){
+    lastHud=v;levelStat.textContent=state.level+' / 500';lifeStat.textContent='♥'.repeat(state.lives)+'♡'.repeat(3-state.lives);
+    presence.replaceChildren(...names.map((r,i)=>{
+     const n=m.plates.filter(b=>b.owner===i).length,count=m.plates.filter((b,k)=>b.owner===i&&state.lit[k]).length;
+     const item=el('span','coop-player',(practice&&r!==mine?'Bot':r)+(mine===r?' (tu)':'')+' · '+count+'/'+n);
+     item.style.setProperty('--player',colors[i]);return item;
+    }));
+   }
+   practiceButton.hidden=joined&&canPlay();practiceButton.parentElement.hidden=practiceButton.hidden;
+   practiceButton.disabled=entry.disabled;practiceButton.textContent=practice?'Torna al co-op':'Gioca con il bot';
+   if(!practice&&!joined)return;
+   if(state.over){say(state.won?'Avete completato tutti i 500 livelli!':'Vite esaurite. Ripartite da questo livello.');showEntry(state.won?'Nuova partita':'Riprova');return}
+   showEntry('');
+   if(!practice&&!canPlay()){
+    say(!names.every(live)?'In attesa dell’altro giocatore…':'Sincronizzazione in corso · partita in pausa');
+    if(!isHost()&&Date.now()-prevRoomAt>60000&&!live(room?.host))showEntry('Riapri la stanza');
+    return;
+   }
+   const next=m.plates.find((b,k)=>b.owner===who&&!state.lit[k]);
+   const p=state.players[who],gate=E.lockedTile(state);
+   const hint=p.finished?'Nel portale · aspetta il compagno':gate<0?'Portale aperto →':next&&next.index<=gate?(next.x<p.x?'← Torna alla tua pedana':'La tua pedana è a destra →'):'Aspetta il compagno al cancello';
+   say((practice?'Bot':direct()?'Diretto':'Cloud')+' · '+hint);return;
   }
   const v=mazeGame?'Livello '+state.level+' · '+state.n:'Livello '+state.level+' · '+state.score+' punti · '+state.lives+' vite';if(v!==lastHud){lastHud=v;levelStat.textContent=arrowGame?state.level+' / '+E.ARROW_MAX:mazeGame?state.level+' / '+E.MAZE_MAX:state.level;if(scoreStat)scoreStat.textContent=state.score;if(lifeStat)lifeStat.textContent=state.lives;if(mazeSizeStat)mazeSizeStat.textContent=state.n+' × '+state.n}
   if(mazeWaitButton){const features=state.mazeFeatures||[],moving=features.some(f=>f.kind==='moving');
@@ -597,6 +723,11 @@ function mount(root,game){
    if(!P.newer(v,inputs[name]))return;
   }else if(viaPeer||inputs[name]?.at>v.at)return;
   if(!viaPeer&&Math.abs(Date.now()-Number(v.at))>20000&&v.active)return;
+  if(platformGame){
+   if(!viaPeer&&v.active&&Math.abs(Date.now()-v.at)>5000)return;
+   if(!viaPeer&&Date.now()-v.at>1100)v={...v,dir:0,action:null,held:false};
+   if(v.active)lastPacket=Date.now();
+  }
   inputs[name]={...v,at:viaPeer?Date.now():Number(v.at)||0};
  }
  function acceptState(msg){
@@ -610,7 +741,7 @@ function mount(root,game){
   peer?.close();peer=null;peerKey=key;peerRemote=rt;lastPeerTry=Date.now();lastDirectInput=0;lastDirectState=0;
   peer=P.create({db,id:roomId,role,host:room.host,localToken:input.peerToken,remoteToken:rt,onMessage:m=>{if(stopped||peerKey!==key)return;if(m.type==='input')acceptInput(remote,m.data,true);if(m.type==='state')acceptState(m)},onStatus:st=>{if(stopped||peerKey!==key)return;if(st==='direct'){dirty=true;sendInput(true);if(isHost())sendDirectState(true)}hud()}});
  }
- function queue(){dirty=true;updateLocal();sendInput(true)}
+ function queue(){if(practice)return;dirty=true;updateLocal();sendInput(true)}
  async function sendInput(force=false){
   if(!joined||!roomId||!active()||!navigator.onLine)return;
   const now=Date.now(),fast=direct();let data=null;
@@ -618,11 +749,12 @@ function mount(root,game){
    data=localPacket();inputs[role]=data;if(peer.send({type:'input',data}))lastDirectInput=now;
   }
   const elapsed=now-lastInputSend;
+  if(platformGame&&!fast&&elapsed>(input.dir?200:500))dirty=true;
   if(inputWrite||!dirty&&elapsed<1800||!force&&elapsed<(fast?850:P?.INPUT_FALLBACK||95))return;
   inputWrite=true;dirty=false;lastInputSend=now;data=data||localPacket();inputs[role]=data;const id=roomId;
   try{await inputRef(role).set(data)}catch(_){if(roomId===id){dirty=true;if(!direct())fail()}}finally{if(roomId===id)inputWrite=false}
  }
- function action(v){if(!canPlay())return;if(input.seq>state[meKey()]&&input.action!==null){if(isPuzzle(game.id)&&queuedActions.length<3)queuedActions.push({v,level:state.level});return}input.seq++;input.action=v;if(mazeGame||arrowGame)input.actionLevel=state.level;queue()}
+ function action(v){if(!canPlay())return;if(input.seq>state[meKey()]&&input.action!==null){if((isPuzzle(game.id)&&queuedActions.length<3||platformGame&&!queuedActions.length))queuedActions.push({v,level:state.level});return}input.seq++;input.action=v;if(mazeGame||arrowGame||platformGame)input.actionLevel=state.level;queue()}
  function direction(v){if(!canPlay()&&v!==0)return;input.dir=v;queue()}
  function setControls(){if(arrowGame)return;controls.replaceChildren();if(mazeGame){
   for(const [v,label,dir] of role==='Emma'?[[-1,'Sinistra','left'],[1,'Destra','right']]:[[-1,'Su','up'],[1,'Giù','down']]){
@@ -634,8 +766,22 @@ function mount(root,game){
    controls.append(b)
   }
  }
-  if(game.id===E.ids[3]){for(const [v,label] of [[-1,'←'],[1,'→']]){const b=button(label,()=>{});b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);direction(v)});for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>direction(0));b.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();direction(v)}});b.addEventListener('keyup',()=>direction(0));controls.append(b)}controls.append(button('Salta',()=>action('jump'),'coop-btn coop-primary'))}
+  if(platformGame){
+   for(const [v,label] of [[-1,'←'],[1,'→'],[0,'Salta']]){
+    const b=button(label,()=>{},'coop-btn'+(!v?' coop-primary':''));
+    b.setAttribute('aria-label',v<0?'Sinistra':v?'Destra':'Salta');
+    b.addEventListener('pointerdown',e=>{if(e.button>0||!canPlay())return;e.preventDefault();b.setPointerCapture(e.pointerId);press(v)});
+    for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>release(v));
+    b.addEventListener('click',e=>{if(e.detail===0&&canPlay()){press(v);if(v)release(v)}});
+    controls.append(b)
+   }
+  }
  }
+ function press(v){if(v)direction(v);else{input.held=true;action('jump')}}
+ function release(v){if(v){if(input.dir===v)direction(0)}else if(input.held){input.held=false;queue()}}
+ const keys={ArrowLeft:-1,ArrowRight:1,Space:0,ArrowUp:0};
+ function keyboard(e){if(!canPlay()||!(e.code in keys)||e.repeat)return;e.preventDefault();if(e.type==='keydown')press(keys[e.code]);else release(keys[e.code])}
+ if(platformGame){setControls();for(const t of ['keydown','keyup'])window.addEventListener(t,keyboard)}
  function movePaddle(px){
   if(!canPlay())return;
   input.target=Math.max(38,Math.min(362,px));if(practice)return;dirty=true;updateLocal();sendInput()
@@ -681,10 +827,15 @@ function mount(root,game){
   if(joined&&roomId&&active()&&navigator.onLine){const v={...input,wire:++input.wire,dir:0,active:false,at:Date.now()};peer?.send({type:'input',data:v});inputRef(role).set(v).catch(()=>{})}
  }
  function resetPractice(){
-  state=E.newBrickMatch(Math.random,lastPracticeMap);if(practice)lastPracticeMap=state.mapIndex;input=newInput();botBrain={};accumulator=0;lastVisual=null;lastHud='';lastPlayers='';lastRenderKey='';Object.assign(fx,makeEffects());
+  if(platformGame){
+   let level=1;
+   if(practice)try{level=state.won?1:Number(localStorage.getItem(botKey()))||1}catch(_){}
+   state=E.initial(game.id,level);savedBotLevel=0;queuedActions=[];
+  }else{state=E.newBrickMatch(Math.random,lastPracticeMap);if(practice)lastPracticeMap=state.mapIndex}
+  input=newInput();botBrain={};accumulator=0;lastVisual=null;lastHud='';lastPlayers='';lastRenderKey='';Object.assign(fx,makeEffects());
  }
  function togglePractice(){
-  if(!brickGame||stopped||entry.disabled)return;
+  if((!brickGame&&!platformGame)||stopped||entry.disabled)return;
   if(practice){
    practice=false;practiceRole=null;resetPractice();showEntry('Entra in partita');say('Per giocare dovete entrare entrambi.');hud();return;
   }
@@ -692,17 +843,17 @@ function mount(root,game){
   signalDeparture();joined=false;subs.forEach(fn=>fn());subs=[];pointerListening=false;detachRoom();ptr=null;
   practice=true;practiceRole=names.includes(auth?.role)?auth.role:'Andrea';resetPractice();hud();
  }
- function detachRoom(){peer?.close();peer=null;peerKey='';peerRemote='';lastReceivedRev=0;lastRemoteStateAt=0;lastDirectInput=0;lastDirectState=0;accumulator=0;inputWrite=false;roomSubs.forEach(fn=>fn());roomSubs=[];room=null;roomId=null;roomRef=null;inputs={};mazeHeld=0;onlineSnap=false;serverReady=false;hostWrite=false;prevRoomAt=0;lastVisual=null;lastRenderKey='';Object.assign(fx,makeEffects())}
+ function detachRoom(){lastPacket=0;peer?.close();peer=null;peerKey='';peerRemote='';lastReceivedRev=0;lastRemoteStateAt=0;lastDirectInput=0;lastDirectState=0;accumulator=0;inputWrite=false;roomSubs.forEach(fn=>fn());roomSubs=[];room=null;roomId=null;roomRef=null;inputs={};mazeHeld=0;onlineSnap=false;serverReady=false;hostWrite=false;prevRoomAt=0;lastVisual=null;lastRenderKey='';Object.assign(fx,makeEffects())}
  function attach(id){if(stopped||roomId===id)return;detachRoom();roomId=id;if(arrowGame){fx.level=0;lastRenderKey=''}roomRef=matchRef(id);state=fresh();input=newInput();queuedActions=[];lastRecord=0;recordPending=false;statePending=false;lastStateSend=0;
   roomSubs.push(roomRef.onSnapshot({includeMetadataChanges:true},snap=>{if(stopped||id!==roomId)return;const d=snap.data();if(!d||d.game!==game.id||!names.includes(d.host)||!validGameState(d.state))return;const wasHost=isHost(),started=room?.started;room={...d,started:!!(d.started||started)};onlineSnap=!snap.metadata.fromCache;serverReady=onlineSnap;if(isHost()){if(!wasHost){state=normalizeState(d.state);stateRev=Math.max(Date.now()*1000,Number(d.rev)||0)}}else if(!d.rev&&!direct()||Number(d.rev)>lastReceivedRev){lastReceivedRev=Number(d.rev)||0;state=normalizeState(d.state);lastRemoteStateAt=performance.now()}prevRoomAt=d.updatedAt||0;hud()},fail));
   for(const name of names)roomSubs.push(inputRef(name).onSnapshot({includeMetadataChanges:true},snap=>{if(stopped||id!==roomId)return;const v=snap.data();if(v&&!snap.metadata.fromCache&&name!==role)acceptInput(name,v);hud()},fail));
   queue();
  }
- async function createOrJoin(){const completedRoom=(brickGame||mazeGame||arrowGame)&&state.over?roomId:null;const id=await db.runTransaction(async tx=>{
+ async function createOrJoin(){const completedRoom=(brickGame||mazeGame||arrowGame||platformGame)&&state.over?roomId:null;const id=await db.runTransaction(async tx=>{
   const p=await tx.get(ptr),old=p.data()?.id;let previous=-1,arrowLevel=1,mazeLevel=1,mazeLegacyState=null;
-  if(old){const r=await tx.get(matchRef(old)),d=r.data();if(brickGame&&d?.state?.mapV===6)previous=d.state.mapIndex;if(arrowGame&&d?.game===game.id&&!d.state?.won)arrowLevel=d.state?.level;if(old!==completedRoom&&d&&d.game===game.id&&validGameState(d.state)&&(mazeGame||arrowGame||!d.state?.over&&Date.now()-d.updatedAt<60000))return old}
+  if(old){const r=await tx.get(matchRef(old)),d=r.data();if(brickGame&&d?.state?.mapV===6)previous=d.state.mapIndex;if((arrowGame||platformGame)&&d?.game===game.id&&!d.state?.won)arrowLevel=d.state?.level;if(old!==completedRoom&&d&&d.game===game.id&&validGameState(d.state)&&(mazeGame||arrowGame||platformGame&&(!joined||!roomId||live(d.host)||isHost())||!d.state?.over&&Date.now()-d.updatedAt<60000))return old}
   // Migrate old progress to a separate versioned room, without mixing clients.
-  if(arrowGame&&!old){
+  if((arrowGame||platformGame)&&!old){
    const legacy=(await tx.get(col().doc('emmaCoopRoom_v1_'+game.id))).data()?.id;
    if(legacy)arrowLevel=(await tx.get(matchRef(legacy))).data()?.state?.level||1;
   }
@@ -727,7 +878,7 @@ function mount(root,game){
  async function join(){
   if(stopped||entry.disabled)return;if(practice){resetPractice();hud();return}entry.disabled=true;
   try{if(!auth||stopped)return;role=auth.role;db=auth.db;if(!active()){if(!(await auth.ensurePageAccess())||stopped)return;role=auth.role;db=auth.db;}if(!names.includes(role)||!active())throw Error('Profilo non valido');if(!navigator.onLine)throw Error('Offline');
-   if(!joined){joined=true;ptr=col().doc((brickGame?'emmaCoopRoom_v5_':mazeGame?'emmaCoopRoom_v3_':arrowGame?'emmaCoopRoom_v2_':'emmaCoopRoom_v1_')+game.id);setControls();if(hasScore)subs.push(recordRef().onSnapshot(snap=>{recordValue=Number(snap.data()?.score)||0;if(!practice&&joined)record.textContent='Record di coppia: '+(recordValue||'—')},()=>{}))}
+   if(!joined){joined=true;ptr=col().doc((brickGame?'emmaCoopRoom_v5_':mazeGame?'emmaCoopRoom_v3_':arrowGame||platformGame?'emmaCoopRoom_v2_':'emmaCoopRoom_v1_')+game.id);setControls();if(hasScore)subs.push(recordRef().onSnapshot(snap=>{recordValue=Number(snap.data()?.score)||0;if(!practice&&joined)record.textContent='Record di coppia: '+(recordValue||'—')},()=>{}))}
    say('Collegamento alla stanza…');await createOrJoin();if(!pointerListening&&!stopped){pointerListening=true;subs.push(ptr.onSnapshot(snap=>{if(joined&&!snap.metadata?.fromCache&&snap.data()?.id)attach(snap.data().id)},fail))}showEntry('');
 
   }catch(_){say('Impossibile collegarsi. Controlla la rete e riprova.');showEntry('Riprova')}
@@ -735,7 +886,7 @@ function mount(root,game){
  }
  async function saveRecord(){if(!hasScore||practice||!joined)return;const score=state.score;if(score<=Math.max(recordValue,lastRecord))return;lastRecord=score;try{await db.runTransaction(async tx=>{const r=await tx.get(recordRef());if(score>(r.data()?.score||0))tx.set(recordRef(),{score,updatedAt:Date.now()})})}catch(_){lastRecord=0}}
  function sendDirectState(force=false){
-  if(!isHost()||!direct()||!active())return;const now=Date.now();if(now-lastDirectState<(force?20:P.STATE_PERIOD))return;
+  if(!isHost()||!direct()||!active())return;const now=Date.now();if(now-lastDirectState<(force?15:platformGame?33:P.STATE_PERIOD))return;
   const msg={type:'state',state,started:room.started,rev:++stateRev};if(peer.send(msg))lastDirectState=now;
  }
  async function publish(force=false){
@@ -747,7 +898,14 @@ function mount(root,game){
  }
  function frame(t){
   if(stopped)return;const dt=Math.min(.075,Math.max(0,(t-(lastFrame||t))/1000));lastFrame=t;
-  if(practice){
+  if(practice&&platformGame){
+   accumulator=Math.min(.1,accumulator+dt);
+   const bot=1-names.indexOf(practiceRole);
+   while(accumulator>=1/60&&!state.over){
+    state=E.step(state,{[practiceRole]:input,[names[bot]]:E.platformBot(state,bot)},1/60);accumulator-=1/60;
+   }
+   if(savedBotLevel!==state.level){savedBotLevel=state.level;try{localStorage.setItem(botKey(),String(state.level))}catch(_){}}
+  }else if(practice){
    if(!state.over){accumulator=Math.min(.1,accumulator+dt);while(accumulator>=1/120&&!state.over){
     const i=names.indexOf(practiceRole),bot=1-i;
     const localInputs={[practiceRole]:{target:input.target},[names[bot]]:E.botInput(state,bot,botBrain,1/120)};
@@ -758,9 +916,9 @@ function mount(root,game){
   if(isHost()&&room&&active()&&(onlineSnap||direct())){
    if(together()&&!room.started&&!state.over){room.started=true;sendDirectState(true);publish(true)}
    if(canPlay()){
-    const oldLevel=state.level,wasOver=state.over,wasDuel=state.duel,oldSeq=state.seqE+state.seqA,motion=state.id===E.ids[0]||state.id===E.ids[3];
+    const oldLevel=state.level,oldLives=state.lives,wasOver=state.over,wasDuel=state.duel,oldSeq=state.seqE+state.seqA,motion=state.id===E.ids[0]||state.id===E.ids[3];
     if(motion){const tick=brickGame?1/120:1/60;accumulator=Math.min(.1,accumulator+dt);while(accumulator>=tick&&!state.over){state=E.step(state,inputs,tick);accumulator-=tick}}else state=E.step(state,inputs,dt);
-    const changed=state.level!==oldLevel||state.over!==wasOver||state.duel!==wasDuel||state.seqE+state.seqA!==oldSeq;
+    const changed=state.level!==oldLevel||platformGame&&state.lives!==oldLives||state.over!==wasOver||state.duel!==wasDuel||state.seqE+state.seqA!==oldSeq;
     if(hasScore&&(state.level!==oldLevel||state.over!==wasOver))recordPending=true;
     if(changed)statePending=true;
     if(motion||changed||Date.now()-lastDirectState>300)sendDirectState(changed);
@@ -769,6 +927,12 @@ function mount(root,game){
    if(statePending||Date.now()-lastStateSend>5000)publish(true);
   }
   if(input.action!==null&&state[meKey()]>=input.seq){input.action=null;const next=queuedActions.shift();if(next?.level===state.level)action(next.v);else queuedActions=[]}
+  if(platformGame){
+   const falls=state.players[names.indexOf(practice?practiceRole:role)]?.falls||0;
+   const reset=localLevel!==state.level||localFalls!==falls;
+   localLevel=state.level;localFalls=falls;
+   if((reset||!canPlay())&&(input.dir||input.held||input.action)){input.dir=0;input.held=false;input.action=null;queuedActions=[];queue()}
+  }
   if(mazeHeld){if(!canPlay()||mazeHeldLevel!==state.level)mazeHeld=0;else if(input.action===null&&t>=mazeRepeatAt){mazeRepeatAt=t+125;
    const n=state.n,delta=role==='Emma'?mazeHeld:mazeHeld*n;
    if(E.mazeCanEnter(state,state.pos+delta))action(mazeHeld)
@@ -784,7 +948,16 @@ function mount(root,game){
      const valid=estimate.level===state.level&&estimate.lives===state.lives&&estimate.over===state.over;
      lastVisual.ball={...(valid?estimate.ball:state.ball)};lastVisual.extraBall=state.extraBall&&valid&&estimate.extraBall?{...estimate.extraBall}:state.extraBall;
      lastVisual.paddles=(valid?estimate.paddles:state.paddles).slice()
-    }else state.players.forEach((p,i)=>{const dir=canPlay()&&names[i]===role?input.dir:0,target=Math.max(8,Math.min(state.switchE&&state.switchA?392:298,p.x+dir*110*age));lastVisual.players[i].x+=(target-lastVisual.players[i].x)*k;lastVisual.players[i].y+=(p.y-lastVisual.players[i].y)*k});
+    }else{
+     // Only predict the local avatar. Resolve landings and switches with the host's physics.
+     const mine=names.indexOf(role),estimate={...state,players:state.players.map(p=>({...p})),lit:state.lit.slice()};
+     if(canPlay())for(let j=0;j<Math.ceil(age*60);j++)E.step(estimate,{[role]:input},1/60);
+     state.players.forEach((p,i)=>{
+      const target=i===mine&&estimate.lives===state.lives?estimate.players[i]:p;
+      const prev=lastVisual.players[i],smooth=Math.abs(prev.x-target.x)>55?1:k;
+      lastVisual.players[i]={...target,x:prev.x+(target.x-prev.x)*smooth,y:prev.y+(target.y-prev.y)*smooth};
+     });
+    }
    }
    visual={...state,...(state.id===E.ids[0]?{ball:lastVisual.ball,extraBall:lastVisual.extraBall,paddles:lastVisual.paddles}:{players:lastVisual.players})}
   }
@@ -794,13 +967,14 @@ function mount(root,game){
   if(moving||key!==lastRenderKey||animating){
    animateEffects(fx,visual,dt,reduced);
    if(cam)stepMazeCamera(cam,dt,reduced,fx.mazeX,fx.mazeY);
+   if(platformGame){fx.focus=Math.max(0,names.indexOf(practice?practiceRole:role));fx.still=reduced}
    draw(c,visual,false,fx);lastRenderKey=key;
   }
   hud();raf=requestAnimationFrame(frame)
  }
 
- function leave(){if(stopped)return;signalDeparture();stopped=true;peer?.close();peer=null;clearInterval(timer);cancelAnimationFrame(raf);subs.forEach(f=>f());roomSubs.forEach(f=>f());window.removeEventListener('pagehide',leave);window.removeEventListener('blur',releaseControls)}
- function releaseControls(){mazeHeld=0;if(input.dir!==0){input.dir=0;queue()}}
+ function leave(){if(stopped)return;if(platformGame)for(const t of ['keydown','keyup'])window.removeEventListener(t,keyboard);signalDeparture();stopped=true;peer?.close();peer=null;clearInterval(timer);cancelAnimationFrame(raf);subs.forEach(f=>f());roomSubs.forEach(f=>f());window.removeEventListener('pagehide',leave);window.removeEventListener('blur',releaseControls)}
+ function releaseControls(){mazeHeld=0;if(platformGame){input.dir=0;input.held=false;input.action=null;queuedActions=[];queue();return}if(input.dir!==0){input.dir=0;queue()}}
  timer=setInterval(()=>{if(joined&&roomId){dirty=true;sendInput();if(!navigator.onLine)hud()}},1800);
  window.addEventListener('pagehide',leave);window.addEventListener('blur',releaseControls);raf=requestAnimationFrame(frame);
  return {destroy:leave,refreshRecord(){}};
