@@ -895,8 +895,11 @@ function mount(root,game){
  const direct=()=>!!peer?.ready;
  const together=()=>active()&&navigator.onLine&&(direct()||onlineSnap&&serverReady)&&names.every(live);
  const healthy=()=>!platformGame||Date.now()-lastPacket<(direct()?450:inputs[names.find(r=>r!==role)]?.dir?660:1400);
+ const dialog=platformGame?root.closest?.('#gamesDetail'):null;
+ let forced=false,turned=false,trial=false,picking=false,suspended=null;
+ let pickButton,picker,worldGrid,levelGrid,pickerTitle,pickerClose,resumeButton,restoreButton;
  let portrait=false,observer=null,visualTime=0,visualLevel=0;
- const canPlay=()=>!portrait&&(practice?!state.over:joined&&room?.started&&!state.over&&together()&&healthy()&&(!platformGame||!inputs[otherRole()]?.portrait));
+ const canPlay=()=>!portrait&&!picking&&(practice?!state.over:joined&&room?.started&&!state.over&&together()&&healthy()&&(!platformGame||!inputs[otherRole()]?.portrait));
  const col=()=>db.collection('loveAppShared');
  const inputRef=r=>col().doc('emmaCoopInput_v1_'+roomId+'_'+r);
  const matchRef=id=>col().doc('emmaCoopMatch_v1_'+id);
@@ -928,6 +931,8 @@ function mount(root,game){
    else if(!room?.started)say('Entrambi presenti. Avvio della partita…');else say(state.duel?'Duello finale! Il turbo cresce ogni secondo.':'Tre vite a testa. Elimina il tuo avversario!');return;
   }
   if(platformGame){
+   pickButton.hidden=joined||entry.disabled;
+   pickButton.textContent=trial?'Prova · Livelli':'Prova livelli';
    const mine=practice?practiceRole:role,who=names.indexOf(mine),m=E.course(state.level);
    shell.classList.toggle('platform-active',!!(practice||joined)&&!state.over);
    shell.classList.toggle('platform-end',state.over);
@@ -943,7 +948,7 @@ function mount(root,game){
    practiceButton.hidden=joined&&canPlay();practiceButton.parentElement.hidden=practiceButton.hidden;
    practiceButton.disabled=entry.disabled;practiceButton.textContent=practice?'Torna al co-op':'Gioca con il bot';
    if(!practice&&!joined){info.textContent='Platform Duo';say('Scegli come giocare');return;}
-   if(state.over){say(state.won?'Avete completato tutti i 500 livelli!':'Vite esaurite. Ripartite da questo livello.');showEntry(state.won?'Nuova partita':'Riprova');return}
+   if(state.over){say(state.won?'Avete completato tutti i 500 livelli!':'Vite esaurite. Ripartite da questo livello.');showEntry(trial?'Riprova livello':state.won?'Nuova partita':'Riprova');return}
    showEntry('');
    if(!practice&&!canPlay()){
     say(inputs[otherRole()]?.portrait?'Il compagno deve ruotare il telefono':!names.every(live)?'In attesa dell’altro giocatore…':'Sincronizzazione in corso · partita in pausa');
@@ -1091,8 +1096,8 @@ function mount(root,game){
     b.addEventListener('pointermove',e=>{
      if(!v||!fingersHeld.has(e.pointerId)||!canPlay())return;
      const l=controls.children[0].getBoundingClientRect(),r=controls.children[1].getBoundingClientRect();
-     if(e.clientX<=l.right)setFinger(e.pointerId,-1);
-     if(e.clientX>=r.left)setFinger(e.pointerId,1);
+     if(turned?e.clientY<=l.bottom:e.clientX<=l.right)setFinger(e.pointerId,-1);
+     if(turned?e.clientY>=r.top:e.clientX>=r.left)setFinger(e.pointerId,1);
     });
     for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,e=>setFinger(e.pointerId,undefined));
     b.addEventListener('click',e=>{if(e.detail===0&&canPlay()){press(v);if(v)release(v)}});
@@ -1104,10 +1109,58 @@ function mount(root,game){
  function release(v){if(v){if(input.dir===v)direction(0)}else if(input.held){input.held=false;queue()}}
  const keys={ArrowLeft:-1,ArrowRight:1,Space:0,ArrowUp:0};
  function keyboard(e){if(!canPlay()||!(e.code in keys)||e.repeat)return;e.preventDefault();if(e.type==='keydown')press(keys[e.code]);else release(keys[e.code])}
+ // A local preview cannot advance either the saved bot game or the shared room.
+ function setPicker(open){
+  if(open&&(portrait||joined||entry.disabled||stopped))return;
+  picking=open;picker.hidden=!open;releaseControls();accumulator=0;lastFrame=0;
+  for(const node of [entry,practiceButton,pickButton,controls])node.inert=open;
+  if(open){
+   let level=state.level;
+   if(!practice)try{level=Number(localStorage.getItem('emmaPlatformBot_v2_'+(names.includes(auth?.role)?auth.role:'Andrea')))||1}catch(_){}
+   showWorld(Math.max(0,Math.min(9,Math.floor((level-1)/50))));
+   pickerClose.focus?.();
+  }else if(!portrait)pickButton.focus?.();
+ }
+ function showWorld(world){
+  pickerTitle.textContent=(world+1)+' · '+E.worlds[world];
+  for(const [w,b] of [...worldGrid.children].entries())b.setAttribute('aria-pressed',String(w===world));
+  levelGrid.replaceChildren();
+  for(let n=1;n<=50;n++){
+   const level=world*50+n;
+   const b=button(String(level),()=>startTrial(level),'platform-number'+(n%10?'':' is-challenge'));
+   b.setAttribute('aria-label','Prova livello '+level+(n%10?'':' · sfida'));
+   if(practice&&state.level===level)b.setAttribute('aria-current','true');
+   levelGrid.append(b);
+  }
+  resumeButton.hidden=!trial;
+ }
+ function startTrial(level){
+  if(!picking||joined||portrait||stopped||entry.disabled)return;
+  if(!practice){
+   practice=true;practiceRole=names.includes(auth?.role)?auth.role:'Andrea';
+  }else if(!trial&&!state.over)suspended=state;
+  trial=true;setPicker(false);resetPractice(level);hud();
+ }
+ function resumePractice(){
+  if(!trial||portrait||stopped)return;
+  setPicker(false);trial=false;resetPractice();
+  if(suspended){state=suspended;suspended=null}
+  hud();
+ }
+ function cancelPicker(e){
+  if(picking){e.preventDefault();setPicker(false)}
+ }
  function fitPlatform(){
   if(!platformGame||stopped)return;
-  const w=window.innerWidth||800,h=window.innerHeight||480;
-  const rotated=portrait!==(w<=h);portrait=w<=h;
+  const screenW=window.innerWidth||800,screenH=window.innerHeight||480;
+  const vertical=screenW<=screenH;
+  if(!vertical)forced=false;
+  const wasTurned=turned;turned=vertical&&forced;
+  const rotated=portrait!==(vertical&&!turned)||turned!==wasTurned;portrait=vertical&&!turned;
+  dialog?.classList.toggle('platform-forced',turned);
+  restoreButton.hidden=!turned;
+  const w=turned?screenH:screenW,h=turned?screenW:screenH;
+  if(portrait&&picking)setPicker(false);
   if(rotated){releaseControls();accumulator=0;lastFrame=0}
   const ratio=Math.min(2,window.devicePixelRatio||1,2400/Math.max(w,h));
   c.width=Math.round(w*ratio);c.height=Math.round(h*ratio);lastRenderKey='';
@@ -1115,7 +1168,27 @@ function mount(root,game){
  if(platformGame){
   const turn=el('div','platform-rotate');
   turn.append(el('div','turn-device'),el('strong','','Ruota il telefono'),el('span','','Platform Duo si gioca in orizzontale'));
-  shell.append(turn);setControls();fitPlatform();
+  turn.append(button('Gioca in orizzontale',()=>{forced=true;fitPlatform()},'platform-turn-btn'));
+  restoreButton=button('↶',()=>{forced=false;fitPlatform()},'platform-restore');
+  restoreButton.setAttribute('aria-label','Torna alla visualizzazione verticale');
+  pickButton=button('Prova livelli',()=>setPicker(true),'platform-picker-open');
+  picker=el('section','platform-picker');picker.hidden=true;
+  picker.setAttribute('aria-label','Prova i livelli con il bot');
+  const head=el('div','platform-picker-head'),grid=el('div','platform-picker-grid'),foot=el('div','platform-picker-foot');
+  pickerTitle=el('strong','platform-picker-title');
+  pickerClose=button('Indietro',()=>setPicker(false),'platform-back');
+  head.append(pickerClose,pickerTitle,el('span','','Con il bot'));
+  worldGrid=el('div','platform-worlds');levelGrid=el('div','platform-levels');
+  E.worlds.forEach((name,i)=>{
+   const b=button(String(i+1),()=>showWorld(i),'platform-world');
+   b.setAttribute('aria-label','Mondo '+(i+1)+' · '+name);worldGrid.append(b);
+  });
+  const col=(label,items)=>{const box=el('div','platform-pick-col');box.append(el('strong','',label),items);return box};
+  grid.append(col('Mondo',worldGrid),col('Livello',levelGrid));
+  resumeButton=button('Riprendi partita',resumePractice,'platform-resume');
+  foot.append(el('span','','Prova libera · i progressi restano invariati'),resumeButton);
+  picker.append(head,grid,foot);dialog?.addEventListener('cancel',cancelPicker);
+  shell.append(turn,restoreButton,pickButton,picker);setControls();fitPlatform();
   for(const t of ['keydown','keyup'])window.addEventListener(t,keyboard);
   window.addEventListener('resize',fitPlatform);
   if(window.ResizeObserver){observer=new window.ResizeObserver(fitPlatform);observer.observe(shell)}
@@ -1164,19 +1237,20 @@ function mount(root,game){
  function signalDeparture(){
   if(joined&&roomId&&active()&&navigator.onLine){const v={...input,wire:++input.wire,dir:0,active:false,at:Date.now()};peer?.send({type:'input',data:v});inputRef(role).set(v).catch(()=>{})}
  }
- function resetPractice(){
+ function resetPractice(selected){
   if(platformGame){
    clearTouches();let level=1;
-   if(practice)try{level=state.won?1:Number(localStorage.getItem(botKey()))||1}catch(_){}
+   if(trial)level=selected??state.level;
+   else if(practice)try{level=state.won?1:Number(localStorage.getItem(botKey()))||1}catch(_){}
    state=E.initial(game.id,level);savedBotLevel=0;queuedActions=[];
   }else{state=E.newBrickMatch(Math.random,lastPracticeMap);if(practice)lastPracticeMap=state.mapIndex}
   input=newInput();botBrain={};accumulator=0;lastVisual=null;lastHud='';lastPlayers='';lastRenderKey='';Object.assign(fx,makeEffects());
  }
  function togglePractice(){
-  if(portrait)return;
+  if(portrait||picking)return;
   if((!brickGame&&!platformGame)||stopped||entry.disabled)return;
   if(practice){
-   practice=false;practiceRole=null;resetPractice();showEntry('Entra in partita');say('Per giocare dovete entrare entrambi.');hud();return;
+   trial=false;suspended=null;practice=false;practiceRole=null;resetPractice();showEntry('Entra in partita');say('Per giocare dovete entrare entrambi.');hud();return;
   }
   if(joined&&canPlay())return;
   signalDeparture();joined=false;subs.forEach(fn=>fn());subs=[];pointerListening=false;detachRoom();ptr=null;
@@ -1217,7 +1291,7 @@ function mount(root,game){
   tx.set(matchRef(newId),{game:game.id,host:role,state:brickGame?E.newBrickMatch(Math.random,previous):mazeGame?mazeStart:E.initial(game.id,arrowLevel),started:false,updatedAt:Date.now()});tx.set(ptr,{id:newId});return newId;
  });if(!stopped)attach(id)}
  async function join(){
-  if(portrait)return;
+  if(portrait||picking)return;
   if(stopped||entry.disabled)return;if(practice){resetPractice();hud();return}entry.disabled=true;
   try{if(!auth||stopped)return;role=auth.role;db=auth.db;if(!active()){if(!(await auth.ensurePageAccess())||stopped)return;role=auth.role;db=auth.db;}if(!names.includes(role)||!active())throw Error('Profilo non valido');if(!navigator.onLine)throw Error('Offline');
    if(!joined){joined=true;ptr=col().doc((brickGame?'emmaCoopRoom_v5_':mazeGame?'emmaCoopRoom_v3_':platformGame?'emmaCoopRoom_v4_':arrowGame?'emmaCoopRoom_v2_':'emmaCoopRoom_v1_')+game.id);setControls();if(hasScore)subs.push(recordRef().onSnapshot(snap=>{recordValue=Number(snap.data()?.score)||0;if(!practice&&joined)record.textContent='Record di coppia: '+(recordValue||'—')},()=>{}))}
@@ -1241,13 +1315,13 @@ function mount(root,game){
  function frame(t){
   if(stopped)return;const dt=Math.min(.075,Math.max(0,(t-(lastFrame||t))/1000));lastFrame=t;
   if(practice&&platformGame){
-   accumulator=portrait?0:Math.min(.1,accumulator+dt);
+   accumulator=portrait||picking?0:Math.min(.1,accumulator+dt);
    const bot=1-names.indexOf(practiceRole);
-   while(accumulator>=1/60&&!state.over&&!portrait){
+   while(accumulator>=1/60&&!state.over&&!portrait&&!picking){
     state.practicePilot=bot;
     state=E.step(state,{[practiceRole]:input,[names[bot]]:E.platformBot(state,bot)},1/60);accumulator-=1/60;
    }
-   if(savedBotLevel!==state.level){savedBotLevel=state.level;try{localStorage.setItem(botKey(),String(state.level))}catch(_){}}
+   if(!trial&&savedBotLevel!==state.level){savedBotLevel=state.level;try{localStorage.setItem(botKey(),String(state.level))}catch(_){}}
   }else if(practice){
    if(!state.over){accumulator=Math.min(.1,accumulator+dt);while(accumulator>=1/120&&!state.over){
     const i=names.indexOf(practiceRole),bot=1-i;
@@ -1338,7 +1412,7 @@ function mount(root,game){
   hud();raf=requestAnimationFrame(frame)
  }
 
- function leave(){if(stopped)return;if(platformGame){observer?.disconnect();window.removeEventListener('resize',fitPlatform)}if(platformGame)for(const t of ['keydown','keyup'])window.removeEventListener(t,keyboard);signalDeparture();stopped=true;peer?.close();peer=null;clearInterval(timer);cancelAnimationFrame(raf);subs.forEach(f=>f());roomSubs.forEach(f=>f());window.removeEventListener('pagehide',leave);window.removeEventListener('blur',releaseControls)}
+ function leave(){if(stopped)return;if(platformGame){dialog?.classList.toggle('platform-forced',false);dialog?.removeEventListener('cancel',cancelPicker);observer?.disconnect();window.removeEventListener('resize',fitPlatform)}if(platformGame)for(const t of ['keydown','keyup'])window.removeEventListener(t,keyboard);signalDeparture();stopped=true;peer?.close();peer=null;clearInterval(timer);cancelAnimationFrame(raf);subs.forEach(f=>f());roomSubs.forEach(f=>f());window.removeEventListener('pagehide',leave);window.removeEventListener('blur',releaseControls)}
  function clearTouches(){
   fingersHeld.clear();
   for(const btn of controls.children)btn.classList.toggle('is-held',false);

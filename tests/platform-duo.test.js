@@ -60,6 +60,9 @@ function mockRoom(){
   emit(k,event={}){return this.events[k]?.(event)}
  }
  const root=new Element('root'),document={createElement:t=>new Element(t),documentElement:{dataset:{}},body:new Element('body')};
+ const dialog=new Element('dialog'),dialogClasses=new Set();
+ dialog.classList.toggle=(k,on)=>on?dialogClasses.add(k):dialogClasses.delete(k);
+ dialog.removeEventListener=k=>delete dialog.events[k];root.closest=()=>dialog;
  const A=require("../js/emma-arrows.js"),id=E.ids[3],s=E.initial(id);
  const roomId='existing-room',key='emmaCoopMatch_v1_'+roomId,ptr='emmaCoopRoom_v4_'+id;
  const docs=new Map([[ptr,{id:roomId}],[key,{game:id,host:'Emma',state:s,started:true,updatedAt:epoch-86400000,rev:1}],['emmaCoopInput_v1_'+roomId+'_Andrea',{active:true,at:epoch,seq:0,action:null}]]),subs=new Map(),clone=x=>x==null?x:structuredClone(x);
@@ -73,7 +76,7 @@ function mockRoom(){
  async function advance(count){while(count--){frame(time+=1000/60);await Promise.resolve();await Promise.resolve()}}
 
  const entry=root.children[0].children.find(el=>el.textContent==='Entra in partita');
- return {advance,docs,find,entry,storage,mounted,key,ptr,emit,clock,resize:(w,h)=>{window.innerWidth=w;window.innerHeight=h;listeners.resize()}};
+ return {advance,docs,find,entry,storage,mounted,dialog,dialogClasses,key,ptr,emit,clock,resize:(w,h)=>{window.innerWidth=w;window.innerHeight=h;listeners.resize()}};
 }
 test('single phone practice: touch jump, local progress, no shared writes, return to co-op',async()=>{
  const {advance,docs,find,storage,mounted}=mockRoom(),before=structuredClone([...docs]);
@@ -249,4 +252,45 @@ test('touch practice in the mirrored warehouse: partner pushes while Emma climbs
  down(jump,3);down(left,4);await advance(34);up(left,4);up(jump,3);await advance(80);
  assert.match(find('coop-status').textContent,/Salta verso destra/);
  mounted.destroy();
+});
+test('temporary picker exposes 500 levels, leaves local and shared progress unchanged and resumes',async()=>{
+ const {find,storage,mounted,docs,advance,dialog}=mockRoom(),before=structuredClone([...docs]);
+ const key='emmaPlatformBot_v2_Emma',open=find('platform-picker-open'),picker=find('platform-picker');
+ storage.set(key,'37');await advance(3);find('brick-practice-btn').emit('click');await advance(3);
+ const level=()=>find('coop-summary').children[0].children[1].textContent;
+ assert.equal(level(),'37 / 500');
+ open.emit('click');assert(!picker.hidden);
+ const worlds=find('platform-worlds'),levels=find('platform-levels');
+ assert.equal(worlds.children.length,10);
+ for(let i=0;i<10;i++){
+  worlds.children[i].emit('click');
+  assert.equal(levels.children.length,50);
+  assert.deepEqual(levels.children.map(n=>Number(n.textContent)),Array.from({length:50},(_,j)=>i*50+j+1));
+ }
+ levels.children[49].emit('click');await advance(15);assert.equal(level(),'500 / 500');
+ assert(picker.hidden);assert.equal(storage.get(key),'37');
+ open.emit('click');await advance(600);assert.equal(level(),'500 / 500');
+ dialog.emit('cancel',{preventDefault(){}});assert(picker.hidden);
+ open.emit('click');worlds.children[3].emit('click');levels.children[0].emit('click');await advance(4);
+ assert.equal(level(),'151 / 500');open.emit('click');find('platform-resume').emit('click');await advance(3);
+ assert.equal(level(),'37 / 500');assert.equal(storage.get(key),'37');
+ assert.deepEqual([...docs],before);mounted.destroy();
+});
+test('locked portrait can rotate locally, use touch controls, and return without saving a trial',async()=>{
+ const {find,storage,mounted,resize,advance,dialogClasses}=mockRoom();
+ resize(390,844);await advance(2);
+ const turn=find('platform-turn-btn'),canvas=find('coop-field');
+ turn.emit('click');await advance(2);assert(dialogClasses.has('platform-forced'));
+ assert.equal(canvas.width,844);assert.equal(canvas.height,390);
+ find('platform-picker-open').emit('click');find('platform-levels').children[0].emit('click');await advance(3);
+ const [left,right]=find('coop-controls').children;
+ left.getBoundingClientRect=()=>({bottom:80});right.getBoundingClientRect=()=>({top:96});
+ let direction=0;left.classList.toggle=(k,v)=>{if(v)direction=-1};right.classList.toggle=(k,v)=>{if(v)direction=1};
+ left.emit('pointerdown',{button:0,pointerId:3,preventDefault(){}});assert.equal(direction,-1);
+ left.emit('pointermove',{pointerId:3,clientX:12,clientY:122});assert.equal(direction,1);
+ left.emit('pointerup',{pointerId:3});
+ find('platform-restore').emit('click');assert(!dialogClasses.has('platform-forced'));
+ turn.emit('click');resize(844,390);assert(!dialogClasses.has('platform-forced'));
+ resize(390,844);turn.emit('click');mounted.destroy();assert(!dialogClasses.has('platform-forced'));
+ assert.equal(storage.size,0);
 });
